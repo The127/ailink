@@ -21,7 +21,11 @@ try {
         ForEach-Object { , ($_ -split '\s+') } |
         Where-Object { $_[1] -eq $name } |
         ForEach-Object { $_[0] }
-    $actual = (Get-FileHash -Algorithm SHA256 (Join-Path $work $name)).Hash
+    # Get-FileHash is missing when Windows PowerShell starts below PowerShell 7,
+    # because it inherits the module path of 7.
+    $bytes = [System.IO.File]::ReadAllBytes((Join-Path $work $name))
+    $hash = [System.Security.Cryptography.SHA256]::Create().ComputeHash($bytes)
+    $actual = [System.BitConverter]::ToString($hash) -replace '-', ''
     if (-not $expected -or $actual -ne $expected) {
         throw "ailink: the download of $name doesn't match its checksum"
     }
