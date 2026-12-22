@@ -68,6 +68,20 @@ var _ = Describe("waiting for mentions", func() {
 		Expect(result.Messages).To(HaveExactElements(HaveField("Author", "karo")))
 	})
 
+	It("is not shown who joined or left", func() {
+		web, err := env.Join(ctx, roomID, "sam", "web")
+		Expect(err).NotTo(HaveOccurred())
+		_, err = mediatr.Send[commands.RemoveAgentResult](ctx, env.Mediator,
+			commands.RemoveAgent{RoomID: roomID, AgentID: web.Agent.ID, Owner: "sam"})
+		Expect(err).NotTo(HaveOccurred())
+		Expect(env.Say(ctx, roomID, "karo", "@karo/api why?")).To(Succeed())
+
+		result, err := wait(time.Second)
+
+		Expect(err).NotTo(HaveOccurred())
+		Expect(result.Messages).To(HaveExactElements(HaveField("Text", "@karo/api why?")))
+	})
+
 	It("tells a removed AI", func() {
 		removing := time.AfterFunc(20*time.Millisecond, func() {
 			defer GinkgoRecover()

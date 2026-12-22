@@ -60,3 +60,17 @@ func TestOnlyAPersonWakesAnAI(t *testing.T) {
 	assert.False(t, byAI)
 	assert.True(t, byPerson)
 }
+
+func TestAnAIIsShownNoEvents(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	joined := Joined
+	thread := []Message{{Author: "sam", Event: &joined}, {Author: "sam", Text: "hi"}}
+
+	// act
+	visible := VisibleTo(Agent{Owner: "karo", Name: "api"}, thread)
+
+	// assert
+	assert.Equal(t, []Message{{Author: "sam", Text: "hi"}}, visible)
+}

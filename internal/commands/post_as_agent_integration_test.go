@@ -5,7 +5,6 @@ package commands_test
 import (
 	"ailink/internal/commands"
 	"ailink/internal/models"
-	"ailink/internal/queries"
 	"context"
 	"sync"
 
@@ -65,12 +64,6 @@ var _ = Describe("an AI posting", func() {
 			return nil
 		})
 	}
-	written := func() []models.Message {
-		result, err := mediatr.Send[queries.WaitMessagesResult](ctx, env.Mediator, queries.WaitMessages{RoomID: roomID})
-		Expect(err).NotTo(HaveOccurred())
-
-		return result.Messages
-	}
 
 	It("is refused when the AI is removed while it posts", func() {
 		meanwhile(func() {
@@ -83,7 +76,7 @@ var _ = Describe("an AI posting", func() {
 
 		Expect(err).To(MatchError(models.ErrNoAgent))
 		Expect(env.Say(ctx, roomID, "sam", "anyone?")).To(Succeed())
-		Expect(written()).To(HaveExactElements(HaveField("Author", "sam")))
+		Expect(happened(roomID)).To(Equal([]string{"karo/api joined", "karo/api left", "sam joined", "sam: anyone?"}))
 	})
 
 	It("is refused when a new session takes its place while it posts", func() {
@@ -110,6 +103,7 @@ var _ = Describe("an AI posting", func() {
 
 		posts.Wait()
 
-		Expect(written()).To(HaveLen(20))
+		// And the event that the AI joined.
+		Expect(thread(roomID)).To(HaveLen(21))
 	})
 })

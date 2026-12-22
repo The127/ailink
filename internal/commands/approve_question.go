@@ -82,7 +82,7 @@ func (h *ApproveQuestionHandler) Handle(ctx context.Context, command ApproveQues
 		Approves: &question.ID, ApprovesFor: &name,
 	}
 
-	err = insert(ctx, h.db, &message)
+	err = insertAsPerson(ctx, h.db, h.ids, &message)
 	if errors.Is(err, linq.ErrUniqueViolation) {
 		return ApproveQuestionResult{}, models.ErrApproved
 	}

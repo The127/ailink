@@ -13,6 +13,8 @@ import (
 
 	"github.com/gofrs/uuid/v5"
 
+	"github.com/The127/golinq/linq"
+
 	"github.com/The127/mediatr"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
@@ -133,5 +135,81 @@ var _ = Describe("joining a room", func() {
 
 		Expect(err).NotTo(HaveOccurred())
 		Expect(result.Messages).To(ConsistOf(HaveField("Text", "@karo/api are you back?")))
+	})
+
+	It("records that the AI joined, but not that it got a new session", func() {
+		_, err := env.Join(ctx, roomID, "karo", "api")
+		Expect(err).NotTo(HaveOccurred())
+
+		_, err = env.Join(ctx, roomID, "karo", "api")
+
+		Expect(err).NotTo(HaveOccurred())
+		Expect(happened(roomID)).To(Equal([]string{"karo/api joined"}))
+	})
+
+	It("records one join when sessions of one name join at once", func() {
+		var codes []string
+
+		for range 10 {
+			code, err := env.Invite(ctx, roomID, "karo", "api")
+			Expect(err).NotTo(HaveOccurred())
+
+			codes = append(codes, code)
+		}
+
+		var joins sync.WaitGroup
+		for _, code := range codes {
+			joins.Go(func() {
+				defer GinkgoRecover()
+
+				_, err := join(code)
+				Expect(err).NotTo(HaveOccurred())
+			})
+		}
+
+		joins.Wait()
+
+		Expect(happened(roomID)).To(Equal([]string{"karo/api joined"}))
+	})
+
+	It("records one join when another session gets in between reading and saving", func() {
+		first, err := env.Invite(ctx, roomID, "karo", "api")
+		Expect(err).NotTo(HaveOccurred())
+		second, err := env.Invite(ctx, roomID, "karo", "api")
+		Expect(err).NotTo(HaveOccurred())
+
+		raced := false
+
+		env.DB.OnSaving(func(context.Context, *linq.SaveContext) error {
+			if !raced {
+				raced = true
+
+				_, err := join(second)
+				Expect(err).NotTo(HaveOccurred())
+			}
+
+			return nil
+		})
+
+		joined, err := join(first)
+
+		Expect(err).NotTo(HaveOccurred())
+		Expect(owner(joined.Token)).To(HaveField("FullName()", "karo/api"))
+		Expect(happened(roomID)).To(Equal([]string{"karo/api joined"}))
+	})
+
+	It("shows the AI the last 50 messages and no events", func() {
+		for range 50 {
+			Expect(env.Say(ctx, roomID, "sam", "x")).To(Succeed())
+		}
+
+		_, err := env.Join(ctx, roomID, "karo", "web")
+		Expect(err).NotTo(HaveOccurred())
+
+		joined, err := env.Join(ctx, roomID, "karo", "api")
+
+		Expect(err).NotTo(HaveOccurred())
+		Expect(joined.Recent).To(HaveLen(50))
+		Expect(joined.Recent).To(HaveEach(HaveField("Event", BeNil())))
 	})
 })

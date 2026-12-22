@@ -35,7 +35,7 @@ var _ = Describe("waiting for messages", func() {
 		result, err := wait(time.Second, login, uuid.Nil)
 
 		Expect(err).NotTo(HaveOccurred())
-		Expect(result.Messages).To(HaveExactElements(HaveField("Text", "here")))
+		Expect(result.Messages).To(HaveExactElements(HaveField("Event", HaveValue(Equal(models.Joined))), HaveField("Text", "here")))
 	})
 
 	It("wakes on a post", func() {
@@ -52,7 +52,7 @@ var _ = Describe("waiting for messages", func() {
 		result, err := wait(2*time.Second, roomID, uuid.Nil)
 
 		Expect(err).NotTo(HaveOccurred())
-		Expect(result.Messages).To(HaveLen(1))
+		Expect(result.Messages).To(HaveLen(2))
 	})
 
 	It("lets a reader miss nothing when many post at once", func() {
@@ -71,9 +71,10 @@ var _ = Describe("waiting for messages", func() {
 		seen := map[uuid.UUID]bool{}
 		last := uuid.Nil
 
-		for len(seen) < 50 {
+		// 50 messages, and the event that sam joined.
+		for len(seen) < 51 {
 			result, err := wait(2*time.Second, roomID, last)
-			Expect(err).NotTo(HaveOccurred(), "read %d of 50", len(seen))
+			Expect(err).NotTo(HaveOccurred(), "read %d of 51", len(seen))
 
 			for _, message := range result.Messages {
 				seen[message.ID] = true

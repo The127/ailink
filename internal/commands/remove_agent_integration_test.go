@@ -7,6 +7,7 @@ import (
 	"ailink/internal/models"
 	"ailink/internal/queries"
 	"context"
+	"sync"
 
 	"github.com/The127/golinq/linq"
 
@@ -61,5 +62,44 @@ var _ = Describe("removing an AI", func() {
 			commands.RemoveAgent{RoomID: roomID, AgentID: joined.Agent.ID, Owner: "karo"})
 
 		Expect(err).NotTo(HaveOccurred())
+	})
+
+	It("records that the AI left, and that it joined again", func() {
+		roomID, err := env.Room(ctx, "login")
+		Expect(err).NotTo(HaveOccurred())
+		joined, err := env.Join(ctx, roomID, "karo", "api")
+		Expect(err).NotTo(HaveOccurred())
+
+		_, err = mediatr.Send[commands.RemoveAgentResult](ctx, env.Mediator,
+			commands.RemoveAgent{RoomID: roomID, AgentID: joined.Agent.ID, Owner: "karo"})
+		Expect(err).NotTo(HaveOccurred())
+		_, err = env.Join(ctx, roomID, "karo", "api")
+
+		Expect(err).NotTo(HaveOccurred())
+		Expect(happened(roomID)).To(Equal([]string{"karo/api joined", "karo/api left", "karo/api joined"}))
+	})
+
+	It("records one leave when the AI is removed many times at once", func() {
+		roomID, err := env.Room(ctx, "login")
+		Expect(err).NotTo(HaveOccurred())
+		joined, err := env.Join(ctx, roomID, "karo", "api")
+		Expect(err).NotTo(HaveOccurred())
+
+		var removals sync.WaitGroup
+		for range 10 {
+			removals.Go(func() {
+				defer GinkgoRecover()
+
+				_, err := mediatr.Send[commands.RemoveAgentResult](ctx, env.Mediator,
+					commands.RemoveAgent{RoomID: roomID, AgentID: joined.Agent.ID, Owner: "karo"})
+				if err != nil {
+					Expect(err).To(MatchError(models.ErrNoAgent))
+				}
+			})
+		}
+
+		removals.Wait()
+
+		Expect(happened(roomID)).To(Equal([]string{"karo/api joined", "karo/api left"}))
 	})
 })

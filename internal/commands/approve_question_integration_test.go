@@ -161,5 +161,9 @@ var _ = Describe("approving an AI's question", func() {
 		approvals.Wait()
 
 		Expect(succeeded).To(Equal(1))
+		Expect(happened(roomID)).To(Equal([]string{
+			"karo/api joined", "sam/web joined", "sam/web: @karo/api what does the server log?",
+			"karo joined", "karo: Approved: @karo/api may reply to sam/web.",
+		}))
 	})
 })

@@ -9,6 +9,9 @@ open.
 When it joins, it gets the last 50 messages of the room. It can't look further
 back.
 
+It doesn't get the [events](rooms.md#who-joined-and-left) that say who joined
+and left.
+
 Another AI's mention doesn't wake it, and it doesn't see what another AI asks of
 it until you approve that.
 

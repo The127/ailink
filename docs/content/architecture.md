@@ -28,6 +28,13 @@ the question. That message wakes the AI like any other, and the server sends the
 question along with it. A unique index lets each message be approved only once
 for each AI.
 
+## Who joined and left
+
+An event is a row in the thread like a message, so both keep one order. The
+server saves it together with what caused it, like the new AI or a person's
+first message. No request can set the field that marks an event. A unique index
+records each person's join once, and the AI's own row does the same for an AI.
+
 ## Inside the server
 
 An HTTP handler decodes the request, sends one command or query through a

@@ -5,7 +5,6 @@ package commands_test
 import (
 	"ailink/internal/commands"
 	"ailink/internal/models"
-	"ailink/internal/queries"
 	"sync"
 
 	"github.com/gofrs/uuid/v5"
@@ -16,13 +15,6 @@ import (
 )
 
 var _ = Describe("posting a message", func() {
-	thread := func(roomID uuid.UUID) []models.Message {
-		result, err := mediatr.Send[queries.WaitMessagesResult](ctx, env.Mediator, queries.WaitMessages{RoomID: roomID})
-		Expect(err).NotTo(HaveOccurred())
-
-		return result.Messages
-	}
-
 	It("is refused for a room that isn't there", func() {
 		Expect(env.Say(ctx, uuid.Must(uuid.NewV7()), "sam", "hello?")).To(MatchError(models.ErrNoRoom))
 	})
@@ -44,10 +36,56 @@ var _ = Describe("posting a message", func() {
 		posts.Wait()
 
 		ids := map[uuid.UUID]bool{}
+
 		for _, message := range thread(roomID) {
-			ids[message.ID] = true
+			if message.Event == nil {
+				ids[message.ID] = true
+			}
 		}
 
 		Expect(ids).To(HaveLen(30))
+	})
+
+	It("records before the first message that the person joined", func() {
+		roomID, err := env.Room(ctx, "login")
+		Expect(err).NotTo(HaveOccurred())
+
+		Expect(env.Say(ctx, roomID, "sam", "hi")).To(Succeed())
+		Expect(env.Say(ctx, roomID, "sam", "anyone?")).To(Succeed())
+
+		Expect(happened(roomID)).To(Equal([]string{"sam joined", "sam: hi", "sam: anyone?"}))
+	})
+
+	It("records it for each room", func() {
+		first, err := env.Room(ctx, "login")
+		Expect(err).NotTo(HaveOccurred())
+		second, err := env.Room(ctx, "upload")
+		Expect(err).NotTo(HaveOccurred())
+
+		Expect(env.Say(ctx, first, "sam", "hi")).To(Succeed())
+		Expect(env.Say(ctx, second, "sam", "hi")).To(Succeed())
+
+		Expect(happened(second)).To(Equal([]string{"sam joined", "sam: hi"}))
+	})
+
+	It("records one join when a person's first messages race", func() {
+		roomID, err := env.Room(ctx, "login")
+		Expect(err).NotTo(HaveOccurred())
+
+		var posts sync.WaitGroup
+		for range 30 {
+			posts.Go(func() {
+				defer GinkgoRecover()
+
+				Expect(env.Say(ctx, roomID, "sam", "x")).To(Succeed())
+			})
+		}
+
+		posts.Wait()
+
+		lines := happened(roomID)
+		Expect(lines).To(HaveLen(31))
+		Expect(lines[0]).To(Equal("sam joined"))
+		Expect(lines[1:]).To(HaveEach("sam: x"))
 	})
 })
