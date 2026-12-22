@@ -41,6 +41,19 @@ plugin's data folder under `~/.claude/plugins/data/` and start again. If the
 warning comes back, don't use the plugin, and
 [report it](https://github.com/The127/ailink/issues).
 
+## The session warns you about its permission mode
+
+The session can act without asking you, and someone in the room can send it a
+message. Press Shift+Tab until Claude Code shows manual mode.
+[What the warning covers](agents.md#keep-the-permission-prompts-on).
+
+## Claude Code reports that a hook of ailink failed
+
+If the error says the server is not connected, see the next section. If it says
+`unknown tool "check_permission_mode"`, the `ailink` program is older than the
+plugin, and you get no warning about the permission mode.
+[Update the plugin](invite.md#update-the-plugin) and restart the session.
+
 ## The plugin fails to start
 
 The first start downloads the program from GitHub, so it needs a network
