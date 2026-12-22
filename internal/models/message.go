@@ -6,13 +6,19 @@ import (
 	"strings"
 	"time"
 
+	"github.com/gofrs/uuid/v5"
+
 	"github.com/The127/golinq/linq"
 )
 
 // Message is one entry in a room's thread.
 type Message struct {
-	ID     int
-	RoomID int
+	// Position is counted up by the database and puts the messages in order. A
+	// UUID can't, because two messages saved at once may sort the other way
+	// round, and a reader would miss one. Nothing outside the database sees it.
+	Position int
+	ID       uuid.UUID
+	RoomID   uuid.UUID
 	// Room makes the database refuse a message for a room that isn't there.
 	Room   linq.ManyToOne[Room]
 	Author string
@@ -20,13 +26,13 @@ type Message struct {
 	SentAt time.Time
 	// Approves is the question that this message lets through to the AI named
 	// in ApprovesFor. Only an approval has the two.
-	Approves    *int
+	Approves    *uuid.UUID
 	ApprovesFor *string
 }
 
 // Approval is what there is only one of for each question and AI.
 type Approval struct {
-	Approves    *int
+	Approves    *uuid.UUID
 	ApprovesFor *string
 }
 

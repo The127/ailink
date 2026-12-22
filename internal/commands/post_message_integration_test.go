@@ -8,13 +8,15 @@ import (
 	"ailink/internal/queries"
 	"sync"
 
+	"github.com/gofrs/uuid/v5"
+
 	"github.com/The127/mediatr"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 )
 
 var _ = Describe("posting a message", func() {
-	thread := func(roomID int) []models.Message {
+	thread := func(roomID uuid.UUID) []models.Message {
 		result, err := mediatr.Send[queries.WaitMessagesResult](ctx, env.Mediator, queries.WaitMessages{RoomID: roomID})
 		Expect(err).NotTo(HaveOccurred())
 
@@ -22,7 +24,7 @@ var _ = Describe("posting a message", func() {
 	}
 
 	It("is refused for a room that isn't there", func() {
-		Expect(env.Say(ctx, 42, "sam", "hello?")).To(MatchError(models.ErrNoRoom))
+		Expect(env.Say(ctx, uuid.Must(uuid.NewV7()), "sam", "hello?")).To(MatchError(models.ErrNoRoom))
 	})
 
 	It("keeps every message when many are posted at once", func() {
@@ -41,7 +43,7 @@ var _ = Describe("posting a message", func() {
 
 		posts.Wait()
 
-		ids := map[int]bool{}
+		ids := map[uuid.UUID]bool{}
 		for _, message := range thread(roomID) {
 			ids[message.ID] = true
 		}

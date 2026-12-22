@@ -9,7 +9,7 @@ const props = defineProps<{
   me: string
   // The names of my AIs that this message asks and that I haven't approved.
   waiting: string[]
-  approve: (messageId: number, agent: string) => Promise<unknown>
+  approve: (messageId: string, agent: string) => Promise<unknown>
 }>()
 
 const problem = ref('')

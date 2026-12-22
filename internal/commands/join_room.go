@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/gofrs/uuid/v5"
+
 	"github.com/The127/go-clock"
 	"github.com/The127/go-random"
 	"github.com/The127/golinq/linq"
@@ -35,11 +37,12 @@ type JoinRoomHandler struct {
 	db     *linq.DB
 	clock  clock.Service
 	random random.Service
+	ids    uuid.Generator
 }
 
 // NewJoinRoomHandler returns the handler.
-func NewJoinRoomHandler(db *linq.DB, clock clock.Service, random random.Service) *JoinRoomHandler {
-	return &JoinRoomHandler{db: db, clock: clock, random: random}
+func NewJoinRoomHandler(db *linq.DB, clock clock.Service, random random.Service, ids uuid.Generator) *JoinRoomHandler {
+	return &JoinRoomHandler{db: db, clock: clock, random: random, ids: ids}
 }
 
 // Handle uses up the code and adds the AI, in one save. The invite has a
@@ -54,7 +57,12 @@ func (h *JoinRoomHandler) Handle(ctx context.Context, command JoinRoom) (JoinRoo
 
 	token := h.random.Text()
 
-	err := saveWithRetry(ctx, h.db, func(session *linq.Session) error {
+	id, err := h.ids.NewV7()
+	if err != nil {
+		return JoinRoomResult{}, fmt.Errorf("making an ID for the AI: %w", err)
+	}
+
+	err = saveWithRetry(ctx, h.db, func(session *linq.Session) error {
 		invite, err := h.usableInvite(ctx, session, models.HashCode(command.Code))
 		if err != nil {
 			return err
@@ -66,10 +74,10 @@ func (h *JoinRoomHandler) Handle(ctx context.Context, command JoinRoom) (JoinRoo
 			return err
 		}
 
-		agent = &models.Agent{RoomID: invite.RoomID, Owner: invite.Owner, Name: invite.AgentName, TokenHash: models.HashSecret(token)}
+		agent = &models.Agent{ID: id, RoomID: invite.RoomID, Owner: invite.Owner, Name: invite.AgentName, TokenHash: models.HashSecret(token)}
 
 		if len(thread) > 0 {
-			agent.LastReadID = thread[len(thread)-1].ID
+			agent.LastReadPosition = thread[len(thread)-1].Position
 		}
 
 		invite.Used = true
@@ -104,10 +112,10 @@ func (h *JoinRoomHandler) usableInvite(ctx context.Context, session *linq.Sessio
 }
 
 // recentThread is the end of the thread, the oldest message first.
-func recentThread(ctx context.Context, session *linq.Session, roomID int) ([]models.Message, error) {
+func recentThread(ctx context.Context, session *linq.Session, roomID uuid.UUID) ([]models.Message, error) {
 	newestFirst, err := session.Source[models.Message]().
 		Where(func(m models.Message) bool { return m.RoomID == roomID }).
-		OrderByDescending(func(m models.Message) any { return m.ID }).
+		OrderByDescending(func(m models.Message) any { return m.Position }).
 		Take(recentMessages).
 		ToList(ctx)
 	if err != nil {

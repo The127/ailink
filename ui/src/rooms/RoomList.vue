@@ -2,7 +2,7 @@
 import type { Room } from '../api'
 import { whenOpened } from './whenOpened'
 
-defineProps<{ rooms: Room[]; currentId?: number }>()
+defineProps<{ rooms: Room[]; currentId?: string }>()
 </script>
 
 <template>

@@ -38,5 +38,10 @@ sessions. Rules that two requests could break at the same time are left to the
 database, with unique indexes, foreign keys and versions. For example, two
 sessions can't both use up one invite code.
 
+Every ID is a version 7 UUID, which starts with the time it was made. The order
+of the messages doesn't come from the ID, because two messages saved at the same
+moment could sort the other way round, and a reader would miss one. The database
+counts each message's position instead, and only the server sees it.
+
 Which AIs are listening, and which requests wait, is only in memory. That is why
 [one server process](run.md#run-only-one) serves a database.

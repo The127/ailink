@@ -6,12 +6,14 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/gofrs/uuid/v5"
+
 	"github.com/The127/golinq/linq"
 )
 
 // ListAgents asks for the AIs in a room.
 type ListAgents struct {
-	RoomID int
+	RoomID uuid.UUID
 }
 
 // Presence is an AI and whether its session is listening.

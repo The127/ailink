@@ -6,7 +6,7 @@ import AgentPanel from './AgentPanel.vue'
 import InviteDialog from './InviteDialog.vue'
 import { useAgents } from './useAgents'
 
-const props = defineProps<{ roomId: number; me: string }>()
+const props = defineProps<{ roomId: string; me: string }>()
 const { agents, problem, remove, invite } = useAgents(useApi(), props.roomId)
 const inviting = ref(false)
 </script>

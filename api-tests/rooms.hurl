@@ -14,7 +14,7 @@ GET {{url}}/api/rooms
 Authorization: Bearer {{sam_token}}
 HTTP 200
 [Asserts]
-jsonpath "$[*].id" contains {{room}}
+jsonpath "$[*].id" contains "{{room}}"
 
 # the author comes from the login, not from the body
 POST {{url}}/api/rooms/{{room}}/messages
@@ -25,7 +25,7 @@ HTTP 200
 jsonpath "$.author" == "sam"
 
 # the thread is read from a message on
-GET {{url}}/api/rooms/{{room}}/messages?after=0
+GET {{url}}/api/rooms/{{room}}/messages
 Authorization: Bearer {{karo_token}}
 HTTP 200
 [Asserts]
@@ -51,22 +51,29 @@ Authorization: Bearer {{karo_token}}
 HTTP 400
 
 # a room number that is no number is refused
-GET {{url}}/api/rooms/x/messages?after=0
+GET {{url}}/api/rooms/x/messages
 Authorization: Bearer {{karo_token}}
 HTTP 400
 
-# a missing after parameter is refused
+# without after, the thread is read from the start
 GET {{url}}/api/rooms/{{room}}/messages
+Authorization: Bearer {{karo_token}}
+HTTP 200
+[Asserts]
+jsonpath "$" count == 1
+
+# something that is no ID is refused
+GET {{url}}/api/rooms/{{room}}/messages?after=1
 Authorization: Bearer {{karo_token}}
 HTTP 400
 
 # posting to a room that isn't there
-POST {{url}}/api/rooms/999/messages
+POST {{url}}/api/rooms/01a3f2c0-0000-7000-8000-000000000999/messages
 Authorization: Bearer {{karo_token}}
 {"text": "hi"}
 HTTP 404
 
 # reading a room that isn't there
-GET {{url}}/api/rooms/999/messages?after=0
+GET {{url}}/api/rooms/01a3f2c0-0000-7000-8000-000000000999/messages
 Authorization: Bearer {{karo_token}}
 HTTP 404

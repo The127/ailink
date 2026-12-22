@@ -5,6 +5,7 @@ package commands_test
 import (
 	"ailink/internal/commands"
 	"ailink/internal/models"
+	"ailink/internal/queries"
 	"context"
 
 	"github.com/The127/golinq/linq"
@@ -39,13 +40,17 @@ var _ = Describe("removing an AI", func() {
 		joined, err := env.Join(ctx, roomID, "karo", "api")
 		Expect(err).NotTo(HaveOccurred())
 
+		Expect(env.Say(ctx, roomID, "sam", "hi")).To(Succeed())
+		thread, err := mediatr.Send[queries.WaitMessagesResult](ctx, env.Mediator, queries.WaitMessages{RoomID: roomID})
+		Expect(err).NotTo(HaveOccurred())
+
 		read := false
 
 		env.DB.OnSaving(func(context.Context, *linq.SaveContext) error {
 			if !read {
 				read = true
 
-				_, err := mediatr.Send[commands.MarkReadResult](ctx, env.Mediator, commands.MarkRead{AgentID: joined.Agent.ID, MessageID: 5})
+				_, err := mediatr.Send[commands.MarkReadResult](ctx, env.Mediator, commands.MarkRead{AgentID: joined.Agent.ID, MessageID: thread.Messages[0].ID})
 				Expect(err).NotTo(HaveOccurred())
 			}
 

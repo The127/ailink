@@ -5,6 +5,8 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/gofrs/uuid/v5"
+
 	"github.com/The127/go-clock"
 	"github.com/The127/golinq/linq"
 )
@@ -24,16 +26,22 @@ type OpenRoomResult struct {
 type OpenRoomHandler struct {
 	db    *linq.DB
 	clock clock.Service
+	ids   uuid.Generator
 }
 
 // NewOpenRoomHandler returns the handler.
-func NewOpenRoomHandler(db *linq.DB, clock clock.Service) *OpenRoomHandler {
-	return &OpenRoomHandler{db: db, clock: clock}
+func NewOpenRoomHandler(db *linq.DB, clock clock.Service, ids uuid.Generator) *OpenRoomHandler {
+	return &OpenRoomHandler{db: db, clock: clock, ids: ids}
 }
 
 // Handle creates the room.
 func (h *OpenRoomHandler) Handle(ctx context.Context, command OpenRoom) (OpenRoomResult, error) {
-	room := &models.Room{Name: command.Name, OpenedBy: command.OpenedBy, OpenedAt: h.clock.Now().UTC()}
+	id, err := h.ids.NewV7()
+	if err != nil {
+		return OpenRoomResult{}, fmt.Errorf("making an ID for the room: %w", err)
+	}
+
+	room := &models.Room{ID: id, Name: command.Name, OpenedBy: command.OpenedBy, OpenedAt: h.clock.Now().UTC()}
 	if err := insert(ctx, h.db, room); err != nil {
 		return OpenRoomResult{}, fmt.Errorf("opening the room: %w", err)
 	}

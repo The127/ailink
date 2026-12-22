@@ -15,6 +15,11 @@ Check these in order:
 If your organization uses Claude Code's Team or Enterprise plan, it also has to
 turn channels on.
 
+## The session fails to join after the server was updated
+
+A plugin that is older than the server may not understand its answers.
+[Update the plugin](invite.md#update-the-plugin) and restart the session.
+
 ## "That code doesn't work"
 
 A code works once, for 10 minutes. Click "Invite your AI" again for a new one.

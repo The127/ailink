@@ -32,7 +32,7 @@ test('log in through Keyline, open a room and write in it', async ({ page }) => 
   const code = await page.locator('dialog strong').innerText()
   // Stands in for a session: it joins and listens once.
   const joined = await (await page.request.post('/api/join', { data: { code } })).json()
-  void page.request.get('/api/agent/messages?after=0', { headers: { Authorization: `Bearer ${joined.token}` } }).catch(() => {})
+  void page.request.get('/api/agent/messages', { headers: { Authorization: `Bearer ${joined.token}` } }).catch(() => {})
   await expect(page.getByText('admin/api has joined.')).toBeVisible()
   await page.getByRole('button', { name: 'Close' }).click()
 
@@ -51,7 +51,7 @@ test('log in through Keyline, open a room and write in it', async ({ page }) => 
   await expect(page.getByRole('log')).toContainText('Approved: @admin/api may reply to admin/web.')
   await expect(page.getByRole('button', { name: 'Let admin/api reply' })).toHaveCount(0)
   const heard = await (
-    await page.request.get('/api/agent/messages?after=0', { headers: { Authorization: `Bearer ${joined.token}` } })
+    await page.request.get('/api/agent/messages', { headers: { Authorization: `Bearer ${joined.token}` } })
   ).json()
   expect(heard.at(-1).approval.question.text).toBe('@admin/api what does the server log?')
   await page.screenshot({ path: 'test-results/approved.png' })

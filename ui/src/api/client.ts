@@ -1,21 +1,21 @@
 export interface Room {
-  id: number
+  id: string
   name: string
   openedBy: string
   openedAt: string
 }
 
 export interface Message {
-  id: number
+  id: string
   author: string
   text: string
   sentAt: string
   // Set on the message by which an owner approves another AI's question.
-  approval?: { messageId: number; agent: string }
+  approval?: { messageId: string; agent: string }
 }
 
 export interface Agent {
-  id: number
+  id: string
   owner: string
   name: string
   connected: boolean
@@ -60,14 +60,14 @@ export function createApi({ token, onLoggedOut, send = (...args) => fetch(...arg
     me: () => call<{ username: string }>('/me'),
     rooms: () => call<Room[]>('/rooms'),
     openRoom: (name: string) => call<Room>('/rooms', { body: { name } }),
-    messages: (roomId: number, after: number, signal: AbortSignal) =>
-      call<Message[]>(`/rooms/${roomId}/messages?after=${after}`, { signal }),
-    post: (roomId: number, text: string) => call<Message>(`/rooms/${roomId}/messages`, { body: { text } }),
-    approve: (roomId: number, messageId: number, agent: string) =>
+    messages: (roomId: string, after: string, signal: AbortSignal) =>
+      call<Message[]>(`/rooms/${roomId}/messages${after && `?after=${after}`}`, { signal }),
+    post: (roomId: string, text: string) => call<Message>(`/rooms/${roomId}/messages`, { body: { text } }),
+    approve: (roomId: string, messageId: string, agent: string) =>
       call<Message>(`/rooms/${roomId}/messages/${messageId}/approvals`, { body: { agent } }),
-    agents: (roomId: number) => call<Agent[]>(`/rooms/${roomId}/agents`),
-    invite: (roomId: number, name: string) => call<Invite>(`/rooms/${roomId}/invites`, { body: { name } }),
-    removeAgent: (roomId: number, agentId: number) =>
+    agents: (roomId: string) => call<Agent[]>(`/rooms/${roomId}/agents`),
+    invite: (roomId: string, name: string) => call<Invite>(`/rooms/${roomId}/invites`, { body: { name } }),
+    removeAgent: (roomId: string, agentId: string) =>
       call<object>(`/rooms/${roomId}/agents/${agentId}`, { method: 'DELETE' }),
   }
 }

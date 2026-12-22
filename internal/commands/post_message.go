@@ -6,13 +6,15 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/gofrs/uuid/v5"
+
 	"github.com/The127/go-clock"
 	"github.com/The127/golinq/linq"
 )
 
 // PostMessage appends a person's message to a room's thread.
 type PostMessage struct {
-	RoomID int
+	RoomID uuid.UUID
 	Author string
 	Text   string
 }
@@ -26,18 +28,24 @@ type PostMessageResult struct {
 type PostMessageHandler struct {
 	db    *linq.DB
 	clock clock.Service
+	ids   uuid.Generator
 }
 
 // NewPostMessageHandler returns the handler.
-func NewPostMessageHandler(db *linq.DB, clock clock.Service) *PostMessageHandler {
-	return &PostMessageHandler{db: db, clock: clock}
+func NewPostMessageHandler(db *linq.DB, clock clock.Service, ids uuid.Generator) *PostMessageHandler {
+	return &PostMessageHandler{db: db, clock: clock, ids: ids}
 }
 
 // Handle stores the message.
 func (h *PostMessageHandler) Handle(ctx context.Context, command PostMessage) (PostMessageResult, error) {
-	message := &models.Message{RoomID: command.RoomID, Author: command.Author, Text: command.Text, SentAt: h.clock.Now().UTC()}
+	id, err := h.ids.NewV7()
+	if err != nil {
+		return PostMessageResult{}, fmt.Errorf("making an ID for the message: %w", err)
+	}
 
-	err := insert(ctx, h.db, message)
+	message := &models.Message{ID: id, RoomID: command.RoomID, Author: command.Author, Text: command.Text, SentAt: h.clock.Now().UTC()}
+
+	err = insert(ctx, h.db, message)
 	if errors.Is(err, linq.ErrForeignKeyViolation) {
 		return PostMessageResult{}, models.ErrNoRoom
 	}

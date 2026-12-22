@@ -51,7 +51,7 @@ func (s server) openRoom(w http.ResponseWriter, r *http.Request, username string
 }
 
 func (s server) readMessages(w http.ResponseWriter, r *http.Request, _ string) {
-	roomID, ok := pathNumber(w, r, "room")
+	roomID, ok := pathID(w, r, "room")
 	if !ok {
 		return
 	}
@@ -64,7 +64,7 @@ func (s server) readMessages(w http.ResponseWriter, r *http.Request, _ string) {
 	ctx, cancel := context.WithTimeout(r.Context(), longPoll)
 	defer cancel()
 
-	result, err := mediatr.Send[queries.WaitMessagesResult](ctx, s.mediator, queries.WaitMessages{RoomID: roomID, AfterID: afterID})
+	result, err := mediatr.Send[queries.WaitMessagesResult](ctx, s.mediator, queries.WaitMessages{RoomID: roomID, After: afterID})
 	// A reader that went away is not a failure.
 	if r.Context().Err() != nil {
 		return
@@ -79,7 +79,7 @@ func (s server) readMessages(w http.ResponseWriter, r *http.Request, _ string) {
 }
 
 func (s server) postMessage(w http.ResponseWriter, r *http.Request, username string) {
-	roomID, ok := pathNumber(w, r, "room")
+	roomID, ok := pathID(w, r, "room")
 	if !ok {
 		return
 	}

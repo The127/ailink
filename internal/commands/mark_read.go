@@ -6,13 +6,15 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/gofrs/uuid/v5"
+
 	"github.com/The127/golinq/linq"
 )
 
 // MarkRead notes how far an AI has read its room.
 type MarkRead struct {
-	AgentID   int
-	MessageID int
+	AgentID   uuid.UUID
+	MessageID uuid.UUID
 }
 
 // MarkReadResult is empty.
@@ -38,7 +40,20 @@ func (h *MarkReadHandler) Handle(ctx context.Context, command MarkRead) (MarkRea
 			return err
 		}
 
-		agent.LastReadID = max(agent.LastReadID, command.MessageID)
+		messageID, roomID := command.MessageID, agent.RoomID
+
+		message, err := session.Source[models.Message]().AsNoTracking().
+			Where(func(m models.Message) bool { return m.ID == messageID && m.RoomID == roomID }).
+			First(ctx)
+		if errors.Is(err, linq.ErrNotFound) {
+			return nil
+		}
+
+		if err != nil {
+			return err
+		}
+
+		agent.LastReadPosition = max(agent.LastReadPosition, message.Position)
 
 		return nil
 	})

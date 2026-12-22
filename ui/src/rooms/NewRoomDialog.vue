@@ -4,7 +4,7 @@ import type { Room } from '../api'
 import { AppButton, AppDialog } from '../design'
 
 const props = defineProps<{ open: (name: string) => Promise<Room> }>()
-const emit = defineEmits<{ opened: [roomId: number]; close: [] }>()
+const emit = defineEmits<{ opened: [roomId: string]; close: [] }>()
 
 const name = ref('')
 const busy = ref(false)

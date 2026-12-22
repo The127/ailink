@@ -18,7 +18,7 @@ POST {{url}}/api/rooms/{{room}}/invites
 HTTP 401
 
 # inviting into a room that isn't there
-POST {{url}}/api/rooms/999/invites
+POST {{url}}/api/rooms/01a3f2c0-0000-7000-8000-000000000999/invites
 Authorization: Bearer {{karo_token}}
 {"name": "api"}
 HTTP 404
@@ -58,7 +58,7 @@ Authorization: Bearer {{sam_token}}
 HTTP 200
 
 # the AI is told
-GET {{url}}/api/agent/messages?after=0
+GET {{url}}/api/agent/messages
 Authorization: Bearer {{agent_token}}
 HTTP 200
 [Asserts]

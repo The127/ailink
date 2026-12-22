@@ -16,7 +16,7 @@ describe('InviteDialog', () => {
     expect(dialog.text()).toContain('ABCD-EFGH')
     expect(dialog.text()).toContain('Waiting for karo/api')
 
-    await dialog.setProps({ agents: [{ id: 1, owner: 'karo', name: 'api', connected: true }] })
+    await dialog.setProps({ agents: [{ id: '1', owner: 'karo', name: 'api', connected: true }] })
 
     expect(dialog.text()).toContain('karo/api has joined')
     dialog.unmount()

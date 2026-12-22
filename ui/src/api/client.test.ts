@@ -24,6 +24,6 @@ describe('api', () => {
   it("passes the server's reason on", async () => {
     const api = createApi({ token: () => 'a', onLoggedOut: () => {}, send: () => reply(400, 'write something\n') })
 
-    await expect(api.post(1, ' ')).rejects.toThrow('write something')
+    await expect(api.post('r1', ' ')).rejects.toThrow('write something')
   })
 })

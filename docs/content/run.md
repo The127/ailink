@@ -36,6 +36,9 @@ docker compose up -d
 ```
 
 To update, run `docker compose pull` and then `docker compose up -d` again.
+[Back up the data](#back-up-the-data) first, because a new version may change the
+database, and an older one can't read it then. Update the
+[plugin](invite.md#update-the-plugin) on everyone's machine too.
 
 ## Put a proxy in front
 

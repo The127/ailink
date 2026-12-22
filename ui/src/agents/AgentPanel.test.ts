@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest'
 import AgentPanel from './AgentPanel.vue'
 
 const agents = [
-  { id: 1, owner: 'karo', name: 'api', connected: true },
-  { id: 2, owner: 'sam', name: 'web', connected: false },
+  { id: '1', owner: 'karo', name: 'api', connected: true },
+  { id: '2', owner: 'sam', name: 'web', connected: false },
 ]
 
 describe('AgentPanel', () => {
@@ -14,7 +14,7 @@ describe('AgentPanel', () => {
     expect(panel.findAll('[data-remove]')).toHaveLength(1)
     await panel.get('[data-remove]').trigger('click')
 
-    expect(panel.emitted('remove')).toEqual([[1]])
+    expect(panel.emitted('remove')).toEqual([['1']])
   })
 
   it('says which AIs are not listening', () => {

@@ -9,6 +9,8 @@ import (
 	"context"
 	"sync"
 
+	"github.com/gofrs/uuid/v5"
+
 	"github.com/The127/golinq/linq"
 
 	"github.com/The127/mediatr"
@@ -18,7 +20,7 @@ import (
 
 var _ = Describe("an AI posting", func() {
 	var (
-		roomID int
+		roomID uuid.UUID
 		joined commands.JoinRoomResult
 	)
 

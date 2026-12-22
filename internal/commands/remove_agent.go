@@ -6,13 +6,15 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/gofrs/uuid/v5"
+
 	"github.com/The127/golinq/linq"
 )
 
 // RemoveAgent takes an AI out of a room. Only its owner can.
 type RemoveAgent struct {
-	RoomID  int
-	AgentID int
+	RoomID  uuid.UUID
+	AgentID uuid.UUID
 	Owner   string
 }
 

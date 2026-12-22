@@ -4,7 +4,7 @@ import type { Agent } from '../api'
 import { personColour } from '../design'
 
 const props = defineProps<{ agents: Agent[]; me: string }>()
-defineEmits<{ remove: [agentId: number] }>()
+defineEmits<{ remove: [agentId: string] }>()
 
 const owners = computed(() => [...new Set([props.me, ...props.agents.map((agent) => agent.owner)])])
 </script>

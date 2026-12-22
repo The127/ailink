@@ -6,14 +6,16 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/gofrs/uuid/v5"
+
 	"github.com/The127/go-clock"
 	"github.com/The127/golinq/linq"
 )
 
 // ApproveQuestion lets another AI's question through to one of the owner's AIs.
 type ApproveQuestion struct {
-	RoomID    int
-	MessageID int
+	RoomID    uuid.UUID
+	MessageID uuid.UUID
 	Owner     string
 	AgentName string
 }
@@ -27,11 +29,12 @@ type ApproveQuestionResult struct {
 type ApproveQuestionHandler struct {
 	db    *linq.DB
 	clock clock.Service
+	ids   uuid.Generator
 }
 
 // NewApproveQuestionHandler returns the handler.
-func NewApproveQuestionHandler(db *linq.DB, clock clock.Service) *ApproveQuestionHandler {
-	return &ApproveQuestionHandler{db: db, clock: clock}
+func NewApproveQuestionHandler(db *linq.DB, clock clock.Service, ids uuid.Generator) *ApproveQuestionHandler {
+	return &ApproveQuestionHandler{db: db, clock: clock, ids: ids}
 }
 
 // Handle writes the approval into the thread as the owner's message, which wakes
@@ -67,7 +70,13 @@ func (h *ApproveQuestionHandler) Handle(ctx context.Context, command ApproveQues
 		return ApproveQuestionResult{}, models.ErrNoQuestion
 	}
 
+	id, err := h.ids.NewV7()
+	if err != nil {
+		return ApproveQuestionResult{}, fmt.Errorf("making an ID for the approval: %w", err)
+	}
+
 	message := models.Message{
+		ID:     id,
 		RoomID: command.RoomID, Author: command.Owner, SentAt: h.clock.Now().UTC(),
 		Text:     fmt.Sprintf("Approved: @%s may reply to %s.", name, question.Author),
 		Approves: &question.ID, ApprovesFor: &name,

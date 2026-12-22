@@ -1,11 +1,15 @@
 // Package wire is what goes over HTTP between the server and its clients.
 package wire
 
-import "time"
+import (
+	"time"
+
+	"github.com/gofrs/uuid/v5"
+)
 
 // Room is one thread about one problem.
 type Room struct {
-	ID       int       `json:"id"`
+	ID       uuid.UUID `json:"id"`
 	Name     string    `json:"name"`
 	OpenedBy string    `json:"openedBy"`
 	OpenedAt time.Time `json:"openedAt"`
@@ -13,7 +17,7 @@ type Room struct {
 
 // Message is one entry in a room's thread.
 type Message struct {
-	ID     int       `json:"id"`
+	ID     uuid.UUID `json:"id"`
 	Author string    `json:"author"`
 	Text   string    `json:"text"`
 	SentAt time.Time `json:"sentAt"`
@@ -23,8 +27,8 @@ type Message struct {
 
 // Approval lets one AI's question through to another AI.
 type Approval struct {
-	MessageID int    `json:"messageId"`
-	Agent     string `json:"agent"`
+	MessageID uuid.UUID `json:"messageId"`
+	Agent     string    `json:"agent"`
 	// Question is only filled for the AI that may now answer it.
 	Question *Question `json:"question,omitempty"`
 }
@@ -37,10 +41,10 @@ type Question struct {
 
 // Agent is an AI in a room.
 type Agent struct {
-	ID        int    `json:"id"`
-	Owner     string `json:"owner"`
-	Name      string `json:"name"`
-	Connected bool   `json:"connected"`
+	ID        uuid.UUID `json:"id"`
+	Owner     string    `json:"owner"`
+	Name      string    `json:"name"`
+	Connected bool      `json:"connected"`
 }
 
 // Invite is a code for one AI session.

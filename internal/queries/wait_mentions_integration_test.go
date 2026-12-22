@@ -9,6 +9,8 @@ import (
 	"context"
 	"time"
 
+	"github.com/gofrs/uuid/v5"
+
 	"github.com/The127/mediatr"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
@@ -16,7 +18,7 @@ import (
 
 var _ = Describe("waiting for mentions", func() {
 	var (
-		roomID int
+		roomID uuid.UUID
 		joined commands.JoinRoomResult
 	)
 

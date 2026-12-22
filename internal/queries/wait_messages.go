@@ -5,14 +5,16 @@ import (
 	"ailink/internal/models"
 	"context"
 
+	"github.com/gofrs/uuid/v5"
+
 	"github.com/The127/golinq/linq"
 )
 
-// WaitMessages asks for what was said in a room after the message AfterID. If
+// WaitMessages asks for what was said in a room after the message After. If
 // there is nothing yet, it waits until there is or until the context is done.
 type WaitMessages struct {
-	RoomID  int
-	AfterID int
+	RoomID uuid.UUID
+	After  uuid.UUID
 }
 
 // WaitMessagesResult holds the messages, the oldest first.
@@ -37,12 +39,17 @@ func (h *WaitMessagesHandler) Handle(ctx context.Context, query WaitMessages) (W
 		return WaitMessagesResult{}, err
 	}
 
+	position, err := positionOf(ctx, h.db, query.RoomID, query.After)
+	if err != nil {
+		return WaitMessagesResult{}, err
+	}
+
 	for {
 		changed := h.hub.Changed()
 
 		messages, err := h.db.NewSession().Source[models.Message]().AsNoTracking().
-			Where(func(m models.Message) bool { return m.RoomID == query.RoomID && m.ID > query.AfterID }).
-			OrderBy(func(m models.Message) any { return m.ID }).
+			Where(func(m models.Message) bool { return m.RoomID == query.RoomID && m.Position > position }).
+			OrderBy(func(m models.Message) any { return m.Position }).
 			ToList(ctx)
 		if err != nil || len(messages) > 0 {
 			return WaitMessagesResult{Messages: messages}, err
