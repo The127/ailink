@@ -32,6 +32,10 @@ with a concurrent spec.
   `<name>_integration_test.go`, with the build tag `integration`.
 - Every route has requests in `api-tests/`, with one comment naming each.
 
+## Documentation
+
+If a change alters what people see or set, update `docs/content/` with it.
+
 ## Checking your work
 
 `just ci` runs every check that CI runs, except the end-to-end tests. Run it

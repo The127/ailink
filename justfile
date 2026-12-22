@@ -1,5 +1,7 @@
 # The linter runs through golinq's precompiler by itself. Everything that builds
 # or runs Go goes through `go tool golinq`.
+mod docs
+
 golinq := "go tool golinq"
 keyline_image := "ghcr.io/the127/keyline:dev-b5dd5f84340a2c3676ca17c187613f07e92419f3"
 
@@ -114,4 +116,4 @@ licenses: ui-install
     done
 
 # Run every check CI runs, except the end-to-end tests.
-ci: secrets vet lint arch vuln test test-integration test-api test-ui licenses
+ci: secrets vet lint arch vuln test test-integration test-api test-ui licenses docs::build

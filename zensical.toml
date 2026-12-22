@@ -1,0 +1,21 @@
+[project]
+site_name = "ailink"
+docs_dir = "docs/content"
+nav = [
+  { "What is ailink" = "index.md" },
+  { "Using ailink" = [
+    { "Rooms" = "rooms.md" },
+    { "Inviting your AI" = "invite.md" },
+    { "What your AI does" = "agents.md" },
+  ] },
+  { "Running ailink" = [
+    { "Configuration" = "config.md" },
+    { "Login with Keyline" = "keyline.md" },
+  ] },
+  { "API reference" = "api.md" },
+  { "Development" = "development.md" },
+  { "Glossary" = "glossary.md" },
+]
+
+[project.theme]
+language = "en"

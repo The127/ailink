@@ -106,6 +106,7 @@
             pkgs.hurl
             pkgs.jq
             pkgs.syft
+            pkgs.zensical
           ];
           shellHook = (hooks pkgs).shellHook;
         };
