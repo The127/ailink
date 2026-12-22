@@ -11,9 +11,11 @@ import (
 	"ailink/internal/server"
 	"ailink/internal/setup"
 	"ailink/internal/systemd"
+	"ailink/ui"
 	"context"
 	"errors"
 	"flag"
+	"io/fs"
 	"log"
 	"net"
 	"os"
@@ -75,6 +77,11 @@ func serve(ctx context.Context) error {
 		return err
 	}
 
+	app, err := browserApp(settings.UI.Dir, ui.App())
+	if err != nil {
+		return err
+	}
+
 	verifier, err := auth.NewVerifier(ctx, settings.OIDC.Issuer, settings.OIDC.Audience, settings.OIDC.UsernameClaim)
 	if err != nil {
 		return err
@@ -94,7 +101,7 @@ func serve(ctx context.Context) error {
 		Issuer:   settings.OIDC.Issuer,
 		ClientID: settings.OIDC.ClientID,
 		Scopes:   settings.OIDC.Scopes,
-		UI:       settings.UI.Dir,
+		UI:       app,
 	})
 
 	var listening net.ListenConfig
@@ -114,4 +121,18 @@ func serve(ctx context.Context) error {
 	log.Printf("ailink on http://%s", listener.Addr())
 
 	return server.Serve(ctx, notifier, listener, handler, 10*time.Second)
+}
+
+// browserApp is the app the server shows: the one in folder, if that is set, or
+// else the one built into the program.
+func browserApp(folder string, builtIn fs.FS) (fs.FS, error) {
+	if folder != "" {
+		return os.DirFS(folder), nil
+	}
+
+	if builtIn == nil {
+		return nil, errors.New("this program has no browser app built in: build it with `just build`, or set AILINK__UI__DIR")
+	}
+
+	return builtIn, nil
 }

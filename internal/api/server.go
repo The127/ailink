@@ -4,6 +4,7 @@ package api
 
 import (
 	"context"
+	"io/fs"
 	"net/http"
 
 	"github.com/The127/mediatr"
@@ -22,8 +23,8 @@ type Config struct {
 	Issuer   string
 	ClientID string
 	Scopes   string
-	// UI is the folder with the built browser app.
-	UI string
+	// UI is the built browser app.
+	UI fs.FS
 }
 
 // Handler serves the API under /api and the browser app everywhere else.

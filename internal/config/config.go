@@ -44,7 +44,7 @@ type OIDC struct {
 	Scopes string `koanf:"scopes"`
 }
 
-// UI holds where the built browser app is.
+// UI holds where a browser app is that replaces the built-in one.
 type UI struct {
 	Dir string `koanf:"dir"`
 }
@@ -57,7 +57,6 @@ var defaults = Config{
 		// offline_access is how the standard asks for a refresh token.
 		Scopes: "openid profile email offline_access",
 	},
-	UI: UI{Dir: "ui/dist"},
 }
 
 // Load reads the settings from environ, in the form os.Environ returns. An

@@ -16,7 +16,7 @@ ui-install:
 # Build the browser app and the server.
 build: ui-install
     cd ui && pnpm build
-    {{golinq}} build -o ailink .
+    {{golinq}} build -tags embedui -o ailink .
 
 # Start a throwaway Keyline and its login page for local development.
 dev-up:
@@ -34,17 +34,18 @@ run: build
     AILINK__LISTEN_ADDRESS=localhost:8765 AILINK__OIDC__ISSUER=http://localhost:8091/oidc/karo ./ailink serve
 
 # Build the programs of a release, and their checksums, into dist/.
-release-build:
+release-build: ui-install
     #!/usr/bin/env sh
     set -eu
     rm -rf dist
     mkdir -p dist bin
     go build -o bin/golinq github.com/The127/golinq/cmd/golinq
+    (cd ui && pnpm build)
     for os in linux darwin windows; do
         for arch in amd64 arm64; do
             extension=
             if [ "$os" = windows ]; then extension=.exe; fi
-            CGO_ENABLED=0 GOOS=$os GOARCH=$arch bin/golinq build -trimpath -ldflags='-s -w' -o "dist/ailink_${os}_${arch}$extension" .
+            CGO_ENABLED=0 GOOS=$os GOARCH=$arch bin/golinq build -tags embedui -trimpath -ldflags='-s -w' -o "dist/ailink_${os}_${arch}$extension" .
         done
     done
     cd dist && sha256sum ailink_* > SHA256SUMS

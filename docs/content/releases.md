@@ -9,8 +9,8 @@ Each [release](https://github.com/The127/ailink/releases) has:
 | Their signature | `SHA256SUMS.sigstore.json` |
 | The container image for x86 and ARM | `ghcr.io/the127/ailink:<version>` |
 
-Note that the programs don't contain the browser app. To run a server, use the
-image or [build it](systemd.md).
+The programs and the image both contain the browser app, so either can run the
+[server](run.md). Note that the programs of version 0.1.0 don't contain it.
 
 ## Check a release
 

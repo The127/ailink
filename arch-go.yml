@@ -105,11 +105,17 @@ dependenciesRules:
       external:
         - github.com/The127/golinq.**
 
+  - package: '^ailink/ui$'
+    shouldOnlyDependsOn:
+      internal:
+        - '^ailink/ui$'
+
   # The programs put the packages together.
   - package: '^ailink$'
     shouldOnlyDependsOn:
       internal:
         - '^ailink/internal.**'
+        - '^ailink/ui$'
 
   - package: '^ailink/dev/testissuer$'
     shouldOnlyDependsOn:
