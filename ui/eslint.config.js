@@ -14,7 +14,7 @@ const isolated = (folder, forbidden) => ({
 })
 
 export default tseslint.config(
-  { ignores: ['dist/**'] },
+  { ignores: ['dist/**', 'coverage/**'] },
   ...tseslint.configs.recommended,
   ...pluginVue.configs['flat/essential'],
   { languageOptions: { globals: globals.browser, parserOptions: { parser: tseslint.parser } } },

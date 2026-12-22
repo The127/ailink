@@ -1,10 +1,9 @@
 package channel
 
 import (
+	"ailink/internal/wire"
 	"strings"
 	"testing"
-
-	"ailink/internal/wire"
 )
 
 // A session that only asks in its terminal leaves the room without an answer.

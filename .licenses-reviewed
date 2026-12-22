@@ -1,0 +1,15 @@
+# License files that syft cannot identify and that someone has read.
+# Each line names a module and the sha256 value syft gives the file.
+
+# A NOTICE file that comes with the Apache-2.0 license.
+github.com/coreos/go-oidc/v3 sha256:dccd26c6fd9c296daf44d0bc56bb4efc566edd4880381b3331c9a63e6e471338
+
+# Lists of the third-party code inside, under MIT, BSD, Apache-2.0, MPL-2.0 and public domain.
+modernc.org/libc sha256:f597097efe3d97021f89170746bd3a0fb9a8b6fb26b82043ed68a4e0283bee6c
+modernc.org/sqlite sha256:f4a00ade8f4057ab0ea49097d9c459df8559fcf10ca78da0c950343fb7428d37
+
+# SQLite's public domain statement.
+modernc.org/sqlite sha256:8438c9c89b849131ead81d5435cb97fcf052df5b0b286dda8a2d4c29e6cb3fd0
+
+# A link to the source of a logo, not code.
+modernc.org/memory sha256:5ae5bee3072a841376451b48d8cfcec7188e10543926d5870828d36c8a750dc5

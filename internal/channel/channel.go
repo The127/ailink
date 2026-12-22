@@ -3,6 +3,7 @@
 package channel
 
 import (
+	"ailink/internal/wire"
 	"context"
 	"encoding/json"
 	"errors"
@@ -13,8 +14,6 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
-
-	"ailink/internal/wire"
 )
 
 const retryDelay = 2 * time.Second
@@ -72,6 +71,7 @@ func Serve(ctx context.Context, transport mcp.Transport, baseURL string) error {
 	})
 	mcp.AddTool(server, &mcp.Tool{Name: "join_room", Description: "Join a chat room with an invite code."}, s.join)
 	mcp.AddTool(server, &mcp.Tool{Name: "post_message", Description: "Post a message in the chat room you joined."}, s.post)
+
 	return server.Run(ctx, &capturingTransport{Transport: transport, captured: func(c mcp.Connection) { s.connection = c }})
 }
 
@@ -83,11 +83,14 @@ func (s *session) join(ctx context.Context, _ *mcp.CallToolRequest, input joinIn
 
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
+
 	if s.leave != nil {
 		s.leave()
 	}
+
 	listening, leave := context.WithCancel(s.ctx)
 	s.joined, s.leave = joined, leave
+
 	s.room = &roomClient{baseURL: s.baseURL, token: joined.Token}
 	go s.forwardMentions(listening, *s.room, joined)
 
@@ -98,12 +101,15 @@ func (s *session) post(ctx context.Context, _ *mcp.CallToolRequest, input postIn
 	s.mutex.Lock()
 	room := s.room
 	s.mutex.Unlock()
+
 	if room == nil {
 		return nil, nil, errors.New("join a room first, with the invite code from its page")
 	}
+
 	if err := room.post(ctx, input.Text); err != nil {
 		return nil, nil, err
 	}
+
 	return textResult("posted"), nil, nil
 }
 
@@ -112,23 +118,32 @@ func (s *session) forwardMentions(ctx context.Context, room roomClient, joined w
 	for ctx.Err() == nil {
 		messages, err := room.mentions(ctx, lastSeenID)
 		if errors.Is(err, errRemoved) {
-			s.notify(ctx, "You were removed from the room, or another session took your place.")
+			if err := s.notify(ctx, "You were removed from the room, or another session took your place."); err != nil {
+				log.Printf("telling the session that it was removed: %v", err)
+			}
+
 			return
 		}
+
 		if err == nil && len(messages) > 0 {
 			err = s.notify(ctx, notificationText(messages, joined))
 		}
+
 		if err != nil {
 			if ctx.Err() != nil {
 				return
 			}
+
 			log.Printf("forwarding mentions: %v", err)
+
 			select {
 			case <-time.After(retryDelay):
 			case <-ctx.Done():
 			}
+
 			continue
 		}
+
 		if len(messages) > 0 {
 			lastSeenID = messages[len(messages)-1].ID
 		}
@@ -142,6 +157,7 @@ func (s *session) notify(ctx context.Context, content string) error {
 	if err != nil {
 		return err
 	}
+
 	return s.connection.Write(ctx, &jsonrpc.Request{Method: "notifications/claude/channel", Params: params})
 }
 
@@ -160,5 +176,6 @@ func (t *capturingTransport) Connect(ctx context.Context) (mcp.Connection, error
 	if err == nil {
 		t.captured(connection)
 	}
+
 	return connection, err
 }

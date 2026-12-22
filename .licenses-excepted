@@ -1,0 +1,8 @@
+# A license that syft finds in a module's files but that doesn't apply to what
+# we ship. Each line names a module, its version and the license, so a new
+# version has to be read again.
+
+# GPL text in testdata/, the test suite of a math library. None of it is compiled.
+modernc.org/libc v1.80.1 GPL-2.0-only
+# The LICENSE file puts the documentation under CC-BY-4.0, the code under Apache-2.0 and MIT.
+github.com/modelcontextprotocol/go-sdk v1.9.1 CC-BY-4.0

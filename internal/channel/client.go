@@ -1,6 +1,7 @@
 package channel
 
 import (
+	"ailink/internal/wire"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -12,8 +13,6 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
-
-	"ailink/internal/wire"
 )
 
 var errRemoved = errors.New("the server doesn't know this session anymore")
@@ -24,10 +23,12 @@ func CheckServerURL(baseURL string) error {
 	if err != nil {
 		return err
 	}
+
 	local := parsed.Hostname() == "localhost" || net.ParseIP(parsed.Hostname()).IsLoopback()
 	if parsed.Scheme == "https" || (parsed.Scheme == "http" && local) {
 		return nil
 	}
+
 	return fmt.Errorf("the server %q must start with https://, or be on this machine", baseURL)
 }
 
@@ -55,31 +56,41 @@ func (c roomClient) mentions(ctx context.Context, afterID int) ([]wire.Message, 
 // call sends a POST if there is a body, and a GET otherwise.
 func (c roomClient) call(ctx context.Context, path string, body, into any) error {
 	method, payload := http.MethodGet, io.Reader(nil)
+
 	if body != nil {
 		encoded, err := json.Marshal(body)
 		if err != nil {
 			return err
 		}
+
 		method, payload = http.MethodPost, bytes.NewReader(encoded)
 	}
+
 	req, err := http.NewRequestWithContext(ctx, method, c.baseURL+path, payload)
 	if err != nil {
 		return err
 	}
+
 	if c.token != "" {
 		req.Header.Set("Authorization", "Bearer "+c.token)
 	}
+
 	res, err := http.DefaultClient.Do(req)
 	if err != nil {
 		return err
 	}
-	defer res.Body.Close()
+
+	// A failed close of a body that was read loses nothing.
+	defer func() { _ = res.Body.Close() }()
+
 	if res.StatusCode == http.StatusUnauthorized {
 		return errRemoved
 	}
+
 	if res.StatusCode != http.StatusOK {
 		reason, _ := io.ReadAll(io.LimitReader(res.Body, 1024))
 		return fmt.Errorf("ailink: %s: %s", res.Status, strings.TrimSpace(string(reason)))
 	}
+
 	return json.NewDecoder(res.Body).Decode(into)
 }

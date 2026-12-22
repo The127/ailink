@@ -25,6 +25,7 @@ func NewVerifier(ctx context.Context, issuer, clientID string) (*Verifier, error
 	if err != nil {
 		return nil, fmt.Errorf("reaching the issuer %s: %w", issuer, err)
 	}
+
 	return &Verifier{tokens: provider.Verifier(&oidc.Config{ClientID: clientID})}, nil
 }
 
@@ -35,14 +36,17 @@ func (v *Verifier) Username(ctx context.Context, token string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+
 	var claims struct {
 		PreferredUsername string `json:"preferred_username"`
 	}
 	if err := verified.Claims(&claims); err != nil {
 		return "", err
 	}
+
 	if !usernamePattern.MatchString(claims.PreferredUsername) {
 		return "", errors.New("the token has no usable username")
 	}
+
 	return claims.PreferredUsername, nil
 }

@@ -1,0 +1,99 @@
+# Which packages may import which, checked by `just arch`. arch-go turns each
+# pattern into a regular expression and matches it anywhere in the import path,
+# so every pattern starts at the module path. arch-go reads packages like
+# `go build` does, so it doesn't see test files or files behind a build tag.
+version: 1
+threshold:
+  compliance: 100
+  coverage: 100
+dependenciesRules:
+  - package: '^ailink/internal/models$'
+    shouldOnlyDependsOn:
+      internal:
+        - '^ailink/internal/models$'
+
+  - package: '^ailink/internal/hub$'
+    shouldOnlyDependsOn:
+      internal:
+        - '^ailink/internal/hub$'
+
+  - package: '^ailink/internal/config$'
+    shouldOnlyDependsOn:
+      internal:
+        - '^ailink/internal/config$'
+
+  - package: '^ailink/internal/auth$'
+    shouldOnlyDependsOn:
+      internal:
+        - '^ailink/internal/auth$'
+
+  - package: '^ailink/internal/auth/authtest$'
+    shouldOnlyDependsOn:
+      internal:
+        - '^ailink/internal/auth/authtest$'
+
+  - package: '^ailink/internal/wire$'
+    shouldOnlyDependsOn:
+      internal:
+        - '^ailink/internal/wire$'
+
+  - package: '^ailink/internal/db$'
+    shouldOnlyDependsOn:
+      internal:
+        - '^ailink/internal/db/migrations$'
+        - '^ailink/internal/models$'
+
+  - package: '^ailink/internal/db/migrations$'
+    shouldOnlyDependsOn:
+      internal:
+        - '^ailink/internal/db/migrations$'
+
+  - package: '^ailink/internal/commands$'
+    shouldOnlyDependsOn:
+      internal:
+        - '^ailink/internal/models$'
+        - '^ailink/internal/hub$'
+
+  - package: '^ailink/internal/queries$'
+    shouldOnlyDependsOn:
+      internal:
+        - '^ailink/internal/models$'
+        - '^ailink/internal/hub$'
+
+  - package: '^ailink/internal/channel$'
+    shouldOnlyDependsOn:
+      internal:
+        - '^ailink/internal/models$'
+        - '^ailink/internal/wire$'
+
+  - package: '^ailink/internal/setup$'
+    shouldOnlyDependsOn:
+      internal:
+        - '^ailink/internal/commands$'
+        - '^ailink/internal/queries$'
+        - '^ailink/internal/hub$'
+
+  # The API's handlers go through the mediator, so they don't touch the database.
+  - package: '^ailink/internal/api$'
+    shouldOnlyDependsOn:
+      internal:
+        - '^ailink/internal/commands$'
+        - '^ailink/internal/queries$'
+        - '^ailink/internal/models$'
+        - '^ailink/internal/wire$'
+    shouldNotDependsOn:
+      internal:
+        - '^ailink/internal/db$'
+      external:
+        - github.com/The127/golinq.**
+
+  # The programs put the packages together.
+  - package: '^ailink$'
+    shouldOnlyDependsOn:
+      internal:
+        - '^ailink/internal.**'
+
+  - package: '^ailink/dev/testissuer$'
+    shouldOnlyDependsOn:
+      internal:
+        - '^ailink/internal/auth/authtest$'

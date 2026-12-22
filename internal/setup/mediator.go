@@ -1,0 +1,43 @@
+// Package setup puts the handlers together.
+package setup
+
+import (
+	"ailink/internal/commands"
+	"ailink/internal/hub"
+	"ailink/internal/queries"
+
+	"github.com/The127/go-clock"
+	"github.com/The127/go-random"
+	"github.com/The127/golinq/linq"
+	"github.com/The127/mediatr"
+)
+
+// Services is what the handlers work with.
+type Services struct {
+	DB     *linq.DB
+	Clock  clock.Service
+	Random random.Service
+	Hub    *hub.Hub
+}
+
+// Mediator registers every command and query handler.
+func Mediator(services Services) mediatr.Mediator {
+	m := mediatr.NewMediator()
+	db, clock, random, hub := services.DB, services.Clock, services.Random, services.Hub
+
+	mediatr.RegisterHandler(m, commands.NewOpenRoomHandler(db, clock).Handle)
+	mediatr.RegisterHandler(m, commands.NewPostMessageHandler(db, clock, hub).Handle)
+	mediatr.RegisterHandler(m, commands.NewInviteAgentHandler(db, clock, random).Handle)
+	mediatr.RegisterHandler(m, commands.NewJoinRoomHandler(db, clock, random, hub).Handle)
+	mediatr.RegisterHandler(m, commands.NewRemoveAgentHandler(db, hub).Handle)
+	mediatr.RegisterHandler(m, commands.NewPostAsAgentHandler(db, clock, hub).Handle)
+	mediatr.RegisterHandler(m, commands.NewMarkReadHandler(db).Handle)
+
+	mediatr.RegisterHandler(m, queries.NewListRoomsHandler(db).Handle)
+	mediatr.RegisterHandler(m, queries.NewWaitMessagesHandler(db, hub).Handle)
+	mediatr.RegisterHandler(m, queries.NewWaitMentionsHandler(db, hub).Handle)
+	mediatr.RegisterHandler(m, queries.NewFindAgentHandler(db).Handle)
+	mediatr.RegisterHandler(m, queries.NewListAgentsHandler(db, hub).Handle)
+
+	return m
+}

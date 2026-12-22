@@ -1,19 +1,19 @@
 package auth_test
 
 import (
+	"ailink/internal/auth"
+	"ailink/internal/auth/authtest"
 	"context"
 	"testing"
 	"time"
-
-	"ailink/internal/auth"
-	"ailink/internal/auth/authtest"
 )
 
-func newVerifier(t *testing.T, issuer *authtest.FakeIssuer) *auth.Verifier {
+func newVerifier(t *testing.T, issuer *authtest.Issuer) *auth.Verifier {
 	verifier, err := auth.NewVerifier(context.Background(), issuer.URL, "ailink-web")
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	return verifier
 }
 
@@ -29,6 +29,7 @@ func TestGoodTokenNamesItsUser(t *testing.T) {
 
 func TestBadTokensAreRefused(t *testing.T) {
 	issuer, stranger := authtest.NewFakeIssuer(t), authtest.NewFakeIssuer(t)
+
 	verifier := newVerifier(t, issuer)
 	for name, token := range map[string]string{
 		"empty":                  "",

@@ -1,0 +1,64 @@
+version: "2"
+
+run:
+  build-tags:
+    - integration
+
+linters:
+  default: standard
+  enable:
+    - errorlint
+    - forbidigo
+    - gosec
+    - makezero
+    - revive
+    - wsl_v5
+  settings:
+    forbidigo:
+      analyze-types: true
+      forbid:
+        - pattern: ^rand\.
+          pkg: ^crypto/rand$
+          msg: Take a random.Service from github.com/The127/go-random.
+        - pattern: ^time\.(Now|Since|Until)$
+          pkg: ^time$
+          msg: Take a clock.Service from github.com/The127/go-clock.
+        - pattern: ^random\.NewPseudoRandom
+          pkg: ^github\.com/The127/go-random$
+          msg: Use random.NewCryptoRandom. A pseudo-random source isn't safe for secrets.
+        - pattern: ^randomtest\.
+          pkg: ^github\.com/The127/go-random/randomtest$
+          msg: The mock only works in tests. Use random.NewCryptoRandom.
+    makezero:
+      always: true
+    # Ginkgo and Gomega are written to be dot-imported.
+    revive:
+      # Configuring a rule turns off revive's default rules otherwise.
+      enable-default-rules: true
+      rules:
+        - name: dot-imports
+          arguments:
+            - allowed-packages:
+                - github.com/onsi/ginkgo/v2
+                - github.com/onsi/gomega
+    staticcheck:
+      dot-import-whitelist:
+        - github.com/onsi/ginkgo/v2
+        - github.com/onsi/gomega
+    wsl_v5:
+      enable:
+        - after-block
+  exclusions:
+    rules:
+      - path: _test\.go$
+        linters:
+          - forbidigo
+      # The test issuer has to work without the server's services.
+      - path: internal/auth/authtest/
+        linters:
+          - forbidigo
+
+formatters:
+  enable:
+    - gofumpt
+    - goimports

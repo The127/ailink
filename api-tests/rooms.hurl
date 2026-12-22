@@ -1,0 +1,72 @@
+# open a room
+POST {{url}}/api/rooms
+Authorization: Bearer {{karo_token}}
+{"name": "  login fails  "}
+HTTP 200
+[Captures]
+room: jsonpath "$.id"
+[Asserts]
+jsonpath "$.name" == "login fails"
+jsonpath "$.openedBy" == "karo"
+
+# it shows in the list
+GET {{url}}/api/rooms
+Authorization: Bearer {{sam_token}}
+HTTP 200
+[Asserts]
+jsonpath "$[*].id" contains {{room}}
+
+# the author comes from the login, not from the body
+POST {{url}}/api/rooms/{{room}}/messages
+Authorization: Bearer {{sam_token}}
+{"text": "hi", "author": "karo"}
+HTTP 200
+[Asserts]
+jsonpath "$.author" == "sam"
+
+# the thread is read from a message on
+GET {{url}}/api/rooms/{{room}}/messages?after=0
+Authorization: Bearer {{karo_token}}
+HTTP 200
+[Asserts]
+jsonpath "$" count == 1
+jsonpath "$[0].text" == "hi"
+
+# a blank room name is refused
+POST {{url}}/api/rooms
+Authorization: Bearer {{karo_token}}
+{"name": "  "}
+HTTP 400
+
+# a blank message is refused
+POST {{url}}/api/rooms/{{room}}/messages
+Authorization: Bearer {{karo_token}}
+{"text": " \n "}
+HTTP 400
+
+# something that is not JSON is refused
+POST {{url}}/api/rooms/{{room}}/messages
+Authorization: Bearer {{karo_token}}
+`hello`
+HTTP 400
+
+# a room number that is no number is refused
+GET {{url}}/api/rooms/x/messages?after=0
+Authorization: Bearer {{karo_token}}
+HTTP 400
+
+# a missing after parameter is refused
+GET {{url}}/api/rooms/{{room}}/messages
+Authorization: Bearer {{karo_token}}
+HTTP 400
+
+# posting to a room that isn't there
+POST {{url}}/api/rooms/999/messages
+Authorization: Bearer {{karo_token}}
+{"text": "hi"}
+HTTP 404
+
+# reading a room that isn't there
+GET {{url}}/api/rooms/999/messages?after=0
+Authorization: Bearer {{karo_token}}
+HTTP 404

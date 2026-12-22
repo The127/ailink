@@ -1,0 +1,117 @@
+# The linter runs through golinq's precompiler by itself. Everything that builds
+# or runs Go goes through `go tool golinq`.
+golinq := "go tool golinq"
+keyline_image := "ghcr.io/the127/keyline:dev-b5dd5f84340a2c3676ca17c187613f07e92419f3"
+
+# List the recipes.
+default:
+    @{{just_executable()}} --list
+
+# Install the packages of the browser app.
+ui-install:
+    cd ui && pnpm install --frozen-lockfile
+
+# Build the browser app and the server.
+build: ui-install
+    cd ui && pnpm build
+    {{golinq}} build -o ailink .
+
+# Start a throwaway Keyline and its login page for local development.
+dev-up:
+    docker run -d --rm --name ailink-dev-keyline --platform linux/amd64 -p 8091:8081 -v "{{justfile_directory()}}/dev/keyline.yaml:/app/config.yaml:ro" {{keyline_image}} /app/api --config /app/config.yaml
+    docker run -d --rm --name ailink-dev-keyline-ui --platform linux/amd64 -p 5180:80 -e KEYLINE_API_URL=http://localhost:8091 -e KEYLINE_HOST=http://localhost:5180 ghcr.io/the127/keyline-ui:v0.4.5
+    @echo "Waiting for Keyline."
+    curl -fsS -o /dev/null --retry 60 --retry-delay 1 --retry-all-errors http://localhost:8091/oidc/karo/.well-known/openid-configuration
+
+# Stop them.
+dev-down:
+    docker stop ailink-dev-keyline ailink-dev-keyline-ui
+
+# Run ailink against the local Keyline.
+run: build
+    AILINK__LISTEN_ADDRESS=localhost:8765 AILINK__OIDC__ISSUER=http://localhost:8091/oidc/karo ./ailink serve
+
+# Run the Go unit tests with the race detector, and write coverage/unit.out.
+test:
+    mkdir -p coverage
+    {{golinq}} test -race -coverpkg=ailink/... -coverprofile=coverage/unit.out ./...
+
+# Run the unit and integration tests, and write coverage/integration.out.
+test-integration:
+    mkdir -p coverage
+    {{golinq}} test -race -tags integration -coverpkg=ailink/... -coverprofile=coverage/integration.out ./...
+
+# Run the API tests in api-tests/ against a server of their own, and write coverage/api.out.
+test-api:
+    dev/with-test-server.sh coverage/api.out sh -c 'hurl --test --variables-file "$AILINK_TEST_VARIABLES" --variable "url=$AILINK_TEST_URL" api-tests/*.hurl'
+
+# Run the tests of the browser app, and write ui/coverage/lcov.info.
+test-ui: ui-install
+    cd ui && pnpm test --coverage
+
+# Run the end-to-end tests in Chrome. Needs `just dev-up`.
+test-e2e: build
+    cd ui && pnpm e2e
+
+# Build and vet the Go code.
+vet:
+    {{golinq}} build ./...
+    {{golinq}} vet -tags integration ./...
+
+# Lint the Go code, the browser app and the GitHub workflows.
+lint: ui-install
+    golangci-lint run ./...
+    actionlint
+    cd ui && pnpm lint && pnpm exec vue-tsc --noEmit
+
+# Format the Go code in place.
+fmt:
+    golangci-lint fmt ./...
+
+# Check which packages may import which, as arch-go.yml says.
+arch:
+    go tool arch-go
+
+# Check the dependencies for known vulnerabilities.
+vuln: ui-install
+    govulncheck ./...
+    cd ui && pnpm audit --prod
+
+# Check every commit for secrets, like private keys.
+secrets:
+    gitleaks git --redact --no-banner --log-opts=HEAD
+
+# Make an SBOM of what we ship, and check that every part of it has a license .grant.yaml allows.
+licenses: ui-install
+    #!/usr/bin/env sh
+    set -eu
+    rm -rf bin
+    mkdir -p bin/ui
+    {{golinq}} build -o bin/go/ailink .
+    # Only what the browser app ships, not the tools that build it.
+    cp ui/package.json ui/pnpm-lock.yaml bin/ui/
+    (cd bin/ui && pnpm install --prod --frozen-lockfile --ignore-scripts --config.node-linker=hoisted >/dev/null)
+    # syft would list the whole lockfile, build tools included, and it has no licenses.
+    rm bin/ui/pnpm-lock.yaml bin/ui/package.json
+    for part in go ui; do
+        # For a folder syft only reads lockfiles unless asked to read installed packages.
+        syft scan "dir:bin/$part" --config .syft.yaml --select-catalogers +javascript-package-cataloger -q -o "syft-json=bin/$part.sbom.json"
+        if ! jq -e '.artifacts | length > 0' "bin/$part.sbom.json" >/dev/null; then
+            echo "syft found nothing in bin/$part" >&2
+            exit 1
+        fi
+        unreviewed=$(jq -r '.artifacts[] | .name as $module | .licenses[]? | select(.value | startswith("sha256:")) | "\($module) \(.value) \(.urls[0] // "")"' "bin/$part.sbom.json" \
+            | awk 'NR == FNR { if (!/^#/ && NF) reviewed[$1 " " $2] = 1; next } !reviewed[$1 " " $2]' .licenses-reviewed - | sort -u)
+        if [ -n "$unreviewed" ]; then
+            echo "syft can't identify these license files. Read them and add them to .licenses-reviewed:" >&2
+            echo "$unreviewed" >&2
+            exit 1
+        fi
+        excepted=$(awk '!/^#/ && NF' .licenses-excepted | jq -R 'split(" ")' | jq -s .)
+        jq --argjson excepted "$excepted" '.artifacts |= map(. as $a | .licenses |= map(select([$a.name, $a.version, .spdxExpression] as $found | $excepted | index([$found]) | not)))' \
+            "bin/$part.sbom.json" > "bin/$part.checked.sbom.json"
+        grant check --config .grant.yaml "bin/$part.checked.sbom.json"
+    done
+
+# Run every check CI runs, except the end-to-end tests.
+ci: secrets vet lint arch vuln test test-integration test-api test-ui licenses
