@@ -79,6 +79,7 @@ test('log in through Keyline, open a room and write in it', async ({ page }) => 
   await page.screenshot({ path: 'test-results/approved.png' })
 
   await page.getByRole('button', { name: 'Remove' }).first().click()
+  await expect(page.getByRole('button', { name: 'Remove' })).toHaveCount(1)
   await page.getByRole('button', { name: 'Remove' }).click()
   await expect(page.getByText('No AI here')).toBeVisible()
 
