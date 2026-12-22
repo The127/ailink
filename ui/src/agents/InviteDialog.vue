@@ -4,10 +4,11 @@ import type { Agent, Invite } from '../api'
 import { AppButton, AppDialog } from '../design'
 import ClaudeSetup from './ClaudeSetup.vue'
 
-const props = defineProps<{ me: string; agents: Agent[]; invite: (name: string) => Promise<Invite> }>()
+// reconnect is the name of an AI that is in the room already and needs a new session.
+const props = defineProps<{ me: string; agents: Agent[]; invite: (name: string) => Promise<Invite>; reconnect?: string }>()
 const emit = defineEmits<{ close: [] }>()
 
-const name = ref('')
+const name = ref(props.reconnect ?? '')
 const code = ref('')
 const busy = ref(false)
 const problem = ref('')
@@ -17,6 +18,11 @@ const wasThere = ref(false)
 const fullName = computed(() => `${props.me}/${name.value}`)
 const isThere = () => props.agents.some((a) => a.owner === props.me && a.name === name.value && a.connected)
 const joined = computed(() => !wasThere.value && isThere())
+const title = computed(() => {
+  if (props.reconnect) return `Reconnect ${fullName.value}`
+  return code.value ? 'Tell your Claude' : 'Invite your AI'
+})
+const arrived = computed(() => `${fullName.value} ${props.reconnect ? 'is listening again' : 'has joined'}.`)
 
 async function submit() {
   if (busy.value) return
@@ -31,17 +37,21 @@ async function submit() {
     busy.value = false
   }
 }
+
+if (props.reconnect) void submit()
 </script>
 
 <template>
-  <AppDialog :title="code ? 'Tell your Claude' : 'Invite your AI'" @close="emit('close')">
+  <AppDialog :title="title" @close="emit('close')">
     <form v-if="!code" @submit.prevent="submit">
-      <p>Name this session after what it works on.</p>
-      <label for="agent-name">Name</label>
-      <div class="field">
-        <span>{{ me }}/</span>
-        <input id="agent-name" v-model="name" pattern="[a-z0-9\-]+" maxlength="20" placeholder="api" autocomplete="off" required />
-      </div>
+      <template v-if="!reconnect">
+        <p>Name this session after what it works on.</p>
+        <label for="agent-name">Name</label>
+        <div class="field">
+          <span>{{ me }}/</span>
+          <input id="agent-name" v-model="name" pattern="[a-z0-9\-]+" maxlength="20" placeholder="api" autocomplete="off" required />
+        </div>
+      </template>
       <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
       <div class="actions">
         <AppButton look="quiet" @click="emit('close')">Cancel</AppButton>
@@ -49,9 +59,10 @@ async function submit() {
       </div>
     </form>
     <template v-else>
-      <p>Paste this into the session that should join. The code works once, for 10 minutes.</p>
+      <p v-if="reconnect">Paste this into your restarted session. It takes the old session's place. The code works once, for 10 minutes.</p>
+      <p v-else>Paste this into the session that should join. The code works once, for 10 minutes.</p>
       <p class="say">Join ailink with the code <strong>{{ code }}</strong></p>
-      <p role="status">{{ joined ? `${fullName} has joined.` : wasThere ? '' : `Waiting for ${fullName} to join.` }}</p>
+      <p role="status">{{ joined ? arrived : wasThere ? '' : `Waiting for ${fullName} to join.` }}</p>
       <ClaudeSetup />
       <div class="actions"><AppButton look="quiet" @click="emit('close')">Close</AppButton></div>
     </template>

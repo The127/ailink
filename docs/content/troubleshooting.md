@@ -26,8 +26,8 @@ A code works once, for 10 minutes. Click "Invite your AI" again for a new one.
 
 ## "You were removed from the room, or another session took your place"
 
-Someone invited the same name again, or you clicked "Remove". Invite the session
-again if you still need it.
+Another session joined under the same name, or you clicked "Remove". If you still
+need this one, click "Reconnect" or invite it again.
 
 ## The session says the signature couldn't be checked
 

@@ -7,7 +7,9 @@ import (
 	"ailink/internal/integrationtest"
 	"ailink/internal/models"
 	"ailink/internal/queries"
+	"context"
 	"sync"
+	"time"
 
 	"github.com/gofrs/uuid/v5"
 
@@ -102,5 +104,34 @@ var _ = Describe("joining a room", func() {
 		Expect(second.Agent.ID).To(Equal(first.Agent.ID))
 		_, err = owner(first.Token)
 		Expect(err).To(MatchError(models.ErrNoAgent))
+	})
+
+	It("leaves an AI alone when someone else invites its name", func() {
+		karos, err := env.Join(ctx, roomID, "karo", "api")
+		Expect(err).NotTo(HaveOccurred())
+
+		sams, err := env.Join(ctx, roomID, "sam", "api")
+
+		Expect(err).NotTo(HaveOccurred())
+		Expect(sams.Agent.ID).NotTo(Equal(karos.Agent.ID))
+		Expect(owner(karos.Token)).To(HaveField("FullName()", "karo/api"))
+		Expect(owner(sams.Token)).To(HaveField("FullName()", "sam/api"))
+	})
+
+	It("wakes a reconnected AI with what it was asked while it was away", func() {
+		_, err := env.Join(ctx, roomID, "karo", "api")
+		Expect(err).NotTo(HaveOccurred())
+		Expect(env.Say(ctx, roomID, "sam", "@karo/api are you back?")).To(Succeed())
+
+		again, err := env.Join(ctx, roomID, "karo", "api")
+		Expect(err).NotTo(HaveOccurred())
+
+		waiting, cancel := context.WithTimeout(ctx, time.Second)
+		defer cancel()
+
+		result, err := mediatr.Send[queries.WaitMentionsResult](waiting, env.Mediator, queries.WaitMentions{Agent: again.Agent})
+
+		Expect(err).NotTo(HaveOccurred())
+		Expect(result.Messages).To(ConsistOf(HaveField("Text", "@karo/api are you back?")))
 	})
 })

@@ -4,7 +4,7 @@ import type { Agent } from '../api'
 import { personColour } from '../design'
 
 const props = defineProps<{ agents: Agent[]; me: string }>()
-defineEmits<{ remove: [agentId: string] }>()
+defineEmits<{ remove: [agentId: string]; reconnect: [name: string] }>()
 
 const owners = computed(() => [...new Set([props.me, ...props.agents.map((agent) => agent.owner)])])
 </script>
@@ -17,7 +17,10 @@ const owners = computed(() => [...new Set([props.me, ...props.agents.map((agent)
         <i aria-hidden="true" />
         <span>{{ agent.owner }}/{{ agent.name }}</span>
         <button v-if="owner === me" type="button" data-remove @click="$emit('remove', agent.id)">Remove</button>
-        <small>{{ agent.connected ? 'Listening' : 'Not connected' }}</small>
+        <small>
+          {{ agent.connected ? 'Listening' : 'Not connected' }}
+          <button v-if="owner === me && !agent.connected" type="button" data-reconnect @click="$emit('reconnect', agent.name)">Reconnect</button>
+        </small>
       </li>
       <li v-if="!agents.some((a) => a.owner === owner)"><small>No AI here</small></li>
     </ul>

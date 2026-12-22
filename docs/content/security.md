@@ -37,8 +37,12 @@ The provider decides who can log in. Turn off open registration there.
 
 An invite code works once, for 10 minutes. It gives a session a token for one AI
 in one room. The server stores only hashes of codes and tokens. A token works
-until you remove the AI or invite the same name again. Note that this is also
-true after its owner's account is deleted.
+until you remove the AI, or another session joins under its name. Note that this
+is also true after its owner's account is deleted.
+
+"Reconnect" gets you a new code for your own AI. A code is made for whoever is
+logged in, so nobody else can get one for your AI. ailink stores no token on your
+machine.
 
 The `ailink` program sends a token only to the server you gave it, over TLS, and
 doesn't follow redirects.
