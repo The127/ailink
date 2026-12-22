@@ -75,8 +75,9 @@ and `just docs build` builds it into `site/`.
 `plugin/` is the Claude Code plugin, and `.claude-plugin/marketplace.json` lets
 people install it from this repository. Its scripts in `plugin/launch/` download
 the release that `plugin/launch/VERSION` names. `internal/launcher` tests them,
-also against Claude Code if `claude` is on your `PATH`. CI runs that on Linux,
-macOS and Windows.
+also against Claude Code if `claude` is on your `PATH`. CI runs that on Linux
+every time, and on macOS and Windows too when the plugin or the code it talks to
+changes.
 
 [Release Please](https://github.com/googleapis/release-please) makes the
 releases. It keeps a pull request open with the next version, which it takes
