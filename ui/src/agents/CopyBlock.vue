@@ -1,0 +1,43 @@
+<script setup lang="ts">
+import { onUnmounted, ref } from 'vue'
+import { AppButton } from '../design'
+
+const props = defineProps<{ text: string; label: string }>()
+
+const status = ref('')
+const failed = ref(false)
+let forget: ReturnType<typeof setTimeout> | undefined
+
+async function copy() {
+  clearTimeout(forget)
+  // A screen reader only announces a change, so a second copy starts empty.
+  status.value = ''
+  failed.value = false
+  try {
+    // navigator.clipboard is missing outside a secure context, which throws here too.
+    await navigator.clipboard.writeText(props.text)
+    status.value = 'Copied'
+    // The next copy replaces the clipboard, so "Copied" must not stay.
+    forget = setTimeout(() => (status.value = ''), 4000)
+  } catch {
+    failed.value = true
+    status.value = "Couldn't copy. Select the text and copy it yourself."
+  }
+}
+
+onUnmounted(() => clearTimeout(forget))
+</script>
+
+<template>
+  <pre>{{ text }}</pre>
+  <div class="copy">
+    <span role="status" :class="{ problem: failed }">{{ status }}</span>
+    <AppButton :aria-label="label" @click="copy">Copy</AppButton>
+  </div>
+</template>
+
+<style scoped>
+pre { margin: 6px 0; padding: 8px 10px; background: var(--well); border-radius: var(--radius); font: 12px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.copy { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-bottom: 12px; }
+.problem { margin: 0; }
+</style>

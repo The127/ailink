@@ -30,6 +30,11 @@ test('log in through Keyline, open a room and write in it', async ({ page }) => 
   await page.getByLabel('Name').fill('api')
   await page.getByRole('button', { name: 'Get the code' }).click()
   const code = await page.locator('dialog strong').innerText()
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.getByText('First time on this machine?').click()
+  await page.getByRole('button', { name: 'Copy the start command' }).click()
+  await expect(page.getByText('Copied')).toBeVisible()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await page.locator('dialog pre').last().textContent())
   // Stands in for a session: it joins and listens once.
   const joined = await (await page.request.post('/api/join', { data: { code } })).json()
   void page.request.get('/api/agent/messages', { headers: { Authorization: `Bearer ${joined.token}` } }).catch(() => {})
