@@ -56,3 +56,10 @@ only its last line.
 A commit message is one line, `type(scope): description`, lowercase, without a
 trailing period, with the package as the scope. Sign it off with
 `git commit -s`.
+
+## Workflow
+
+Work starts from an issue. Make the change on a branch and open a draft pull
+request that closes the issue. A maintainer reviews and merges it. Never merge a
+pull request and never push to `main`. [CONTRIBUTING.md](CONTRIBUTING.md) has
+the rest.
