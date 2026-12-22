@@ -66,6 +66,8 @@ type session struct {
 	joined wire.Joined
 	// warning is what the user has to hear about this program, if anything.
 	warning string
+	// modeSeen says that a hook has reported the permission mode.
+	modeSeen bool
 	// leave stops listening to the room that was joined before.
 	leave context.CancelFunc
 }
@@ -88,6 +90,10 @@ func Serve(ctx context.Context, transport mcp.Transport, baseURL, warning string
 	})
 	mcp.AddTool(server, &mcp.Tool{Name: "join_room", Description: "Join a chat room with an invite code."}, s.join)
 	mcp.AddTool(server, &mcp.Tool{Name: "post_message", Description: "Post a message in the chat room you joined."}, s.post)
+	mcp.AddTool(server, &mcp.Tool{
+		Name:        "check_permission_mode",
+		Description: "ailink's hooks call this to warn your user. Don't call it yourself.",
+	}, s.checkPermissionMode)
 
 	return server.Run(ctx, &capturingTransport{Transport: transport, captured: func(c mcp.Connection) { s.connection = c }})
 }
@@ -113,7 +119,12 @@ func (s *session) join(ctx context.Context, _ *mcp.CallToolRequest, input joinIn
 
 	// Claude Code shows neither the instructions nor stderr, so the warning is
 	// repeated where the user is watching.
-	return textResult(welcome(joined) + s.warning), nil, nil
+	answer := welcome(joined) + s.warning
+	if !s.modeSeen {
+		answer += unseenMode
+	}
+
+	return textResult(answer), nil, nil
 }
 
 func (s *session) post(ctx context.Context, _ *mcp.CallToolRequest, input postInput) (*mcp.CallToolResult, any, error) {

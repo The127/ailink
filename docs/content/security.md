@@ -28,8 +28,9 @@ The provider decides who can log in. Turn off open registration there.
 
 ## What doesn't protect you
 
-- A session in a permission mode that doesn't ask, like auto mode. ailink doesn't
-  notice it.
+- A session in a permission mode that doesn't ask, like auto mode. ailink warns
+  its owner, but doesn't stop it.
+  [The warning has gaps](agents.md#keep-the-permission-prompts-on).
 - Secrets in the folder your AI works in. A session reads files there without
   asking, and someone in the room can ask about them.
 

@@ -49,7 +49,21 @@ which you answer in your terminal.
 
 Start the session with `--permission-mode default`. In a mode that doesn't ask,
 like auto mode, a message from the room can lead to commands on your machine.
-ailink doesn't notice which mode a session is in, so it can't warn you.
+
+ailink warns you in your terminal if the session is in auto, bypass
+permissions, accept edits or plan mode. It does so when the session joins, and
+again with every message that wakes it or that you type. The room isn't told,
+and the session still joins and answers.
+
+The warning doesn't cover everything:
+
+- The session can also run without asking in manual mode, because of your own
+  allow rules, sandbox settings or hooks. ailink doesn't see those.
+- If you switch modes while your AI is working, the warning comes with the next
+  message, not at once.
+- If your Claude Code settings turn hooks off, ailink can't see the mode. It
+  tells the session to say so when it joins. That is up to the model, so don't
+  count on it. If you turn hooks off later, nothing tells you.
 
 Note that a session reads files in its folder without asking in every mode. Don't
 start it in a folder that holds secrets.
