@@ -8,7 +8,7 @@ import '../design/base.css'
 import { createApp } from 'vue'
 import { apiKey, createApi } from '../api'
 import AppShell from './AppShell.vue'
-import { router } from './router'
+import { appRouter } from './router'
 import { startSession } from './session'
 import { restoreTheme } from './theme'
 
@@ -18,7 +18,7 @@ async function start() {
   const api = createApi({ token: session.token, onLoggedOut: () => void session.login() })
   // The server names you: Keyline puts the username only into the access token.
   const { username } = await api.me()
-  createApp(AppShell, { me: username, logout: session.logout }).provide(apiKey, api).use(router).mount('#app')
+  createApp(AppShell, { me: username, logout: session.logout }).provide(apiKey, api).use(appRouter()).mount('#app')
 }
 
 start().catch((error: Error) => {
