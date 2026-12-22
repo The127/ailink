@@ -66,6 +66,17 @@ dependenciesRules:
         - '^ailink/internal/models$'
         - '^ailink/internal/wire$'
 
+  - package: '^ailink/internal/server$'
+    shouldOnlyDependsOn:
+      internal:
+        - '^ailink/internal/systemd$'
+        - '^ailink/internal/systemd/systemdtest$'
+
+  - package: '^ailink/internal/systemd.**'
+    shouldOnlyDependsOn:
+      internal:
+        - '^ailink/internal/systemd.**'
+
   # Only tests, of the plugin's scripts. They run ailink as a program.
   - package: '^ailink/internal/launcher$'
     shouldNotDependsOn:

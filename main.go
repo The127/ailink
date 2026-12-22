@@ -8,13 +8,14 @@ import (
 	"ailink/internal/config"
 	"ailink/internal/db"
 	"ailink/internal/hub"
+	"ailink/internal/server"
 	"ailink/internal/setup"
+	"ailink/internal/systemd"
 	"context"
 	"errors"
 	"flag"
 	"log"
 	"net"
-	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
@@ -95,28 +96,21 @@ func serve(ctx context.Context) error {
 		UI:       settings.UI.Dir,
 	})
 
-	server := &http.Server{
-		Addr: settings.ListenAddress, Handler: handler, ReadHeaderTimeout: 5 * time.Second,
-		// Requests that wait for messages end when ctx does.
-		BaseContext: func(net.Listener) context.Context { return ctx },
-	}
+	var listening net.ListenConfig
 
-	go func() {
-		<-ctx.Done()
-
-		shutdown, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
-		defer cancel()
-
-		if err := server.Shutdown(shutdown); err != nil {
-			log.Printf("shutting down: %v", err)
-		}
-	}()
-
-	log.Printf("ailink on http://%s", settings.ListenAddress)
-
-	if err := server.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
+	listener, err := listening.Listen(ctx, "tcp", settings.ListenAddress)
+	if err != nil {
 		return err
 	}
 
-	return nil
+	notifier, err := systemd.Open()
+	if err != nil {
+		return err
+	}
+
+	defer func() { _ = notifier.Close() }()
+
+	log.Printf("ailink on http://%s", listener.Addr())
+
+	return server.Serve(ctx, notifier, listener, handler, 10*time.Second)
 }
