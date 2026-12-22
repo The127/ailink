@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/gofrs/uuid/v5"
+
 	"github.com/The127/go-clock"
 	"github.com/The127/golinq/linq"
 )
@@ -25,11 +27,12 @@ type PostAsAgentResult struct {
 type PostAsAgentHandler struct {
 	db    *linq.DB
 	clock clock.Service
+	ids   uuid.Generator
 }
 
 // NewPostAsAgentHandler returns the handler.
-func NewPostAsAgentHandler(db *linq.DB, clock clock.Service) *PostAsAgentHandler {
-	return &PostAsAgentHandler{db: db, clock: clock}
+func NewPostAsAgentHandler(db *linq.DB, clock clock.Service, ids uuid.Generator) *PostAsAgentHandler {
+	return &PostAsAgentHandler{db: db, clock: clock, ids: ids}
 }
 
 // Handle stores the message. It also counts it on the AI's row, so that the
@@ -37,7 +40,12 @@ func NewPostAsAgentHandler(db *linq.DB, clock clock.Service) *PostAsAgentHandler
 func (h *PostAsAgentHandler) Handle(ctx context.Context, command PostAsAgent) (PostAsAgentResult, error) {
 	var message *models.Message
 
-	err := saveWithRetry(ctx, h.db, func(session *linq.Session) error {
+	id, err := h.ids.NewV7()
+	if err != nil {
+		return PostAsAgentResult{}, fmt.Errorf("making an ID for the message: %w", err)
+	}
+
+	err = saveWithRetry(ctx, h.db, func(session *linq.Session) error {
 		agent, err := session.Source[models.Agent]().
 			Where(func(a models.Agent) bool { return a.TokenHash == command.Agent.TokenHash }).
 			First(ctx)
@@ -50,7 +58,7 @@ func (h *PostAsAgentHandler) Handle(ctx context.Context, command PostAsAgent) (P
 		}
 
 		agent.PostCount++
-		message = &models.Message{RoomID: agent.RoomID, Author: agent.FullName(), Text: command.Text, SentAt: h.clock.Now().UTC()}
+		message = &models.Message{ID: id, RoomID: agent.RoomID, Author: agent.FullName(), Text: command.Text, SentAt: h.clock.Now().UTC()}
 
 		return session.Add(message)
 	})

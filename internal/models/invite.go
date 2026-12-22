@@ -6,6 +6,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/gofrs/uuid/v5"
+
 	"github.com/The127/go-random"
 	"github.com/The127/golinq/linq"
 )
@@ -18,9 +20,9 @@ const codeLetters = "ABCDEFGHJKMNPQRSTVWXYZ23456789"
 
 // Invite lets one AI session into one room, once.
 type Invite struct {
-	ID        int
+	ID        uuid.UUID
 	CodeHash  string
-	RoomID    int
+	RoomID    uuid.UUID
 	Room      linq.ManyToOne[Room]
 	Owner     string
 	AgentName string

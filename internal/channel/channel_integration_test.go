@@ -50,8 +50,8 @@ func TestASessionJoinsWithACodeAndIsWokenAndAnswers(t *testing.T) {
 
 	session.callTool("post_message", map[string]string{"text": "a unit is wrong"})
 
-	result, err := mediatr.Send[queries.WaitMessagesResult](ctx, env.Mediator, queries.WaitMessages{RoomID: roomID, AfterID: 2})
+	result, err := mediatr.Send[queries.WaitMessagesResult](ctx, env.Mediator, queries.WaitMessages{RoomID: roomID})
 	require.NoError(t, err)
-	require.Len(t, result.Messages, 1)
-	assert.Equal(t, "karo/api", result.Messages[0].Author)
+	require.NotEmpty(t, result.Messages)
+	assert.Equal(t, "karo/api", result.Messages[len(result.Messages)-1].Author)
 }

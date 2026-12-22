@@ -1,10 +1,14 @@
 package models
 
-import "time"
+import (
+	"time"
+
+	"github.com/gofrs/uuid/v5"
+)
 
 // Room is one thread about one problem.
 type Room struct {
-	ID       int
+	ID       uuid.UUID
 	Name     string
 	OpenedBy string
 	OpenedAt time.Time

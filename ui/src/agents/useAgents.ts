@@ -3,7 +3,7 @@ import type { Agent, Api } from '../api'
 
 const refreshEvery = 3000
 
-export function useAgents(api: Pick<Api, 'agents' | 'invite' | 'removeAgent'>, roomId: number) {
+export function useAgents(api: Pick<Api, 'agents' | 'invite' | 'removeAgent'>, roomId: string) {
   const agents = ref<Agent[]>([])
   const problem = ref('')
 
@@ -15,7 +15,7 @@ export function useAgents(api: Pick<Api, 'agents' | 'invite' | 'removeAgent'>, r
     }
   }
 
-  async function remove(agentId: number) {
+  async function remove(agentId: string) {
     problem.value = ''
     try {
       await api.removeAgent(roomId, agentId)

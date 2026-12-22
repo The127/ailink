@@ -6,6 +6,8 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/gofrs/uuid/v5"
+
 	"github.com/The127/golinq/linq"
 )
 
@@ -19,7 +21,7 @@ type WaitMentionsResult struct {
 	Messages []models.Message
 	// Questions holds, by ID, the questions that approvals in Messages let
 	// through to this AI.
-	Questions map[int]models.Message
+	Questions map[uuid.UUID]models.Message
 }
 
 // WaitMentionsHandler handles WaitMentions.
@@ -47,8 +49,8 @@ func (h *WaitMentionsHandler) Handle(ctx context.Context, query WaitMentions) (W
 		}
 
 		unread, err := h.db.NewSession().Source[models.Message]().AsNoTracking().
-			Where(func(m models.Message) bool { return m.RoomID == agent.RoomID && m.ID > agent.LastReadID }).
-			OrderBy(func(m models.Message) any { return m.ID }).
+			Where(func(m models.Message) bool { return m.RoomID == agent.RoomID && m.Position > agent.LastReadPosition }).
+			OrderBy(func(m models.Message) any { return m.Position }).
 			ToList(ctx)
 		if err != nil {
 			return WaitMentionsResult{}, err
@@ -70,8 +72,8 @@ func (h *WaitMentionsHandler) Handle(ctx context.Context, query WaitMentions) (W
 
 // approvedQuestions reads the questions themselves, which the AI can't see
 // otherwise and may have read past.
-func (h *WaitMentionsHandler) approvedQuestions(ctx context.Context, agent models.Agent, messages []models.Message) (map[int]models.Message, error) {
-	questions := map[int]models.Message{}
+func (h *WaitMentionsHandler) approvedQuestions(ctx context.Context, agent models.Agent, messages []models.Message) (map[uuid.UUID]models.Message, error) {
+	questions := map[uuid.UUID]models.Message{}
 
 	for _, message := range messages {
 		if message.ApprovesFor == nil || *message.ApprovesFor != agent.FullName() {

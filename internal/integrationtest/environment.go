@@ -12,6 +12,8 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/gofrs/uuid/v5"
+
 	"github.com/The127/go-clock"
 	"github.com/The127/go-random"
 	"github.com/The127/golinq/linq"
@@ -46,25 +48,25 @@ func New(ctx context.Context, dir string) (*Environment, error) {
 }
 
 // Room opens a room and returns its ID.
-func (e *Environment) Room(ctx context.Context, name string) (int, error) {
+func (e *Environment) Room(ctx context.Context, name string) (uuid.UUID, error) {
 	result, err := mediatr.Send[commands.OpenRoomResult](ctx, e.Mediator, commands.OpenRoom{Name: name, OpenedBy: "karo"})
 	return result.Room.ID, err
 }
 
 // Say posts a message.
-func (e *Environment) Say(ctx context.Context, roomID int, author, text string) error {
+func (e *Environment) Say(ctx context.Context, roomID uuid.UUID, author, text string) error {
 	_, err := mediatr.Send[commands.PostMessageResult](ctx, e.Mediator, commands.PostMessage{RoomID: roomID, Author: author, Text: text})
 	return err
 }
 
 // Invite returns a code for owner/name.
-func (e *Environment) Invite(ctx context.Context, roomID int, owner, name string) (string, error) {
+func (e *Environment) Invite(ctx context.Context, roomID uuid.UUID, owner, name string) (string, error) {
 	result, err := mediatr.Send[commands.InviteAgentResult](ctx, e.Mediator, commands.InviteAgent{RoomID: roomID, Owner: owner, Name: name})
 	return result.Code, err
 }
 
 // Join invites owner/name and joins with the code.
-func (e *Environment) Join(ctx context.Context, roomID int, owner, name string) (commands.JoinRoomResult, error) {
+func (e *Environment) Join(ctx context.Context, roomID uuid.UUID, owner, name string) (commands.JoinRoomResult, error) {
 	code, err := e.Invite(ctx, roomID, owner, name)
 	if err != nil {
 		return commands.JoinRoomResult{}, err

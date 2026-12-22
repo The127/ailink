@@ -5,6 +5,8 @@ import "github.com/The127/golinq/linq"
 type messageConfiguration struct{}
 
 func (messageConfiguration) Configure(builder *linq.EntityBuilder[Message]) {
+	builder.HasKey(func(m Message) any { return m.Position })
+	builder.HasIndex(func(m Message) any { return m.ID }).IsUnique()
 	// The database lets a question be approved once for each AI. Messages that
 	// approve nothing don't collide, because NULLs are all different.
 	builder.HasIndex(func(m Message) any { return Approval{Approves: m.Approves, ApprovesFor: m.ApprovesFor} }).IsUnique()

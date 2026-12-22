@@ -5,7 +5,7 @@ import MessageComposer from './MessageComposer.vue'
 import MessageList from './MessageList.vue'
 import { useThread } from './useThread'
 
-const props = defineProps<{ roomId: number; me: string }>()
+const props = defineProps<{ roomId: string; me: string }>()
 const api = useApi()
 const { messages, lost } = useThread(api, toRef(props, 'roomId'))
 </script>

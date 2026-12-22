@@ -8,30 +8,39 @@ import (
 	"errors"
 	"log"
 	"net/http"
-	"strconv"
 	"strings"
+
+	"github.com/gofrs/uuid/v5"
 )
 
 const maxBodyBytes = 64 << 10
 
-func pathNumber(w http.ResponseWriter, r *http.Request, name string) (int, bool) {
-	number, err := strconv.Atoi(r.PathValue(name))
+// pathID reads an ID from the path.
+func pathID(w http.ResponseWriter, r *http.Request, name string) (uuid.UUID, bool) {
+	id, err := uuid.FromString(r.PathValue(name))
 	if err != nil {
-		http.Error(w, "the "+name+" in the path is not a number", http.StatusBadRequest)
-		return 0, false
+		http.Error(w, "the "+name+" in the path is not an ID", http.StatusBadRequest)
+		return uuid.Nil, false
 	}
 
-	return number, true
+	return id, true
 }
 
-func afterParameter(w http.ResponseWriter, r *http.Request) (int, bool) {
-	afterID, err := strconv.Atoi(r.URL.Query().Get("after"))
-	if err != nil {
-		http.Error(w, "set the after parameter", http.StatusBadRequest)
-		return 0, false
+// afterParameter reads the ID of the last message the caller has. A caller
+// without one asks from the start.
+func afterParameter(w http.ResponseWriter, r *http.Request) (uuid.UUID, bool) {
+	given := r.URL.Query().Get("after")
+	if given == "" {
+		return uuid.Nil, true
 	}
 
-	return afterID, true
+	id, err := uuid.FromString(given)
+	if err != nil {
+		http.Error(w, "the after parameter is not an ID", http.StatusBadRequest)
+		return uuid.Nil, false
+	}
+
+	return id, true
 }
 
 func readJSON(w http.ResponseWriter, r *http.Request, into any) bool {
@@ -66,7 +75,7 @@ func writeJSON(w http.ResponseWriter, value any) {
 
 func writeError(w http.ResponseWriter, err error) {
 	switch {
-	case errors.Is(err, models.ErrNoRoom), errors.Is(err, models.ErrNoAgent), errors.Is(err, models.ErrNoQuestion):
+	case errors.Is(err, models.ErrNoRoom), errors.Is(err, models.ErrNoMessage), errors.Is(err, models.ErrNoAgent), errors.Is(err, models.ErrNoQuestion):
 		http.Error(w, err.Error(), http.StatusNotFound)
 	case errors.Is(err, models.ErrApproved):
 		http.Error(w, err.Error(), http.StatusConflict)

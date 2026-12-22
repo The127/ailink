@@ -12,6 +12,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/gofrs/uuid/v5"
+
 	"github.com/modelcontextprotocol/go-sdk/jsonrpc"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -131,9 +133,9 @@ func (s *session) post(ctx context.Context, _ *mcp.CallToolRequest, input postIn
 }
 
 func (s *session) forwardMentions(ctx context.Context, room roomClient, joined wire.Joined) {
-	lastSeenID := 0
+	lastSeen := uuid.Nil
 	for ctx.Err() == nil {
-		messages, err := room.mentions(ctx, lastSeenID)
+		messages, err := room.mentions(ctx, lastSeen)
 		if errors.Is(err, errRemoved) {
 			if err := s.notify(ctx, "You were removed from the room, or another session took your place."); err != nil {
 				log.Printf("telling the session that it was removed: %v", err)
@@ -162,7 +164,7 @@ func (s *session) forwardMentions(ctx context.Context, room roomClient, joined w
 		}
 
 		if len(messages) > 0 {
-			lastSeenID = messages[len(messages)-1].ID
+			lastSeen = messages[len(messages)-1].ID
 		}
 	}
 }

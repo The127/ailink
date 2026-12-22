@@ -8,6 +8,8 @@ var (
 	ErrNoRoom = errors.New("there is no such room")
 	// ErrBadCode says that an invite code is unknown, used or too old.
 	ErrBadCode = errors.New("that code doesn't work, ask for a new one")
+	// ErrNoMessage says that there is no message with that ID in the room.
+	ErrNoMessage = errors.New("there is no such message in the room")
 	// ErrNoAgent says that the AI is not, or no longer, in a room.
 	ErrNoAgent = errors.New("there is no such AI in the room")
 	// ErrNoQuestion says that a message is not another AI's question to the AI.

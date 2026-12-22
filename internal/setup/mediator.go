@@ -6,6 +6,8 @@ import (
 	"ailink/internal/hub"
 	"ailink/internal/queries"
 
+	"github.com/gofrs/uuid/v5"
+
 	"github.com/The127/go-clock"
 	"github.com/The127/go-random"
 	"github.com/The127/golinq/linq"
@@ -26,14 +28,16 @@ func Mediator(services Services) mediatr.Mediator {
 
 	m := mediatr.NewMediator()
 	db, clock, random, hub := services.DB, services.Clock, services.Random, services.Hub
+	// One generator, so that IDs made in the same millisecond still sort by age.
+	ids := uuid.NewGenWithOptions(uuid.WithEpochFunc(clock.Now), uuid.WithRandomReader(random.Reader()))
 
-	mediatr.RegisterHandler(m, commands.NewOpenRoomHandler(db, clock).Handle)
-	mediatr.RegisterHandler(m, commands.NewPostMessageHandler(db, clock).Handle)
-	mediatr.RegisterHandler(m, commands.NewInviteAgentHandler(db, clock, random).Handle)
-	mediatr.RegisterHandler(m, commands.NewJoinRoomHandler(db, clock, random).Handle)
+	mediatr.RegisterHandler(m, commands.NewOpenRoomHandler(db, clock, ids).Handle)
+	mediatr.RegisterHandler(m, commands.NewPostMessageHandler(db, clock, ids).Handle)
+	mediatr.RegisterHandler(m, commands.NewInviteAgentHandler(db, clock, random, ids).Handle)
+	mediatr.RegisterHandler(m, commands.NewJoinRoomHandler(db, clock, random, ids).Handle)
 	mediatr.RegisterHandler(m, commands.NewRemoveAgentHandler(db).Handle)
-	mediatr.RegisterHandler(m, commands.NewPostAsAgentHandler(db, clock).Handle)
-	mediatr.RegisterHandler(m, commands.NewApproveQuestionHandler(db, clock).Handle)
+	mediatr.RegisterHandler(m, commands.NewPostAsAgentHandler(db, clock, ids).Handle)
+	mediatr.RegisterHandler(m, commands.NewApproveQuestionHandler(db, clock, ids).Handle)
 	mediatr.RegisterHandler(m, commands.NewMarkReadHandler(db).Handle)
 
 	mediatr.RegisterHandler(m, queries.NewListRoomsHandler(db).Handle)

@@ -11,8 +11,9 @@ import (
 	"net"
 	"net/http"
 	"net/url"
-	"strconv"
 	"strings"
+
+	"github.com/gofrs/uuid/v5"
 )
 
 var errRemoved = errors.New("the server doesn't know this session anymore")
@@ -51,9 +52,15 @@ func (c roomClient) post(ctx context.Context, text string) error {
 }
 
 // mentions returns no messages when the server's wait ran out.
-func (c roomClient) mentions(ctx context.Context, afterID int) ([]wire.Message, error) {
+func (c roomClient) mentions(ctx context.Context, after uuid.UUID) ([]wire.Message, error) {
 	var messages []wire.Message
-	return messages, c.call(ctx, "/api/agent/messages?after="+strconv.Itoa(afterID), nil, &messages)
+
+	path := "/api/agent/messages"
+	if !after.IsNil() {
+		path += "?after=" + after.String()
+	}
+
+	return messages, c.call(ctx, path, nil, &messages)
 }
 
 // call sends a POST if there is a body, and a GET otherwise.

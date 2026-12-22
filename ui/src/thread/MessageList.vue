@@ -7,7 +7,7 @@ import MessageItem from './MessageItem.vue'
 const props = defineProps<{
   messages: Message[]
   me: string
-  approve: (messageId: number, agent: string) => Promise<unknown>
+  approve: (messageId: string, agent: string) => Promise<unknown>
 }>()
 
 const approved = computed(

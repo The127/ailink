@@ -15,10 +15,10 @@ const route = useRoute()
 const router = useRouter()
 const naming = ref(false)
 
-const currentId = computed(() => Number(route.params.roomId) || undefined)
+const currentId = computed(() => (route.params.roomId as string | undefined) || undefined)
 const current = computed(() => rooms.value.find((room) => room.id === currentId.value))
 
-function show(roomId: number) {
+function show(roomId: string) {
   naming.value = false
   void router.push(`/rooms/${roomId}`)
 }

@@ -83,7 +83,7 @@ func TestAReaderThatLeavesIsNoFailure(t *testing.T) {
 	ctx, leave := context.WithCancel(t.Context())
 	time.AfterFunc(20*time.Millisecond, leave)
 
-	request := httptest.NewRequestWithContext(ctx, http.MethodGet, "/api/rooms/1/messages?after=0", nil)
+	request := httptest.NewRequestWithContext(ctx, http.MethodGet, "/api/rooms/01a3f2c0-0000-7000-8000-000000000001/messages", nil)
 	request.Header.Set("Authorization", "Bearer good")
 
 	response := httptest.NewRecorder()

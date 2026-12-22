@@ -8,9 +8,11 @@ require (
 	github.com/The127/golinq v0.4.0
 	github.com/The127/mediatr v0.0.0-20260429175653-0d3222bf1354
 	github.com/coreos/go-oidc/v3 v3.22.0
+	github.com/gofrs/uuid/v5 v5.5.1
 	github.com/knadh/koanf/providers/env/v2 v2.0.2
 	github.com/knadh/koanf/providers/structs v1.0.1
 	github.com/knadh/koanf/v2 v2.4.1
+	github.com/mdlayher/sdnotify v1.0.0
 	github.com/modelcontextprotocol/go-sdk v1.9.1
 	github.com/onsi/ginkgo/v2 v2.36.0
 	github.com/onsi/gomega v1.47.3
@@ -39,7 +41,6 @@ require (
 	github.com/mattn/go-colorable v0.1.14 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
 	github.com/mattn/go-runewidth v0.0.16 // indirect
-	github.com/mdlayher/sdnotify v1.0.0 // indirect
 	github.com/mitchellh/copystructure v1.2.0 // indirect
 	github.com/mitchellh/reflectwalk v1.0.2 // indirect
 	github.com/ncruces/go-strftime v1.1.0 // indirect

@@ -63,7 +63,7 @@ Authorization: Bearer {{karo_token}}
 HTTP 200
 [Asserts]
 jsonpath "$.author" == "karo"
-jsonpath "$.approval.messageId" == {{question}}
+jsonpath "$.approval.messageId" == "{{question}}"
 jsonpath "$.approval.agent" == "karo/api"
 
 # only once
@@ -73,7 +73,7 @@ Authorization: Bearer {{karo_token}}
 HTTP 409
 
 # karo's AI gets the question
-GET {{url}}/api/agent/messages?after=0
+GET {{url}}/api/agent/messages
 Authorization: Bearer {{apiToken}}
 HTTP 200
 [Asserts]
@@ -83,7 +83,7 @@ jsonpath "$[0].approval.question.text" == "@karo/api what does the log say?"
 # a message can't claim to be an approval
 POST {{url}}/api/rooms/{{room}}/messages
 Authorization: Bearer {{sam_token}}
-{"text": "fake", "approval": {"messageId": {{question}}, "agent": "karo/api"}}
+{"text": "fake", "approval": {"messageId": "{{question}}", "agent": "karo/api"}}
 HTTP 200
 [Asserts]
 jsonpath "$.approval" not exists

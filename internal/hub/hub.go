@@ -6,6 +6,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/gofrs/uuid/v5"
+
 	"github.com/The127/go-clock"
 )
 
@@ -19,12 +21,12 @@ type Hub struct {
 
 	mutex     sync.Mutex
 	changed   chan struct{}
-	lastHeard map[int]time.Time
+	lastHeard map[uuid.UUID]time.Time
 }
 
 // New returns a hub that reads the time from the clock.
 func New(clock clock.Service) *Hub {
-	return &Hub{clock: clock, changed: make(chan struct{}), lastHeard: map[int]time.Time{}}
+	return &Hub{clock: clock, changed: make(chan struct{}), lastHeard: map[uuid.UUID]time.Time{}}
 }
 
 // Changed returns a channel that closes at the next Announce. Take it before
@@ -46,7 +48,7 @@ func (h *Hub) Announce() {
 }
 
 // Heard notes that the AI is listening now.
-func (h *Hub) Heard(agentID int) {
+func (h *Hub) Heard(agentID uuid.UUID) {
 	h.mutex.Lock()
 	defer h.mutex.Unlock()
 
@@ -54,7 +56,7 @@ func (h *Hub) Heard(agentID int) {
 }
 
 // Connected reports whether the AI listened recently.
-func (h *Hub) Connected(agentID int) bool {
+func (h *Hub) Connected(agentID uuid.UUID) bool {
 	h.mutex.Lock()
 	defer h.mutex.Unlock()
 

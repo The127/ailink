@@ -6,6 +6,8 @@ import (
 	"ailink/internal/commands"
 	"ailink/internal/models"
 
+	"github.com/gofrs/uuid/v5"
+
 	"github.com/The127/mediatr"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
@@ -23,7 +25,7 @@ var _ = Describe("inviting an AI", func() {
 	})
 
 	It("is refused for a room that isn't there", func() {
-		_, err := env.Invite(ctx, 42, "karo", "api")
+		_, err := env.Invite(ctx, uuid.Must(uuid.NewV7()), "karo", "api")
 
 		Expect(err).To(MatchError(models.ErrNoRoom))
 	})

@@ -19,12 +19,19 @@ var _ = Describe("marking as read", func() {
 		joined, err := env.Join(ctx, roomID, "karo", "api")
 		Expect(err).NotTo(HaveOccurred())
 
+		for range 20 {
+			Expect(env.Say(ctx, roomID, "sam", "hi")).To(Succeed())
+		}
+
+		thread, err := mediatr.Send[queries.WaitMessagesResult](ctx, env.Mediator, queries.WaitMessages{RoomID: roomID})
+		Expect(err).NotTo(HaveOccurred())
+
 		var marks sync.WaitGroup
-		for id := range 20 {
+		for _, message := range thread.Messages {
 			marks.Go(func() {
 				defer GinkgoRecover()
 
-				_, err := mediatr.Send[commands.MarkReadResult](ctx, env.Mediator, commands.MarkRead{AgentID: joined.Agent.ID, MessageID: id + 1})
+				_, err := mediatr.Send[commands.MarkReadResult](ctx, env.Mediator, commands.MarkRead{AgentID: joined.Agent.ID, MessageID: message.ID})
 				Expect(err).NotTo(HaveOccurred())
 			})
 		}
@@ -34,6 +41,8 @@ var _ = Describe("marking as read", func() {
 		found, err := mediatr.Send[queries.FindAgentResult](ctx, env.Mediator, queries.FindAgent{Token: joined.Token})
 
 		Expect(err).NotTo(HaveOccurred())
-		Expect(found.Agent.LastReadID).To(Equal(20))
+
+		newest := thread.Messages[len(thread.Messages)-1]
+		Expect(found.Agent.LastReadPosition).To(Equal(newest.Position))
 	})
 })

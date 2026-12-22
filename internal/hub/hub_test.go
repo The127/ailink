@@ -4,6 +4,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/gofrs/uuid/v5"
+
 	"github.com/The127/go-clock"
 	"github.com/stretchr/testify/assert"
 )
@@ -15,19 +17,20 @@ func TestAnAIStopsCountingAsConnected(t *testing.T) {
 	now := time.Date(2026, 12, 22, 12, 0, 0, 0, time.UTC)
 	clk, setTime := clock.NewMockClock(now)
 	h := New(clk)
-	h.Heard(1)
+	first, second := uuid.Must(uuid.NewV4()), uuid.Must(uuid.NewV4())
+	h.Heard(first)
 
 	// act
-	before := h.Connected(1)
+	before := h.Connected(first)
 
 	setTime(now.Add(connectedFor))
 
-	after := h.Connected(1)
+	after := h.Connected(first)
 
 	// assert
 	assert.True(t, before)
 	assert.False(t, after)
-	assert.False(t, h.Connected(2))
+	assert.False(t, h.Connected(second))
 }
 
 func TestAnnounceWakesEveryoneWhoTookTheChannelBefore(t *testing.T) {

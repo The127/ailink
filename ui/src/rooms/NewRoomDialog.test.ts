@@ -4,7 +4,7 @@ import NewRoomDialog from './NewRoomDialog.vue'
 
 describe('NewRoomDialog', () => {
   it('opens the room that was named', async () => {
-    const open = vi.fn(() => Promise.resolve({ id: 4, name: 'login fails', openedBy: 'karo', openedAt: '' }))
+    const open = vi.fn(() => Promise.resolve({ id: '4', name: 'login fails', openedBy: 'karo', openedAt: '' }))
     const dialog = mount(NewRoomDialog, { props: { open }, attachTo: document.body })
 
     await dialog.get('input').setValue('  login fails ')
@@ -12,7 +12,7 @@ describe('NewRoomDialog', () => {
     await flushPromises()
 
     expect(open).toHaveBeenCalledWith('login fails')
-    expect(dialog.emitted('opened')).toEqual([[4]])
+    expect(dialog.emitted('opened')).toEqual([['4']])
     dialog.unmount()
   })
 })

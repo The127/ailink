@@ -4,13 +4,13 @@ import type { Api, Message } from '../api'
 const retryAfter = 2000
 
 // useThread keeps reading a room for as long as it is shown.
-export function useThread(api: Pick<Api, 'messages'>, roomId: Ref<number>) {
+export function useThread(api: Pick<Api, 'messages'>, roomId: Ref<string>) {
   const messages = ref<Message[]>([])
   const lost = ref(false)
   let reading = new AbortController()
 
-  async function read(room: number, signal: AbortSignal) {
-    let after = 0
+  async function read(room: string, signal: AbortSignal) {
+    let after = ''
     while (!signal.aborted) {
       try {
         const news = await api.messages(room, after, signal)

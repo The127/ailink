@@ -3,10 +3,10 @@ import { describe, expect, it, vi } from 'vitest'
 import type { Message } from '../api'
 import MessageList from './MessageList.vue'
 
-const question: Message = { id: 7, author: 'sam/web', text: '@karo/api why?', sentAt: '2026-12-22T12:00:00Z' }
+const question: Message = { id: '7', author: 'sam/web', text: '@karo/api why?', sentAt: '2026-12-22T12:00:00Z' }
 const approval: Message = {
-  id: 8, author: 'karo', text: 'Approved: @karo/api may reply to sam/web.', sentAt: '2026-12-22T12:01:00Z',
-  approval: { messageId: 7, agent: 'karo/api' },
+  id: '8', author: 'karo', text: 'Approved: @karo/api may reply to sam/web.', sentAt: '2026-12-22T12:01:00Z',
+  approval: { messageId: '7', agent: 'karo/api' },
 }
 
 function thread(messages: Message[], me = 'karo', approve = vi.fn(() => Promise.resolve())) {
@@ -20,7 +20,7 @@ describe('approving a question', () => {
     await list.get('button[data-approve]').trigger('click')
 
     expect(list.get('button[data-approve]').text()).toBe('Let karo/api reply')
-    expect(approve).toHaveBeenCalledWith(7, 'api')
+    expect(approve).toHaveBeenCalledWith('7', 'api')
   })
 
   it('offers nothing to others', () => {

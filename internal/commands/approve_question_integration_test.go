@@ -10,6 +10,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/gofrs/uuid/v5"
+
 	"github.com/The127/mediatr"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
@@ -17,18 +19,18 @@ import (
 
 var _ = Describe("approving an AI's question", func() {
 	var (
-		roomID     int
+		roomID     uuid.UUID
 		api, web   commands.JoinRoomResult
-		questionID int
+		questionID uuid.UUID
 	)
 
-	ask := func(asker commands.JoinRoomResult, text string) int {
+	ask := func(asker commands.JoinRoomResult, text string) uuid.UUID {
 		result, err := mediatr.Send[commands.PostAsAgentResult](ctx, env.Mediator, commands.PostAsAgent{Agent: asker.Agent, Text: text})
 		Expect(err).NotTo(HaveOccurred())
 
 		return result.Message.ID
 	}
-	approve := func(owner, name string, messageID int) (commands.ApproveQuestionResult, error) {
+	approve := func(owner, name string, messageID uuid.UUID) (commands.ApproveQuestionResult, error) {
 		return mediatr.Send[commands.ApproveQuestionResult](ctx, env.Mediator,
 			commands.ApproveQuestion{RoomID: roomID, MessageID: messageID, Owner: owner, AgentName: name})
 	}

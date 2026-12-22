@@ -7,7 +7,7 @@ export const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: '/', component: nothing },
-    { path: '/rooms/:roomId(\\d+)', component: nothing },
+    { path: '/rooms/:roomId([0-9a-f-]{36})', component: nothing },
     { path: '/:rest(.*)*', redirect: '/' },
   ],
 })

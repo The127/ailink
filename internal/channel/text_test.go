@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/gofrs/uuid/v5"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -68,7 +70,7 @@ func TestAnApprovedQuestionIsNotTheUsersText(t *testing.T) {
 	// act
 	_, room := written(t, notificationText([]wire.Message{{
 		Author: "karo", Text: "Approved: @karo/api may reply to sam/web.",
-		Approval: &wire.Approval{MessageID: 7, Agent: "karo/api", Question: question},
+		Approval: &wire.Approval{MessageID: uuid.Must(uuid.FromString("01a3f2c0-0000-7000-8000-000000000007")), Agent: "karo/api", Question: question},
 	}}, karoAPI))
 
 	// assert

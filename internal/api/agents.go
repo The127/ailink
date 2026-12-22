@@ -16,7 +16,7 @@ import (
 var agentNamePattern = regexp.MustCompile(`^[a-z0-9-]{1,20}$`)
 
 func (s server) inviteAgent(w http.ResponseWriter, r *http.Request, username string) {
-	roomID, ok := pathNumber(w, r, "room")
+	roomID, ok := pathID(w, r, "room")
 	if !ok {
 		return
 	}
@@ -43,7 +43,7 @@ func (s server) inviteAgent(w http.ResponseWriter, r *http.Request, username str
 }
 
 func (s server) listAgents(w http.ResponseWriter, r *http.Request, _ string) {
-	roomID, ok := pathNumber(w, r, "room")
+	roomID, ok := pathID(w, r, "room")
 	if !ok {
 		return
 	}
@@ -58,12 +58,12 @@ func (s server) listAgents(w http.ResponseWriter, r *http.Request, _ string) {
 }
 
 func (s server) removeAgent(w http.ResponseWriter, r *http.Request, username string) {
-	roomID, ok := pathNumber(w, r, "room")
+	roomID, ok := pathID(w, r, "room")
 	if !ok {
 		return
 	}
 
-	agentID, ok := pathNumber(w, r, "agent")
+	agentID, ok := pathID(w, r, "agent")
 	if !ok {
 		return
 	}
@@ -78,12 +78,12 @@ func (s server) removeAgent(w http.ResponseWriter, r *http.Request, username str
 }
 
 func (s server) approveQuestion(w http.ResponseWriter, r *http.Request, username string) {
-	roomID, ok := pathNumber(w, r, "room")
+	roomID, ok := pathID(w, r, "room")
 	if !ok {
 		return
 	}
 
-	messageID, ok := pathNumber(w, r, "message")
+	messageID, ok := pathID(w, r, "message")
 	if !ok {
 		return
 	}

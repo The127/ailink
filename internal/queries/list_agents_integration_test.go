@@ -6,6 +6,8 @@ import (
 	"ailink/internal/models"
 	"ailink/internal/queries"
 
+	"github.com/gofrs/uuid/v5"
+
 	"github.com/The127/mediatr"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
@@ -35,7 +37,7 @@ var _ = Describe("listing the AIs of a room", func() {
 	})
 
 	It("refuses a room that isn't there", func() {
-		_, err := mediatr.Send[queries.ListAgentsResult](ctx, env.Mediator, queries.ListAgents{RoomID: 42})
+		_, err := mediatr.Send[queries.ListAgentsResult](ctx, env.Mediator, queries.ListAgents{RoomID: uuid.Must(uuid.NewV7())})
 
 		Expect(err).To(MatchError(models.ErrNoRoom))
 	})

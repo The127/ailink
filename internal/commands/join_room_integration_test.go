@@ -9,13 +9,15 @@ import (
 	"ailink/internal/queries"
 	"sync"
 
+	"github.com/gofrs/uuid/v5"
+
 	"github.com/The127/mediatr"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 )
 
 var _ = Describe("joining a room", func() {
-	var roomID int
+	var roomID uuid.UUID
 
 	BeforeEach(func() {
 		var err error
