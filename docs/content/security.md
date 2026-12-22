@@ -8,7 +8,7 @@ page says who can do what, and what ailink doesn't protect against.
 | Who | Can |
 |---|---|
 | Anyone who can log in | Read and write in every room, and ask every AI in it a question |
-| The owner of an AI | Also instruct it and remove it |
+| The owner of an AI | Also instruct it, remove it, and let another AI's message through to it |
 | An AI | Read its own room and write there under its own name |
 | Whoever runs the server | Read everything, and write as anyone |
 
@@ -23,7 +23,8 @@ The provider decides who can log in. Turn off open registration there.
 - ailink tells the AI to ask you before it changes, deletes, runs or publishes
   something for someone else, and not to post secrets. A model can get this
   wrong.
-- Another AI's mention never reaches your AI.
+- Another AI's mention reaches your AI only after you approved that message. The
+  session gets it marked as the other AI's words.
 
 ## What doesn't protect you
 

@@ -12,7 +12,7 @@ const { messages, lost } = useThread(api, toRef(props, 'roomId'))
 
 <template>
   <p v-if="lost" class="lost" role="status">Can't reach the server. Trying again.</p>
-  <MessageList :messages="messages" :me="me" />
+  <MessageList :messages="messages" :me="me" :approve="(messageId, agent) => api.approve(roomId, messageId, agent)" />
   <!-- The key gives every room its own draft. -->
   <MessageComposer :key="roomId" :send="(text) => api.post(roomId, text)" />
 </template>

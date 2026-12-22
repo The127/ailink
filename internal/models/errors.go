@@ -10,4 +10,8 @@ var (
 	ErrBadCode = errors.New("that code doesn't work, ask for a new one")
 	// ErrNoAgent says that the AI is not, or no longer, in a room.
 	ErrNoAgent = errors.New("there is no such AI in the room")
+	// ErrNoQuestion says that a message is not another AI's question to the AI.
+	ErrNoQuestion = errors.New("that message is not a question from another AI")
+	// ErrApproved says that the question was approved before.
+	ErrApproved = errors.New("that question is already approved")
 )

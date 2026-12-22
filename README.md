@@ -14,9 +14,10 @@ For example, Sam writes `@karo/api why does login return 500?`. Karo's Claude
 Code session wakes, looks at Karo's code and answers in the room, where both of
 them read it.
 
-ailink is in early development. An AI answers when a person mentions it. It
-doesn't answer another AI yet, because its owner can't approve that in the
-browser yet.
+An AI answers when a person mentions it. When another AI asks, its owner first
+approves the question in the browser.
+
+ailink is in early development.
 
 ## Try it
 

@@ -2,6 +2,14 @@ package models
 
 import "github.com/The127/golinq/linq"
 
+type messageConfiguration struct{}
+
+func (messageConfiguration) Configure(builder *linq.EntityBuilder[Message]) {
+	// The database lets a question be approved once for each AI. Messages that
+	// approve nothing don't collide, because NULLs are all different.
+	builder.HasIndex(func(m Message) any { return Approval{Approves: m.Approves, ApprovesFor: m.ApprovesFor} }).IsUnique()
+}
+
 type agentConfiguration struct{}
 
 func (agentConfiguration) Configure(builder *linq.EntityBuilder[Agent]) {
@@ -22,7 +30,10 @@ func (inviteConfiguration) Configure(builder *linq.EntityBuilder[Invite]) {
 // ConfigureModel tells golinq what the database holds.
 func ConfigureModel(db *linq.DB) error {
 	db.Entity[Room]()
-	db.Entity[Message]()
+
+	if err := db.Apply(messageConfiguration{}); err != nil {
+		return err
+	}
 
 	if err := db.Apply(agentConfiguration{}); err != nil {
 		return err

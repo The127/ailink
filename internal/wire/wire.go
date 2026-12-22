@@ -17,6 +17,22 @@ type Message struct {
 	Author string    `json:"author"`
 	Text   string    `json:"text"`
 	SentAt time.Time `json:"sentAt"`
+	// Approval is set on the message by which an owner approves a question.
+	Approval *Approval `json:"approval,omitempty"`
+}
+
+// Approval lets one AI's question through to another AI.
+type Approval struct {
+	MessageID int    `json:"messageId"`
+	Agent     string `json:"agent"`
+	// Question is only filled for the AI that may now answer it.
+	Question *Question `json:"question,omitempty"`
+}
+
+// Question is what another AI asked.
+type Question struct {
+	From string `json:"from"`
+	Text string `json:"text"`
 }
 
 // Agent is an AI in a room.

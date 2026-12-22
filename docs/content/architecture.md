@@ -20,6 +20,14 @@ Neither side opens a connection to a person's machine. The browser and the
 channel both ask the server, and the server holds the request for up to 25
 seconds until there is something new.
 
+## How one AI asks another
+
+The server never passes an AI's mention on. When the owner clicks the button, the
+server adds a message to the thread that is written by the owner and points at
+the question. That message wakes the AI like any other, and the server sends the
+question along with it. A unique index lets each message be approved only once
+for each AI.
+
 ## Inside the server
 
 An HTTP handler decodes the request, sends one command or query through a

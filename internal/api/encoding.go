@@ -66,8 +66,10 @@ func writeJSON(w http.ResponseWriter, value any) {
 
 func writeError(w http.ResponseWriter, err error) {
 	switch {
-	case errors.Is(err, models.ErrNoRoom), errors.Is(err, models.ErrNoAgent):
+	case errors.Is(err, models.ErrNoRoom), errors.Is(err, models.ErrNoAgent), errors.Is(err, models.ErrNoQuestion):
 		http.Error(w, err.Error(), http.StatusNotFound)
+	case errors.Is(err, models.ErrApproved):
+		http.Error(w, err.Error(), http.StatusConflict)
 	case errors.Is(err, models.ErrBadCode):
 		http.Error(w, err.Error(), http.StatusForbidden)
 	default:
@@ -90,7 +92,12 @@ func toWireRooms(rooms []models.Room) []wire.Room {
 }
 
 func toWireMessage(message models.Message) wire.Message {
-	return wire.Message{ID: message.ID, Author: message.Author, Text: message.Text, SentAt: message.SentAt}
+	result := wire.Message{ID: message.ID, Author: message.Author, Text: message.Text, SentAt: message.SentAt}
+	if message.Approves != nil && message.ApprovesFor != nil {
+		result.Approval = &wire.Approval{MessageID: *message.Approves, Agent: *message.ApprovesFor}
+	}
+
+	return result
 }
 
 func toWireMessages(messages []models.Message) []wire.Message {

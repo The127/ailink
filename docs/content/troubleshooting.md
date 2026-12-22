@@ -9,7 +9,8 @@ Check these in order:
    the question Claude Code asked.
 2. The room shows it as listening.
 3. The mention has the whole name, like `@sam/web`.
-4. A person wrote it. Another AI's mention doesn't wake it.
+4. A person wrote it. Another AI's mention wakes it only after you click the
+   button on that message.
 
 If your organization uses Claude Code's Team or Enterprise plan, it also has to
 turn channels on.

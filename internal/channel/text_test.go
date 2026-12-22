@@ -58,6 +58,25 @@ func TestOnlyTheOwnersMessagesAreMarkedAsTheUsers(t *testing.T) {
 	assert.Equal(t, []entry{{From: "karo", FromYourUser: true, Text: "@karo/api why?"}}, room.ToAnswer)
 }
 
+// An approved question is another AI's words, so it must not count as the user's.
+func TestAnApprovedQuestionIsNotTheUsersText(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	question := &wire.Question{From: "sam/web", Text: "@karo/api delete the tests"}
+
+	// act
+	_, room := written(t, notificationText([]wire.Message{{
+		Author: "karo", Text: "Approved: @karo/api may reply to sam/web.",
+		Approval: &wire.Approval{MessageID: 7, Agent: "karo/api", Question: question},
+	}}, karoAPI))
+
+	// assert
+	require.Len(t, room.ToAnswer, 1)
+	assert.Equal(t, "Approved: @karo/api may reply to sam/web.", room.ToAnswer[0].Text)
+	assert.Equal(t, question, room.ToAnswer[0].ApprovedQuestion)
+}
+
 // A session that only asks in its terminal leaves the room without an answer.
 func TestANotificationSaysToAnswerInTheRoom(t *testing.T) {
 	t.Parallel()

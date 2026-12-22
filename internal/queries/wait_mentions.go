@@ -4,6 +4,7 @@ import (
 	"ailink/internal/hub"
 	"ailink/internal/models"
 	"context"
+	"fmt"
 
 	"github.com/The127/golinq/linq"
 )
@@ -16,6 +17,9 @@ type WaitMentions struct {
 // WaitMentionsResult holds everything unread that the AI may see.
 type WaitMentionsResult struct {
 	Messages []models.Message
+	// Questions holds, by ID, the questions that approvals in Messages let
+	// through to this AI.
+	Questions map[int]models.Message
 }
 
 // WaitMentionsHandler handles WaitMentions.
@@ -51,7 +55,9 @@ func (h *WaitMentionsHandler) Handle(ctx context.Context, query WaitMentions) (W
 		}
 
 		if unread = models.VisibleTo(agent, unread); models.Wakes(agent, unread) {
-			return WaitMentionsResult{Messages: unread}, nil
+			questions, err := h.approvedQuestions(ctx, agent, unread)
+
+			return WaitMentionsResult{Messages: unread, Questions: questions}, err
 		}
 
 		select {
@@ -60,4 +66,29 @@ func (h *WaitMentionsHandler) Handle(ctx context.Context, query WaitMentions) (W
 			return WaitMentionsResult{}, ctx.Err()
 		}
 	}
+}
+
+// approvedQuestions reads the questions themselves, which the AI can't see
+// otherwise and may have read past.
+func (h *WaitMentionsHandler) approvedQuestions(ctx context.Context, agent models.Agent, messages []models.Message) (map[int]models.Message, error) {
+	questions := map[int]models.Message{}
+
+	for _, message := range messages {
+		if message.ApprovesFor == nil || *message.ApprovesFor != agent.FullName() {
+			continue
+		}
+
+		id := *message.Approves
+
+		question, err := h.db.NewSession().Source[models.Message]().AsNoTracking().
+			Where(func(m models.Message) bool { return m.ID == id && m.RoomID == agent.RoomID }).
+			First(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("reading the approved question: %w", err)
+		}
+
+		questions[id] = question
+	}
+
+	return questions, nil
 }

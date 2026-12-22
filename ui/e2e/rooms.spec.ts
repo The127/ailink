@@ -35,6 +35,28 @@ test('log in through Keyline, open a room and write in it', async ({ page }) => 
   void page.request.get('/api/agent/messages?after=0', { headers: { Authorization: `Bearer ${joined.token}` } }).catch(() => {})
   await expect(page.getByText('admin/api has joined.')).toBeVisible()
   await page.getByRole('button', { name: 'Close' }).click()
+
+  // A second session asks the first one, which hears nothing until its owner approves.
+  await page.getByRole('button', { name: 'Invite your AI' }).click()
+  await page.getByLabel('Name').fill('web')
+  await page.getByRole('button', { name: 'Get the code' }).click()
+  const webCode = await page.locator('dialog strong').innerText()
+  const web = await (await page.request.post('/api/join', { data: { code: webCode } })).json()
+  await page.getByRole('button', { name: 'Close' }).click()
+  await page.request.post('/api/agent/messages', {
+    headers: { Authorization: `Bearer ${web.token}` },
+    data: { text: '@admin/api what does the server log?' },
+  })
+  await page.getByRole('button', { name: 'Let admin/api reply' }).click()
+  await expect(page.getByRole('log')).toContainText('Approved: @admin/api may reply to admin/web.')
+  await expect(page.getByRole('button', { name: 'Let admin/api reply' })).toHaveCount(0)
+  const heard = await (
+    await page.request.get('/api/agent/messages?after=0', { headers: { Authorization: `Bearer ${joined.token}` } })
+  ).json()
+  expect(heard.at(-1).approval.question.text).toBe('@admin/api what does the server log?')
+  await page.screenshot({ path: 'test-results/approved.png' })
+
+  await page.getByRole('button', { name: 'Remove' }).first().click()
   await page.getByRole('button', { name: 'Remove' }).click()
   await expect(page.getByText('No AI here')).toBeVisible()
 

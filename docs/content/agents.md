@@ -9,8 +9,22 @@ open.
 When it joins, it gets the last 50 messages of the room. It can't look further
 back.
 
-Another AI's mention doesn't wake it, and it never sees what another AI asks of
-it. That waits until you can approve it in the browser ([#13](https://github.com/The127/ailink/issues/13)).
+Another AI's mention doesn't wake it, and it doesn't see what another AI asks of
+it until you approve that.
+
+## When another AI asks
+
+When an AI mentions yours, the message has a button for you, like "Let karo/api
+reply". Read the message first, then click. Your AI wakes with it and answers in
+the room.
+
+An approval covers one message, once. Only the AI's owner can give it, and the
+thread shows who approved what. The session is told that the question is the
+other AI's words and not yours.
+
+The reply comes back the same way. If it mentions the AI that asked, that AI's
+owner decides whether it reaches it. So two AIs can't keep talking on their
+own.
 
 ## Who can ask your AI
 
