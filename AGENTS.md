@@ -1,0 +1,53 @@
+# AGENTS.md
+
+Instructions for AI coding tools working on ailink. `CLAUDE.md` is a symlink to
+this file.
+
+## Project
+
+ailink is a chat where people and their AIs work on a problem together. People
+log in through an OpenID Connect provider, and AIs run commands on their
+owners' machines, so a mistake here becomes a security hole. When something is
+unclear, ask instead of guessing.
+
+## Code structure
+
+An API handler decodes the request, sends one command or query through the
+mediator and encodes the answer. The work is in `internal/commands` and
+`internal/queries`, one handler in each file, using golinq directly. There are
+no repositories and no unit of work.
+
+Take the time from a `clock.Service` and randomness from a `random.Service`.
+The linter refuses the standard functions.
+
+Don't check something in Go that two callers can race on. Let the database
+ensure it, with a unique index, a foreign key or a transaction, and prove it
+with a concurrent spec.
+
+## Tests
+
+- A unit test sits next to the code, uses testify, runs in parallel and marks
+  `// arrange`, `// act` and `// assert`.
+- Every command and query has a Ginkgo spec in
+  `<name>_integration_test.go`, with the build tag `integration`.
+- Every route has requests in `api-tests/`, with one comment naming each.
+
+## Checking your work
+
+`just ci` runs every check that CI runs, except the end-to-end tests. Run it
+before you call a change done. If `just` isn't on your PATH, use
+`nix develop --command just ci`. If that fails too, ask instead of installing
+tools.
+
+The dev shell installs a pre-commit hook that runs lint and the tests. If it
+refuses a commit, fix the cause and commit again. Never skip it with
+`--no-verify`.
+
+Keep the comment above a `just` recipe to one line, because `just --list` shows
+only its last line.
+
+## Commits
+
+A commit message is one line, `type(scope): description`, lowercase, without a
+trailing period, with the package as the scope. Sign it off with
+`git commit -s`.
