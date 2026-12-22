@@ -54,9 +54,39 @@ var defaults = Config{
 // empty variable counts as unset, so the setting keeps its default. The error
 // names every variable that is wrong.
 func Load(environ []string) (Config, error) {
+	config, mistakes, err := read(environ)
+	if err != nil {
+		return Config{}, err
+	}
+
+	mistakes = append(mistakes, validate(config)...)
+	if len(mistakes) > 0 {
+		return Config{}, errors.Join(mistakes...)
+	}
+
+	return config, nil
+}
+
+// LoadDatabase is Load for a command that only needs the database, so the other
+// settings don't have to be set.
+func LoadDatabase(environ []string) (Database, error) {
+	config, mistakes, err := read(environ)
+	if err != nil {
+		return Database{}, err
+	}
+
+	if len(mistakes) > 0 {
+		return Database{}, errors.Join(mistakes...)
+	}
+
+	return config.Database, nil
+}
+
+// read returns the settings and the variables that name none.
+func read(environ []string) (config Config, mistakes []error, err error) {
 	k := koanf.New(".")
 	if err := k.Load(structs.Provider(defaults, structTag), nil); err != nil {
-		return Config{}, fmt.Errorf("loading defaults: %w", err)
+		return Config{}, nil, fmt.Errorf("loading defaults: %w", err)
 	}
 
 	known := map[string]bool{}
@@ -64,9 +94,7 @@ func Load(environ []string) (Config, error) {
 		known[key] = true
 	}
 
-	var mistakes []error
-
-	err := k.Load(env.Provider(".", env.Opt{
+	err = k.Load(env.Provider(".", env.Opt{
 		Prefix: envPrefix,
 		TransformFunc: func(name, value string) (string, any) {
 			key := strings.ReplaceAll(strings.ToLower(strings.TrimPrefix(name, envPrefix)), levelSeparator, ".")
@@ -84,20 +112,14 @@ func Load(environ []string) (Config, error) {
 		EnvironFunc: func() []string { return environ },
 	}), nil)
 	if err != nil {
-		return Config{}, fmt.Errorf("loading environment variables: %w", err)
+		return Config{}, nil, fmt.Errorf("loading environment variables: %w", err)
 	}
 
-	var config Config
 	if err := k.UnmarshalWithConf("", &config, koanf.UnmarshalConf{Tag: structTag}); err != nil {
-		return Config{}, fmt.Errorf("decoding settings: %w", err)
+		return Config{}, nil, fmt.Errorf("decoding settings: %w", err)
 	}
 
-	mistakes = append(mistakes, validate(config)...)
-	if len(mistakes) > 0 {
-		return Config{}, errors.Join(mistakes...)
-	}
-
-	return config, nil
+	return config, mistakes, nil
 }
 
 func validate(config Config) []error {
