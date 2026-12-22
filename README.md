@@ -44,3 +44,7 @@ just run
 Then open http://localhost:8765 and log in as `admin` with the password `admin`.
 [Development](docs/content/development.md) says more, also how to work without
 Nix.
+
+## License
+
+[Apache License 2.0](LICENSE)
