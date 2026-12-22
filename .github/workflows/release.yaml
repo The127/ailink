@@ -38,6 +38,8 @@ jobs:
     permissions:
       # Uploads the programs to the release.
       contents: write
+      # Lets cosign sign as this workflow, so there is no key to keep.
+      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -46,6 +48,10 @@ jobs:
       - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
       - name: Build the programs
         run: nix develop --command just release-build
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      # The checksums name every program, so signing them covers all of them.
+      - name: Sign the checksums
+        run: cosign sign-blob --yes --bundle=dist/SHA256SUMS.sigstore.json dist/SHA256SUMS
       - name: Upload them to the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -60,6 +66,7 @@ jobs:
       contents: read
       # Pushes the image to the GitHub container registry.
       packages: write
+      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -73,7 +80,8 @@ jobs:
           password: ${{ github.token }}
       # The Dockerfile cross compiles and runs nothing for the target, so
       # building for arm64 needs no emulation.
-      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+      - id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           platforms: linux/amd64,linux/arm64
@@ -82,3 +90,9 @@ jobs:
             ghcr.io/the127/ailink:${{ needs.release-please.outputs.tag_name }}
             ghcr.io/the127/ailink:latest
           labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      # Signed by digest, because a tag can be moved to another image.
+      - name: Sign the image
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: cosign sign --yes "ghcr.io/the127/ailink@$DIGEST"
