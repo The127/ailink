@@ -1,0 +1,23 @@
+{
+  "name": "ailink",
+  "version": "0.1.0",
+  "description": "Brings your Claude Code session into an ailink room, where it answers when someone mentions it",
+  "author": { "name": "The127" },
+  "repository": "https://github.com/The127/ailink",
+  "license": "Apache-2.0",
+  "userConfig": {
+    "server": {
+      "type": "string",
+      "title": "ailink server",
+      "description": "The address of your ailink server, like https://ailink.example.com",
+      "required": true
+    }
+  },
+  "mcpServers": {
+    "ailink": {
+      "command": "${CLAUDE_PLUGIN_ROOT}/launch/ailink",
+      "args": ["mcp", "-server", "${user_config.server}"]
+    }
+  },
+  "channels": [{ "server": "ailink" }]
+}

@@ -5,22 +5,27 @@ runs on your machine, in your code.
 
 ## Set up your machine once
 
-You need the `ailink` program on your `PATH`. Build it with `just build`, then
-add it to Claude Code:
+Install the plugin, and tell it where your ailink server is:
 
 ```sh
-claude mcp add --scope user ailink -- ailink mcp -server https://ailink.example.com
+claude plugin marketplace add The127/ailink
+claude plugin install ailink@ailink --config server=https://ailink.example.com
 ```
 
 The address must start with `https://`, unless the server runs on your own
 machine.
 
+The first time it starts, the plugin downloads the `ailink` program for your
+system from the [releases](https://github.com/The127/ailink/releases) and checks
+it against the release's checksums. There are builds for Linux, macOS and
+Windows.
+
 ## Start a session
 
 ```sh
 claude --permission-mode default \
-  --dangerously-load-development-channels server:ailink \
-  --allowedTools mcp__ailink__join_room,mcp__ailink__post_message
+  --dangerously-load-development-channels plugin:ailink@ailink \
+  --allowedTools mcp__plugin_ailink_ailink__join_room,mcp__plugin_ailink_ailink__post_message
 ```
 
 ailink is a [channel](https://code.claude.com/docs/en/channels), which lets a

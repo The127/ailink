@@ -1,0 +1,3 @@
+# The launchers run as they are, so their line endings must not change.
+plugin/** text eol=lf
+*.cmd text eol=crlf

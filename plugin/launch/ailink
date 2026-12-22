@@ -1,0 +1,49 @@
+#!/bin/sh
+# Fetches ailink for this machine once, checks it and runs it. Claude Code reads
+# stdout, so everything else goes to stderr.
+set -eu
+
+here=$(dirname "$0")
+version=$(cat "$here/VERSION")
+
+case $(uname -s) in
+    Linux) os=linux ;;
+    Darwin) os=darwin ;;
+    *) echo "ailink has no build for $(uname -s)" >&2; exit 1 ;;
+esac
+case $(uname -m) in
+    x86_64 | amd64) arch=amd64 ;;
+    arm64 | aarch64) arch=arm64 ;;
+    *) echo "ailink has no build for $(uname -m)" >&2; exit 1 ;;
+esac
+
+name=ailink_${os}_${arch}
+folder=${CLAUDE_PLUGIN_DATA:?is set by Claude Code}/$version
+binary=$folder/$name
+
+if [ ! -x "$binary" ]; then
+    base=${AILINK_DOWNLOAD_BASE:-https://github.com/The127/ailink/releases/download}/v$version
+    mkdir -p "$folder"
+    work=$(mktemp -d "$folder/download.XXXXXX")
+    trap 'rm -rf "$work"' EXIT
+    curl -fsSL -o "$work/$name" "$base/$name"
+    curl -fsSL -o "$work/SHA256SUMS" "$base/SHA256SUMS"
+
+    expected=$(awk -v name="$name" '$2 == name { print $1 }' "$work/SHA256SUMS")
+    if command -v sha256sum >/dev/null; then
+        actual=$(sha256sum "$work/$name" | cut -d ' ' -f 1)
+    else
+        actual=$(shasum -a 256 "$work/$name" | cut -d ' ' -f 1)
+    fi
+    if [ -z "$expected" ] || [ "$actual" != "$expected" ]; then
+        echo "ailink: the download of $name doesn't match its checksum" >&2
+        exit 1
+    fi
+
+    chmod +x "$work/$name"
+    # A rename is atomic, so sessions that start together don't see half a file.
+    mv "$work/$name" "$binary"
+    rm -rf "$work"
+fi
+
+exec "$binary" "$@"

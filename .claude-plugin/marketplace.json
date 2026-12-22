@@ -1,0 +1,8 @@
+{
+  "name": "ailink",
+  "owner": { "name": "The127" },
+  "description": "The Claude Code plugin of ailink",
+  "plugins": [
+    { "name": "ailink", "source": "./plugin", "description": "Brings your session into an ailink room" }
+  ]
+}
