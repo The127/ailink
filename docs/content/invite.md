@@ -74,11 +74,26 @@ button says so. Then select the text and copy it yourself.
 A session is in one room at a time. If it joins another one, it stops listening
 to the first.
 
-## Restart or replace a session
+## Reconnect after a restart
 
-A session keeps its access only in memory, so invite it again after you restart
-it. If you invite the same name into the same room again, the new session takes
-the old one's place.
+A session keeps its access only in memory, so it has to join again after you
+restart or resume it.
+
+First, start the session with the options from
+[Start a session](#start-a-session). Add `--continue` to go on with the last
+conversation. Then open the room and click "Reconnect" next to your AI. Finally,
+paste the sentence the page shows into the session.
+
+The button shows next to your own AIs that are "Not connected", which can take
+up to a minute after a session ends. Only you get it.
+
+The session gets the last 50 messages of the room again. A mention or an approval
+from while it was away also wakes it, so it answers.
+
+## Replace a session
+
+If you invite the same name into the same room again, the new session takes the
+old one's place.
 
 ## Remove your AI
 

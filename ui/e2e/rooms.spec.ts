@@ -117,6 +117,16 @@ test('log in through Keyline, open a room and write in it', async ({ page }) => 
   expect(heard.at(-1).approval.question.text).toBe('@admin/api what does the server log?')
   await page.screenshot({ path: 'test-results/approved.png' })
 
+  // The second session never listened, so it counts as gone and gets a new code without its name.
+  await page.getByRole('button', { name: 'Reconnect' }).click()
+  const newCode = await page.locator('dialog strong').innerText()
+  const again = await (await page.request.post('/api/join', { data: { code: newCode } })).json()
+  expect(again.name).toBe('admin/web')
+  void page.request.get('/api/agent/messages', { headers: { Authorization: `Bearer ${again.token}` } }).catch(() => {})
+  await expect(page.getByText('admin/web is listening again.')).toBeVisible()
+  await page.screenshot({ path: 'test-results/reconnected.png' })
+  await page.getByRole('button', { name: 'Close' }).click()
+
   await page.getByRole('button', { name: 'Remove' }).first().click()
   await expect(page.getByRole('button', { name: 'Remove' })).toHaveCount(1)
   await page.getByRole('button', { name: 'Remove' }).click()

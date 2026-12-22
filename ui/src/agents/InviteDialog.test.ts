@@ -21,4 +21,21 @@ describe('InviteDialog', () => {
     expect(dialog.text()).toContain('karo/api has joined')
     dialog.unmount()
   })
+
+  it('gets a code to reconnect an AI without asking for its name', async () => {
+    const invited = vi.fn(invite)
+    const gone = { id: '1', owner: 'karo', name: 'api', connected: false }
+    const dialog = mount(InviteDialog, { props: { me: 'karo', agents: [gone], invite: invited, reconnect: 'api' }, attachTo: document.body })
+    await flushPromises()
+
+    expect(invited).toHaveBeenCalledExactlyOnceWith('api')
+    expect(dialog.find('input').exists()).toBe(false)
+    expect(dialog.text()).toContain('ABCD-EFGH')
+    expect(dialog.text()).toContain('Waiting for karo/api')
+
+    await dialog.setProps({ agents: [{ ...gone, connected: true }] })
+
+    expect(dialog.text()).toContain('karo/api is listening again')
+    dialog.unmount()
+  })
 })

@@ -17,6 +17,20 @@ describe('AgentPanel', () => {
     expect(panel.emitted('remove')).toEqual([['1']])
   })
 
+  it('offers to reconnect your own AI when it is not listening', async () => {
+    const mine = [
+      { id: '1', owner: 'karo', name: 'api', connected: false },
+      { id: '2', owner: 'karo', name: 'docs', connected: true },
+      { id: '3', owner: 'sam', name: 'web', connected: false },
+    ]
+    const panel = mount(AgentPanel, { props: { me: 'karo', agents: mine } })
+
+    expect(panel.findAll('[data-reconnect]')).toHaveLength(1)
+    await panel.get('[data-reconnect]').trigger('click')
+
+    expect(panel.emitted('reconnect')).toEqual([['api']])
+  })
+
   it('says which AIs are not listening', () => {
     const panel = mount(AgentPanel, { props: { me: 'karo', agents } })
 

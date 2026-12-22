@@ -12,15 +12,16 @@ defineProps<{
   remove: (agentId: string) => Promise<void>
   invite: (name: string) => Promise<Invite>
 }>()
-const inviting = ref(false)
+// The open dialog. It has a name when it reconnects that AI.
+const dialog = ref<{ reconnect?: string }>()
 </script>
 
 <template>
   <h2>In this room</h2>
-  <AgentPanel :agents="agents" :me="me" @remove="remove" />
+  <AgentPanel :agents="agents" :me="me" @remove="remove" @reconnect="(name) => (dialog = { reconnect: name })" />
   <p v-if="problem" class="problem pad" role="alert">{{ problem }}</p>
-  <div class="pad"><AppButton @click="inviting = true">Invite your AI</AppButton></div>
-  <InviteDialog v-if="inviting" :me="me" :agents="agents" :invite="invite" @close="inviting = false" />
+  <div class="pad"><AppButton @click="dialog = {}">Invite your AI</AppButton></div>
+  <InviteDialog v-if="dialog" :me="me" :agents="agents" :invite="invite" :reconnect="dialog.reconnect" @close="dialog = undefined" />
 </template>
 
 <style scoped>
