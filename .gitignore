@@ -394,3 +394,6 @@ ui/test-results/
 
 # Private keys never belong in the repository.
 *.pem
+
+# Checkouts that tools make inside the repository.
+.claude/worktrees/
