@@ -20,6 +20,10 @@ Add an application to your project:
 reads it. Also add ailink's address to `server.allowedOrigins`, because the
 browser talks to Keyline directly.
 
+ailink renews a login with the refresh token that Keyline sends along. You don't
+have to set anything up for that, but the browser can only renew if ailink's
+address is in `server.allowedOrigins`.
+
 Then set `AILINK__OIDC__ISSUER` to the issuer of your virtual server, like
 `https://auth.example.com/oidc/name`.
 

@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { ref, useTemplateRef } from 'vue'
+import { ref, useTemplateRef, watch } from 'vue'
 import type { Agent } from '../api'
 import { AppButton } from '../design'
+import { readDraft, writeDraft } from './drafts'
 import { useSuggestions } from './useSuggestions'
 
-const props = defineProps<{ send: (text: string) => Promise<unknown>; agents: Agent[] }>()
+const props = defineProps<{ send: (text: string) => Promise<unknown>; agents: Agent[]; draftKey?: string }>()
 
-const draft = ref('')
+const draft = ref(readDraft(props.draftKey))
+watch(draft, (text) => writeDraft(props.draftKey, text))
 const busy = ref(false)
 const problem = ref('')
 const box = useTemplateRef<HTMLTextAreaElement>('box')

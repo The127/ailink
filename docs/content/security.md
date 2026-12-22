@@ -57,6 +57,15 @@ machine.
 The `ailink` program sends a token only to the server you gave it, over TLS, and
 doesn't follow redirects.
 
+## Your login in the browser
+
+The tab keeps the login token and the refresh token that renews it in its session
+storage. They are gone when you close the tab.
+
+"Sign out" ends your login at Keyline and in every ailink tab of the browser.
+Note that Keyline doesn't revoke tokens then. Someone who copied them out of your
+browser can keep renewing them, as long as no hour passes without a renewal.
+
 ## Backups
 
 A [backup](run.md#back-up-the-data) holds every room and message. Whoever can read

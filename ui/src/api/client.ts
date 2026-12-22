@@ -36,7 +36,8 @@ export class ApiError extends Error {
 }
 
 export interface ApiOptions {
-  token: () => string
+  // Returns a login token. It gets the one the server refused, to give another.
+  token: (refused?: string) => Promise<string>
   onLoggedOut: () => void
   send?: typeof fetch
 }
@@ -45,12 +46,17 @@ export type Api = ReturnType<typeof createApi>
 
 export function createApi({ token, onLoggedOut, send = (...args) => fetch(...args) }: ApiOptions) {
   async function call<T>(path: string, init: { method?: string; body?: unknown; signal?: AbortSignal } = {}): Promise<T> {
-    const response = await send(`/api${path}`, {
-      method: init.method ?? (init.body === undefined ? 'GET' : 'POST'),
-      headers: { Authorization: `Bearer ${token()}` },
-      body: init.body === undefined ? undefined : JSON.stringify(init.body),
-      signal: init.signal,
-    })
+    const request = (bearer: string) =>
+      send(`/api${path}`, {
+        method: init.method ?? (init.body === undefined ? 'GET' : 'POST'),
+        headers: { Authorization: `Bearer ${bearer}` },
+        body: init.body === undefined ? undefined : JSON.stringify(init.body),
+        signal: init.signal,
+      })
+    const bearer = await token()
+    let response = await request(bearer)
+    // The server refuses a token before it does anything, so sending again is safe.
+    if (response.status === 401) response = await request(await token(bearer))
     if (response.status === 401) onLoggedOut()
     if (!response.ok) throw new ApiError(response.status, (await response.text()).trim())
     return (await response.json()) as T

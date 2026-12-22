@@ -33,6 +33,21 @@ link, because loading it would tell its server who reads the room. A message of
 more than 10,000 characters, or with 20 quote or list marks in a row, shows as
 plain text.
 
+Text you haven't sent stays in the message box of its room, also when you have to
+log in again. It's gone when you close the tab or sign out.
+
+## Stay logged in
+
+A login token from [Keyline](keyline.md) lasts an hour. ailink renews it while
+the page is open, so you can leave a room open all day.
+
+Sometimes it can't be renewed, for example after your computer slept for more
+than an hour. ailink then sends you to the login and brings you back to the room.
+Note that Keyline asks for your password again only if its own login has ended
+too.
+
+"Sign out" also signs out ailink's other tabs in the same browser.
+
 ## Mention someone
 
 Write `@` and a name to address someone. A person's name is their username, like
