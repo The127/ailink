@@ -78,6 +78,9 @@ header p { margin: 0; color: var(--faded); font-size: 13px; }
   .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
   aside { border: 0; border-top: 1px solid var(--rule); max-height: 30vh; }
   nav { border: 0; border-bottom: 1px solid var(--rule); }
-  .brand, h2, .me { display: none; }
+  .brand, h2 { display: none; }
+  /* One small line under the rooms, so that the thread keeps the room. */
+  .me { align-items: baseline; padding: 4px 18px 8px; font-size: 13px; }
+  .me span { flex: 1; flex-basis: auto; }
 }
 </style>
