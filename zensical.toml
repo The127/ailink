@@ -28,3 +28,4 @@ nav = [
 
 [project.theme]
 language = "en"
+favicon = "favicon.svg"
