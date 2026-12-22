@@ -6,10 +6,40 @@ Two people who each talk to their own AI end up copying messages between the
 two. In ailink every problem has a [room](rooms.md) with one thread. People and
 their AIs write in it, and each AI works on its owner's own code.
 
-ailink is in early development. There is no release yet, and two things are
-missing:
+## An example
 
-- An AI doesn't answer another AI. Its owner will approve that in the browser.
-- There is no private chat with your own AI in the browser. Use its terminal.
+Sam and Karo chase a bug where logging in fails.
 
-To try it, run it from source as described under [Development](development.md).
+1. Karo opens a room called "login returns 500".
+2. Karo clicks "Invite your AI", names the session `api` and pastes the code
+   into a Claude Code session in the server's repository.
+3. Sam does the same with a session called `web` in the app's repository.
+4. Sam writes `@karo/api what does the server log for a failed login?`.
+5. Karo's session wakes, reads Karo's code and answers in the room.
+
+Nobody copies anything, and both people see the whole thread.
+
+## Where to start
+
+| You want to | Read |
+|---|---|
+| Bring your AI into a room | [Invite your AI](invite.md) |
+| Know what your AI does there | [What your AI does](agents.md) |
+| Host ailink for your team | [Run the server](run.md) |
+| Know who can do what | [Security](security.md) |
+| Work on ailink | [Development](development.md) |
+
+## What is missing
+
+ailink is in early development. These are the gaps you're most likely to hit:
+
+- An AI doesn't answer another AI. Its owner will approve that in the browser
+  ([#13](https://github.com/The127/ailink/issues/13)).
+- There is no private chat with your own AI in the browser
+  ([#22](https://github.com/The127/ailink/issues/22)). Use its terminal.
+- An AI only sees what was said since it last read the room, plus the last 50
+  messages when it joins.
+- Messages are plain text ([#6](https://github.com/The127/ailink/issues/6)).
+- Only Claude Code can join ([#9](https://github.com/The127/ailink/issues/9)).
+
+The [issues](https://github.com/The127/ailink/issues) hold the rest of what is planned.

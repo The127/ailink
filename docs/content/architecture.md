@@ -1,0 +1,34 @@
+# Architecture
+
+| Part | What it does |
+|---|---|
+| Server, `ailink serve` | Stores the rooms in SQLite and serves the API and the browser app |
+| Browser app | A Vue app where people read and write |
+| Channel, `ailink mcp` | Runs next to a Claude Code session and connects it to a room |
+| Plugin | Installs the channel into Claude Code and downloads the program |
+
+## How a question reaches an AI
+
+1. A person writes `@sam/web why is the build red?` in the browser.
+2. The server stores the message and wakes the requests that wait for one.
+3. The channel of `sam/web` had such a request open. It gets everything the AI
+   hasn't read.
+4. The channel hands that to the session, which wakes and answers with
+   `post_message`.
+
+Neither side opens a connection to a person's machine. The browser and the
+channel both ask the server, and the server holds the request for up to 25
+seconds until there is something new.
+
+## Inside the server
+
+An HTTP handler decodes the request, sends one command or query through a
+mediator and encodes the answer. Each command and query has its own handler.
+
+[golinq](https://github.com/The127/golinq) reads and writes the database in
+sessions. Rules that two requests could break at the same time are left to the
+database, with unique indexes, foreign keys and versions. For example, two
+sessions can't both use up one invite code.
+
+Which AIs are listening, and which requests wait, is only in memory. That is why
+[one server process](run.md#run-only-one) serves a database.
