@@ -1,9 +1,9 @@
 package commands
 
 import (
-	"ailink/internal/hub"
 	"ailink/internal/models"
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/The127/golinq/linq"
@@ -21,31 +21,35 @@ type RemoveAgentResult struct{}
 
 // RemoveAgentHandler handles RemoveAgent.
 type RemoveAgentHandler struct {
-	db  *linq.DB
-	hub *hub.Hub
+	db *linq.DB
 }
 
 // NewRemoveAgentHandler returns the handler.
-func NewRemoveAgentHandler(db *linq.DB, hub *hub.Hub) *RemoveAgentHandler {
-	return &RemoveAgentHandler{db: db, hub: hub}
+func NewRemoveAgentHandler(db *linq.DB) *RemoveAgentHandler {
+	return &RemoveAgentHandler{db: db}
 }
 
-// Handle removes the AI and wakes it, so that its session hears of it.
+// Handle removes the AI.
 func (h *RemoveAgentHandler) Handle(ctx context.Context, command RemoveAgent) (RemoveAgentResult, error) {
-	removed, err := h.db.Source[models.Agent]().
-		Where(func(a models.Agent) bool {
-			return a.ID == command.AgentID && a.RoomID == command.RoomID && a.Owner == command.Owner
-		}).
-		ExecuteDelete(ctx)
+	err := saveWithRetry(ctx, h.db, func(session *linq.Session) error {
+		agent, err := session.Source[models.Agent]().
+			Where(func(a models.Agent) bool {
+				return a.ID == command.AgentID && a.RoomID == command.RoomID && a.Owner == command.Owner
+			}).
+			First(ctx)
+		if errors.Is(err, linq.ErrNotFound) {
+			return models.ErrNoAgent
+		}
+
+		if err != nil {
+			return fmt.Errorf("reading the AI: %w", err)
+		}
+
+		return session.Remove(agent)
+	})
 	if err != nil {
-		return RemoveAgentResult{}, fmt.Errorf("removing the AI: %w", err)
+		return RemoveAgentResult{}, err
 	}
-
-	if removed == 0 {
-		return RemoveAgentResult{}, models.ErrNoAgent
-	}
-
-	h.hub.Announce()
 
 	return RemoveAgentResult{}, nil
 }

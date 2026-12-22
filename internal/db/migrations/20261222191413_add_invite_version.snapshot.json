@@ -1,0 +1,209 @@
+{
+  "tables": [
+    {
+      "name": "agents",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int",
+          "identity": true
+        },
+        {
+          "name": "room_id",
+          "type": "int"
+        },
+        {
+          "name": "owner",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "token_hash",
+          "type": "string"
+        },
+        {
+          "name": "last_read_id",
+          "type": "int"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "indexes": [
+        {
+          "name": "ix_agents_room_id_owner_name",
+          "columns": [
+            "room_id",
+            "owner",
+            "name"
+          ],
+          "unique": true
+        },
+        {
+          "name": "ix_agents_token_hash",
+          "columns": [
+            "token_hash"
+          ],
+          "unique": true
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "fk_agents_room_id_rooms",
+          "columns": [
+            "room_id"
+          ],
+          "refTable": "rooms",
+          "refColumns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "invites",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int",
+          "identity": true
+        },
+        {
+          "name": "code_hash",
+          "type": "string"
+        },
+        {
+          "name": "room_id",
+          "type": "int"
+        },
+        {
+          "name": "owner",
+          "type": "string"
+        },
+        {
+          "name": "agent_name",
+          "type": "string"
+        },
+        {
+          "name": "expires_at",
+          "type": "bigint"
+        },
+        {
+          "name": "used",
+          "type": "bool"
+        },
+        {
+          "name": "version",
+          "type": "int"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "indexes": [
+        {
+          "name": "ix_invites_code_hash",
+          "columns": [
+            "code_hash"
+          ],
+          "unique": true
+        },
+        {
+          "name": "ix_invites_room_id",
+          "columns": [
+            "room_id"
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "fk_invites_room_id_rooms",
+          "columns": [
+            "room_id"
+          ],
+          "refTable": "rooms",
+          "refColumns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "messages",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int",
+          "identity": true
+        },
+        {
+          "name": "room_id",
+          "type": "int"
+        },
+        {
+          "name": "author",
+          "type": "string"
+        },
+        {
+          "name": "text",
+          "type": "string"
+        },
+        {
+          "name": "sent_at",
+          "type": "time"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "indexes": [
+        {
+          "name": "ix_messages_room_id",
+          "columns": [
+            "room_id"
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "fk_messages_room_id_rooms",
+          "columns": [
+            "room_id"
+          ],
+          "refTable": "rooms",
+          "refColumns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "rooms",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int",
+          "identity": true
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "opened_by",
+          "type": "string"
+        },
+        {
+          "name": "opened_at",
+          "type": "time"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ]
+    }
+  ]
+}

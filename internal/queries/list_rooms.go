@@ -26,7 +26,7 @@ func NewListRoomsHandler(db *linq.DB) *ListRoomsHandler { return &ListRoomsHandl
 
 // Handle reads the rooms.
 func (h *ListRoomsHandler) Handle(ctx context.Context, _ ListRooms) (ListRoomsResult, error) {
-	rooms, err := h.db.Source[models.Room]().OrderByDescending(func(r models.Room) any { return r.ID }).ToList(ctx)
+	rooms, err := h.db.NewSession().Source[models.Room]().AsNoTracking().OrderByDescending(func(r models.Room) any { return r.ID }).ToList(ctx)
 	if err != nil {
 		return ListRoomsResult{}, fmt.Errorf("listing the rooms: %w", err)
 	}

@@ -40,7 +40,7 @@ func (h *WaitMessagesHandler) Handle(ctx context.Context, query WaitMessages) (W
 	for {
 		changed := h.hub.Changed()
 
-		messages, err := h.db.Source[models.Message]().
+		messages, err := h.db.NewSession().Source[models.Message]().AsNoTracking().
 			Where(func(m models.Message) bool { return m.RoomID == query.RoomID && m.ID > query.AfterID }).
 			OrderBy(func(m models.Message) any { return m.ID }).
 			ToList(ctx)

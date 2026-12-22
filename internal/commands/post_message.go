@@ -1,7 +1,6 @@
 package commands
 
 import (
-	"ailink/internal/hub"
 	"ailink/internal/models"
 	"context"
 	"errors"
@@ -27,15 +26,14 @@ type PostMessageResult struct {
 type PostMessageHandler struct {
 	db    *linq.DB
 	clock clock.Service
-	hub   *hub.Hub
 }
 
 // NewPostMessageHandler returns the handler.
-func NewPostMessageHandler(db *linq.DB, clock clock.Service, hub *hub.Hub) *PostMessageHandler {
-	return &PostMessageHandler{db: db, clock: clock, hub: hub}
+func NewPostMessageHandler(db *linq.DB, clock clock.Service) *PostMessageHandler {
+	return &PostMessageHandler{db: db, clock: clock}
 }
 
-// Handle stores the message and wakes the readers.
+// Handle stores the message.
 func (h *PostMessageHandler) Handle(ctx context.Context, command PostMessage) (PostMessageResult, error) {
 	message := &models.Message{RoomID: command.RoomID, Author: command.Author, Text: command.Text, SentAt: h.clock.Now().UTC()}
 
@@ -47,8 +45,6 @@ func (h *PostMessageHandler) Handle(ctx context.Context, command PostMessage) (P
 	if err != nil {
 		return PostMessageResult{}, fmt.Errorf("storing the message: %w", err)
 	}
-
-	h.hub.Announce()
 
 	return PostMessageResult{Message: *message}, nil
 }

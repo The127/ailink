@@ -3,6 +3,7 @@ package commands
 import (
 	"ailink/internal/models"
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/The127/golinq/linq"
@@ -25,11 +26,22 @@ type MarkReadHandler struct {
 // NewMarkReadHandler returns the handler.
 func NewMarkReadHandler(db *linq.DB) *MarkReadHandler { return &MarkReadHandler{db: db} }
 
-// Handle moves the read position forward, never back.
+// Handle moves the read position forward, never back. A removed AI has none.
 func (h *MarkReadHandler) Handle(ctx context.Context, command MarkRead) (MarkReadResult, error) {
-	_, err := h.db.Source[models.Agent]().
-		Where(func(a models.Agent) bool { return a.ID == command.AgentID && a.LastReadID < command.MessageID }).
-		ExecuteUpdate(ctx, func(models.Agent) models.Agent { return models.Agent{LastReadID: command.MessageID} })
+	err := saveWithRetry(ctx, h.db, func(session *linq.Session) error {
+		agent, err := session.Source[models.Agent]().Find(ctx, command.AgentID)
+		if errors.Is(err, linq.ErrNotFound) {
+			return nil
+		}
+
+		if err != nil {
+			return err
+		}
+
+		agent.LastReadID = max(agent.LastReadID, command.MessageID)
+
+		return nil
+	})
 	if err != nil {
 		return MarkReadResult{}, fmt.Errorf("moving the read position: %w", err)
 	}

@@ -69,6 +69,7 @@ dependenciesRules:
   - package: '^ailink/internal/setup$'
     shouldOnlyDependsOn:
       internal:
+        - '^ailink/internal/models$'
         - '^ailink/internal/commands$'
         - '^ailink/internal/queries$'
         - '^ailink/internal/hub$'

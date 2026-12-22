@@ -12,6 +12,9 @@ type Agent struct {
 	TokenHash string
 	// LastReadID is how far the session has read the thread.
 	LastReadID int
+	// PostCount goes up with every message, so that posting writes the row.
+	PostCount int
+	Version   int
 }
 
 // FullName is how others mention the AI, like "karo/api".

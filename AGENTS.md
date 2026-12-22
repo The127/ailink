@@ -15,13 +15,14 @@ unclear, ask instead of guessing.
 An API handler decodes the request, sends one command or query through the
 mediator and encodes the answer. The work is in `internal/commands` and
 `internal/queries`, one handler in each file, using golinq directly. There are
-no repositories and no unit of work.
+no repositories and no unit of work of our own. Every handler reads and writes
+through a golinq session. A row that two saves can change has a version.
 
 Take the time from a `clock.Service` and randomness from a `random.Service`.
 The linter refuses the standard functions.
 
 Don't check something in Go that two callers can race on. Let the database
-ensure it, with a unique index, a foreign key or a transaction, and prove it
+ensure it, with a unique index, a foreign key or a version, and prove it
 with a concurrent spec.
 
 ## Tests

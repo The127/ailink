@@ -22,15 +22,17 @@ type Services struct {
 
 // Mediator registers every command and query handler.
 func Mediator(services Services) mediatr.Mediator {
+	wakeReadersOnSave(services.DB, services.Hub)
+
 	m := mediatr.NewMediator()
 	db, clock, random, hub := services.DB, services.Clock, services.Random, services.Hub
 
 	mediatr.RegisterHandler(m, commands.NewOpenRoomHandler(db, clock).Handle)
-	mediatr.RegisterHandler(m, commands.NewPostMessageHandler(db, clock, hub).Handle)
+	mediatr.RegisterHandler(m, commands.NewPostMessageHandler(db, clock).Handle)
 	mediatr.RegisterHandler(m, commands.NewInviteAgentHandler(db, clock, random).Handle)
-	mediatr.RegisterHandler(m, commands.NewJoinRoomHandler(db, clock, random, hub).Handle)
-	mediatr.RegisterHandler(m, commands.NewRemoveAgentHandler(db, hub).Handle)
-	mediatr.RegisterHandler(m, commands.NewPostAsAgentHandler(db, clock, hub).Handle)
+	mediatr.RegisterHandler(m, commands.NewJoinRoomHandler(db, clock, random).Handle)
+	mediatr.RegisterHandler(m, commands.NewRemoveAgentHandler(db).Handle)
+	mediatr.RegisterHandler(m, commands.NewPostAsAgentHandler(db, clock).Handle)
 	mediatr.RegisterHandler(m, commands.NewMarkReadHandler(db).Handle)
 
 	mediatr.RegisterHandler(m, queries.NewListRoomsHandler(db).Handle)

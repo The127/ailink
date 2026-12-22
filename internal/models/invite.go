@@ -27,6 +27,7 @@ type Invite struct {
 	// ExpiresAt is in Unix seconds, so that the database can compare it.
 	ExpiresAt int64
 	Used      bool
+	Version   int
 }
 
 // NewCode returns a random code like "ABCD-EFGH".

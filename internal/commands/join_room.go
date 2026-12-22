@@ -1,9 +1,9 @@
 package commands
 
 import (
-	"ailink/internal/hub"
 	"ailink/internal/models"
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 
@@ -35,86 +35,100 @@ type JoinRoomHandler struct {
 	db     *linq.DB
 	clock  clock.Service
 	random random.Service
-	hub    *hub.Hub
 }
 
 // NewJoinRoomHandler returns the handler.
-func NewJoinRoomHandler(db *linq.DB, clock clock.Service, random random.Service, hub *hub.Hub) *JoinRoomHandler {
-	return &JoinRoomHandler{db: db, clock: clock, random: random, hub: hub}
+func NewJoinRoomHandler(db *linq.DB, clock clock.Service, random random.Service) *JoinRoomHandler {
+	return &JoinRoomHandler{db: db, clock: clock, random: random}
 }
 
-// Handle uses up the code and adds the AI, in one transaction.
+// Handle uses up the code and adds the AI, in one save. The invite has a
+// version, so of two callers with one code only one can save. The other one
+// reads the invite again and finds it used.
 func (h *JoinRoomHandler) Handle(ctx context.Context, command JoinRoom) (JoinRoomResult, error) {
-	result := JoinRoomResult{Token: h.random.Text()}
+	var (
+		agent  *models.Agent
+		room   *models.Room
+		thread []models.Message
+	)
 
-	err := h.db.Transaction(ctx, func(ctx context.Context, tx *linq.DB) error {
-		invite, err := h.useUp(ctx, tx, models.HashCode(command.Code))
+	token := h.random.Text()
+
+	err := saveWithRetry(ctx, h.db, func(session *linq.Session) error {
+		invite, err := h.usableInvite(ctx, session, models.HashCode(command.Code))
 		if err != nil {
 			return err
 		}
 
-		rooms, err := tx.Source[models.Room]().Where(func(r models.Room) bool { return r.ID == invite.RoomID }).ToList(ctx)
-		if err != nil || len(rooms) != 1 {
-			return fmt.Errorf("reading the invite's room: %d rows: %w", len(rooms), err)
-		}
+		room = invite.Room.Row
 
-		result.Room = rooms[0]
-
-		thread, err := tx.Source[models.Message]().
-			Where(func(m models.Message) bool { return m.RoomID == invite.RoomID }).
-			OrderByDescending(func(m models.Message) any { return m.ID }).
-			Take(recentMessages).
-			ToList(ctx)
-		if err != nil {
+		if thread, err = recentThread(ctx, session, invite.RoomID); err != nil {
 			return err
 		}
 
-		agent := models.Agent{
-			RoomID: invite.RoomID, Owner: invite.Owner, Name: invite.AgentName,
-			TokenHash: models.HashSecret(result.Token),
-		}
+		agent = &models.Agent{RoomID: invite.RoomID, Owner: invite.Owner, Name: invite.AgentName, TokenHash: models.HashSecret(token)}
+
 		if len(thread) > 0 {
-			agent.LastReadID = thread[0].ID
+			agent.LastReadID = thread[len(thread)-1].ID
 		}
 
-		// The same name in the same room is the same AI in a new session.
-		_, err = tx.Source[models.Agent]().Upsert(ctx, &agent,
-			func(a models.Agent) any { return models.AgentKey{RoomID: a.RoomID, Owner: a.Owner, Name: a.Name} },
-			func(_, incoming models.Agent) models.Agent { return models.Agent{TokenHash: incoming.TokenHash} })
+		invite.Used = true
 
-		slices.Reverse(thread)
-		result.Agent, result.Recent = agent, models.VisibleTo(agent, thread)
-
-		return err
+		return addOrReplace(session, agent)
 	})
 	if err != nil {
 		return JoinRoomResult{}, err
 	}
 
-	h.hub.Announce()
-
-	return result, nil
+	return JoinRoomResult{Agent: *agent, Token: token, Room: *room, Recent: models.VisibleTo(*agent, thread)}, nil
 }
 
-// useUp marks the invite as used, in one statement, so that only one caller gets it.
-func (h *JoinRoomHandler) useUp(ctx context.Context, tx *linq.DB, codeHash string) (models.Invite, error) {
-	now := h.clock.Now().Unix()
+func (h *JoinRoomHandler) usableInvite(ctx context.Context, session *linq.Session, codeHash string) (*models.Invite, error) {
+	invite, err := session.Source[models.Invite]().
+		Where(func(i models.Invite) bool { return i.CodeHash == codeHash }).
+		Include(func(i models.Invite) any { return i.Room }).
+		First(ctx)
+	if errors.Is(err, linq.ErrNotFound) {
+		return nil, models.ErrBadCode
+	}
 
-	used, err := tx.Source[models.Invite]().
-		Where(func(i models.Invite) bool { return i.CodeHash == codeHash && !i.Used && i.ExpiresAt > now }).
-		ExecuteUpdate(ctx, func(models.Invite) models.Invite { return models.Invite{Used: true} })
 	if err != nil {
-		return models.Invite{}, err
+		return nil, fmt.Errorf("reading the invite: %w", err)
 	}
 
-	if used != 1 {
-		return models.Invite{}, models.ErrBadCode
+	if invite.Used || invite.ExpiresAt <= h.clock.Now().Unix() {
+		return nil, models.ErrBadCode
 	}
 
-	found, err := tx.Source[models.Invite]().Where(func(i models.Invite) bool { return i.CodeHash == codeHash }).ToList(ctx)
-	if err != nil || len(found) != 1 {
-		return models.Invite{}, fmt.Errorf("reading the used invite: %d rows: %w", len(found), err)
+	return invite, nil
+}
+
+// recentThread is the end of the thread, the oldest message first.
+func recentThread(ctx context.Context, session *linq.Session, roomID int) ([]models.Message, error) {
+	newestFirst, err := session.Source[models.Message]().
+		Where(func(m models.Message) bool { return m.RoomID == roomID }).
+		OrderByDescending(func(m models.Message) any { return m.ID }).
+		Take(recentMessages).
+		ToList(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("reading the thread: %w", err)
 	}
 
-	return found[0], nil
+	thread := make([]models.Message, 0, len(newestFirst))
+	for _, message := range slices.Backward(newestFirst) {
+		thread = append(thread, *message)
+	}
+
+	return thread, nil
+}
+
+// addOrReplace adds the AI. The same name in the same room is the same AI in a
+// new session, so it only gets the new token.
+func addOrReplace(session *linq.Session, agent *models.Agent) error {
+	return session.Upsert(agent,
+		func(a models.Agent) any { return models.AgentKey{RoomID: a.RoomID, Owner: a.Owner, Name: a.Name} },
+		// An upsert doesn't raise the version by itself.
+		func(existing, incoming models.Agent) models.Agent {
+			return models.Agent{TokenHash: incoming.TokenHash, Version: existing.Version + 1}
+		})
 }

@@ -42,7 +42,7 @@ func (h *ListAgentsHandler) Handle(ctx context.Context, query ListAgents) (ListA
 		return ListAgentsResult{}, err
 	}
 
-	agents, err := h.db.Source[models.Agent]().
+	agents, err := h.db.NewSession().Source[models.Agent]().AsNoTracking().
 		Where(func(a models.Agent) bool { return a.RoomID == query.RoomID }).
 		OrderBy(func(a models.Agent) any { return a.ID }).
 		ToList(ctx)

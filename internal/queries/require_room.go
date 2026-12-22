@@ -9,8 +9,10 @@ import (
 )
 
 func requireRoom(ctx context.Context, db *linq.DB, roomID int) error {
-	found, err := db.Source[models.Room]().Where(func(r models.Room) bool { return r.ID == roomID }).ToList(ctx)
-	if err == nil && len(found) == 0 {
+	found, err := db.NewSession().Source[models.Room]().AsNoTracking().
+		Where(func(r models.Room) bool { return r.ID == roomID }).
+		Exists(ctx)
+	if err == nil && !found {
 		return models.ErrNoRoom
 	}
 

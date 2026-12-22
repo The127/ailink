@@ -42,7 +42,7 @@ func (h *WaitMentionsHandler) Handle(ctx context.Context, query WaitMentions) (W
 			return WaitMentionsResult{}, err
 		}
 
-		unread, err := h.db.Source[models.Message]().
+		unread, err := h.db.NewSession().Source[models.Message]().AsNoTracking().
 			Where(func(m models.Message) bool { return m.RoomID == agent.RoomID && m.ID > agent.LastReadID }).
 			OrderBy(func(m models.Message) any { return m.ID }).
 			ToList(ctx)

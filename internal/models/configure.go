@@ -7,12 +7,16 @@ type agentConfiguration struct{}
 func (agentConfiguration) Configure(builder *linq.EntityBuilder[Agent]) {
 	builder.HasIndex(func(a Agent) any { return AgentKey{RoomID: a.RoomID, Owner: a.Owner, Name: a.Name} }).IsUnique()
 	builder.HasIndex(func(a Agent) any { return a.TokenHash }).IsUnique()
+	// A save that read the AI before someone removed or replaced it must fail.
+	builder.Property(func(a Agent) any { return a.Version }).IsVersion()
 }
 
 type inviteConfiguration struct{}
 
 func (inviteConfiguration) Configure(builder *linq.EntityBuilder[Invite]) {
 	builder.HasIndex(func(i Invite) any { return i.CodeHash }).IsUnique()
+	// Two sessions that join with one code must not both use it up.
+	builder.Property(func(i Invite) any { return i.Version }).IsVersion()
 }
 
 // ConfigureModel tells golinq what the database holds.

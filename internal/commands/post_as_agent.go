@@ -1,9 +1,10 @@
 package commands
 
 import (
-	"ailink/internal/hub"
 	"ailink/internal/models"
 	"context"
+	"errors"
+	"fmt"
 
 	"github.com/The127/go-clock"
 	"github.com/The127/golinq/linq"
@@ -24,37 +25,38 @@ type PostAsAgentResult struct {
 type PostAsAgentHandler struct {
 	db    *linq.DB
 	clock clock.Service
-	hub   *hub.Hub
 }
 
 // NewPostAsAgentHandler returns the handler.
-func NewPostAsAgentHandler(db *linq.DB, clock clock.Service, hub *hub.Hub) *PostAsAgentHandler {
-	return &PostAsAgentHandler{db: db, clock: clock, hub: hub}
+func NewPostAsAgentHandler(db *linq.DB, clock clock.Service) *PostAsAgentHandler {
+	return &PostAsAgentHandler{db: db, clock: clock}
 }
 
-// Handle stores the message. It looks for the AI in the same transaction, so
-// that a removed one can't slip a message in.
+// Handle stores the message. It also counts it on the AI's row, so that the
+// save fails if the AI was removed or replaced since it was read.
 func (h *PostAsAgentHandler) Handle(ctx context.Context, command PostAsAgent) (PostAsAgentResult, error) {
-	agent := command.Agent
-	message := &models.Message{RoomID: agent.RoomID, Author: agent.FullName(), Text: command.Text, SentAt: h.clock.Now().UTC()}
+	var message *models.Message
 
-	err := h.db.Transaction(ctx, func(ctx context.Context, tx *linq.DB) error {
-		found, err := tx.Source[models.Agent]().Where(func(a models.Agent) bool { return a.TokenHash == agent.TokenHash }).ToList(ctx)
-		if err != nil {
-			return err
-		}
-
-		if len(found) == 0 {
+	err := saveWithRetry(ctx, h.db, func(session *linq.Session) error {
+		agent, err := session.Source[models.Agent]().
+			Where(func(a models.Agent) bool { return a.TokenHash == command.Agent.TokenHash }).
+			First(ctx)
+		if errors.Is(err, linq.ErrNotFound) {
 			return models.ErrNoAgent
 		}
 
-		return insert(ctx, tx, message)
+		if err != nil {
+			return fmt.Errorf("reading the AI: %w", err)
+		}
+
+		agent.PostCount++
+		message = &models.Message{RoomID: agent.RoomID, Author: agent.FullName(), Text: command.Text, SentAt: h.clock.Now().UTC()}
+
+		return session.Add(message)
 	})
 	if err != nil {
 		return PostAsAgentResult{}, err
 	}
-
-	h.hub.Announce()
 
 	return PostAsAgentResult{Message: *message}, nil
 }
