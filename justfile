@@ -33,6 +33,21 @@ dev-down:
 run: build
     AILINK__LISTEN_ADDRESS=localhost:8765 AILINK__OIDC__ISSUER=http://localhost:8091/oidc/karo ./ailink serve
 
+# Build the container image for an x86 server.
+image:
+    docker build --platform linux/amd64 --tag ailink:latest .
+
+# Build the image and run it on $AILINK_DEPLOY_HOST, in the folder /opt/ailink.
+deploy: image
+    #!/usr/bin/env sh
+    set -eu
+    host=${AILINK_DEPLOY_HOST:?set it to the SSH target, like user@server}
+    docker save ailink:latest | gzip | ssh "$host" 'gunzip | docker load'
+    scp deploy/compose.yml "$host:/opt/ailink/compose.yml"
+    ssh "$host" 'cd /opt/ailink && docker compose up -d && sleep 5 \
+        && if [ "$(docker inspect -f "{{{{.State.Running}} {{{{.RestartCount}}" ailink)" != "true 0" ]; then docker logs --tail 20 ailink; exit 1; fi \
+        && docker image prune -f --filter label=org.opencontainers.image.title=ailink >/dev/null'
+
 # Run the Go unit tests with the race detector, and write coverage/unit.out.
 test:
     mkdir -p coverage

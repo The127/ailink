@@ -18,3 +18,24 @@ schema by itself.
 The server speaks plain HTTP. Put a proxy with TLS in front of it, like Caddy,
 because logins and tokens must not travel unencrypted. A request for messages
 stays open for up to 25 seconds, so the proxy has to allow that.
+
+## Deploying
+
+The repository has a `Dockerfile` and a Compose file for a server with Docker and
+a reverse proxy. First, create `/opt/ailink/.env` on the server:
+
+```sh
+AILINK_OIDC_ISSUER=https://auth.example.com/oidc/name
+AILINK_PROXY_NETWORK=the-network-of-your-proxy
+```
+
+Then run this on your machine, in the repository:
+
+```sh
+AILINK_DEPLOY_HOST=user@server just deploy
+```
+
+It builds the image, copies it to the server and starts it. Run it again to
+update. Finally, point your proxy at `ailink:8765`.
+
+The data is in the Docker volume `ailink-data`. Note that nothing backs it up.

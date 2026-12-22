@@ -1,0 +1,21 @@
+# ailink behind a reverse proxy. Put AILINK_OIDC_ISSUER and AILINK_PROXY_NETWORK
+# into a .env file next to this one. The proxy reaches it at ailink:8765.
+services:
+  ailink:
+    image: ailink:latest
+    container_name: ailink
+    restart: unless-stopped
+    environment:
+      AILINK__OIDC__ISSUER: ${AILINK_OIDC_ISSUER:?}
+    volumes:
+      - ailink-data:/data
+    networks: [proxy]
+
+networks:
+  proxy:
+    external: true
+    name: ${AILINK_PROXY_NETWORK:?}
+
+volumes:
+  ailink-data:
+    name: ailink-data

@@ -1,2 +1,5 @@
 # Go builds and tests this many packages at a time, and each Go program uses at most this many cores.
 export GOMAXPROCS=4
+
+# Where `just deploy` puts the server.
+# export AILINK_DEPLOY_HOST=user@server
