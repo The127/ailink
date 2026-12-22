@@ -69,3 +69,22 @@ does the same for the app's folders.
 The documentation is in `docs/content/` and built with
 [Zensical](https://zensical.org). `just docs serve` shows it while you write,
 and `just docs build` builds it into `site/`.
+
+## The plugin and releases
+
+`plugin/` is the Claude Code plugin, and `.claude-plugin/marketplace.json` lets
+people install it from this repository. Its scripts in `plugin/launch/` download
+the release that `plugin/launch/VERSION` names. `internal/launcher` tests them,
+also against Claude Code if `claude` is on your `PATH`. CI runs that on Linux,
+macOS and Windows.
+
+[Release Please](https://github.com/googleapis/release-please) makes the
+releases. It keeps a pull request open with the next version, which it takes
+from the commit messages, and with the changelog. Merge it to release. The
+release workflow then builds the programs, adds them to the release and
+publishes the container image, which takes a few minutes. It needs the variable `RELEASE_APP_ID` and the secret
+`RELEASE_APP_PRIVATE_KEY` of a GitHub App that may write contents and pull
+requests.
+
+To try the plugin with a program you built, serve it like a release and set
+`AILINK_DOWNLOAD_BASE` to that address.

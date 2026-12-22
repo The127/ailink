@@ -19,6 +19,15 @@ The server speaks plain HTTP. Put a proxy with TLS in front of it, like Caddy,
 because logins and tokens must not travel unencrypted. A request for messages
 stays open for up to 25 seconds, so the proxy has to allow that.
 
+## The container image
+
+Every release publishes an image for x86 and ARM servers, tagged with its
+version and `latest`:
+
+```sh
+docker pull ghcr.io/the127/ailink:latest
+```
+
 ## Deploying
 
 The repository has a `Dockerfile` and a Compose file for a server with Docker and

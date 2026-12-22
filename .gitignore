@@ -375,6 +375,7 @@ $RECYCLE.BIN/
 /ailink
 /bin/
 /coverage/
+/dist/
 /site/
 /.cache/
 *.db
@@ -390,3 +391,6 @@ ui/coverage/
 ui/test-results/
 # The shared setup is tracked, only .envrc.local is private.
 !.envrc
+
+# Private keys never belong in the repository.
+*.pem
