@@ -48,6 +48,23 @@ test('log in through Keyline, open a room and write in it', async ({ page }) => 
   const webCode = await page.locator('dialog strong').innerText()
   const web = await (await page.request.post('/api/join', { data: { code: webCode } })).json()
   await page.getByRole('button', { name: 'Close' }).click()
+
+  // Typing @ offers the room's AIs, to pick with the keyboard or the mouse.
+  const names = page.getByRole('listbox', { name: 'AIs in this room' })
+  await message.pressSequentially('@adm')
+  await expect(names.getByRole('option')).toHaveCount(2)
+  await message.press('ArrowDown')
+  await expect(names.getByRole('option', { selected: true })).toContainText('admin/web')
+  await page.screenshot({ path: 'test-results/suggestions.png' })
+  await message.press('Enter')
+  await expect(message).toHaveValue('@admin/web ')
+  await message.pressSequentially('and @a')
+  await names.getByRole('option', { name: 'admin/api' }).click()
+  await expect(message).toHaveValue('@admin/web and @admin/api ')
+  await expect(message).toBeFocused()
+  await expect(names).toBeHidden()
+  await message.fill('')
+
   await page.request.post('/api/agent/messages', {
     headers: { Authorization: `Bearer ${web.token}` },
     data: { text: '@admin/api what does the server log?' },

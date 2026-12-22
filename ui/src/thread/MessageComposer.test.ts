@@ -5,7 +5,7 @@ import MessageComposer from './MessageComposer.vue'
 describe('MessageComposer', () => {
   it('sends on Enter and empties the box', async () => {
     const send = vi.fn(() => Promise.resolve())
-    const composer = mount(MessageComposer, { props: { send } })
+    const composer = mount(MessageComposer, { props: { send, agents: [] } })
 
     await composer.get('textarea').setValue('hello')
     await composer.get('textarea').trigger('keydown', { key: 'Enter' })
@@ -16,7 +16,7 @@ describe('MessageComposer', () => {
   })
 
   it('keeps the text and says why when sending fails', async () => {
-    const composer = mount(MessageComposer, { props: { send: () => Promise.reject(new Error('the server is down')) } })
+    const composer = mount(MessageComposer, { props: { send: () => Promise.reject(new Error('the server is down')), agents: [] } })
 
     await composer.get('textarea').setValue('hello')
     await composer.get('form').trigger('submit')

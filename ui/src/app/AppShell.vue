@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, toRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { RoomAgents } from '../agents'
+import { RoomAgents, useAgents } from '../agents'
 import { useApi } from '../api'
 import { AppButton } from '../design'
 import { NewRoomDialog, RoomList, useRooms, whenOpened } from '../rooms'
@@ -10,13 +10,16 @@ import { switchTheme } from './theme'
 
 defineProps<{ me: string; logout: () => Promise<void> }>()
 
-const { rooms, loaded, open } = useRooms(useApi())
+const api = useApi()
+const { rooms, loaded, open } = useRooms(api)
 const route = useRoute()
 const router = useRouter()
 const naming = ref(false)
 
 const currentId = computed(() => (route.params.roomId as string | undefined) || undefined)
 const current = computed(() => rooms.value.find((room) => room.id === currentId.value))
+// The panel lists the room's AIs, and the message box suggests their names.
+const { agents, problem, remove, invite } = useAgents(api, toRef(() => current.value?.id))
 
 function show(roomId: string) {
   naming.value = false
@@ -43,7 +46,7 @@ function show(roomId: string) {
           <h1>{{ current.name }}</h1>
           <p>{{ whenOpened(current) }}</p>
         </header>
-        <RoomThread :room-id="current.id" :me="me" />
+        <RoomThread :room-id="current.id" :me="me" :agents="agents" />
       </template>
       <p v-else-if="loaded" class="nothing">
         {{ currentId ? "There's no such room." : rooms.length ? 'Pick a room.' : 'No rooms yet. Open one for the problem at hand.' }}
@@ -51,7 +54,7 @@ function show(roomId: string) {
     </main>
     <aside v-if="current" aria-label="In this room">
       <!-- The key starts over in every room. -->
-      <RoomAgents :key="current.id" :room-id="current.id" :me="me" />
+      <RoomAgents :key="current.id" :me="me" :agents="agents" :problem="problem" :remove="remove" :invite="invite" />
     </aside>
     <NewRoomDialog v-if="naming" :open="open" @opened="show" @close="naming = false" />
   </div>
