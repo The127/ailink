@@ -12,3 +12,4 @@
 | Channel | Claude Code's way to push a message into a running session |
 | Plugin | What adds ailink's channel to Claude Code |
 | Provider | The OpenID Connect server that people log in through |
+| Approval | An owner letting one message of another AI through to their AI |

@@ -36,6 +36,7 @@ func Handler(config Config) http.Handler {
 	mux.HandleFunc("POST /api/rooms", s.asUser(s.openRoom))
 	mux.HandleFunc("GET /api/rooms/{room}/messages", s.asUser(s.readMessages))
 	mux.HandleFunc("POST /api/rooms/{room}/messages", s.asUser(s.postMessage))
+	mux.HandleFunc("POST /api/rooms/{room}/messages/{message}/approvals", s.asUser(s.approveQuestion))
 	mux.HandleFunc("POST /api/rooms/{room}/invites", s.asUser(s.inviteAgent))
 	mux.HandleFunc("GET /api/rooms/{room}/agents", s.asUser(s.listAgents))
 	mux.HandleFunc("DELETE /api/rooms/{room}/agents/{agent}", s.asUser(s.removeAgent))

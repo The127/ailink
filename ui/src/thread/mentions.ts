@@ -17,3 +17,14 @@ export function splitMentions(text: string, me: string): Piece[] {
     })
     .filter((piece) => piece.text !== '')
 }
+
+// The AIs of `me` that another AI asks in this text. The server decides whether
+// such an AI is in the room.
+export function askedOfMine(author: string, text: string, me: string): string[] {
+  if (!author.includes('/')) return []
+  const names = splitMentions(text, me)
+    .filter((piece) => piece.mention === 'mine')
+    .map((piece) => piece.text.slice(1))
+    .filter((name) => name.includes('/') && name !== author)
+  return [...new Set(names)]
+}

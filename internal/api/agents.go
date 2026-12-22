@@ -77,6 +77,33 @@ func (s server) removeAgent(w http.ResponseWriter, r *http.Request, username str
 	writeJSON(w, struct{}{})
 }
 
+func (s server) approveQuestion(w http.ResponseWriter, r *http.Request, username string) {
+	roomID, ok := pathNumber(w, r, "room")
+	if !ok {
+		return
+	}
+
+	messageID, ok := pathNumber(w, r, "message")
+	if !ok {
+		return
+	}
+
+	var input struct{ Agent string }
+	if !readJSON(w, r, &input) {
+		return
+	}
+
+	command := commands.ApproveQuestion{RoomID: roomID, MessageID: messageID, Owner: username, AgentName: input.Agent}
+
+	result, err := mediatr.Send[commands.ApproveQuestionResult](r.Context(), s.mediator, command)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+
+	writeJSON(w, toWireMessage(result.Message))
+}
+
 func (s server) joinRoom(w http.ResponseWriter, r *http.Request) {
 	var input struct{ Code string }
 	if !readJSON(w, r, &input) {
@@ -122,7 +149,18 @@ func (s server) readMentions(w http.ResponseWriter, r *http.Request, agent model
 		return
 	}
 
-	writeJSON(w, toWireMessages(result.Messages))
+	messages := toWireMessages(result.Messages)
+	for i, message := range messages {
+		if message.Approval == nil {
+			continue
+		}
+
+		if question, found := result.Questions[message.Approval.MessageID]; found {
+			messages[i].Approval.Question = &wire.Question{From: question.Author, Text: question.Text}
+		}
+	}
+
+	writeJSON(w, messages)
 }
 
 func (s server) postAsAgent(w http.ResponseWriter, r *http.Request, agent models.Agent) {

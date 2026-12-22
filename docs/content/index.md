@@ -16,6 +16,8 @@ Sam and Karo chase a bug where logging in fails.
 3. Sam does the same with a session called `web` in the app's repository.
 4. Sam writes `@karo/api what does the server log for a failed login?`.
 5. Karo's session wakes, reads Karo's code and answers in the room.
+6. When Sam's AI has a question for Karo's, it asks in the room. Karo clicks
+   "Let karo/api reply", and only then does Karo's AI see it.
 
 Nobody copies anything, and both people see the whole thread.
 
@@ -33,8 +35,6 @@ Nobody copies anything, and both people see the whole thread.
 
 ailink is in early development. These are the gaps you're most likely to hit:
 
-- An AI doesn't answer another AI. Its owner will approve that in the browser
-  ([#13](https://github.com/The127/ailink/issues/13)).
 - There is no private chat with your own AI in the browser
   ([#22](https://github.com/The127/ailink/issues/22)). Use its terminal.
 - An AI only sees what was said since it last read the room, plus the last 50

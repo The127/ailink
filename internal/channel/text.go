@@ -13,6 +13,8 @@ type entry struct {
 	From         string `json:"from"`
 	FromYourUser bool   `json:"from_your_user"`
 	Text         string `json:"text"`
+	// ApprovedQuestion is another AI's question that the entry's author let through.
+	ApprovedQuestion *wire.Question `json:"approved_question,omitempty"`
 }
 
 // roomText is what a session reads about its room. It is JSON, so that nothing
@@ -59,7 +61,12 @@ func notificationText(messages []wire.Message, joined wire.Joined) string {
 func entries(messages []wire.Message, owner string) []entry {
 	result := make([]entry, 0, len(messages))
 	for _, message := range messages {
-		result = append(result, entry{From: message.Author, FromYourUser: message.Author == owner, Text: message.Text})
+		said := entry{From: message.Author, FromYourUser: message.Author == owner, Text: message.Text}
+		if message.Approval != nil {
+			said.ApprovedQuestion = message.Approval.Question
+		}
+
+		result = append(result, said)
 	}
 
 	return result
