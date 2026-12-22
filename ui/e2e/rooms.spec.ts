@@ -131,6 +131,9 @@ test('log in, open a room and write in it', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Remove' })).toHaveCount(1)
   await page.getByRole('button', { name: 'Remove' }).click()
   await expect(page.getByText('No AI here')).toBeVisible()
+  const events = page.locator('[data-event]')
+  await expect(events).toContainText(['admin joined', 'admin/api joined', 'admin/web joined', /admin\/(api|web) left/])
+  await page.screenshot({ path: 'test-results/events.png' })
 
   await page.getByRole('button', { name: 'Sign out' }).click()
   await expect(page.getByLabel('Password')).toBeVisible()

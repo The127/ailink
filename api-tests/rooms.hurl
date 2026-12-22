@@ -29,8 +29,10 @@ GET {{url}}/api/rooms/{{room}}/messages
 Authorization: Bearer {{karo_token}}
 HTTP 200
 [Asserts]
-jsonpath "$" count == 1
-jsonpath "$[0].text" == "hi"
+jsonpath "$" count == 2
+jsonpath "$[0].event" == "joined"
+jsonpath "$[0].author" == "sam"
+jsonpath "$[1].text" == "hi"
 
 # a blank room name is refused
 POST {{url}}/api/rooms
@@ -60,7 +62,7 @@ GET {{url}}/api/rooms/{{room}}/messages
 Authorization: Bearer {{karo_token}}
 HTTP 200
 [Asserts]
-jsonpath "$" count == 1
+jsonpath "$" count == 2
 
 # something that is no ID is refused
 GET {{url}}/api/rooms/{{room}}/messages?after=1

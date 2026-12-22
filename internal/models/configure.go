@@ -10,6 +10,9 @@ func (messageConfiguration) Configure(builder *linq.EntityBuilder[Message]) {
 	// The database lets a question be approved once for each AI. Messages that
 	// approve nothing don't collide, because NULLs are all different.
 	builder.HasIndex(func(m Message) any { return Approval{Approves: m.Approves, ApprovesFor: m.ApprovesFor} }).IsUnique()
+	// The database records once that a person joined a room. It is NULL on
+	// everything else, so that nothing else collides.
+	builder.HasIndex(func(m Message) any { return PersonJoin{RoomID: m.RoomID, JoiningPerson: m.JoiningPerson} }).IsUnique()
 }
 
 type agentConfiguration struct{}

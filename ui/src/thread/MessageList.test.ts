@@ -51,3 +51,24 @@ describe('approving a question', () => {
     expect(list.get('[role="alert"]').text()).toContain('there is no such AI in the room')
   })
 })
+
+describe('who joined and left', () => {
+  const joined: Message = { id: '1', author: 'karo/api', text: '', sentAt: '2026-12-22T12:00:00Z', event: 'joined' }
+
+  it('shows an event as a line of its own, not as a message', () => {
+    const { list } = thread([joined, { ...joined, id: '2', event: 'left' }])
+
+    expect(list.findAll('[data-event]').map((event) => event.text())).toEqual([
+      expect.stringContaining('karo/api joined'),
+      expect.stringContaining('karo/api left'),
+    ])
+    expect(list.find('article').exists()).toBe(false)
+  })
+
+  it('takes a message that says the same as a message', () => {
+    const { list } = thread([{ id: '3', author: 'sam', text: 'karo/api left', sentAt: joined.sentAt }])
+
+    expect(list.find('[data-event]').exists()).toBe(false)
+    expect(list.find('article').exists()).toBe(true)
+  })
+})

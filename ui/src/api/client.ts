@@ -10,6 +10,8 @@ export interface Message {
   author: string
   text: string
   sentAt: string
+  // Set by the server when the author joins or leaves the room. There is no text then.
+  event?: 'joined' | 'left'
   // Set on the message by which an owner approves another AI's question.
   approval?: { messageId: string; agent: string }
 }

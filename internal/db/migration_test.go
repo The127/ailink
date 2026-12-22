@@ -44,7 +44,10 @@ func TestADatabaseWithNumbersKeepsItsDataWithUUIDs(t *testing.T) {
 	require.NoError(t, err)
 
 	require.Len(t, rooms, 2)
+
+	events, messages := split(messages)
 	require.Len(t, messages, 4)
+	require.Len(t, events, 2, "one for each person who wrote, none for an AI")
 	require.Len(t, agents, 1)
 	require.Len(t, invites, 1)
 
@@ -65,14 +68,43 @@ func TestADatabaseWithNumbersKeepsItsDataWithUUIDs(t *testing.T) {
 		assert.WithinDuration(t, message.SentAt, at, 2e6, "the ID of %q tells when it was sent", message.Text)
 	}
 
-	assert.Equal(t, []int{1, 2, 3, 4}, []int{messages[0].Position, messages[1].Position, messages[2].Position, messages[3].Position})
+	assert.Equal(t, []int{2, 4, 6, 8}, []int{messages[0].Position, messages[1].Position, messages[2].Position, messages[3].Position})
 	assert.Equal(t, []uuid.UUID{login.ID, login.ID, login.ID, upload.ID},
 		[]uuid.UUID{messages[0].RoomID, messages[1].RoomID, messages[2].RoomID, messages[3].RoomID})
 	assert.Equal(t, &messages[1].ID, messages[2].Approves, "the approval still points at its question")
 	assert.Nil(t, messages[0].Approves)
 
 	assert.Equal(t, login.ID, agents[0].RoomID)
-	assert.Equal(t, 2, agents[0].LastReadPosition)
+	assert.Equal(t, 4, agents[0].LastReadPosition, "the AI has read as far as before")
 	assert.Equal(t, "token-hash", agents[0].TokenHash)
 	assert.Equal(t, upload.ID, invites[0].RoomID)
+
+	for i, want := range []struct {
+		position int
+		person   string
+		first    models.Message
+	}{{1, "karo", messages[0]}, {7, "sam", messages[3]}} {
+		event := events[i]
+		assert.Equal(t, want.position, event.Position, "before the first message of %s", want.person)
+		assert.Equal(t, want.first.RoomID, event.RoomID)
+		assert.Equal(t, want.first.SentAt, event.SentAt)
+		assert.Equal(t, want.person, event.Author)
+		assert.Equal(t, &want.person, event.JoiningPerson)
+		assert.Equal(t, models.Joined, *event.Event)
+		assert.Empty(t, event.Text)
+		assert.Equal(t, byte(7), event.ID.Version())
+	}
+}
+
+// split tells the events from what was said.
+func split(thread []models.Message) (events, said []models.Message) {
+	for _, message := range thread {
+		if message.Event != nil {
+			events = append(events, message)
+		} else {
+			said = append(said, message)
+		}
+	}
+
+	return events, said
 }

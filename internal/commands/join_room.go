@@ -62,28 +62,36 @@ func (h *JoinRoomHandler) Handle(ctx context.Context, command JoinRoom) (JoinRoo
 		return JoinRoomResult{}, fmt.Errorf("making an ID for the AI: %w", err)
 	}
 
-	err = saveWithRetry(ctx, h.db, func(session *linq.Session) error {
+	join := func(session *linq.Session) error {
 		invite, err := h.usableInvite(ctx, session, models.HashCode(command.Code))
 		if err != nil {
 			return err
 		}
 
 		room = invite.Room.Row
+		invite.Used = true
 
 		if thread, err = recentThread(ctx, session, invite.RoomID); err != nil {
 			return err
 		}
 
-		agent = &models.Agent{ID: id, RoomID: invite.RoomID, Owner: invite.Owner, Name: invite.AgentName, TokenHash: models.HashSecret(token)}
-
+		newcomer := models.Agent{ID: id, RoomID: invite.RoomID, Owner: invite.Owner, Name: invite.AgentName, TokenHash: models.HashSecret(token)}
 		if len(thread) > 0 {
-			agent.LastReadPosition = thread[len(thread)-1].Position
+			newcomer.LastReadPosition = thread[len(thread)-1].Position
 		}
 
-		invite.Used = true
+		agent, err = h.addOrReplace(ctx, session, newcomer)
 
-		return addOrReplace(session, agent)
-	})
+		return err
+	}
+
+	err = saveWithRetry(ctx, h.db, join)
+	// Another session added the AI after this one found none. It used up its
+	// own code to do so, so this ends.
+	for errors.Is(err, linq.ErrUniqueViolation) && ctx.Err() == nil {
+		err = saveWithRetry(ctx, h.db, join)
+	}
+
 	if err != nil {
 		return JoinRoomResult{}, err
 	}
@@ -111,10 +119,10 @@ func (h *JoinRoomHandler) usableInvite(ctx context.Context, session *linq.Sessio
 	return invite, nil
 }
 
-// recentThread is the end of the thread, the oldest message first.
+// recentThread is the last messages of the thread, the oldest first.
 func recentThread(ctx context.Context, session *linq.Session, roomID uuid.UUID) ([]models.Message, error) {
 	newestFirst, err := session.Source[models.Message]().
-		Where(func(m models.Message) bool { return m.RoomID == roomID }).
+		Where(func(m models.Message) bool { return m.RoomID == roomID && m.Event == nil }).
 		OrderByDescending(func(m models.Message) any { return m.Position }).
 		Take(recentMessages).
 		ToList(ctx)
@@ -130,13 +138,33 @@ func recentThread(ctx context.Context, session *linq.Session, roomID uuid.UUID) 
 	return thread, nil
 }
 
-// addOrReplace adds the AI. The same name in the same room is the same AI in a
-// new session, so it only gets the new token.
-func addOrReplace(session *linq.Session, agent *models.Agent) error {
-	return session.Upsert(agent,
-		func(a models.Agent) any { return models.AgentKey{RoomID: a.RoomID, Owner: a.Owner, Name: a.Name} },
-		// An upsert doesn't raise the version by itself.
-		func(existing, incoming models.Agent) models.Agent {
-			return models.Agent{TokenHash: incoming.TokenHash, Version: existing.Version + 1}
-		})
+// addOrReplace adds the AI and records that it joined. The same name in the
+// same room is the same AI in a new session, so it only gets the new token. The
+// database refuses a second AI of one name, and the event with it.
+func (h *JoinRoomHandler) addOrReplace(ctx context.Context, session *linq.Session, newcomer models.Agent) (*models.Agent, error) {
+	existing, err := session.Source[models.Agent]().
+		Where(func(a models.Agent) bool {
+			return a.RoomID == newcomer.RoomID && a.Owner == newcomer.Owner && a.Name == newcomer.Name
+		}).
+		First(ctx)
+	if err == nil {
+		existing.TokenHash = newcomer.TokenHash
+
+		return existing, nil
+	}
+
+	if !errors.Is(err, linq.ErrNotFound) {
+		return nil, fmt.Errorf("reading the AI: %w", err)
+	}
+
+	joined, err := newEvent(h.ids, newcomer.RoomID, newcomer.FullName(), models.Joined, h.clock.Now().UTC())
+	if err != nil {
+		return nil, err
+	}
+
+	if err := session.Add(&newcomer); err != nil {
+		return nil, err
+	}
+
+	return &newcomer, session.Add(joined)
 }

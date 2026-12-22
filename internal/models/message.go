@@ -28,6 +28,24 @@ type Message struct {
 	// in ApprovesFor. Only an approval has the two.
 	Approves    *uuid.UUID
 	ApprovesFor *string
+	// Event is set on what the server writes itself, when Author joins or leaves
+	// the room. Nothing a person or an AI sends can set it, so an event can't be
+	// faked, and it has no Text.
+	Event *string
+	// JoiningPerson is only set on the event that a person joined.
+	JoiningPerson *string
+}
+
+// What an event says its author did.
+const (
+	Joined = "joined"
+	Left   = "left"
+)
+
+// PersonJoin is what there is only one of for each room and person.
+type PersonJoin struct {
+	RoomID        uuid.UUID
+	JoiningPerson *string
 }
 
 // Approval is what there is only one of for each question and AI.
@@ -50,11 +68,11 @@ func Mentions(text, name string) bool {
 // IsAI tells by the name: a person's username can't hold a slash.
 func IsAI(author string) bool { return strings.Contains(author, "/") }
 
-// VisibleTo drops the AI's own messages and what other AIs ask of it. Those wait
-// for the owner's approval.
+// VisibleTo drops events, which nobody said, the AI's own messages and what
+// other AIs ask of it. Those wait for the owner's approval.
 func VisibleTo(agent Agent, thread []Message) []Message {
 	return slices.DeleteFunc(slices.Clone(thread), func(m Message) bool {
-		return m.Author == agent.FullName() || (IsAI(m.Author) && Mentions(m.Text, agent.FullName()))
+		return m.Event != nil || m.Author == agent.FullName() || (IsAI(m.Author) && Mentions(m.Text, agent.FullName()))
 	})
 }
 

@@ -2,6 +2,7 @@
 import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import type { Message } from '../api'
 import { askedOfMine } from './mentions'
+import EventItem from './EventItem.vue'
 import MessageItem from './MessageItem.vue'
 
 const props = defineProps<{
@@ -33,14 +34,10 @@ watch(
 <template>
   <div ref="log" class="log" role="log" aria-live="polite">
     <p v-if="messages.length === 0" class="empty">Nothing here yet. Describe the problem.</p>
-    <MessageItem
-      v-for="message in messages"
-      :key="message.id"
-      :message="message"
-      :me="me"
-      :waiting="waiting(message)"
-      :approve="approve"
-    />
+    <template v-for="message in messages" :key="message.id">
+      <EventItem v-if="message.event" :message="message" :me="me" />
+      <MessageItem v-else :message="message" :me="me" :waiting="waiting(message)" :approve="approve" />
+    </template>
   </div>
 </template>
 

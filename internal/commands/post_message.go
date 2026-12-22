@@ -45,7 +45,7 @@ func (h *PostMessageHandler) Handle(ctx context.Context, command PostMessage) (P
 
 	message := &models.Message{ID: id, RoomID: command.RoomID, Author: command.Author, Text: command.Text, SentAt: h.clock.Now().UTC()}
 
-	err = insert(ctx, h.db, message)
+	err = insertAsPerson(ctx, h.db, h.ids, message)
 	if errors.Is(err, linq.ErrForeignKeyViolation) {
 		return PostMessageResult{}, models.ErrNoRoom
 	}

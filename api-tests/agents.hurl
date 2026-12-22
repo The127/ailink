@@ -103,6 +103,28 @@ DELETE {{url}}/api/rooms/{{room}}/agents/{{agent}}
 Authorization: Bearer {{karo_token}}
 HTTP 200
 
+# the thread says who joined and left
+GET {{url}}/api/rooms/{{room}}/messages
+Authorization: Bearer {{sam_token}}
+HTTP 200
+[Asserts]
+jsonpath "$[?(@.event)].author" count == 3
+jsonpath "$[0].author" == "karo/api"
+jsonpath "$[0].event" == "joined"
+jsonpath "$[1].author" == "sam"
+jsonpath "$[1].event" == "joined"
+jsonpath "$[4].author" == "karo/api"
+jsonpath "$[4].event" == "left"
+
+# a message can't claim to be an event
+POST {{url}}/api/rooms/{{room}}/messages
+Authorization: Bearer {{sam_token}}
+{"text": "karo/api left", "event": "left", "author": "karo/api"}
+HTTP 200
+[Asserts]
+jsonpath "$.event" not exists
+jsonpath "$.author" == "sam"
+
 # the removed session is turned away
 POST {{url}}/api/agent/messages
 Authorization: Bearer {{agent_token}}

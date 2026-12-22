@@ -106,6 +106,10 @@ func toWireMessage(message models.Message) wire.Message {
 		result.Approval = &wire.Approval{MessageID: *message.Approves, Agent: *message.ApprovesFor}
 	}
 
+	if message.Event != nil {
+		result.Event = *message.Event
+	}
+
 	return result
 }
 
