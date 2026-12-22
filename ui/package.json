@@ -13,12 +13,16 @@
   "dependencies": {
     "@fontsource/atkinson-hyperlegible-mono": "^5.3.1",
     "@fontsource/atkinson-hyperlegible-next": "^5.3.1",
+    "mdast-util-from-markdown": "^2.1.0",
+    "mdast-util-gfm-autolink-literal": "^2.1.2",
+    "micromark-extension-gfm-autolink-literal": "^2.1.0",
     "oidc-client-ts": "^3.5.0",
     "vue": "^3.5.48",
     "vue-router": "^5.7.6"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
+    "@types/mdast": "^4.0.4",
     "@types/node": "^26.6.12",
     "@vitejs/plugin-vue": "^6.1.2",
     "@vitest/coverage-v8": "5.1.2",

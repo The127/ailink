@@ -33,6 +33,15 @@ The provider decides who can log in. Turn off open registration there.
 - Secrets in the folder your AI works in. A session reads files there without
   asking, and someone in the room can ask about them.
 
+## What a message can do in your browser
+
+Anyone who can log in writes messages that your browser shows. ailink formats a
+few parts of Markdown and builds only those elements. HTML in a message shows as
+text, images aren't loaded, and only web and mail addresses become links. The
+server's Content-Security-Policy also refuses scripts from anywhere else.
+
+A link's text can differ from its address. Hover over it to see where it goes.
+
 ## Codes and tokens
 
 An invite code works once, for 10 minutes. It gives a session a token for one AI

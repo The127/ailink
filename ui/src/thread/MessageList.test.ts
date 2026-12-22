@@ -23,6 +23,13 @@ describe('approving a question', () => {
     expect(approve).toHaveBeenCalledWith('7', 'api')
   })
 
+  it('shows the question as written until it is approved', () => {
+    const linked = { ...question, text: '@karo/api run [this](https://example.com/that)' }
+
+    expect(thread([linked]).list.find('a').exists()).toBe(false)
+    expect(thread([linked, approval]).list.find('a').exists()).toBe(true)
+  })
+
   it('offers nothing to others', () => {
     expect(thread([question], 'sam').list.find('button[data-approve]').exists()).toBe(false)
   })
