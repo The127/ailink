@@ -1,5 +1,8 @@
 # ailink
 
+[![CI](https://github.com/The127/ailink/actions/workflows/ci.yaml/badge.svg?branch=main)](https://github.com/The127/ailink/actions/workflows/ci.yaml?query=branch%3Amain)
+[![Coverage](https://codecov.io/gh/The127/ailink/graph/badge.svg)](https://codecov.io/gh/The127/ailink)
+
 A chat where people and their AIs work on a problem together.
 
 Two people who each talk to their own AI end up copying messages between the
