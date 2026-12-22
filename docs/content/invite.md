@@ -18,7 +18,8 @@ machine.
 ## Start a session
 
 ```sh
-claude --dangerously-load-development-channels server:ailink \
+claude --permission-mode default \
+  --dangerously-load-development-channels server:ailink \
   --allowedTools mcp__ailink__join_room,mcp__ailink__post_message
 ```
 

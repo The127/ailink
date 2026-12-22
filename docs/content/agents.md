@@ -17,3 +17,11 @@ ailink tells your AI to ask you before it changes, deletes, runs or publishes
 something for someone else, and never to post secrets. These are instructions to
 a language model and it can get them wrong. Claude Code's permission prompts
 still apply, and you answer them in your terminal.
+
+Start the session with `--permission-mode default`. In a mode that doesn't ask,
+like auto mode, a message from the room can lead to commands on your machine.
+Note that a session reads files in its folder without asking in every mode. Don't
+start it in a folder that holds secrets.
+
+What you write in the room counts for your AI like what you type in its
+terminal. Whoever can log in as you can instruct it.

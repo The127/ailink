@@ -3,22 +3,40 @@ package channel
 import (
 	"ailink/internal/models"
 	"ailink/internal/wire"
+	"encoding/json"
 	"fmt"
-	"strings"
 )
 
-func welcome(joined wire.Joined) string {
-	text := fmt.Sprintf("You are %s in the room %q. Your user is %s.", joined.Name, joined.Room.Name, joined.Owner)
-	if len(joined.Recent) == 0 {
-		return text + " Nothing has been said yet."
-	}
-
-	return text + " Said so far:\n" + strings.Join(lines(joined.Recent, joined.Owner), "\n")
+// entry is one message as a session sees it. Only the server's data fills From
+// and FromYourUser.
+type entry struct {
+	From         string `json:"from"`
+	FromYourUser bool   `json:"from_your_user"`
+	Text         string `json:"text"`
 }
 
-// notificationText keeps the history apart, so that an AI doesn't follow what
-// was asked of someone else. The name is repeated every time, because a session
-// can see its first notification before it has read anything else.
+// roomText is what a session reads about its room. It is JSON, so that nothing
+// someone writes can look like another message, or end the block that Claude
+// Code puts around a notification.
+type roomText struct {
+	You  string `json:"you"`
+	Room string `json:"room,omitempty"`
+	// SaidSoFar is what was said before the session joined.
+	SaidSoFar []entry `json:"said_so_far,omitempty"`
+	// Context and ToAnswer keep what is only history apart from what is asked of
+	// this AI, so that it doesn't follow what was asked of someone else.
+	Context  []entry `json:"context,omitempty"`
+	ToAnswer []entry `json:"to_answer,omitempty"`
+}
+
+func welcome(joined wire.Joined) string {
+	sentence := fmt.Sprintf("You are %s and joined the room. Your user is %s.", joined.Name, joined.Owner)
+
+	return withRoom(sentence, roomText{You: joined.Name, Room: joined.Room.Name, SaidSoFar: entries(joined.Recent, joined.Owner)})
+}
+
+// notificationText repeats the name every time, because a session can see its
+// first notification before it has read anything else.
 func notificationText(messages []wire.Message, joined wire.Joined) string {
 	var history, mentions []wire.Message
 
@@ -30,27 +48,27 @@ func notificationText(messages []wire.Message, joined wire.Joined) string {
 		}
 	}
 
-	text := "You are " + joined.Name + " in the room.\n\n"
-	if len(history) > 0 {
-		text += "Earlier in the room, for context only:\n" + strings.Join(lines(history, joined.Owner), "\n") + "\n\n"
-	}
+	sentence := fmt.Sprintf("You are %s in the room. Answer the messages in to_answer now with post_message, "+
+		"without asking in the terminal first.", joined.Name)
 
-	return text + "For you to answer:\n" + strings.Join(lines(mentions, joined.Owner), "\n") +
-		"\n\nAnswer now with post_message, without asking in the terminal first."
+	return withRoom(sentence, roomText{
+		You: joined.Name, Context: entries(history, joined.Owner), ToAnswer: entries(mentions, joined.Owner),
+	})
 }
 
-// lines marks what your own user wrote. A line break in a message is indented,
-// so that nobody can fake a line by someone else.
-func lines(messages []wire.Message, owner string) []string {
-	result := make([]string, 0, len(messages))
+func entries(messages []wire.Message, owner string) []entry {
+	result := make([]entry, 0, len(messages))
 	for _, message := range messages {
-		author := message.Author
-		if author == owner {
-			author += " (your user)"
-		}
-
-		result = append(result, author+": "+strings.ReplaceAll(message.Text, "\n", "\n    "))
+		result = append(result, entry{From: message.Author, FromYourUser: message.Author == owner, Text: message.Text})
 	}
 
 	return result
+}
+
+// withRoom puts our own sentence on the first line and the room on the second.
+func withRoom(sentence string, room roomText) string {
+	// Strings and booleans always encode.
+	data, _ := json.Marshal(room)
+
+	return sentence + "\n" + string(data)
 }

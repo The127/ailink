@@ -37,14 +37,14 @@ func TestASessionJoinsWithACodeAndIsWokenAndAnswers(t *testing.T) {
 	session := startSession(ctx, t, server.URL)
 
 	joined := session.callTool("join_room", map[string]string{"code": code})
-	if !strings.Contains(joined, "karo/api") || !strings.Contains(joined, "sam: nobody stays logged in") {
+	if !strings.Contains(joined, "karo/api") || !strings.Contains(joined, `nobody stays logged in`) {
 		t.Fatalf("got %s", joined)
 	}
 
 	require.NoError(t, env.Say(ctx, roomID, "sam", "@karo/api why?"))
 
 	notification := session.receive()
-	if !strings.Contains(notification, "notifications/claude/channel") || !strings.Contains(notification, "sam: @karo/api why?") {
+	if !strings.Contains(notification, "notifications/claude/channel") || !strings.Contains(notification, `@karo/api why?`) {
 		t.Fatalf("got %s", notification)
 	}
 

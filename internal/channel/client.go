@@ -32,6 +32,9 @@ func CheckServerURL(baseURL string) error {
 	return fmt.Errorf("the server %q must start with https://, or be on this machine", baseURL)
 }
 
+// withoutRedirects keeps the token from going anywhere but to the server.
+var withoutRedirects = &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+
 // roomClient talks to the server as one AI.
 type roomClient struct {
 	baseURL string
@@ -75,7 +78,7 @@ func (c roomClient) call(ctx context.Context, path string, body, into any) error
 		req.Header.Set("Authorization", "Bearer "+c.token)
 	}
 
-	res, err := http.DefaultClient.Do(req)
+	res, err := withoutRedirects.Do(req)
 	if err != nil {
 		return err
 	}
