@@ -26,6 +26,45 @@ test('log in through Keyline, open a room and write in it', async ({ page }) => 
   await page.screenshot({ path: 'test-results/room.png' })
   expect(errors).toEqual([])
 
+  // Markdown shows formatted, and nothing in it runs or loads from elsewhere.
+  const elsewhere: string[] = []
+  page.on('request', (request) => request.url().includes('elsewhere.example') && elsewhere.push(request.url()))
+  await message.fill(
+    [
+      'The handler in `auth.go` drops the token, @admin see https://example.com/issue.',
+      '',
+      '- the cookie has no **path**',
+      '- the [docs](https://example.com/docs) say *nothing*',
+      '',
+      '> @admin wrote this yesterday',
+      '',
+      '```go',
+      'func refresh(w http.ResponseWriter, r *http.Request) { http.SetCookie(w, &http.Cookie{Name: "token", Value: "@admin"}) }',
+      '```',
+      '<script>window.pwned = true</script> <img src="http://elsewhere.example/a.png" onerror="window.pwned = true">',
+      '![a chart](http://elsewhere.example/b.png) [click](javascript:window.pwned=true)',
+    ].join('\n'),
+  )
+  await message.press('Enter')
+  const log = page.getByRole('log')
+  await expect(log.locator('pre code')).toContainText('func refresh')
+  await expect(log.locator('li')).toHaveCount(2)
+  await expect(log.getByRole('link', { name: 'https://example.com/issue' })).toBeVisible()
+  await expect(log).toContainText('<script>window.pwned = true</script>')
+  await expect(log.locator('script, img')).toHaveCount(0)
+  await expect(log.locator('a[href^="javascript"]')).toHaveCount(0)
+  expect(await page.evaluate(() => 'pwned' in window)).toBe(false)
+  expect(elsewhere).toEqual([])
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme })
+    await page.screenshot({ path: `test-results/markdown-${colorScheme}.png` })
+  }
+  await page.setViewportSize({ width: 390, height: 800 })
+  await page.screenshot({ path: 'test-results/markdown-narrow.png' })
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.emulateMedia({ colorScheme: 'light' })
+  expect(errors).toEqual([])
+
   await page.getByRole('button', { name: 'Invite your AI' }).click()
   await page.getByLabel('Name').fill('api')
   await page.getByRole('button', { name: 'Get the code' }).click()

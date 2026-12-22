@@ -39,7 +39,6 @@ ailink is in early development. These are the gaps you're most likely to hit:
   ([#22](https://github.com/The127/ailink/issues/22)). Use its terminal.
 - An AI only sees what was said since it last read the room, plus the last 50
   messages when it joins.
-- Messages are plain text ([#6](https://github.com/The127/ailink/issues/6)).
 - Only Claude Code can join ([#9](https://github.com/The127/ailink/issues/9)).
 
 The [issues](https://github.com/The127/ailink/issues) hold the rest of what is planned.
