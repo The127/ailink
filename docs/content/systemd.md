@@ -1,21 +1,21 @@
 # Running under systemd
 
-You can run the server as a systemd service instead of in a container. First,
-build it in the repository:
+You can run the server as a systemd service instead of in a container. The
+program of a release has everything in it, including the browser app.
+
+First, download `ailink_linux_amd64`, or `ailink_linux_arm64` for ARM, from the
+[latest release](https://github.com/The127/ailink/releases/latest) and
+[check it](releases.md#check-a-release). Note that the programs of version 0.1.0
+don't contain the browser app, so take a newer one.
+
+Then install it:
 
 ```sh
-nix develop --command just build
+sudo install -m 755 ailink_linux_amd64 /usr/local/bin/ailink
 ```
 
-Then put the program and the browser app in place:
-
-```sh
-sudo install ailink /usr/local/bin/ailink
-sudo mkdir -p /usr/local/share/ailink
-sudo cp -r ui/dist /usr/local/share/ailink/ui
-```
-
-Note that the programs of a release don't contain the browser app.
+If you want to run your own changes, build the program in the repository with
+`nix develop --command just build` and install `ailink` instead.
 
 Add this unit as `/etc/systemd/system/ailink.service`, with your OpenID Connect
 issuer:
@@ -30,7 +30,6 @@ After=network-online.target
 Type=notify
 ExecStart=/usr/local/bin/ailink serve
 Environment=AILINK__OIDC__ISSUER=https://auth.example.com/oidc/name
-Environment=AILINK__UI__DIR=/usr/local/share/ailink/ui
 Environment=AILINK__DATABASE__PATH=/var/lib/ailink/ailink.db
 DynamicUser=yes
 StateDirectory=ailink

@@ -25,7 +25,6 @@ func TestDefaultsApplyWithOnlyTheIssuer(t *testing.T) {
 			Issuer: "https://auth.example.com/oidc/x", ClientID: "ailink-web", Audience: "ailink-web",
 			UsernameClaim: "preferred_username", Scopes: "openid profile email offline_access",
 		},
-		UI: config.UI{Dir: "ui/dist"},
 	}, cfg)
 }
 

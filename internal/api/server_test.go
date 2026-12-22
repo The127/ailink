@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/fstest"
 	"time"
 
 	"github.com/The127/mediatr"
@@ -34,7 +35,7 @@ func TestEveryAppPathServesTheAppWithItsPolicy(t *testing.T) {
 	// arrange
 	ui := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(ui, "index.html"), []byte("the app"), 0o600))
-	handler := Handler(Config{UI: ui, Issuer: "https://auth.example.com/oidc/x"})
+	handler := Handler(Config{UI: os.DirFS(ui), Issuer: "https://auth.example.com/oidc/x"})
 	response := httptest.NewRecorder()
 
 	// act
@@ -45,6 +46,31 @@ func TestEveryAppPathServesTheAppWithItsPolicy(t *testing.T) {
 	policy := response.Header().Get("Content-Security-Policy")
 	assert.Contains(t, policy, "connect-src 'self' https://auth.example.com;")
 	assert.Contains(t, policy, "frame-ancestors 'none'")
+}
+
+func TestOnlyFilesNamedByTheirContentAreKeptByTheBrowser(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	app := fstest.MapFS{
+		"index.html":           {Data: []byte("the app")},
+		"assets/app-1a2b3c.js": {Data: []byte("code")},
+	}
+	handler := Handler(Config{UI: app, Issuer: "https://auth.example.com/oidc/x"})
+
+	for path, want := range map[string]string{
+		"/assets/app-1a2b3c.js": "public, max-age=31536000, immutable",
+		"/assets/gone.js":       "",
+		"/rooms/1":              "",
+	} {
+		response := httptest.NewRecorder()
+
+		// act
+		handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, path, nil))
+
+		// assert
+		assert.Equal(t, want, response.Header().Get("Cache-Control"), path)
+	}
 }
 
 func TestARefusedTokenNeverReachesAHandler(t *testing.T) {

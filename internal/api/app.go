@@ -1,37 +1,38 @@
 package api
 
 import (
+	"io/fs"
 	"net/http"
 	"net/url"
-	"path/filepath"
+	"path"
+	"strings"
 )
 
 // appFiles serves the built app. A path that is no file is a page of the app,
 // which the app's router shows.
-func appFiles(folder string) http.Handler {
-	// http.Dir keeps a path from leaving the folder.
-	root := http.Dir(folder)
-	files := http.FileServer(root)
+func appFiles(app fs.FS) http.Handler {
+	files := http.FileServerFS(app)
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !isFile(root, r.URL.Path) {
-			http.ServeFile(w, r, filepath.Join(folder, "index.html"))
+		name := strings.TrimPrefix(path.Clean("/"+r.URL.Path), "/")
+		if !isFile(app, name) {
+			http.ServeFileFS(w, r, app, "index.html")
 			return
+		}
+
+		// The app's build puts a hash of the content into these names. A built-in
+		// file has no modification time, so without this a browser loads it again
+		// on every visit.
+		if strings.HasPrefix(name, "assets/") {
+			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 		}
 
 		files.ServeHTTP(w, r)
 	})
 }
 
-func isFile(root http.FileSystem, name string) bool {
-	file, err := root.Open(name)
-	if err != nil {
-		return false
-	}
-
-	defer func() { _ = file.Close() }()
-
-	info, err := file.Stat()
+func isFile(app fs.FS, name string) bool {
+	info, err := fs.Stat(app, name)
 
 	return err == nil && !info.IsDir()
 }

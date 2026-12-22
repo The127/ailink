@@ -83,7 +83,7 @@ A copy holds everything people wrote, so protect it like the server itself.
 
 ## Other ways
 
-- [Run it under systemd](systemd.md), built from the repository.
+- [Run it under systemd](systemd.md), with the program of a release.
 - [Build and copy your own image](development.md#deploy-your-own-build).
 
 See [Configuration](config.md) for every setting.

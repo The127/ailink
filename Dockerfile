@@ -14,16 +14,16 @@ WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
+COPY --from=ui /src/ui/dist ./ui/dist
 # golinq has to run here, so it is built for this platform and then builds for the target.
 RUN go build -o /bin/golinq github.com/The127/golinq/cmd/golinq
-RUN CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH /bin/golinq build -trimpath -o /out/ailink .
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH /bin/golinq build -tags embedui -trimpath -o /out/ailink .
 RUN mkdir /out/data
 
 FROM gcr.io/distroless/static-debian12:nonroot
 LABEL org.opencontainers.image.title=ailink
 COPY --from=server /out/ailink /app/ailink
 COPY --from=server --chown=nonroot:nonroot /out/data /data
-COPY --from=ui /src/ui/dist /app/ui
-ENV AILINK__LISTEN_ADDRESS=0.0.0.0:8765 AILINK__DATABASE__PATH=/data/ailink.db AILINK__UI__DIR=/app/ui
+ENV AILINK__LISTEN_ADDRESS=0.0.0.0:8765 AILINK__DATABASE__PATH=/data/ailink.db
 EXPOSE 8765
 ENTRYPOINT ["/app/ailink", "serve"]

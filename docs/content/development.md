@@ -53,6 +53,11 @@ Note that Go's build, test and vet run through `go tool golinq`, because
 [golinq](https://github.com/The127/golinq) compiles the database queries first.
 A plain `go build` compiles, but the queries panic.
 
+The browser app is built into the program only with the build tag `embedui`,
+which `just build`, the release and the image set. Without it, Go builds and
+tests don't need the app to be built, and `ailink serve` needs
+`AILINK__UI__DIR`.
+
 ## Code
 
 | Folder | What it holds |
