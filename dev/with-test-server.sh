@@ -20,12 +20,19 @@ cleanup() {
 }
 trap cleanup EXIT
 
-wait_for() {
+# found prints the first match of a sed pattern in a file, as soon as there is one.
+# The servers take free ports, so that two runs at once don't talk to each other.
+found() {
+    local value
     for _ in $(seq 100); do
-        curl -fsS -o /dev/null "$1" 2>/dev/null && return
+        value=$(sed -n "$1" "$2" 2>/dev/null | head -n 1)
+        if [ -n "$value" ]; then
+            echo "$value"
+            return
+        fi
         sleep 0.1
     done
-    echo "$1 doesn't answer" >&2
+    echo "nothing matching $1 showed up in $2" >&2
     exit 1
 }
 
@@ -33,21 +40,21 @@ go tool golinq build -cover -coverpkg=ailink/... -o "$work/ailink" .
 go build -o "$work/testissuer" ./dev/testissuer
 mkdir "$work/coverage"
 
-"$work/testissuer" -addr 127.0.0.1:8799 -variables "$work/variables" &
+"$work/testissuer" -variables "$work/variables" &
 pids+=($!)
-wait_for http://127.0.0.1:8799/.well-known/openid-configuration
+issuer=$(found 's/^issuer=//p' "$work/variables")
 
 GOCOVERDIR="$work/coverage" \
-    AILINK__LISTEN_ADDRESS=127.0.0.1:8798 \
+    AILINK__LISTEN_ADDRESS=127.0.0.1:0 \
     AILINK__DATABASE__PATH="$work/ailink.db" \
-    AILINK__OIDC__ISSUER=http://127.0.0.1:8799 \
+    AILINK__OIDC__ISSUER="$issuer" \
     AILINK__UI__DIR="$work" \
-    "$work/ailink" serve &
+    "$work/ailink" serve 2> >(tee "$work/server.log" >&2) &
 server=$!
 pids+=("$server")
-wait_for http://127.0.0.1:8798/api/config
+url=$(found 's/.*ailink on \(http:[^ ]*\)$/\1/p' "$work/server.log")
 
-AILINK_TEST_URL=http://127.0.0.1:8798 AILINK_TEST_VARIABLES="$work/variables" "$@"
+AILINK_TEST_URL="$url" AILINK_TEST_VARIABLES="$work/variables" "$@"
 
 # The server writes its coverage when it stops.
 kill "$server"
