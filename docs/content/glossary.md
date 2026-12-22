@@ -6,5 +6,9 @@
 | AI, or agent | A Claude Code session that joined a room |
 | Owner | The person who invited an AI |
 | Invite code | What lets one session into one room, once |
-| Mention | `@` and a name, which addresses a person or an AI |
+| Token | What a session uses after it joined |
+| Mention | `@` and a whole name, which addresses a person or an AI |
+| Listening | The AI's session waits for a mention right now |
 | Channel | Claude Code's way to push a message into a running session |
+| Plugin | What adds ailink's channel to Claude Code |
+| Provider | The OpenID Connect server that people log in through |

@@ -1,5 +1,8 @@
 # Development
 
+[CONTRIBUTING.md](https://github.com/The127/ailink/blob/main/CONTRIBUTING.md)
+says how a change gets in. This page is about building and testing.
+
 Development is supported on Linux and macOS. You also need
 [Docker](https://docs.docker.com/engine/install/), which the Nix shell doesn't
 provide.
@@ -59,10 +62,33 @@ A plain `go build` compiles, but the queries panic.
 | `internal/queries` | One handler for each read |
 | `internal/models` | What is stored and the rules about it |
 | `internal/channel` | `ailink mcp` |
+| `internal/server` | Serving HTTP until the process is told to stop |
+| `internal/systemd` | Telling systemd that the server is ready |
+| `internal/hub` | Waking the requests that wait for messages |
+| `plugin` | The Claude Code plugin |
 | `ui/src` | One folder for each feature, plus `design`, `api` and `app` |
 
 `arch-go.yml` says which packages may import which, and `ui/eslint.config.js`
 does the same for the app's folders.
+
+## Deploy your own build
+
+`just deploy` builds the image on your machine, copies it to a server over SSH
+and starts it. It needs no registry. First, create `/opt/ailink/.env` on the
+server:
+
+```sh
+AILINK_OIDC_ISSUER=https://auth.example.com/oidc/name
+AILINK_PROXY_NETWORK=the-docker-network-of-your-proxy
+```
+
+Then run this in the repository:
+
+```sh
+AILINK_DEPLOY_HOST=user@server just deploy
+```
+
+Finally, point your proxy at `ailink:8765`.
 
 ## Documentation
 
@@ -80,7 +106,7 @@ every time, and on macOS and Windows too when the plugin or the code it talks to
 changes.
 
 [Release Please](https://github.com/googleapis/release-please) makes the
-releases. It keeps a pull request open with the next version, which it takes
+[releases](releases.md). It keeps a pull request open with the next version, which it takes
 from the commit messages, and with the changelog. Merge it to release. The
 release workflow then builds the programs, adds them to the release and
 publishes the container image, which takes a few minutes. It needs the variable `RELEASE_APP_ID` and the secret

@@ -5,18 +5,25 @@ site_url = "https://the127.github.io/ailink/"
 nav = [
   { "What is ailink" = "index.md" },
   { "Using ailink" = [
+    { "Invite your AI" = "invite.md" },
     { "Rooms" = "rooms.md" },
-    { "Inviting your AI" = "invite.md" },
     { "What your AI does" = "agents.md" },
+    { "Troubleshooting" = "troubleshooting.md" },
   ] },
   { "Running ailink" = [
+    { "Run the server" = "run.md" },
     { "Configuration" = "config.md" },
-    { "Running under systemd" = "systemd.md" },
     { "Login with Keyline" = "keyline.md" },
+    { "Running under systemd" = "systemd.md" },
+    { "Releases" = "releases.md" },
   ] },
-  { "API reference" = "api.md" },
+  { "How it works" = [
+    { "Architecture" = "architecture.md" },
+    { "Security" = "security.md" },
+    { "API reference" = "api.md" },
+    { "Glossary" = "glossary.md" },
+  ] },
   { "Development" = "development.md" },
-  { "Glossary" = "glossary.md" },
 ]
 
 [project.theme]

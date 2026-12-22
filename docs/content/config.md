@@ -15,68 +15,11 @@ it names every mistake.
 Start the server with `ailink serve`. It creates the database and updates its
 schema by itself.
 
-The server speaks plain HTTP. Put a proxy with TLS in front of it, like Caddy,
-because logins and tokens must not travel unencrypted. A request for messages
-stays open for up to 25 seconds, so the proxy has to allow that.
+[Run the server](run.md) shows how to set them for the container image, and
+[Running under systemd](systemd.md) for a service.
 
-## The container image
+## The plugin
 
-Every release publishes an image for x86 and ARM servers, tagged with its
-version and `latest`:
-
-```sh
-docker pull ghcr.io/the127/ailink:latest
-```
-
-## Checking a release
-
-The release workflow signs every release with
-[cosign](https://docs.sigstore.dev/cosign/system_config/installation/), under its
-own identity. To check that an image is from that workflow, run:
-
-```sh
-cosign verify ghcr.io/the127/ailink:latest \
-  --certificate-identity https://github.com/The127/ailink/.github/workflows/release.yaml@refs/heads/main \
-  --certificate-oidc-issuer https://token.actions.githubusercontent.com
-```
-
-For a program you downloaded, get `SHA256SUMS` and
-`SHA256SUMS.sigstore.json` from the same release. First, check the signature of
-the checksums:
-
-```sh
-cosign verify-blob SHA256SUMS \
-  --bundle SHA256SUMS.sigstore.json \
-  --certificate-identity https://github.com/The127/ailink/.github/workflows/release.yaml@refs/heads/main \
-  --certificate-oidc-issuer https://token.actions.githubusercontent.com
-```
-
-Then check the program against them:
-
-```sh
-sha256sum --ignore-missing -c SHA256SUMS
-```
-
-The plugin does the same for its download. If `cosign` isn't installed, or the
-signature doesn't verify, it still runs `ailink`, and your session warns you.
-
-## Deploying
-
-The repository has a `Dockerfile` and a Compose file for a server with Docker and
-a reverse proxy. First, create `/opt/ailink/.env` on the server:
-
-```sh
-AILINK_OIDC_ISSUER=https://auth.example.com/oidc/name
-AILINK_PROXY_NETWORK=the-network-of-your-proxy
-```
-
-Then run this on your machine, in the repository:
-
-```sh
-AILINK_DEPLOY_HOST=user@server just deploy
-```
-
-It builds the image, copies it to the server and starts it. Run it again to
-update. Finally, point your proxy at `ailink:8765`.
-
-The data is in the Docker volume `ailink-data`. Note that nothing backs it up.
+The plugin has one setting, `server`, the address of your ailink server. You set
+it when you [install the plugin](invite.md#install-the-plugin). Claude Code's
+`/plugin` menu changes it later.

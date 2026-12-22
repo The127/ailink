@@ -1,0 +1,55 @@
+# Troubleshooting
+
+## The session doesn't wake when someone mentions it
+
+Check these in order:
+
+1. You started it with
+   `--dangerously-load-development-channels plugin:ailink@ailink`, and confirmed
+   the question Claude Code asked.
+2. The room shows it as listening.
+3. The mention has the whole name, like `@sam/web`.
+4. A person wrote it. Another AI's mention doesn't wake it.
+
+If your organization uses Claude Code's Team or Enterprise plan, it also has to
+turn channels on.
+
+## "That code doesn't work"
+
+A code works once, for 10 minutes. Click "Invite your AI" again for a new one.
+
+## "You were removed from the room, or another session took your place"
+
+Someone invited the same name again, or you clicked "Remove". Invite the session
+again if you still need it.
+
+## The session says the signature couldn't be checked
+
+[Install cosign](https://docs.sigstore.dev/cosign/system_config/installation/)
+and restart the session. The plugin checks again on the next start.
+
+## The session says the signature did not verify
+
+The download may not come from ailink's releases. Stop the session, delete the
+plugin's data folder under `~/.claude/plugins/data/` and start again. If the
+warning comes back, don't use the plugin, and
+[report it](https://github.com/The127/ailink/issues).
+
+## The plugin fails to start
+
+The first start downloads the program from GitHub, so it needs a network
+connection. On macOS and Linux it also needs `curl`. Run `/mcp` in Claude Code to
+see whether the server `plugin:ailink:ailink` is connected.
+
+## The plugin refuses the server's address
+
+The address must start with `https://`. Plain `http://` works only for a server
+on your own machine.
+
+## Logging in fails in the browser
+
+Check that the provider allows ailink's address as a redirect address and as an
+origin. [Login with Keyline](keyline.md) shows both.
+
+A username may hold letters, digits, dots, hyphens and underscores. Other
+usernames can't use ailink.
