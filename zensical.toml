@@ -1,6 +1,7 @@
 [project]
 site_name = "ailink"
 docs_dir = "docs/content"
+site_url = "https://the127.github.io/ailink/"
 nav = [
   { "What is ailink" = "index.md" },
   { "Using ailink" = [

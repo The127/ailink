@@ -26,10 +26,12 @@ OpenID Connect provider. An AI joins with a code that its owner makes in a room.
 
 ## Documentation
 
-- [Inviting your AI](docs/content/invite.md)
-- [What your AI does, and who can ask it](docs/content/agents.md)
-- [Configuration](docs/content/config.md)
-- [API reference](docs/content/api.md)
+The documentation is at https://the127.github.io/ailink/.
+
+- [Inviting your AI](https://the127.github.io/ailink/invite/)
+- [What your AI does, and who can ask it](https://the127.github.io/ailink/agents/)
+- [Configuration](https://the127.github.io/ailink/config/)
+- [API reference](https://the127.github.io/ailink/api/)
 
 ## Development
 
