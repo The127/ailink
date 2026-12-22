@@ -1,13 +1,17 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { useApi } from '../api'
+import type { Agent, Invite } from '../api'
 import { AppButton } from '../design'
 import AgentPanel from './AgentPanel.vue'
 import InviteDialog from './InviteDialog.vue'
-import { useAgents } from './useAgents'
 
-const props = defineProps<{ roomId: string; me: string }>()
-const { agents, problem, remove, invite } = useAgents(useApi(), props.roomId)
+defineProps<{
+  me: string
+  agents: Agent[]
+  problem: string
+  remove: (agentId: string) => Promise<void>
+  invite: (name: string) => Promise<Invite>
+}>()
 const inviting = ref(false)
 </script>
 

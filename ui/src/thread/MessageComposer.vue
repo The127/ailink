@@ -1,12 +1,20 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, useTemplateRef } from 'vue'
+import type { Agent } from '../api'
 import { AppButton } from '../design'
+import { useSuggestions } from './useSuggestions'
 
-const props = defineProps<{ send: (text: string) => Promise<unknown> }>()
+const props = defineProps<{ send: (text: string) => Promise<unknown>; agents: Agent[] }>()
 
 const draft = ref('')
 const busy = ref(false)
 const problem = ref('')
+const box = useTemplateRef<HTMLTextAreaElement>('box')
+const { listId, optionId, suggestions, open, chosen, follow, leave, choose, pick, onKeydown } = useSuggestions(
+  draft,
+  box,
+  () => props.agents,
+)
 
 async function submit() {
   const text = draft.value.trim()
@@ -23,7 +31,8 @@ async function submit() {
   }
 }
 
-function sendOnEnter(event: KeyboardEvent) {
+function keydown(event: KeyboardEvent) {
+  if (onKeydown(event) || event.key !== 'Enter') return
   // Shift makes a new line, and so does Enter while an input method is composing.
   if (event.shiftKey || event.isComposing) return
   event.preventDefault()
@@ -34,7 +43,42 @@ function sendOnEnter(event: KeyboardEvent) {
 <template>
   <form @submit.prevent="submit">
     <div class="box">
-      <textarea v-model="draft" rows="2" aria-label="Message" placeholder="Write to the room" @keydown.enter="sendOnEnter" />
+      <!-- It keeps the textbox role: HTML allows no combobox role on a textarea. -->
+      <textarea
+        ref="box"
+        v-model="draft"
+        rows="2"
+        aria-label="Message"
+        aria-autocomplete="list"
+        :aria-controls="listId"
+        :aria-activedescendant="open ? optionId(chosen) : undefined"
+        placeholder="Write to the room"
+        @keydown="keydown"
+        @input="follow"
+        @keyup="follow"
+        @click="follow"
+        @select="follow"
+        @focus="follow"
+        @blur="leave"
+      />
+      <!-- A press on the list must not take the focus out of the box. -->
+      <ul v-show="open" :id="listId" role="listbox" aria-label="AIs in this room" @mousedown.prevent>
+        <li
+          v-for="(suggestion, index) in suggestions"
+          :id="optionId(index)"
+          :key="suggestion.name"
+          role="option"
+          :aria-selected="index === chosen"
+          @mousemove="choose(index)"
+          @click="pick(index)"
+        >
+          <span>{{ suggestion.name }}</span>
+          <small v-if="!suggestion.connected">{{ ' ' }}Not connected</small>
+        </li>
+      </ul>
+      <p class="unseen" role="status">
+        {{ open ? `${suggestions.length === 1 ? '1 name' : `${suggestions.length} names`} suggested. Choose with the up and down arrows, then press Enter.` : '' }}
+      </p>
       <div class="row"><AppButton look="solid" type="submit" :disabled="busy">Send</AppButton></div>
     </div>
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
@@ -43,8 +87,14 @@ function sendOnEnter(event: KeyboardEvent) {
 
 <style scoped>
 form { border-top: 1px solid var(--rule); padding: 12px 24px 14px; }
-.box { border: 1px solid var(--ink); border-radius: 4px; }
+.box { position: relative; border: 1px solid var(--ink); border-radius: 4px; }
 .box:focus-within { box-shadow: 0 0 0 2px var(--mine); }
 textarea { display: block; width: 100%; border: 0; background: none; resize: none; padding: 10px 12px 4px; min-height: 52px; outline: none; }
 .row { display: flex; justify-content: flex-end; padding: 6px 8px; }
+ul { position: absolute; bottom: calc(100% + 4px); left: 0; z-index: 1; min-width: 16em; max-width: 100%; max-height: 12em; overflow: auto; list-style: none; margin: 0; padding: 4px 0; background: var(--sheet); border: 1px solid var(--ink); border-radius: 4px; }
+li { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 4px 12px; cursor: pointer; }
+li[aria-selected="true"] { background: var(--well); box-shadow: inset 3px 0 var(--mine); }
+li span { font: 500 13px var(--mono); overflow-wrap: anywhere; }
+li small { color: var(--faded); }
+.unseen { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 </style>
