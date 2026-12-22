@@ -12,6 +12,12 @@
 `main` takes only pull requests. They need the `ci` check to pass, and they are
 rebase-merged, so every commit lands on `main` as it is.
 
+## Dependency updates
+
+Dependabot opens pull requests for Go modules, npm packages and GitHub actions
+once a week, a week after a version came out. Minor and patch updates merge by
+themselves when `ci` passes. Major ones wait for a maintainer.
+
 ## Commits and pull request titles
 
 A commit message is one line:
