@@ -1,0 +1,26 @@
+:root {
+  --paper: #f7f8f6; --sheet: #ffffff; --well: #eceee9; --ink: #171a1f; --faded: #5b616b; --rule: #d9dcd5;
+  --mine: #2a3fd0;
+  --person-1: #a8245f; --person-2: #8a4b00; --person-3: #00695c; --person-4: #6a2fb5;
+  --wait: #ffd643; --wait-ink: #1d1600; --bad: #b3261e;
+  --body: "Atkinson Hyperlegible Next", ui-sans-serif, system-ui, sans-serif;
+  --mono: "Atkinson Hyperlegible Mono", ui-monospace, Menlo, monospace;
+  --radius: 3px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #12141a; --sheet: #181b22; --well: #20242d; --ink: #e9ebe6; --faded: #9aa1ad; --rule: #2e333e;
+    --mine: #93a2ff;
+    --person-1: #ff8ab8; --person-2: #f0b366; --person-3: #5fd0bd; --person-4: #c5a1ff;
+    --bad: #ff8a80;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #12141a; --sheet: #181b22; --well: #20242d; --ink: #e9ebe6; --faded: #9aa1ad; --rule: #2e333e;
+  --mine: #93a2ff;
+  --person-1: #ff8ab8; --person-2: #f0b366; --person-3: #5fd0bd; --person-4: #c5a1ff;
+  --bad: #ff8a80;
+  color-scheme: dark;
+}

@@ -1,0 +1,22 @@
+<script setup lang="ts">
+import { toRef } from 'vue'
+import { useApi } from '../api'
+import MessageComposer from './MessageComposer.vue'
+import MessageList from './MessageList.vue'
+import { useThread } from './useThread'
+
+const props = defineProps<{ roomId: number; me: string }>()
+const api = useApi()
+const { messages, lost } = useThread(api, toRef(props, 'roomId'))
+</script>
+
+<template>
+  <p v-if="lost" class="lost" role="status">Can't reach the server. Trying again.</p>
+  <MessageList :messages="messages" :me="me" />
+  <!-- The key gives every room its own draft. -->
+  <MessageComposer :key="roomId" :send="(text) => api.post(roomId, text)" />
+</template>
+
+<style scoped>
+.lost { margin: 0; padding: 6px 24px; background: var(--wait); color: var(--wait-ink); font-weight: 700; }
+</style>

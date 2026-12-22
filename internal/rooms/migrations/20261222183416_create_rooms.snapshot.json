@@ -1,0 +1,78 @@
+{
+  "tables": [
+    {
+      "name": "messages",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int",
+          "identity": true
+        },
+        {
+          "name": "room_id",
+          "type": "int"
+        },
+        {
+          "name": "author",
+          "type": "string"
+        },
+        {
+          "name": "text",
+          "type": "string"
+        },
+        {
+          "name": "sent_at",
+          "type": "time"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "indexes": [
+        {
+          "name": "ix_messages_room_id",
+          "columns": [
+            "room_id"
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "fk_messages_room_id_rooms",
+          "columns": [
+            "room_id"
+          ],
+          "refTable": "rooms",
+          "refColumns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "rooms",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int",
+          "identity": true
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "opened_by",
+          "type": "string"
+        },
+        {
+          "name": "opened_at",
+          "type": "time"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+import pluginVue from 'eslint-plugin-vue'
+import globals from 'globals'
+import tseslint from 'typescript-eslint'
+
+const features = ['rooms', 'thread']
+
+// A folder may use design/ and api/. Features don't use each other, and only
+// app/ puts them together, through each folder's index.
+const isolated = (folder, forbidden) => ({
+  files: [`src/${folder}/**/*.{ts,vue}`],
+  rules: {
+    'no-restricted-imports': ['error', { patterns: forbidden.map((other) => ({ group: [`**/${other}`, `**/${other}/**`], message: `${folder}/ must not depend on ${other}/` })) }],
+  },
+})
+
+export default tseslint.config(
+  { ignores: ['dist/**'] },
+  ...tseslint.configs.recommended,
+  ...pluginVue.configs['flat/essential'],
+  { languageOptions: { globals: globals.browser, parserOptions: { parser: tseslint.parser } } },
+  ...features.map((feature) => isolated(feature, ['app', ...features.filter((other) => other !== feature)])),
+  isolated('design', ['app', 'api', ...features]),
+  isolated('api', ['app', 'design', ...features]),
+  {
+    files: ['src/app/**/*.{ts,vue}'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [{ regex: `\\.\\./(${[...features, 'api', 'design'].join('|')})/.+(?<!\\.css)$`, message: "import from the folder's index" }] }],
+    },
+  },
+)

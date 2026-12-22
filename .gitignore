@@ -1,0 +1,8 @@
+/ailink
+*.db
+*.db-shm
+*.db-wal
+ui/node_modules/
+ui/dist/
+ui/test-results/
+_prototype/

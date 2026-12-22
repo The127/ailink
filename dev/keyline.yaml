@@ -1,0 +1,41 @@
+# A local Keyline to develop against. Everything here is throwaway, and the
+# password of admin is "admin".
+server:
+  host: "0.0.0.0"
+  port: 8081
+  externalUrl: "http://localhost:8091"
+  allowedOrigins:
+    - "http://localhost:8765"
+    - "http://localhost:5180"
+frontend:
+  externalUrl: "http://localhost:5180"
+database:
+  mode: "memory"
+keyStore:
+  mode: "memory"
+cache:
+  mode: "memory"
+leaderElection:
+  mode: "none"
+initialVirtualServer:
+  name: "karo"
+  displayName: "ailink dev"
+  primarySigningAlgorithm: "RS256"
+  createAdmin: true
+  admin:
+    username: "admin"
+    displayName: "Admin"
+    primaryEmail: "admin@ailink.local"
+    passwordHash: "$argon2id$v=19$m=16,t=2,p=1$MTIzNDU2Nzg$QWu7e+sjG5knAdNLoKdLDg"
+  projects:
+    - slug: "ailink"
+      name: "ailink"
+      applications:
+        - name: "ailink-web"
+          displayName: "ailink in the browser"
+          type: "public"
+          userinfoInAccessToken: true
+          redirectUris:
+            - "http://localhost:8765/auth/callback"
+          postLogoutRedirectUris:
+            - "http://localhost:8765"

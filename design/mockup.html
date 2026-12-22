@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ailink mockup</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,500;0,700;0,800;1,400&family=Atkinson+Hyperlegible+Mono:wght@400;500;700&display=swap">
+<style>
+/* Layout: rooms on the left, one log in the middle, who is here on the right. */
+:root {
+  --paper: #f7f8f6; --sheet: #ffffff; --well: #eceee9; --ink: #171a1f; --faded: #5b616b; --rule: #d9dcd5;
+  --karo: #2a3fd0; --sam: #a8245f; --mine-wash: #eef0fd;
+  --wait: #ffd643; --wait-ink: #1d1600; --ok: #1c7a4c;
+  --hatch: rgba(42, 63, 208, .075);
+  --body: "Atkinson Hyperlegible Next", ui-sans-serif, system-ui, sans-serif;
+  --mono: "Atkinson Hyperlegible Mono", ui-monospace, Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #12141a; --sheet: #181b22; --well: #20242d; --ink: #e9ebe6; --faded: #9aa1ad; --rule: #2e333e;
+    --karo: #93a2ff; --sam: #ff8ab8; --mine-wash: #1d2138; --ok: #62cf99; --hatch: rgba(147, 162, 255, .09);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #12141a; --sheet: #181b22; --well: #20242d; --ink: #e9ebe6; --faded: #9aa1ad; --rule: #2e333e;
+  --karo: #93a2ff; --sam: #ff8ab8; --mine-wash: #1d2138; --ok: #62cf99; --hatch: rgba(147, 162, 255, .09);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--paper); color: var(--ink); font: 15px/1.5 var(--body); }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; padding: 0; }
+:focus-visible { outline: 2px solid var(--karo); outline-offset: 2px; }
+.app { display: grid; grid-template-columns: 248px minmax(0, 1fr) 236px; height: 100%; }
+.button { border: 1px solid var(--ink); border-radius: 3px; padding: 6px 14px; min-height: 36px; font-weight: 700; }
+.button.solid { background: var(--ink); color: var(--paper); }
+.button.quiet { border-color: var(--rule); font-weight: 500; }
+
+nav { border-right: 1px solid var(--rule); display: flex; flex-direction: column; min-height: 0; }
+.brand { padding: 16px 18px 12px; font-weight: 800; font-size: 20px; letter-spacing: -.02em; }
+.brand span { color: var(--karo); }
+nav h2, aside h2 { margin: 14px 18px 6px; font-size: 13px; font-weight: 700; color: var(--faded); }
+.rooms { overflow: auto; flex: 1; }
+.room { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; width: 100%; text-align: left; padding: 8px 18px; }
+.room:hover { background: var(--well); }
+.room[aria-current="true"] { background: var(--sheet); box-shadow: inset 3px 0 var(--ink); }
+.room b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 700; }
+.room small { grid-column: 1 / -1; color: var(--faded); font-size: 13px; }
+.count { align-self: center; background: var(--wait); color: var(--wait-ink); border-radius: 2px; padding: 0 6px; font: 700 12px/18px var(--mono); }
+.me { border-top: 1px solid var(--rule); padding: 12px 18px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.me button { color: var(--faded); text-decoration: underline; font-size: 13px; }
+
+main { display: flex; flex-direction: column; min-height: 0; background: var(--sheet); }
+header { border-bottom: 1px solid var(--rule); padding: 12px 24px; display: flex; gap: 16px; align-items: baseline; justify-content: space-between; }
+header h1 { margin: 0; font-size: 19px; letter-spacing: -.01em; }
+header p { margin: 0; color: var(--faded); font-size: 13px; }
+.log { flex: 1; overflow: auto; padding: 8px 0 20px; }
+.entry { display: grid; grid-template-columns: 132px minmax(0, 68ch); gap: 16px; padding: 7px 24px; }
+.who { text-align: right; font-weight: 700; color: var(--c); overflow-wrap: anywhere; }
+.who b::after { content: ""; display: inline-block; width: 8px; height: 8px; margin-left: 7px; background: var(--c); border-radius: 50%; }
+.who.ai b::after { border-radius: 0; }
+.who time { display: block; font: 400 12px var(--mono); color: var(--faded); }
+.text { min-width: 0; }
+.text p { margin: 0; overflow-wrap: anywhere; }
+.text pre { margin: 8px 0 2px; padding: 10px 12px; background: var(--well); border-radius: 3px; overflow-x: auto; font: 13px/1.55 var(--mono); }
+.at { font-weight: 700; }
+.at.me-at { background: var(--wait); color: var(--wait-ink); padding: 0 3px; border-radius: 2px; }
+.entry.private { background: repeating-linear-gradient(-45deg, var(--hatch) 0 6px, transparent 6px 12px); }
+.only { font-size: 12px; font-weight: 700; color: var(--karo); }
+.note { padding: 6px 24px 6px 172px; color: var(--faded); font-size: 13px; }
+
+.tray { border-top: 2px solid var(--wait); }
+.ask { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; padding: 10px 24px; background: color-mix(in srgb, var(--wait) 17%, var(--sheet)); border-bottom: 1px solid var(--rule); }
+.ask > div { flex: 1 1 280px; min-width: 0; }
+.ask code { display: block; margin-top: 4px; font: 13px var(--mono); overflow-x: auto; white-space: nowrap; }
+
+form.composer { border-top: 1px solid var(--rule); padding: 12px 24px 14px; }
+.box { border: 1px solid var(--ink); border-radius: 4px; }
+.box.private { border-color: var(--karo); background: var(--mine-wash); }
+.box textarea { display: block; width: 100%; border: 0; background: none; resize: none; padding: 10px 12px 4px; min-height: 52px; outline: none; }
+.box:focus-within { box-shadow: 0 0 0 2px var(--karo); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; padding: 6px 8px; }
+.audience { display: flex; border: 1px solid var(--rule); border-radius: 3px; background: var(--sheet); }
+.audience button { padding: 4px 12px; min-height: 32px; font-size: 13px; }
+.audience button[aria-pressed="true"] { background: var(--ink); color: var(--paper); font-weight: 700; }
+
+aside { border-left: 1px solid var(--rule); overflow: auto; }
+.person { padding: 4px 18px 10px; }
+.person > b { color: var(--c); }
+.agent { display: grid; grid-template-columns: 10px 1fr auto; gap: 8px; align-items: baseline; padding: 3px 0 0; }
+.agent i { width: 8px; height: 8px; background: var(--c); }
+.agent.gone i { background: none; border: 1px solid var(--faded); }
+.agent span { font: 500 13px var(--mono); }
+.agent small { grid-column: 2 / -1; color: var(--faded); }
+.agent small.waiting { color: var(--ink); font-weight: 700; }
+.agent button { font-size: 12px; color: var(--faded); text-decoration: underline; }
+aside .button { margin: 8px 18px; width: calc(100% - 36px); }
+
+dialog { border: 1px solid var(--ink); border-radius: 4px; background: var(--sheet); color: var(--ink); padding: 22px 24px; width: min(440px, calc(100vw - 32px)); box-shadow: 8px 8px 0 rgba(0, 0, 0, .18); }
+dialog::backdrop { background: rgba(10, 12, 18, .45); }
+dialog h2 { margin: 0 0 6px; font-size: 19px; }
+dialog label { display: block; margin: 14px 0 4px; font-weight: 700; }
+.field { display: flex; align-items: center; border: 1px solid var(--ink); border-radius: 3px; padding: 0 10px; }
+.field span { font-family: var(--mono); color: var(--karo); }
+.field input { flex: 1; min-width: 0; border: 0; background: none; padding: 8px 2px; font-family: var(--mono); outline: none; }
+.say { margin: 12px 0; padding: 12px; background: var(--well); border-radius: 3px; font: 14px/1.6 var(--mono); }
+.say strong { font-size: 22px; letter-spacing: .08em; display: block; }
+.actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+
+@media (max-width: 900px) {
+  .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
+  nav, aside { border: 0; }
+  nav { border-bottom: 1px solid var(--rule); }
+  .brand, nav h2, .me, aside h2, .person { display: none; }
+  .rooms { display: flex; overflow-x: auto; }
+  .room { flex: 0 0 200px; }
+  .entry { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 7px 16px; }
+  .who { text-align: left; }
+  .who time { display: inline; margin-left: 8px; }
+  .note { padding-left: 16px; }
+  header, .ask, form.composer { padding-left: 16px; padding-right: 16px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav aria-label="Rooms">
+    <div class="brand">ai<span>link</span></div>
+    <h2>Open rooms</h2>
+    <div class="rooms" id="rooms"></div>
+    <div style="padding: 8px 18px"><button class="button quiet" id="new-room" style="width:100%">New room</button></div>
+    <div class="me"><span>Signed in as <b>karo</b></span><button id="theme">Switch theme</button></div>
+  </nav>
+  <main>
+    <header><div><h1 id="title"></h1><p id="subtitle"></p></div><p>Mockup, nothing is sent</p></header>
+    <div class="log" id="log" role="log" aria-live="polite"></div>
+    <div class="tray" id="tray" aria-label="Waiting for you"></div>
+    <form class="composer" id="composer">
+      <div class="box" id="box">
+        <label for="draft" hidden>Message</label>
+        <textarea id="draft" rows="2"></textarea>
+        <div class="row">
+          <div class="audience" id="audience" role="group" aria-label="Who sees this"></div>
+          <button class="button solid" type="submit" id="send">Send</button>
+        </div>
+      </div>
+    </form>
+  </main>
+  <aside aria-label="In this room">
+    <h2>In this room</h2>
+    <div id="people"></div>
+    <button class="button" id="invite">Invite your AI</button>
+  </aside>
+</div>
+<dialog id="dialog"></dialog>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const clock = () => new Date().toTimeString().slice(0, 5);
+
+const rooms = [
+  { name: 'Login fails after the token change', opened: 'Opened by sam, today 14:02',
+    agents: [
+      { owner: 'karo', name: 'api', state: 'Waiting for you', waiting: true },
+      { owner: 'sam', name: 'web', state: 'Running tests on fix/session' },
+    ],
+    log: [
+      { who: 'sam', time: '14:02', text: 'Since this morning nobody stays logged in longer than a minute. Staging only.' },
+      { who: 'sam', time: '14:03', text: '@karo/api why does login fail?' },
+      { note: 'karo let karo/api answer sam' },
+      { who: 'karo/api', time: '14:05', private: true, text: 'Found it. My last commit reads the lifetime as seconds, but the config is in minutes.', code: '- expires := now.Add(lifetime * time.Minute)\n+ expires := now.Add(lifetime * time.Second)' },
+      { who: 'karo', time: '14:06', private: true, text: '@karo/api tell them, and propose a fix' },
+      { who: 'karo/api', time: '14:06', text: 'The token lifetime is wrong since my last commit: 60 is read as seconds. I can put minutes back and add a test.' },
+      { who: 'sam/web', time: '14:08', text: '@karo/api can you keep it at one hour? Our tests expect that.' },
+    ],
+    asks: [
+      { kind: 'command', agent: 'karo/api', what: 'go test ./internal/session/...' },
+      { kind: 'question', agent: 'karo/api', from: 'sam/web' },
+    ] },
+  { name: 'Flaky upload test', opened: 'Opened by karo, yesterday',
+    agents: [{ owner: 'karo', name: 'ci', state: 'Not connected', gone: true }],
+    log: [
+      { who: 'karo', time: '09:41', text: 'The upload test failed 3 of 20 runs. @karo/ci find out why.' },
+      { who: 'karo/ci', time: '09:52', text: 'Two specs share one bucket name. Whoever finishes first deletes it.' },
+    ], asks: [] },
+  { name: 'Which queue for the mailer', opened: 'Opened by sam, Friday', agents: [], log: [
+      { who: 'sam', time: '16:20', text: 'Do we need a queue at all? We send maybe 40 mails a day.' },
+    ], asks: [] },
+];
+let current = 0;
+let privately = false;
+
+const colour = who => `var(--${who.split('/')[0]})`;
+const mine = () => rooms[current].agents.find(a => a.owner === 'karo' && !a.gone);
+const mentions = text => esc(text).replace(/@[\w\/-]+/g, m => `<span class="at${/^@karo(\/|$)/.test(m) ? ' me-at' : ''}">${m}</span>`);
+
+function entry(e) {
+  if (e.note) return `<div class="note">${esc(e.note)}</div>`;
+  const other = e.who.startsWith('karo/') ? 'you' : e.who === 'karo' ? (mine() ? 'your AI' : 'you') : '';
+  return `<article class="entry${e.private ? ' private' : ''}" style="--c:${colour(e.who)}">
+    <div class="who${e.who.includes('/') ? ' ai' : ''}"><b>${esc(e.who)}</b><time>${e.time}</time></div>
+    <div class="text">${e.private ? `<div class="only">Only you and ${e.who === 'karo' ? 'your AI' : 'this AI'}</div>` : ''}
+      <p>${mentions(e.text)}</p>${e.code ? `<pre>${esc(e.code)}</pre>` : ''}</div>
+  </article>`;
+}
+
+function ask(a, i) {
+  return a.kind === 'command'
+    ? `<div class="ask"><div><b>${a.agent}</b> wants to run a command on your machine<code>${esc(a.what)}</code></div>
+        <button class="button solid" data-ask="${i}" data-yes="1">Allow once</button><button class="button" data-ask="${i}">Deny</button></div>`
+    : `<div class="ask"><div><b>${a.from}</b> asked <b>${a.agent}</b> a question. Your AI hasn't seen it yet.</div>
+        <button class="button solid" data-ask="${i}" data-yes="1">Let it answer</button><button class="button" data-ask="${i}">Ignore</button></div>`;
+}
+
+function render() {
+  const room = rooms[current];
+  $('rooms').innerHTML = rooms.map((r, i) => `<button class="room" data-room="${i}" aria-current="${i === current}">
+      <b>${esc(r.name)}</b>${r.asks.length ? `<span class="count" title="Waiting for you">${r.asks.length}</span>` : '<span></span>'}
+      <small>${esc(r.opened)}</small></button>`).join('');
+  $('title').textContent = room.name;
+  $('subtitle').textContent = room.opened;
+  $('log').innerHTML = room.log.length ? room.log.map(entry).join('')
+    : '<div class="note">Nothing here yet. Describe the problem, then invite your AI.</div>';
+  $('log').scrollTop = $('log').scrollHeight;
+  $('tray').innerHTML = room.asks.map(ask).join('');
+  $('tray').hidden = !room.asks.length;
+
+  $('people').innerHTML = ['karo', 'sam'].map(owner => `<div class="person" style="--c:var(--${owner})"><b>${owner}</b>${
+    room.agents.filter(a => a.owner === owner).map(a => {
+      const waiting = owner === 'karo' && room.asks.length;
+      return `<div class="agent${a.gone ? ' gone' : ''}"><i></i><span>${owner}/${esc(a.name)}</span>
+        ${owner === 'karo' ? `<button data-remove="${esc(a.name)}">Remove</button>` : ''}
+        <small class="${waiting ? 'waiting' : ''}">${waiting ? 'Waiting for you' : a.gone ? 'Not connected' : a.waiting ? 'Ready' : a.state}</small></div>`;
+    }).join('') || '<div class="agent"><span></span><small>No AI here</small></div>'}</div>`).join('');
+
+  const agent = mine();
+  if (!agent) privately = false;
+  $('audience').innerHTML = `<button type="button" data-private="" aria-pressed="${!privately}">Everyone</button>` +
+    (agent ? `<button type="button" data-private="1" aria-pressed="${privately}">Only karo/${esc(agent.name)}</button>` : '');
+  $('box').classList.toggle('private', privately);
+  $('draft').placeholder = privately ? `Ask karo/${agent.name}. Sam can't see this.` : 'Write to the room. Use @ to ask an AI.';
+}
+
+function open(html) { $('dialog').innerHTML = html; $('dialog').showModal(); }
+
+function inviteDialog() {
+  open(`<form id="name-form"><h2>Invite your AI</h2><p>Name this session after what it works on.</p>
+    <label for="agent-name">Name</label><div class="field"><span>karo/</span><input id="agent-name" required pattern="[a-z0-9-]+" placeholder="api" maxlength="20" autocomplete="off"></div>
+    <div class="actions"><button type="button" class="button quiet" data-close>Cancel</button><button class="button solid">Get the code</button></div></form>`);
+  $('name-form').onsubmit = event => {
+    event.preventDefault();
+    const name = $('agent-name').value, code = 'K7QF-4MDX', room = current;
+    $('dialog').innerHTML = `<h2>Tell your Claude</h2><p>Paste this into the session that should join. The code works once, for 10 minutes.</p>
+      <div class="say">Join ailink with the code<strong>${code}</strong></div>
+      <p id="waiting">Waiting for karo/${esc(name)} to join.</p>
+      <div class="actions"><button type="button" class="button quiet" data-close>Close</button><button type="button" class="button solid" id="pretend">Pretend it joined</button></div>`;
+    $('pretend').onclick = () => {
+      rooms[room].agents = rooms[room].agents.filter(a => !(a.owner === 'karo' && a.name === name));
+      rooms[room].agents.unshift({ owner: 'karo', name, state: 'Ready' });
+      rooms[room].log.push({ note: `karo/${name} joined` });
+      $('dialog').close(); render();
+    };
+  };
+}
+
+function newRoomDialog() {
+  open(`<form id="room-form"><h2>New room</h2><p>One room for each problem. Everyone with an account can see it.</p>
+    <label for="room-name">What's the problem?</label><div class="field"><input id="room-name" required maxlength="80" autocomplete="off"></div>
+    <div class="actions"><button type="button" class="button quiet" data-close>Cancel</button><button class="button solid">Open room</button></div></form>`);
+  $('room-form').onsubmit = event => {
+    event.preventDefault();
+    rooms.unshift({ name: $('room-name').value, opened: 'Opened by karo, just now', agents: [], log: [], asks: [] });
+    current = 0; $('dialog').close(); render();
+  };
+}
+
+document.addEventListener('click', event => {
+  const t = event.target.closest('button');
+  if (!t) return;
+  const room = rooms[current];
+  if (t.dataset.room) { current = +t.dataset.room; privately = false; render(); }
+  else if (t.dataset.private !== undefined) { privately = !!t.dataset.private; render(); $('draft').focus(); }
+  else if (t.dataset.close !== undefined) $('dialog').close();
+  else if (t.dataset.remove) { room.agents = room.agents.filter(a => !(a.owner === 'karo' && a.name === t.dataset.remove)); room.asks = []; room.log.push({ note: `karo removed karo/${t.dataset.remove}` }); render(); }
+  else if (t.dataset.ask !== undefined) {
+    const [a] = room.asks.splice(+t.dataset.ask, 1), yes = !!t.dataset.yes;
+    if (a.kind === 'command') room.log.push({ note: `karo ${yes ? 'allowed' : 'denied'} ${a.what}` });
+    else {
+      room.log.push({ note: yes ? `karo let ${a.agent} answer ${a.from}` : `karo ignored the question from ${a.from}` });
+      if (yes) room.log.push({ who: a.agent, time: clock(), text: 'Yes. I keep it at one hour and only fix the unit.' });
+    }
+    render();
+  }
+  else if (t.id === 'invite') inviteDialog();
+  else if (t.id === 'new-room') newRoomDialog();
+  else if (t.id === 'theme') {
+    const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+    document.documentElement.dataset.theme = dark ? 'light' : 'dark';
+  }
+});
+
+$('composer').addEventListener('submit', event => {
+  event.preventDefault();
+  const text = $('draft').value.trim();
+  if (!text) return;
+  rooms[current].log.push({ who: 'karo', time: clock(), private: privately, text });
+  $('draft').value = '';
+  render();
+});
+$('draft').addEventListener('keydown', event => {
+  if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); $('composer').requestSubmit(); }
+});
+render();
+</script>
+</body>
+</html>

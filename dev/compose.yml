@@ -1,0 +1,16 @@
+# The same Keyline images as on the server, with a throwaway setup.
+services:
+  keyline:
+    image: ghcr.io/the127/keyline:dev-b5dd5f84340a2c3676ca17c187613f07e92419f3
+    platform: linux/amd64
+    command: ["/app/api", "--config", "/app/config.yaml"]
+    ports: ["8091:8081"]
+    volumes: ["./keyline.yaml:/app/config.yaml:ro"]
+
+  keyline-ui:
+    image: ghcr.io/the127/keyline-ui:v0.4.5
+    platform: linux/amd64
+    ports: ["5180:80"]
+    environment:
+      KEYLINE_API_URL: "http://localhost:8091"
+      KEYLINE_HOST: "http://localhost:5180"
