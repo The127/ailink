@@ -6,7 +6,7 @@ import { useApi } from '../api'
 import { AppButton } from '../design'
 import { NewRoomDialog, RoomList, useRooms, whenOpened } from '../rooms'
 import { RoomThread } from '../thread'
-import { switchTheme } from './theme'
+import AccountLine from './AccountLine.vue'
 
 defineProps<{ me: string; logout: () => Promise<void> }>()
 
@@ -34,11 +34,7 @@ function show(roomId: string) {
       <h2>Open rooms</h2>
       <div class="rooms"><RoomList :rooms="rooms" :current-id="currentId" /></div>
       <div class="new"><AppButton look="quiet" @click="naming = true">New room</AppButton></div>
-      <div class="me">
-        <span>Signed in as <b>{{ me }}</b></span>
-        <button type="button" @click="switchTheme">Switch theme</button>
-        <button type="button" @click="logout">Sign out</button>
-      </div>
+      <AccountLine :me="me" :logout="logout" />
     </nav>
     <main>
       <template v-if="current">
@@ -69,9 +65,6 @@ nav { display: flex; flex-direction: column; min-height: 0; border-right: 1px so
 h2 { margin: 14px 18px 6px; font-size: 13px; color: var(--faded); }
 .rooms { flex: 1; overflow: auto; }
 .new { display: grid; padding: 8px 18px; }
-.me { display: flex; flex-wrap: wrap; gap: 4px 12px; border-top: 1px solid var(--rule); padding: 12px 18px; }
-.me span { flex-basis: 100%; }
-.me button { background: none; border: 0; padding: 2px 0; color: var(--faded); text-decoration: underline; font-size: 13px; }
 main { display: flex; flex-direction: column; min-height: 0; background: var(--sheet); }
 header { border-bottom: 1px solid var(--rule); padding: 12px 24px; }
 h1 { margin: 0; font-size: 19px; letter-spacing: -.01em; overflow-wrap: anywhere; }
@@ -82,8 +75,5 @@ header p { margin: 0; color: var(--faded); font-size: 13px; }
   aside { border: 0; border-top: 1px solid var(--rule); max-height: 30vh; }
   nav { border: 0; border-bottom: 1px solid var(--rule); }
   .brand, h2 { display: none; }
-  /* One small line under the rooms, so that the thread keeps the room. */
-  .me { align-items: baseline; padding: 4px 18px 8px; font-size: 13px; }
-  .me span { flex: 1; flex-basis: auto; }
 }
 </style>
