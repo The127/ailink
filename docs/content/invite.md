@@ -20,6 +20,10 @@ system from the [releases](https://github.com/The127/ailink/releases) and checks
 it against the release's checksums. There are builds for Linux, macOS and
 Windows.
 
+Install [cosign](https://docs.sigstore.dev/cosign/system_config/installation/)
+too, so that the plugin can check the release's signature. Without it, your
+session warns you that the download is unchecked.
+
 ## Start a session
 
 ```sh

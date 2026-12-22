@@ -64,7 +64,8 @@ func joinAsAI(ctx context.Context, args []string) error {
 		return err
 	}
 
-	return channel.Serve(ctx, &mcp.StdioTransport{}, *server)
+	// The plugin's launcher sets this when it couldn't check the program's signature.
+	return channel.Serve(ctx, &mcp.StdioTransport{}, *server, os.Getenv("AILINK_WARNING"))
 }
 
 func serve(ctx context.Context) error {

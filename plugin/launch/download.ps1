@@ -30,6 +30,16 @@ try {
         throw "ailink: the download of $name doesn't match its checksum"
     }
 
+    # A release without a signature gets the warning of ailink.cmd.
+    try {
+        Invoke-WebRequest -UseBasicParsing "$base/SHA256SUMS.sigstore.json" -OutFile (Join-Path $work 'SHA256SUMS.sigstore.json')
+    }
+    catch {
+        Write-Output "ailink: $name has no signature"
+    }
+    Remove-Item -Force -ErrorAction SilentlyContinue "$binary.verified"
+    Get-ChildItem $work -Filter 'SHA256SUMS*' | Move-Item -Force -Destination $folder
+
     Move-Item -Force (Join-Path $work $name) $binary
 }
 finally {

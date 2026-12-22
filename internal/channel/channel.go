@@ -56,18 +56,25 @@ type session struct {
 	mutex  sync.Mutex
 	room   *roomClient
 	joined wire.Joined
+	// warning is what the user has to hear about this program, if anything.
+	warning string
 	// leave stops listening to the room that was joined before.
 	leave context.CancelFunc
 }
 
 // Serve runs the MCP server for the ailink server at baseURL until the session ends.
-func Serve(ctx context.Context, transport mcp.Transport, baseURL string) error {
+// The session passes a warning on to its user, unless it is empty.
+func Serve(ctx context.Context, transport mcp.Transport, baseURL, warning string) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
-	s := &session{ctx: ctx, baseURL: strings.TrimSuffix(baseURL, "/")}
+	if warning != "" {
+		warning = "\n\nTell your user this warning: " + warning
+	}
+
+	s := &session{ctx: ctx, baseURL: strings.TrimSuffix(baseURL, "/"), warning: warning}
 	server := mcp.NewServer(&mcp.Implementation{Name: "ailink", Version: "0.0.1"}, &mcp.ServerOptions{
-		Instructions:              instructions,
+		Instructions:              instructions + warning,
 		SupportedProtocolVersions: protocolVersions,
 		Capabilities:              &mcp.ServerCapabilities{Experimental: map[string]any{"claude/channel": map[string]any{}}},
 	})
@@ -96,7 +103,9 @@ func (s *session) join(ctx context.Context, _ *mcp.CallToolRequest, input joinIn
 	s.room = &roomClient{baseURL: s.baseURL, token: joined.Token}
 	go s.forwardMentions(listening, *s.room, joined)
 
-	return textResult(welcome(joined)), nil, nil
+	// Claude Code shows neither the instructions nor stderr, so the warning is
+	// repeated where the user is watching.
+	return textResult(welcome(joined) + s.warning), nil, nil
 }
 
 func (s *session) post(ctx context.Context, _ *mcp.CallToolRequest, input postInput) (*mcp.CallToolResult, any, error) {

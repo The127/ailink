@@ -20,7 +20,7 @@ func TestNewestProtocolVersionIsNotOffered(t *testing.T) {
 	defer cancel()
 
 	sessionSide, serverSide := mcp.NewInMemoryTransports()
-	go func() { _ = channel.Serve(ctx, serverSide, "http://127.0.0.1:0") }()
+	go func() { _ = channel.Serve(ctx, serverSide, "http://127.0.0.1:0", "") }()
 
 	connection, err := sessionSide.Connect(ctx)
 	require.NoError(t, err)
@@ -32,6 +32,28 @@ func TestNewestProtocolVersionIsNotOffered(t *testing.T) {
 
 	// assert
 	assert.False(t, strings.Contains(reply, `"supportedVersions":["2026-07-28"`), reply)
+}
+
+func TestTheSessionIsToldToPassAWarningToItsUser(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
+	defer cancel()
+
+	sessionSide, serverSide := mcp.NewInMemoryTransports()
+	go func() { _ = channel.Serve(ctx, serverSide, "http://127.0.0.1:0", "the download is unchecked") }()
+
+	connection, err := sessionSide.Connect(ctx)
+	require.NoError(t, err)
+	session := claudeCode{t: t, ctx: ctx, connection: connection}
+
+	// act
+	session.send(`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"t","version":"1"}}}`)
+	reply := session.receive()
+
+	// assert
+	assert.Contains(t, reply, "Tell your user this warning: the download is unchecked")
 }
 
 func TestOnlyEncryptedOrLocalServers(t *testing.T) {

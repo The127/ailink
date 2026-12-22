@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -81,6 +82,8 @@ func release(t *testing.T, binary []byte, checksummed []byte) (base string, down
 			_, _ = w.Write(binary)
 		case folder + "SHA256SUMS":
 			_, _ = w.Write([]byte(sums))
+		case folder + "SHA256SUMS.sigstore.json":
+			_, _ = w.Write([]byte("{}"))
 		default:
 			http.NotFound(w, r)
 		}
@@ -90,9 +93,36 @@ func release(t *testing.T, binary []byte, checksummed []byte) (base string, down
 	return server.URL, downloads
 }
 
+// cosign stands in for the real one, which only accepts signatures of GitHub's
+// workflows. It records what it was asked and answers with exit.
+func cosign(t *testing.T, exit int) (path string, asked func() string) {
+	t.Helper()
+
+	folder := t.TempDir()
+	log := filepath.Join(folder, "asked")
+	path = filepath.Join(folder, "cosign")
+	script := fmt.Sprintf("#!/bin/sh\necho \"$@\" >>'%s'\n[ \"$1\" = version ] && exit 0\nexit %d\n", log, exit)
+
+	if runtime.GOOS == "windows" {
+		path += ".cmd"
+		script = fmt.Sprintf("@echo off\r\necho %%*>>\"%s\"\r\nif \"%%1\"==\"version\" exit /b 0\r\nexit /b %d\r\n", log, exit)
+	}
+
+	require.NoError(t, os.WriteFile(path, []byte(script), 0o700)) //nolint:gosec // the test runs it
+
+	return path, func() string {
+		data, _ := os.ReadFile(log) //nolint:gosec // the test makes these itself
+
+		return string(data)
+	}
+}
+
+// noCosign is a machine without cosign.
+const noCosign = "cosign-that-is-not-installed"
+
 // launch starts the plugin's script the way Claude Code does, asks it to
 // initialize and returns the first line it answers.
-func launch(t *testing.T, base, data string) (answer string, problems string) {
+func launch(t *testing.T, base, data, cosignPath string) (answer string, problems string) {
 	t.Helper()
 
 	script, err := filepath.Abs(filepath.Join(repository, "plugin", "launch", "ailink"))
@@ -107,7 +137,7 @@ func launch(t *testing.T, base, data string) (answer string, problems string) {
 
 	command := exec.CommandContext(ctx, script, "mcp", "-server", "http://localhost:1") //nolint:gosec // the test makes these itself
 
-	command.Env = append(os.Environ(), "CLAUDE_PLUGIN_DATA="+data, "AILINK_DOWNLOAD_BASE="+base)
+	command.Env = append(os.Environ(), "CLAUDE_PLUGIN_DATA="+data, "AILINK_DOWNLOAD_BASE="+base, "AILINK_COSIGN="+cosignPath)
 
 	var stderr strings.Builder
 
@@ -133,9 +163,11 @@ func TestTheLauncherFetchesAilinkOnceAndRunsIt(t *testing.T) {
 	base, downloads := release(t, built(t), built(t))
 	data := filepath.Join(t.TempDir(), "plugin data")
 
+	signature, asked := cosign(t, 0)
+
 	// act
-	first, problems := launch(t, base, data)
-	second, _ := launch(t, base, data)
+	first, problems := launch(t, base, data, signature)
+	second, _ := launch(t, base, data, signature)
 
 	// assert: only the answer is on stdout, so Claude Code can read it
 	var reply struct{ ID int }
@@ -143,6 +175,40 @@ func TestTheLauncherFetchesAilinkOnceAndRunsIt(t *testing.T) {
 	assert.Equal(t, 1, reply.ID)
 	assert.Equal(t, first, second)
 	assert.Equal(t, int32(1), downloads.Load())
+	assert.NotContains(t, first, "signature")
+	assert.Contains(t, asked(), "--certificate-identity https://github.com/The127/ailink/.github/workflows/release.yaml@refs/heads/main")
+	assert.Equal(t, 1, strings.Count(asked(), "verify-blob"))
+}
+
+func TestWithoutCosignAilinkRunsAndSaysItCouldNotCheckTheSignature(t *testing.T) {
+	// arrange
+	base, _ := release(t, built(t), built(t))
+	data := t.TempDir()
+
+	// act
+	first, problems := launch(t, base, data, noCosign)
+	signature, _ := cosign(t, 0)
+	afterInstalling, _ := launch(t, base, data, signature)
+
+	// assert
+	assert.Contains(t, first, "cosign is not installed", "stderr %s", problems)
+	assert.Contains(t, problems, "cosign is not installed")
+	assert.NotContains(t, afterInstalling, "signature")
+}
+
+func TestAilinkRunsAndWarnsAboutASignatureThatDoesNotVerify(t *testing.T) {
+	// arrange
+	base, _ := release(t, built(t), built(t))
+	data := t.TempDir()
+	signature, _ := cosign(t, 1)
+
+	// act
+	first, problems := launch(t, base, data, signature)
+	second, _ := launch(t, base, data, signature)
+
+	// assert
+	assert.Contains(t, first, "did not verify", "stderr %s", problems)
+	assert.Contains(t, second, "did not verify")
 }
 
 func TestTheLauncherRefusesAFileThatDoesNotMatchItsChecksum(t *testing.T) {
@@ -151,7 +217,7 @@ func TestTheLauncherRefusesAFileThatDoesNotMatchItsChecksum(t *testing.T) {
 	data := t.TempDir()
 
 	// act
-	answer, problems := launch(t, base, data)
+	answer, problems := launch(t, base, data, noCosign)
 
 	// assert
 	assert.Empty(t, answer)

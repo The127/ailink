@@ -57,8 +57,8 @@ Then check the program against them:
 sha256sum --ignore-missing -c SHA256SUMS
 ```
 
-Note that the plugin checks its download against the checksums, but not the
-signature.
+The plugin does the same for its download. If `cosign` isn't installed, or the
+signature doesn't verify, it still runs `ailink`, and your session warns you.
 
 ## Deploying
 

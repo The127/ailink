@@ -1,6 +1,7 @@
 #!/bin/sh
 # Fetches ailink for this machine once, checks it and runs it. Claude Code reads
-# stdout, so everything else goes to stderr.
+# stdout, so everything else goes to stderr. Without a verified signature it
+# still runs, and passes a warning on in AILINK_WARNING.
 set -eu
 
 here=$(dirname "$0")
@@ -40,10 +41,35 @@ if [ ! -x "$binary" ]; then
         exit 1
     fi
 
+    # A release without a signature gets the warning below.
+    curl -fsSL -o "$work/SHA256SUMS.sigstore.json" "$base/SHA256SUMS.sigstore.json" || true
+    rm -f "$binary.verified"
+    mv -f "$work"/SHA256SUMS* "$folder/"
+
     chmod +x "$work/$name"
     # A rename is atomic, so sessions that start together don't see half a file.
     mv "$work/$name" "$binary"
     rm -rf "$work"
+fi
+
+# Checked again on every start until it verifies once.
+if [ ! -f "$binary.verified" ]; then
+    cosign=${AILINK_COSIGN:-cosign}
+    warning=
+    if ! command -v "$cosign" >/dev/null 2>&1; then
+        warning="ailink could not check the signature of its download, because cosign is not installed. Install cosign and restart the session."
+    elif "$cosign" verify-blob "$folder/SHA256SUMS" \
+        --bundle "$folder/SHA256SUMS.sigstore.json" \
+        --certificate-identity https://github.com/The127/ailink/.github/workflows/release.yaml@refs/heads/main \
+        --certificate-oidc-issuer https://token.actions.githubusercontent.com >&2; then
+        : >"$binary.verified"
+    else
+        warning="The signature of the ailink download did not verify. The program may not come from ailink's releases."
+    fi
+    if [ -n "$warning" ]; then
+        echo "$warning" >&2
+        export AILINK_WARNING="$warning"
+    fi
 fi
 
 exec "$binary" "$@"

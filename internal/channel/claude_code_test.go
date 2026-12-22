@@ -21,7 +21,7 @@ type claudeCode struct {
 
 func startSession(ctx context.Context, t *testing.T, baseURL string) claudeCode {
 	sessionSide, serverSide := mcp.NewInMemoryTransports()
-	go func() { _ = channel.Serve(ctx, serverSide, baseURL) }()
+	go func() { _ = channel.Serve(ctx, serverSide, baseURL, "") }()
 
 	connection, err := sessionSide.Connect(ctx)
 	if err != nil {
