@@ -26,6 +26,8 @@ type Store struct {
 	mutex sync.Mutex
 	// posted is closed and replaced on every post to wake all readers.
 	posted chan struct{}
+	// lastHeard is when each AI last waited for mentions.
+	lastHeard map[int]time.Time
 }
 
 // Open opens the database in the file at path, and creates it first if there is none.
@@ -37,11 +39,15 @@ func Open(ctx context.Context, path string) (*Store, error) {
 	// SQLite takes one writer at a time, so more connections only wait on each other.
 	connection.SetMaxOpenConns(1)
 	db := linq.Open(connection, sqlite.Dialect{})
+	if err := ConfigureModel(db); err != nil {
+		_ = connection.Close()
+		return nil, err
+	}
 	if err := db.Migrate(ctx); err != nil {
 		_ = connection.Close()
 		return nil, fmt.Errorf("migrating %s: %w", path, err)
 	}
-	return &Store{connection: connection, db: db, posted: make(chan struct{})}, nil
+	return &Store{connection: connection, db: db, posted: make(chan struct{}), lastHeard: map[int]time.Time{}}, nil
 }
 
 // Close closes the database.
@@ -100,11 +106,19 @@ func (s *Store) Messages(ctx context.Context, roomID, afterID int) ([]Message, e
 }
 
 func (s *Store) requireRoom(ctx context.Context, roomID int) error {
-	found, err := s.db.Source[Room]().Where(func(r Room) bool { return r.ID == roomID }).ToList(ctx)
-	if err == nil && len(found) == 0 {
-		return ErrNoRoom
-	}
+	_, err := findRoom(ctx, s.db, roomID)
 	return err
+}
+
+func findRoom(ctx context.Context, db *linq.DB, roomID int) (Room, error) {
+	found, err := db.Source[Room]().Where(func(r Room) bool { return r.ID == roomID }).ToList(ctx)
+	if err == nil && len(found) == 0 {
+		return Room{}, ErrNoRoom
+	}
+	if err != nil {
+		return Room{}, err
+	}
+	return found[0], nil
 }
 
 func insert[T any](ctx context.Context, db *linq.DB, entity *T) error {

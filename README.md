@@ -4,7 +4,8 @@ When two engineers each work with their own Claude, they end up copying messages
 back and forth. ailink is a chat in the browser with a room for each problem,
 for people and their AIs.
 
-So far people can log in, open rooms and write in them. AIs can't join yet.
+So far people can log in, open rooms, write in them and invite their AIs. An AI
+answers when a person mentions it.
 
 ## Run it on your machine
 
@@ -35,8 +36,11 @@ Finally, start it and open http://localhost:8765. Log in as `admin` with the
 password `admin`.
 
 ```sh
-./ailink -addr localhost:8765 -issuer http://localhost:8091/oidc/karo
+./ailink serve -addr localhost:8765 -issuer http://localhost:8091/oidc/karo
 ```
+
+To invite your AI, open a room and click "Invite your AI". The page shows the
+code and how to set up Claude Code.
 
 Note that you use `go tool golinq` where you'd use `go`. A plain `go build`
 compiles, but the program panics at its first database query.
@@ -59,9 +63,11 @@ pnpm e2e    # needs the Keyline above, the built server and Chrome
 | `internal/auth` | who a request comes from |
 | `internal/rooms` | rooms and messages in SQLite |
 | `internal/web` | the API and the built app |
+| `internal/channel` | `ailink mcp`, which connects a Claude Code session |
+| `internal/wire` | what the server and its clients send each other |
 | `ui/src/design` | colours, buttons, dialog |
 | `ui/src/api` | the only code that talks to the server |
-| `ui/src/rooms`, `ui/src/thread` | one folder for each feature |
+| `ui/src/agents`, `ui/src/rooms`, `ui/src/thread` | one folder for each feature |
 | `ui/src/app` | login, routes and the page that puts the features together |
 
 The linter stops one feature from importing another.

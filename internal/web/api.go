@@ -12,6 +12,7 @@ import (
 	"unicode/utf8"
 
 	"ailink/internal/rooms"
+	"ailink/internal/wire"
 )
 
 const (
@@ -21,20 +22,6 @@ const (
 	maxBodyBytes     = 64 << 10
 	maxRoomNameRunes = 120
 )
-
-type roomJSON struct {
-	ID       int       `json:"id"`
-	Name     string    `json:"name"`
-	OpenedBy string    `json:"openedBy"`
-	OpenedAt time.Time `json:"openedAt"`
-}
-
-type messageJSON struct {
-	ID     int       `json:"id"`
-	Author string    `json:"author"`
-	Text   string    `json:"text"`
-	SentAt time.Time `json:"sentAt"`
-}
 
 // userHandler is a request by someone who is logged in.
 type userHandler func(w http.ResponseWriter, r *http.Request, username string)
@@ -63,6 +50,7 @@ func routeAPI(mux *http.ServeMux, config Config) {
 	mux.HandleFunc("POST /api/rooms", loggedIn(api.openRoom))
 	mux.HandleFunc("GET /api/rooms/{room}/messages", loggedIn(api.readMessages))
 	mux.HandleFunc("POST /api/rooms/{room}/messages", loggedIn(api.postMessage))
+	routeAgents(mux, api, loggedIn)
 	mux.Handle("/api/", http.NotFoundHandler())
 }
 
@@ -76,9 +64,9 @@ func (a api) listRooms(w http.ResponseWriter, r *http.Request, _ string) {
 		internalError(w, err)
 		return
 	}
-	reply := make([]roomJSON, len(all))
+	reply := make([]wire.Room, len(all))
 	for i, room := range all {
-		reply[i] = roomJSON{ID: room.ID, Name: room.Name, OpenedBy: room.OpenedBy, OpenedAt: room.OpenedAt}
+		reply[i] = toWireRoom(room)
 	}
 	writeJSON(w, reply)
 }
@@ -98,7 +86,7 @@ func (a api) openRoom(w http.ResponseWriter, r *http.Request, username string) {
 		internalError(w, err)
 		return
 	}
-	writeJSON(w, roomJSON{ID: room.ID, Name: room.Name, OpenedBy: room.OpenedBy, OpenedAt: room.OpenedAt})
+	writeJSON(w, toWireRoom(room))
 }
 
 func (a api) readMessages(w http.ResponseWriter, r *http.Request, _ string) {
@@ -121,11 +109,7 @@ func (a api) readMessages(w http.ResponseWriter, r *http.Request, _ string) {
 		storeError(w, err)
 		return
 	}
-	reply := make([]messageJSON, len(messages))
-	for i, message := range messages {
-		reply[i] = toMessageJSON(message)
-	}
-	writeJSON(w, reply)
+	writeJSON(w, toWireMessages(messages))
 }
 
 func (a api) postMessage(w http.ResponseWriter, r *http.Request, username string) {
@@ -134,24 +118,44 @@ func (a api) postMessage(w http.ResponseWriter, r *http.Request, username string
 		http.Error(w, "set the room", http.StatusBadRequest)
 		return
 	}
-	var input struct{ Text string }
-	if !readJSON(w, r, &input) {
+	text, ok := readText(w, r)
+	if !ok {
 		return
 	}
-	if strings.TrimSpace(input.Text) == "" {
-		http.Error(w, "write something", http.StatusBadRequest)
-		return
-	}
-	message, err := a.store.Post(r.Context(), roomID, username, input.Text)
+	message, err := a.store.Post(r.Context(), roomID, username, text)
 	if err != nil {
 		storeError(w, err)
 		return
 	}
-	writeJSON(w, toMessageJSON(message))
+	writeJSON(w, toWireMessage(message))
 }
 
-func toMessageJSON(message rooms.Message) messageJSON {
-	return messageJSON{ID: message.ID, Author: message.Author, Text: message.Text, SentAt: message.SentAt}
+func readText(w http.ResponseWriter, r *http.Request) (string, bool) {
+	var input struct{ Text string }
+	if !readJSON(w, r, &input) {
+		return "", false
+	}
+	if strings.TrimSpace(input.Text) == "" {
+		http.Error(w, "write something", http.StatusBadRequest)
+		return "", false
+	}
+	return input.Text, true
+}
+
+func toWireRoom(room rooms.Room) wire.Room {
+	return wire.Room{ID: room.ID, Name: room.Name, OpenedBy: room.OpenedBy, OpenedAt: room.OpenedAt}
+}
+
+func toWireMessage(message rooms.Message) wire.Message {
+	return wire.Message{ID: message.ID, Author: message.Author, Text: message.Text, SentAt: message.SentAt}
+}
+
+func toWireMessages(messages []rooms.Message) []wire.Message {
+	reply := make([]wire.Message, len(messages))
+	for i, message := range messages {
+		reply[i] = toWireMessage(message)
+	}
+	return reply
 }
 
 func readJSON(w http.ResponseWriter, r *http.Request, into any) bool {
@@ -170,11 +174,14 @@ func writeJSON(w http.ResponseWriter, value any) {
 }
 
 func storeError(w http.ResponseWriter, err error) {
-	if errors.Is(err, rooms.ErrNoRoom) {
+	switch {
+	case errors.Is(err, rooms.ErrNoRoom), errors.Is(err, rooms.ErrNoAgent):
 		http.Error(w, err.Error(), http.StatusNotFound)
-		return
+	case errors.Is(err, rooms.ErrBadCode):
+		http.Error(w, err.Error(), http.StatusForbidden)
+	default:
+		internalError(w, err)
 	}
-	internalError(w, err)
 }
 
 func internalError(w http.ResponseWriter, err error) {

@@ -2,7 +2,7 @@ import pluginVue from 'eslint-plugin-vue'
 import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
-const features = ['rooms', 'thread']
+const features = ['agents', 'rooms', 'thread']
 
 // A folder may use design/ and api/. Features don't use each other, and only
 // app/ puts them together, through each folder's index.

@@ -12,6 +12,18 @@ export interface Message {
   sentAt: string
 }
 
+export interface Agent {
+  id: number
+  owner: string
+  name: string
+  connected: boolean
+}
+
+export interface Invite {
+  code: string
+  expiresAt: string
+}
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -30,9 +42,9 @@ export interface ApiOptions {
 export type Api = ReturnType<typeof createApi>
 
 export function createApi({ token, onLoggedOut, send = (...args) => fetch(...args) }: ApiOptions) {
-  async function call<T>(path: string, init: { body?: unknown; signal?: AbortSignal } = {}): Promise<T> {
+  async function call<T>(path: string, init: { method?: string; body?: unknown; signal?: AbortSignal } = {}): Promise<T> {
     const response = await send(`/api${path}`, {
-      method: init.body === undefined ? 'GET' : 'POST',
+      method: init.method ?? (init.body === undefined ? 'GET' : 'POST'),
       headers: { Authorization: `Bearer ${token()}` },
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
       signal: init.signal,
@@ -49,5 +61,9 @@ export function createApi({ token, onLoggedOut, send = (...args) => fetch(...arg
     messages: (roomId: number, after: number, signal: AbortSignal) =>
       call<Message[]>(`/rooms/${roomId}/messages?after=${after}`, { signal }),
     post: (roomId: number, text: string) => call<Message>(`/rooms/${roomId}/messages`, { body: { text } }),
+    agents: (roomId: number) => call<Agent[]>(`/rooms/${roomId}/agents`),
+    invite: (roomId: number, name: string) => call<Invite>(`/rooms/${roomId}/invites`, { body: { name } }),
+    removeAgent: (roomId: number, agentId: number) =>
+      call<object>(`/rooms/${roomId}/agents/${agentId}`, { method: 'DELETE' }),
   }
 }

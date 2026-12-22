@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import type { Message } from '../api'
 import { splitMentions } from './mentions'
-import { personColour } from './personColour'
+import { personColour } from '../design'
 
 const props = defineProps<{ message: Message; me: string }>()
 

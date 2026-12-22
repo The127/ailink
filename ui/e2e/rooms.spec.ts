@@ -26,6 +26,18 @@ test('log in through Keyline, open a room and write in it', async ({ page }) => 
   await page.screenshot({ path: 'test-results/room.png' })
   expect(errors).toEqual([])
 
+  await page.getByRole('button', { name: 'Invite your AI' }).click()
+  await page.getByLabel('Name').fill('api')
+  await page.getByRole('button', { name: 'Get the code' }).click()
+  const code = await page.locator('dialog strong').innerText()
+  // Stands in for a session: it joins and listens once.
+  const joined = await (await page.request.post('/api/join', { data: { code } })).json()
+  void page.request.get('/api/agent/messages?after=0', { headers: { Authorization: `Bearer ${joined.token}` } }).catch(() => {})
+  await expect(page.getByText('admin/api has joined.')).toBeVisible()
+  await page.getByRole('button', { name: 'Close' }).click()
+  await page.getByRole('button', { name: 'Remove' }).click()
+  await expect(page.getByText('No AI here')).toBeVisible()
+
   await page.getByRole('button', { name: 'Sign out' }).click()
   await expect(page.getByLabel('Password')).toBeVisible()
 })

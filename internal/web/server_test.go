@@ -136,3 +136,78 @@ func TestAReaderThatLeavesIsNoFailure(t *testing.T) {
 		t.Fatalf("logged %q", logged.String())
 	}
 }
+
+func (a app) invite(t *testing.T, name string) string {
+	var invite struct{ Code string }
+	res := a.call("POST", "/api/rooms/1/invites", a.token, `{"name":"`+name+`"}`)
+	if err := json.Unmarshal(res.Body.Bytes(), &invite); err != nil {
+		t.Fatalf("%d %s", res.Code, res.Body)
+	}
+	return invite.Code
+}
+
+func TestAnInvitedAITalksWithItsOwnToken(t *testing.T) {
+	a := newApp(t)
+	a.call("POST", "/api/rooms", a.token, `{"name":"login fails"}`)
+	var joined struct{ Token, Name string }
+	res := a.call("POST", "/api/join", "", `{"code":"`+a.invite(t, "api")+`"}`)
+	if err := json.Unmarshal(res.Body.Bytes(), &joined); err != nil || joined.Name != "karo/api" {
+		t.Fatalf("got %d %s", res.Code, res.Body)
+	}
+
+	posted := a.call("POST", "/api/agent/messages", joined.Token, `{"text":"on it"}`)
+
+	if posted.Code != http.StatusOK || !strings.Contains(posted.Body.String(), `"author":"karo/api"`) {
+		t.Fatalf("got %d %s", posted.Code, posted.Body)
+	}
+	agents := a.call("GET", "/api/rooms/1/agents", a.token, "")
+	if !strings.Contains(agents.Body.String(), `"name":"api"`) {
+		t.Fatalf("got %s", agents.Body)
+	}
+}
+
+// The two kinds of token must not work in each other's place.
+func TestTokensOnlyOpenTheirOwnDoor(t *testing.T) {
+	a := newApp(t)
+	a.call("POST", "/api/rooms", a.token, `{"name":"login fails"}`)
+	var joined struct{ Token string }
+	res := a.call("POST", "/api/join", "", `{"code":"`+a.invite(t, "api")+`"}`)
+	if err := json.Unmarshal(res.Body.Bytes(), &joined); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, test := range []struct{ method, path, token string }{
+		{"GET", "/api/rooms", joined.Token},
+		{"POST", "/api/rooms/1/invites", joined.Token},
+		{"POST", "/api/agent/messages", a.token},
+		{"GET", "/api/agent/messages?after=0", a.token},
+		{"GET", "/api/agent/messages?after=0", ""},
+		{"DELETE", "/api/rooms/1/agents/1", joined.Token},
+	} {
+		if res := a.call(test.method, test.path, test.token, `{"name":"x","text":"x"}`); res.Code != http.StatusUnauthorized {
+			t.Errorf("%+v: got %d", test, res.Code)
+		}
+	}
+}
+
+func TestInvitesAndRemovalsGetProperAnswers(t *testing.T) {
+	a := newApp(t)
+	a.call("POST", "/api/rooms", a.token, `{"name":"login fails"}`)
+	for name, test := range map[string]struct {
+		method, path, token, body string
+		status                    int
+	}{
+		"invite without a login": {"POST", "/api/rooms/1/invites", "", `{"name":"api"}`, 401},
+		"name with a slash":      {"POST", "/api/rooms/1/invites", a.token, `{"name":"a/b"}`, 400},
+		"name too long":          {"POST", "/api/rooms/1/invites", a.token, `{"name":"abcdefghijklmnopqrstu"}`, 400},
+		"invite to no room":      {"POST", "/api/rooms/9/invites", a.token, `{"name":"api"}`, 404},
+		"wrong code":             {"POST", "/api/join", "", `{"code":"ABCD-EFGH"}`, 403},
+		"remove a stranger":      {"DELETE", "/api/rooms/1/agents/9", a.token, "", 404},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if res := a.call(test.method, test.path, test.token, test.body); res.Code != test.status {
+				t.Fatalf("got %d %s", res.Code, res.Body)
+			}
+		})
+	}
+}

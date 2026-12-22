@@ -10,7 +10,10 @@ import (
 	"os"
 	"time"
 
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+
 	"ailink/internal/auth"
+	"ailink/internal/channel"
 	"ailink/internal/rooms"
 	"ailink/internal/web"
 )
@@ -22,7 +25,34 @@ func main() {
 }
 
 func run(ctx context.Context, args []string) error {
-	flags := flag.NewFlagSet("ailink", flag.ContinueOnError)
+	usage := errors.New("usage: ailink serve -issuer <url> | ailink mcp -server <url>")
+	if len(args) == 0 {
+		return usage
+	}
+	switch args[0] {
+	case "serve":
+		return serve(ctx, args[1:])
+	case "mcp":
+		return joinAsAI(ctx, args[1:])
+	default:
+		return usage
+	}
+}
+
+func joinAsAI(ctx context.Context, args []string) error {
+	flags := flag.NewFlagSet("mcp", flag.ContinueOnError)
+	server := flags.String("server", "", "the ailink server, like https://ailink.example.com")
+	if err := flags.Parse(args); err != nil {
+		return err
+	}
+	if err := channel.CheckServerURL(*server); err != nil {
+		return err
+	}
+	return channel.Serve(ctx, &mcp.StdioTransport{}, *server)
+}
+
+func serve(ctx context.Context, args []string) error {
+	flags := flag.NewFlagSet("serve", flag.ContinueOnError)
 	address := flags.String("addr", "127.0.0.1:8765", "where to listen")
 	databasePath := flags.String("db", "ailink.db", "the file that keeps the rooms")
 	issuer := flags.String("issuer", "", "the OIDC issuer people log in with")
