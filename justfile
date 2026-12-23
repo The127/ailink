@@ -85,6 +85,10 @@ test-integration:
 test-api:
     dev/with-test-server.sh coverage/api.out sh -c 'hurl --test --variables-file "$AILINK_TEST_VARIABLES" --variable "url=$AILINK_TEST_URL" api-tests/*.hurl'
 
+# Test the OpenCode plugin with in-memory MCP connections.
+test-opencode:
+    cd opencode && npm ci --ignore-scripts --no-audit --no-fund && npm test
+
 # Run the tests of the browser app, and write ui/coverage/lcov.info.
 test-ui: ui-install
     cd ui && pnpm test --coverage
@@ -164,4 +168,4 @@ licenses: ui-install
     done
 
 # Run every check CI runs, except the end-to-end tests.
-ci: secrets vet lint arch check-client vuln test test-integration test-api test-ui licenses docs::build
+ci: secrets vet lint arch check-client vuln test test-integration test-api test-ui test-opencode licenses docs::build

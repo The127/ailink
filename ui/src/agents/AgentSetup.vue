@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import ClaudeSetup from './ClaudeSetup.vue'
 import CodexSetup from './CodexSetup.vue'
+import OpenCodeSetup from './OpenCodeSetup.vue'
 
 const tool = ref('Claude Code')
 </script>
@@ -11,13 +12,14 @@ const tool = ref('Claude Code')
     <summary>First time on this machine?</summary>
     <fieldset>
       <legend>Which tool are you using?</legend>
-      <label v-for="name in ['Claude Code', 'Codex CLI']" :key="name">
+      <label v-for="name in ['Claude Code', 'Codex CLI', 'OpenCode']" :key="name">
         <input v-model="tool" type="radio" name="agent-tool" :value="name" />
         {{ name }}
       </label>
     </fieldset>
     <ClaudeSetup v-if="tool === 'Claude Code'" />
-    <CodexSetup v-else />
+    <CodexSetup v-else-if="tool === 'Codex CLI'" />
+    <OpenCodeSetup v-else />
   </details>
 </template>
 
