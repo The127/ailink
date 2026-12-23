@@ -3,6 +3,7 @@ package commands
 import (
 	"ailink/internal/server/models"
 	"context"
+	"fmt"
 
 	"github.com/gofrs/uuid/v5"
 
@@ -43,7 +44,7 @@ func (handler *PostAsAgentHandler) Handle(ctx context.Context, command PostAsAge
 		return PostAsAgentResult{}, err
 	}
 
-	err = saveWithRetry(ctx, handler.db, func(session *linq.Session) error {
+	err = saveWithRetry(ctx, handler.db, "storing the message", func(session *linq.Session) error {
 		agent, err := session.Source[models.Agent]().
 			Where(models.AgentWithTokenHash(command.Agent.TokenHash)).
 			First(ctx)
@@ -54,7 +55,11 @@ func (handler *PostAsAgentHandler) Handle(ctx context.Context, command PostAsAge
 		agent.PostCount++
 		message = &models.Message{ID: id, RoomID: agent.RoomID, Author: agent.FullName(), Text: command.Text, SentAt: handler.clock.Now().UTC()}
 
-		return session.Add(message)
+		if err := session.Add(message); err != nil {
+			return fmt.Errorf("storing the message: %w", err)
+		}
+
+		return nil
 	})
 	if err != nil {
 		return PostAsAgentResult{}, err

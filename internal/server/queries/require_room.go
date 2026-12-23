@@ -3,6 +3,7 @@ package queries
 import (
 	"ailink/internal/server/models"
 	"context"
+	"fmt"
 
 	"github.com/gofrs/uuid/v5"
 
@@ -11,11 +12,15 @@ import (
 
 func requireRoom(ctx context.Context, db *linq.DB, roomID uuid.UUID) error {
 	found, err := db.NewSession().Source[models.Room]().AsNoTracking().
-		Where(func(room models.Room) bool { return room.ID == roomID }).
+		Where(func(storedRoom models.Room) bool { return storedRoom.ID == roomID }).
 		Exists(ctx)
-	if err == nil && !found {
+	if err != nil {
+		return fmt.Errorf("reading the room: %w", err)
+	}
+
+	if !found {
 		return models.ErrNoRoom
 	}
 
-	return err
+	return nil
 }
