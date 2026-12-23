@@ -11,7 +11,7 @@ func (messageConfiguration) Configure(builder *linq.EntityBuilder[Message]) {
 	// approve nothing don't collide, because NULLs are all different.
 	builder.HasIndex(func(message Message) any {
 		return Approval{Approves: message.Approves, ApprovesFor: message.ApprovesFor}
-	}).IsUnique()
+	}).IsUnique().WithError(ErrApproved)
 	// The database records once that a person joined a room. It is NULL on
 	// everything else, so that nothing else collides.
 	builder.HasIndex(func(message Message) any {
