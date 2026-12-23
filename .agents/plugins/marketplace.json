@@ -1,0 +1,9 @@
+{
+  "name": "ailink",
+  "plugins": [
+    {
+      "name": "ailink",
+      "source": { "source": "local", "path": "./plugin" }
+    }
+  ]
+}

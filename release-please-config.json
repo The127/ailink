@@ -9,7 +9,10 @@
       "initial-version": "0.1.0",
       "pull-request-title-pattern": "chore: release ${version}",
       "version-file": "plugin/launch/VERSION",
-      "extra-files": [{ "type": "json", "path": "plugin/.claude-plugin/plugin.json", "jsonpath": "$.version" }]
+      "extra-files": [
+        { "type": "json", "path": "plugin/.claude-plugin/plugin.json", "jsonpath": "$.version" },
+        { "type": "json", "path": "plugin/.codex-plugin/plugin.json", "jsonpath": "$.version" }
+      ]
     }
   }
 }

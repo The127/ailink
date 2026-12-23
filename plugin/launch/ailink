@@ -68,6 +68,9 @@ if [ ! -f "$binary.verified" ]; then
     fi
     if [ -n "$warning" ]; then
         echo "$warning" >&2
+        if [ "${AILINK_REQUIRE_SIGNATURE:-}" = 1 ]; then
+            exit 1
+        fi
         export AILINK_WARNING="$warning"
     fi
 fi
