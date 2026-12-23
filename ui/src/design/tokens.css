@@ -29,6 +29,12 @@
   --text-title: 18px;
   --text-large: 22px;
   --text-headline: clamp(38px, 6.4vw, 76px);
+  --space-hair: 2px;
+  --space-tight: 4px;
+  --space-small: 8px;
+  --space-medium: 12px;
+  --space-large: 16px;
+  --space-wide: 24px;
   --radius: 3px;
 }
 :root[data-theme="light"] { color-scheme: light; }

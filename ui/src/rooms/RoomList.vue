@@ -24,10 +24,10 @@ defineProps<{ rooms: Room[]; waiting: Map<string, number>; currentId?: string; r
 
 <style scoped>
 ul { list-style: none; margin: 0; padding: 0; }
-a { display: block; padding: 8px 18px; color: inherit; text-decoration: none; }
+a { display: block; padding: var(--space-small) var(--space-large); color: inherit; text-decoration: none; }
 a:hover { background: var(--well); }
 a[aria-current="page"] { background: var(--sheet); box-shadow: inset 3px 0 var(--ink); }
-.name { display: flex; align-items: center; gap: 8px; }
+.name { display: flex; align-items: center; gap: var(--space-small); }
 b { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 small { color: var(--faded); font-size: var(--text-small); }
 </style>

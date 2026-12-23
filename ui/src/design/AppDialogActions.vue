@@ -3,5 +3,5 @@
 </template>
 
 <style scoped>
-div { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+div { display: flex; justify-content: flex-end; gap: var(--space-small); margin-top: var(--space-large); }
 </style>

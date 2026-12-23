@@ -125,11 +125,11 @@ function show(roomId: string) {
 .column { display: flex; min-height: 0; border-right: 1px solid var(--rule); }
 aside { border-left: 1px solid var(--rule); overflow: auto; }
 main { display: flex; flex-direction: column; min-height: 0; background: var(--sheet); }
-.nothing { color: var(--faded); padding: 24px; }
+.nothing { color: var(--faded); padding: var(--space-wide); }
 .narrow { display: flex; flex-direction: column; }
 .narrow main { flex: 1; }
 .narrow .column { flex: 1; border: 0; }
 /* Below the rooms there is only a hint. */
 .narrow .column + main { flex: none; }
-.narrow .nothing { margin: 0; padding: 12px 18px; }
+.narrow .nothing { margin: 0; padding: var(--space-medium) var(--space-large); }
 </style>

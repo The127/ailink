@@ -7,5 +7,5 @@ defineProps<{ for: string }>()
 </template>
 
 <style scoped>
-label { display: block; margin: 14px 0 4px; font-weight: 700; }
+label { display: block; margin: var(--space-large) 0 var(--space-tight); font-weight: 700; }
 </style>

@@ -31,5 +31,5 @@ function submit() {
 </template>
 
 <style scoped>
-input { width: 100%; border: 1px solid var(--ink); border-radius: var(--radius); background: none; padding: 8px 10px; }
+input { width: 100%; border: 1px solid var(--ink); border-radius: var(--radius); background: none; padding: var(--space-small) var(--space-medium); }
 </style>

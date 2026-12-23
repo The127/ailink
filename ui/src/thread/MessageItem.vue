@@ -57,12 +57,12 @@ const gotBy = computed(() => props.agents.filter((agent) => agent.gotMessageIds?
 </template>
 
 <style scoped>
-article { display: grid; grid-template-columns: 164px minmax(0, 68ch); gap: 16px; padding: 7px 24px; }
+article { display: grid; grid-template-columns: 164px minmax(0, 68ch); gap: var(--space-large); padding: var(--space-small) var(--space-wide); }
 .who { text-align: right; color: var(--who); overflow-wrap: anywhere; }
-.mark { margin-left: 7px; }
+.mark { margin-left: var(--space-small); }
 i { display: inline-block; width: 8px; height: 8px; background: var(--who); border-radius: 50%; }
 .who b { display: block; }
-.action { margin-right: 8px; }
+.action { margin-right: var(--space-small); }
 .deleted { margin: 0; color: var(--faded); font-style: italic; }
 @media (hover: none) {
   .action { min-height: 24px; }
@@ -73,8 +73,8 @@ i { display: inline-block; width: 8px; height: 8px; background: var(--who); bord
   article:hover .action { opacity: 1; }
 }
 @media (max-width: 800px) {
-  article { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 7px 16px; }
-  .who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
-  .action { order: 1; margin: 0; padding: 0 8px; }
+  article { grid-template-columns: minmax(0, 1fr); gap: 0; padding: var(--space-small) var(--space-large); }
+  .who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-small); }
+  .action { order: 1; margin: 0; padding: 0 var(--space-small); }
 }
 </style>

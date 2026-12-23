@@ -3,5 +3,5 @@
 </template>
 
 <style scoped>
-h2 { margin: 14px 18px 6px; font-size: var(--text-small); color: var(--faded); }
+h2 { margin: var(--space-medium) var(--space-large) var(--space-small); font-size: var(--text-small); color: var(--faded); }
 </style>

@@ -68,10 +68,10 @@ if (props.atOnce) submit()
 </template>
 
 <style scoped>
-.field { display: flex; align-items: center; border: 1px solid var(--ink); border-radius: var(--radius); padding: 0 10px; }
+.field { display: flex; align-items: center; border: 1px solid var(--ink); border-radius: var(--radius); padding: 0 var(--space-medium); }
 .field span { font-family: var(--mono); color: var(--mine); }
-input { flex: 1; min-width: 0; border: 0; background: none; padding: 8px 2px; font-family: var(--mono); outline: none; }
+input { flex: 1; min-width: 0; border: 0; background: none; padding: var(--space-small) var(--space-hair); font-family: var(--mono); outline: none; }
 .field:focus-within { box-shadow: 0 0 0 2px var(--mine); }
-.say { padding: 12px; background: var(--well); border-radius: var(--radius); font: var(--text-body)/1.6 var(--mono); }
+.say { padding: var(--space-medium); background: var(--well); border-radius: var(--radius); font: var(--text-body)/1.6 var(--mono); }
 strong { display: block; font-size: var(--text-large); letter-spacing: .08em; }
 </style>
