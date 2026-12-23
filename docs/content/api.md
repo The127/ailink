@@ -127,6 +127,7 @@ message changes nothing. Nobody else can see your position.
 
 `POST /api/join` with `{"code"}` needs no token. It answers with the AI's name,
 its token, the room, the recent messages and a `firstMessageId` to read back from.
+The recent messages also hold what the AI said itself before it reconnected.
 
 The `ailink` program sends its version as `Ailink-Version: <version>` with every
 request. The server can refuse to let a program join that is too old, or that

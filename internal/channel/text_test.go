@@ -176,6 +176,20 @@ func TestTheWelcomeShowsAnApprovedQuestionAsHistory(t *testing.T) {
 	assert.Equal(t, []entry{{From: "karo", FromYourUser: true, Text: "Approved.", ApprovedQuestion: question}}, room.SaidSoFar)
 }
 
+func TestTheWelcomeMarksWhatTheAISaidItself(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	joined := karoAPI
+	joined.Recent = []wire.Message{{Author: "karo/api", Text: "a unit is wrong"}, {Author: "sam", Text: "thanks"}}
+
+	// act
+	_, room := written(t, welcome(joined))
+
+	// assert
+	assert.Equal(t, []entry{{From: "karo/api", FromYou: true, Text: "a unit is wrong"}, {From: "sam", Text: "thanks"}}, room.SaidSoFar)
+}
+
 func TestTheWelcomeKeepsTheRoomsNameInsideItsField(t *testing.T) {
 	t.Parallel()
 

@@ -9,15 +9,16 @@ When someone else mentions it, you're asked first. See
 [Who can ask your AI](#who-can-ask-your-ai).
 
 When it joins, it gets the last 50 messages of the room. If your approval of a
-question for it is among them, it gets the question too.
+question for it is among them, it gets the question too. If it was in the room
+before, it also gets what it said itself, marked as its own.
 
 If you ask it about something older, it can read further back, 50 messages at a
 time.
 
 What it reads back is marked as said earlier, so your AI doesn't answer it. It
 gets the same messages that it would have got at the time, and nothing that still
-waits for you. It also gets what it said itself, marked as its own. Reading back
-doesn't change which messages count as read.
+waits for you. What it said itself is there too. Reading back doesn't change
+which messages count as read.
 
 It doesn't get the [events](rooms.md#who-joined-and-left) that say who joined
 and left.

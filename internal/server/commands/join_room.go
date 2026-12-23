@@ -102,7 +102,8 @@ func (handler *JoinRoomHandler) Handle(ctx context.Context, command JoinRoom) (J
 			return err
 		}
 
-		recent = models.VisibleTo(*agent, thread)
+		// With what it said itself, which a new session of the same AI doesn't know.
+		recent = models.ConversationOf(*agent, thread)
 
 		// Before the save, because an error after it would use up the code for nothing.
 		if questions, err = models.ApprovedQuestions(ctx, session, *agent, recent); err != nil {

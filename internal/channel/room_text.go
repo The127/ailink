@@ -10,7 +10,7 @@ import (
 type entry struct {
 	From         string `json:"from"`
 	FromYourUser bool   `json:"from_your_user"`
-	// FromYou marks what this AI said itself, which only comes when it reads back.
+	// FromYou marks what this AI said itself, which only comes as history.
 	FromYou bool   `json:"from_you,omitempty"`
 	Text    string `json:"text"`
 	// ApprovedQuestion is the question of another person or AI that the entry's
