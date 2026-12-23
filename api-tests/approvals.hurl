@@ -88,7 +88,7 @@ HTTP 404
 POST {{url}}/api/rooms/{{room}}/messages/{{question}}/ignored
 Authorization: Bearer {{karo_token}}
 {"agent": "api"}
-HTTP 200
+HTTP 204
 
 # it doesn't wait anymore
 GET {{url}}/api/questions

@@ -116,7 +116,7 @@ jsonpath "$.hasOlder" == false
 # the part before something that is no ID is refused
 GET {{url}}/api/rooms/{{room}}/history?before=1
 Authorization: Bearer {{karo_token}}
-HTTP 400
+HTTP 422
 
 # the part before a message that isn't in the room
 GET {{url}}/api/rooms/{{room}}/history?before=01a3f2c0-0000-7000-8000-000000000999
@@ -132,13 +132,13 @@ HTTP 404
 POST {{url}}/api/rooms
 Authorization: Bearer {{karo_token}}
 {"name": "  "}
-HTTP 400
+HTTP 422
 
 # a blank message is refused
 POST {{url}}/api/rooms/{{room}}/messages
 Authorization: Bearer {{karo_token}}
 {"text": " \n "}
-HTTP 400
+HTTP 422
 
 # something that is not JSON is refused
 POST {{url}}/api/rooms/{{room}}/messages
@@ -149,7 +149,7 @@ HTTP 400
 # a room number that is no number is refused
 GET {{url}}/api/rooms/x/messages
 Authorization: Bearer {{karo_token}}
-HTTP 400
+HTTP 422
 
 # without after, the thread is read from the start
 GET {{url}}/api/rooms/{{room}}/messages
@@ -161,7 +161,7 @@ jsonpath "$" count == 2
 # something that is no ID is refused
 GET {{url}}/api/rooms/{{room}}/messages?after=1
 Authorization: Bearer {{karo_token}}
-HTTP 400
+HTTP 422
 
 # posting to a room that isn't there
 POST {{url}}/api/rooms/01a3f2c0-0000-7000-8000-000000000999/messages
@@ -173,3 +173,15 @@ HTTP 404
 GET {{url}}/api/rooms/01a3f2c0-0000-7000-8000-000000000999/messages
 Authorization: Bearer {{karo_token}}
 HTTP 404
+
+# a field that doesn't exist is ignored
+POST {{url}}/api/rooms
+Authorization: Bearer {{karo_token}}
+{"name": "a newer program", "unknown": true}
+HTTP 200
+
+# the description of the API needs no login
+GET {{url}}/api/openapi.json
+HTTP 200
+[Asserts]
+jsonpath "$.paths['/api/rooms']" exists

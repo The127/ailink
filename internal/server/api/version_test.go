@@ -40,7 +40,7 @@ func TestAProgramThatIsTooOldIsToldToUpdate(t *testing.T) {
 
 		// assert
 		assert.Equal(t, http.StatusUpgradeRequired, response.Code, sent)
-		assert.Equal(t, "this ailink plugin is too old for the server, so update the plugin and restart the session\n", response.Body.String(), sent)
+		assert.Equal(t, "this ailink plugin is too old for the server, so update the plugin and restart the session", detailOf(t, response), sent)
 	}
 }
 

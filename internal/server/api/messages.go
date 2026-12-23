@@ -11,11 +11,13 @@ import (
 )
 
 type readMessagesInput struct {
+	AsUser
 	OfRoom
 	AfterMessage
 }
 
 type readHistoryInput struct {
+	AsUser
 	OfRoom
 
 	// Before is uuid.Nil if the caller left it out.
@@ -23,16 +25,17 @@ type readHistoryInput struct {
 }
 
 type postMessageInput struct {
+	AsUser
 	OfRoom
 	WithBody[wire.PostMessage]
 }
 
-func (apiServer server) readMessages(ctx context.Context, input *readMessagesInput) ([]wire.Message, error) {
-	username, err := usernameFrom(ctx)
-	if err != nil {
-		return nil, err
-	}
+type deleteMessageInput struct {
+	AsUser
+	OfMessage
+}
 
+func (apiServer server) readMessages(ctx context.Context, input *readMessagesInput) ([]wire.Message, error) {
 	query := queries.WaitMessages{RoomID: input.RoomID, After: input.After}
 
 	result, err := longPoll[queries.WaitMessagesResult](ctx, apiServer.config.Mediator, query)
@@ -40,15 +43,10 @@ func (apiServer server) readMessages(ctx context.Context, input *readMessagesInp
 		return nil, err
 	}
 
-	return toWireList(result.Messages, toWireMessageFor(username)), nil
+	return toWireList(result.Messages, toWireMessageFor(input.Username)), nil
 }
 
 func (apiServer server) readHistory(ctx context.Context, input *readHistoryInput) (wire.History, error) {
-	username, err := usernameFrom(ctx)
-	if err != nil {
-		return wire.History{}, err
-	}
-
 	query := queries.ReadHistory{RoomID: input.RoomID, Before: input.Before}
 
 	result, err := mediatr.Send[queries.ReadHistoryResult](ctx, apiServer.config.Mediator, query)
@@ -56,40 +54,25 @@ func (apiServer server) readHistory(ctx context.Context, input *readHistoryInput
 		return wire.History{}, err
 	}
 
-	return wire.History{Messages: toWireList(result.Messages, toWireMessageFor(username)), HasOlder: result.HasOlder}, nil
+	return wire.History{Messages: toWireList(result.Messages, toWireMessageFor(input.Username)), HasOlder: result.HasOlder}, nil
 }
 
 func (apiServer server) postMessage(ctx context.Context, input *postMessageInput) (wire.Message, error) {
-	username, err := usernameFrom(ctx)
-	if err != nil {
-		return wire.Message{}, err
-	}
-
-	text, err := readText(input.Body)
-	if err != nil {
-		return wire.Message{}, err
-	}
-
-	command := commands.PostMessage{RoomID: input.RoomID, Author: username, Text: text}
+	command := commands.PostMessage{RoomID: input.RoomID, Author: input.Username, Text: input.Body.Text}
 
 	result, err := mediatr.Send[commands.PostMessageResult](ctx, apiServer.config.Mediator, command)
 	if err != nil {
 		return wire.Message{}, err
 	}
 
-	return toWireMessageFor(username)(result.Message), nil
+	return toWireMessageFor(input.Username)(result.Message), nil
 }
 
-func (apiServer server) deleteMessage(ctx context.Context, input *OfMessage) (done, error) {
-	username, err := usernameFrom(ctx)
-	if err != nil {
-		return done{}, err
-	}
-
-	command := commands.DeleteMessage{RoomID: input.RoomID, MessageID: input.MessageID, DeletedBy: username}
+func (apiServer server) deleteMessage(ctx context.Context, input *deleteMessageInput) error {
+	command := commands.DeleteMessage{RoomID: input.RoomID, MessageID: input.MessageID, DeletedBy: input.Username}
 	if _, err := mediatr.Send[commands.DeleteMessageResult](ctx, apiServer.config.Mediator, command); err != nil {
-		return done{}, err
+		return err
 	}
 
-	return done{}, nil
+	return nil
 }

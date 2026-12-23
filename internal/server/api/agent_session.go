@@ -11,6 +11,16 @@ import (
 	"github.com/gofrs/uuid/v5"
 )
 
+type readMentionsInput struct {
+	AsAgent
+	AfterMessage
+}
+
+type postAsAgentInput struct {
+	AsAgent
+	WithBody[wire.PostMessage]
+}
+
 func (apiServer server) joinRoom(ctx context.Context, input *WithBody[wire.JoinRoom]) (wire.Joined, error) {
 	command := commands.JoinRoom{Code: input.Body.Code}
 
@@ -28,19 +38,14 @@ func (apiServer server) joinRoom(ctx context.Context, input *WithBody[wire.JoinR
 	}, nil
 }
 
-func (apiServer server) readMentions(ctx context.Context, input *AfterMessage) ([]wire.Message, error) {
-	agent, err := agentFrom(ctx)
-	if err != nil {
-		return nil, err
-	}
-
+func (apiServer server) readMentions(ctx context.Context, input *readMentionsInput) ([]wire.Message, error) {
 	// Asking for what comes after a message says that it was read.
-	command := commands.MarkRead{SessionID: agent.SessionID, MessageID: input.After}
+	command := commands.MarkRead{SessionID: input.Agent.SessionID, MessageID: input.After}
 	if _, err := mediatr.Send[commands.MarkReadResult](ctx, apiServer.config.Mediator, command); err != nil {
 		return nil, err
 	}
 
-	query := queries.WaitMentions{SessionID: agent.SessionID, RoomID: agent.RoomID}
+	query := queries.WaitMentions{SessionID: input.Agent.SessionID, RoomID: input.Agent.RoomID}
 
 	result, err := longPoll[queries.WaitMentionsResult](ctx, apiServer.config.Mediator, query)
 	if err != nil {
@@ -50,18 +55,8 @@ func (apiServer server) readMentions(ctx context.Context, input *AfterMessage) (
 	return withQuestions(toWireList(result.Messages, toWireMessage), result.Questions), nil
 }
 
-func (apiServer server) postAsAgent(ctx context.Context, input *WithBody[wire.PostMessage]) (wire.Message, error) {
-	agent, err := agentFrom(ctx)
-	if err != nil {
-		return wire.Message{}, err
-	}
-
-	text, err := readText(input.Body)
-	if err != nil {
-		return wire.Message{}, err
-	}
-
-	command := commands.PostAsAgent{SessionID: agent.SessionID, Text: text}
+func (apiServer server) postAsAgent(ctx context.Context, input *postAsAgentInput) (wire.Message, error) {
+	command := commands.PostAsAgent{SessionID: input.Agent.SessionID, Text: input.Body.Text}
 
 	result, err := mediatr.Send[commands.PostAsAgentResult](ctx, apiServer.config.Mediator, command)
 	if err != nil {

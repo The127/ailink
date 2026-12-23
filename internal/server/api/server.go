@@ -79,24 +79,26 @@ func (apiServer server) addRoutes(router chi.Router) huma.API {
 	handle(users, "readMessages", "GET /api/rooms/{room}/messages", apiServer.readMessages)
 	handle(users, "readHistory", "GET /api/rooms/{room}/history", apiServer.readHistory)
 	handle(users, "postMessage", "POST /api/rooms/{room}/messages", apiServer.postMessage)
-	handle(users, "deleteMessage", "DELETE /api/rooms/{room}/messages/{message}", apiServer.deleteMessage)
+	handleSilently(users, "deleteMessage", "DELETE /api/rooms/{room}/messages/{message}", apiServer.deleteMessage)
 	handle(users, "approveQuestion", "POST /api/rooms/{room}/messages/{message}/approvals", apiServer.approveQuestion)
-	handle(users, "ignoreQuestion", "POST /api/rooms/{room}/messages/{message}/ignored", apiServer.ignoreQuestion)
+	handleSilently(users, "ignoreQuestion", "POST /api/rooms/{room}/messages/{message}/ignored", apiServer.ignoreQuestion)
 	handle(users, "listOpenQuestions", "GET /api/questions", apiServer.listOpenQuestions)
 	handle(users, "listMentions", "GET /api/mentions", apiServer.listMentions)
 	handle(users, "inviteAgent", "POST /api/rooms/{room}/invites", apiServer.inviteAgent)
 	handle(users, "listAgents", "GET /api/rooms/{room}/agents", apiServer.listAgents)
-	handle(users, "removeAgent", "DELETE /api/rooms/{room}/agents/{agent}", apiServer.removeAgent)
+	handleSilently(users, "removeAgent", "DELETE /api/rooms/{room}/agents/{agent}", apiServer.removeAgent)
 
 	handle(users, "getSettings", "GET /api/settings", apiServer.getSettings)
-	handle(users, "saveSettings", "PUT /api/settings", apiServer.saveSettings)
+	handleSilently(users, "saveSettings", "PUT /api/settings", apiServer.saveSettings)
 	handle(users, "getRoomSettings", "GET /api/rooms/{room}/settings", apiServer.getRoomSettings)
-	handle(users, "saveRoomSettings", "PUT /api/rooms/{room}/settings", apiServer.saveRoomSettings)
-	handle(users, "clearRoomSettings", "DELETE /api/rooms/{room}/settings", apiServer.clearRoomSettings)
+	handleSilently(users, "saveRoomSettings", "PUT /api/rooms/{room}/settings", apiServer.saveRoomSettings)
+	handleSilently(users, "clearRoomSettings", "DELETE /api/rooms/{room}/settings", apiServer.clearRoomSettings)
 
 	agents := authenticatedBy(anyone, agentCaller, authenticateAgent(anyone, apiServer.config.Mediator))
 	handle(agents, "readMentions", "GET /api/agent/messages", apiServer.readMentions)
 	handle(agents, "postAsAgent", "POST /api/agent/messages", apiServer.postAsAgent)
+
+	ignoreUnknownFields(anyone)
 
 	return anyone
 }

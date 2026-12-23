@@ -10,7 +10,7 @@ room: jsonpath "$.id"
 POST {{url}}/api/rooms/{{room}}/invites
 Authorization: Bearer {{karo_token}}
 {"name": "a/b"}
-HTTP 400
+HTTP 422
 
 # inviting needs a login
 POST {{url}}/api/rooms/{{room}}/invites
@@ -56,7 +56,7 @@ HTTP 403
 PUT {{url}}/api/rooms/{{room}}/settings
 Authorization: Bearer {{karo_token}}
 {"otherPeople": "answer-everyone"}
-HTTP 200
+HTTP 204
 
 # a person asks the AI
 POST {{url}}/api/rooms/{{room}}/messages
@@ -110,7 +110,7 @@ HTTP 404
 # the owner removes it
 DELETE {{url}}/api/rooms/{{room}}/agents/{{agent}}
 Authorization: Bearer {{karo_token}}
-HTTP 200
+HTTP 204
 
 # the thread says who joined and left
 GET {{url}}/api/rooms/{{room}}/messages

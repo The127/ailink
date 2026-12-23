@@ -10,22 +10,19 @@ import (
 )
 
 type approveQuestionInput struct {
+	AsUser
 	OfMessage
 	WithBody[wire.ApproveQuestion]
 }
 
 type ignoreQuestionInput struct {
+	AsUser
 	OfMessage
 	WithBody[wire.IgnoreQuestion]
 }
 
-func (apiServer server) listOpenQuestions(ctx context.Context, _ *noInput) ([]wire.OpenQuestion, error) {
-	username, err := usernameFrom(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	query := queries.ListOpenQuestions{Owner: username}
+func (apiServer server) listOpenQuestions(ctx context.Context, input *AsUser) ([]wire.OpenQuestion, error) {
+	query := queries.ListOpenQuestions{Owner: input.Username}
 
 	result, err := mediatr.Send[queries.ListOpenQuestionsResult](ctx, apiServer.config.Mediator, query)
 	if err != nil {
@@ -36,12 +33,7 @@ func (apiServer server) listOpenQuestions(ctx context.Context, _ *noInput) ([]wi
 }
 
 func (apiServer server) approveQuestion(ctx context.Context, input *approveQuestionInput) (wire.Message, error) {
-	username, err := usernameFrom(ctx)
-	if err != nil {
-		return wire.Message{}, err
-	}
-
-	command := commands.ApproveQuestion{RoomID: input.RoomID, MessageID: input.MessageID, Owner: username, AgentName: input.Body.Agent}
+	command := commands.ApproveQuestion{RoomID: input.RoomID, MessageID: input.MessageID, Owner: input.Username, AgentName: input.Body.Agent}
 
 	result, err := mediatr.Send[commands.ApproveQuestionResult](ctx, apiServer.config.Mediator, command)
 	if err != nil {
@@ -51,17 +43,12 @@ func (apiServer server) approveQuestion(ctx context.Context, input *approveQuest
 	return toWireMessage(result.Message), nil
 }
 
-func (apiServer server) ignoreQuestion(ctx context.Context, input *ignoreQuestionInput) (done, error) {
-	username, err := usernameFrom(ctx)
-	if err != nil {
-		return done{}, err
-	}
-
-	command := commands.IgnoreQuestion{RoomID: input.RoomID, MessageID: input.MessageID, Owner: username, AgentName: input.Body.Agent}
+func (apiServer server) ignoreQuestion(ctx context.Context, input *ignoreQuestionInput) error {
+	command := commands.IgnoreQuestion{RoomID: input.RoomID, MessageID: input.MessageID, Owner: input.Username, AgentName: input.Body.Agent}
 
 	if _, err := mediatr.Send[commands.IgnoreQuestionResult](ctx, apiServer.config.Mediator, command); err != nil {
-		return done{}, err
+		return err
 	}
 
-	return done{}, nil
+	return nil
 }

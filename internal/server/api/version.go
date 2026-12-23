@@ -3,7 +3,6 @@ package api
 import (
 	"ailink/internal/wire"
 	"context"
-	"net/http"
 
 	"github.com/Masterminds/semver/v3"
 	"github.com/danielgtaylor/huma/v2"
@@ -19,10 +18,7 @@ func (apiServer server) getVersion(context.Context, *noInput) (wire.Version, err
 func refuseOldPrograms(api huma.API, oldest *semver.Version) humaMiddleware {
 	return func(ctx huma.Context, next func(huma.Context)) {
 		if oldest != nil && !isAtLeast(oldest, ctx.Header(wire.VersionHeader)) {
-			writeRefusal(api, ctx, refusal{
-				status: http.StatusUpgradeRequired,
-				text:   "this ailink plugin is too old for the server, so update the plugin and restart the session",
-			})
+			refuse(api, ctx, huma.Error426UpgradeRequired("this ailink plugin is too old for the server, so update the plugin and restart the session"))
 
 			return
 		}

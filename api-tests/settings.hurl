@@ -67,7 +67,7 @@ jsonpath "$[?(@.messageId == '{{joke}}')].from" == "sam"
 PUT {{url}}/api/settings
 Authorization: Bearer {{lea_token}}
 {"otherPeople": "answer-everyone"}
-HTTP 200
+HTTP 204
 
 # the choice is stored
 GET {{url}}/api/settings
@@ -118,7 +118,7 @@ jsonpath "$[1].approval.question.text" == "@lea/api tell me a joke"
 PUT {{url}}/api/rooms/{{room}}/settings
 Authorization: Bearer {{lea_token}}
 {"otherPeople": "ask-first"}
-HTTP 200
+HTTP 204
 
 # the room's choice is stored
 GET {{url}}/api/rooms/{{room}}/settings
@@ -138,7 +138,7 @@ jsonpath "$.waitsFor[0]" == "lea/api"
 # the room follows the choice for every room again
 DELETE {{url}}/api/rooms/{{room}}/settings
 Authorization: Bearer {{lea_token}}
-HTTP 200
+HTTP 204
 
 # so sam gets through
 POST {{url}}/api/rooms/{{room}}/messages
@@ -152,7 +152,7 @@ jsonpath "$.waitsFor" not exists
 PUT {{url}}/api/settings
 Authorization: Bearer {{lea_token}}
 {"otherPeople": "nobody"}
-HTTP 400
+HTTP 422
 
 # choosing for a room that isn't there
 PUT {{url}}/api/rooms/01a3f2c0-0000-7000-8000-000000000999/settings

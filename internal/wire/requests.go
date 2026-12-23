@@ -2,17 +2,17 @@ package wire
 
 // OpenRoom asks for a new room.
 type OpenRoom struct {
-	Name string `json:"name"`
+	Name string `json:"name" maxLength:"120" pattern:"\\S" patternDescription:"more than spaces"`
 }
 
 // PostMessage says something in a room, as a person or as an AI.
 type PostMessage struct {
-	Text string `json:"text"`
+	Text string `json:"text" pattern:"\\S" patternDescription:"more than spaces"`
 }
 
 // InviteAgent asks for a code that lets the caller's AI into a room.
 type InviteAgent struct {
-	Name string `json:"name"`
+	Name string `json:"name" pattern:"^[a-z0-9-]{1,20}$" patternDescription:"up to 20 small letters, digits and hyphens"`
 }
 
 // ApproveQuestion lets a question through to the caller's AI.

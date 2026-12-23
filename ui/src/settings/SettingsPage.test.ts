@@ -4,7 +4,7 @@ import type { Settings } from '../api'
 import { withApi } from '../api/withApi'
 import SettingsPage from './SettingsPage.vue'
 
-async function page(settings: () => Promise<Settings>, saveSettings = vi.fn<(settings: Settings) => Promise<object>>(() => Promise.resolve({}))) {
+async function page(settings: () => Promise<Settings>, saveSettings = vi.fn<(settings: Settings) => Promise<void>>(async () => {})) {
   const wrapper = mount(SettingsPage, { global: withApi({ settings, saveSettings }) })
   await flushPromises()
   const chosen = () => wrapper.findAll<HTMLInputElement>('input').filter((input) => input.element.checked).map((input) => input.element.value)
@@ -14,7 +14,7 @@ async function page(settings: () => Promise<Settings>, saveSettings = vi.fn<(set
 describe('SettingsPage', () => {
   it('shows what you chose and saves another choice', async () => {
     let stored: Settings = { otherPeople: 'ask-first' }
-    const save = vi.fn((settings: Settings) => Promise.resolve(void (stored = settings)).then(() => ({})))
+    const save = vi.fn((settings: Settings) => Promise.resolve(void (stored = settings)))
     const { wrapper, chosen } = await page(() => Promise.resolve(stored), save)
     expect(chosen()).toEqual(['ask-first'])
 

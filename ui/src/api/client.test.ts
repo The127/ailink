@@ -130,4 +130,17 @@ describe('readConfig', () => {
 
     await expect(readConfig(send)).rejects.toThrow('something went wrong')
   })
+
+  it('says what is wrong with a request in the words of the server', async () => {
+    const problem = { title: 'Unprocessable Entity', status: 422, detail: 'validation failed', errors: [{ message: 'too long', location: 'body.name' }] }
+    const api = createApi({ token: () => '', onLoggedOut: () => {}, send: () => reply(422, JSON.stringify(problem)) })
+
+    await expect(api.openRoom('x')).rejects.toMatchObject({ status: 422, message: 'too long' })
+  })
+
+  it('takes the detail when the server names no mistakes', async () => {
+    const api = createApi({ token: () => '', onLoggedOut: () => {}, send: () => reply(404, JSON.stringify({ detail: 'there is no such room' })) })
+
+    await expect(api.closeRoom('x')).rejects.toMatchObject({ status: 404, message: 'there is no such room' })
+  })
 })
