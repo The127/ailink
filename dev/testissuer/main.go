@@ -3,7 +3,7 @@
 package main
 
 import (
-	"ailink/internal/auth/authtest"
+	"ailink/internal/server/auth/authtest"
 	"context"
 	"flag"
 	"fmt"

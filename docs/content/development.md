@@ -62,14 +62,19 @@ tests don't need the app to be built, and `ailink serve` needs
 
 | Folder | What it holds |
 |---|---|
-| `internal/api` | HTTP handlers that decode, send through the mediator and encode |
-| `internal/commands` | One handler for each change |
-| `internal/queries` | One handler for each read |
-| `internal/models` | What is stored and the rules about it |
+| `internal/server` | Putting the server together and running it |
+| `internal/server/api` | HTTP handlers that decode, send through the mediator and encode |
+| `internal/server/commands` | One handler for each change |
+| `internal/server/queries` | One handler for each read |
+| `internal/server/models` | What is stored and the rules about it |
+| `internal/server/db` | The database and its migrations |
+| `internal/server/auth` | Checking who a login token belongs to |
+| `internal/server/config` | The settings |
+| `internal/server/hub` | Waking the requests that wait for messages |
+| `internal/server/httpserver` | Serving HTTP until the process is told to stop |
+| `internal/server/systemd` | Telling systemd that the server is ready |
 | `internal/channel` | `ailink mcp` |
-| `internal/server` | Serving HTTP until the process is told to stop |
-| `internal/systemd` | Telling systemd that the server is ready |
-| `internal/hub` | Waking the requests that wait for messages |
+| `internal/wire` | What the server and the channel send each other |
 | `plugin` | The Claude Code plugin |
 | `ui/src` | One folder for each feature, plus `design`, `api` and `app` |
 

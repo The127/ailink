@@ -1,106 +1,56 @@
-package server_test
+package server
 
 import (
-	"ailink/internal/server"
-	"ailink/internal/systemd"
-	"ailink/internal/systemd/systemdtest"
-	"context"
-	"io"
-	"net"
-	"net/http"
+	"io/fs"
+	"os"
+	"path/filepath"
 	"testing"
-	"time"
+	"testing/fstest"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-func TestServeTellsSystemdWhenItAcceptsConnectionsAndWhenItStops(t *testing.T) {
-	// arrange
-	socket := systemdtest.Listen(t)
-	notifier, listener := open(t)
-	ctx, stop := context.WithCancel(t.Context())
-	served := make(chan error, 1)
+var builtApp = fstest.MapFS{"index.html": {Data: []byte("the built-in app")}}
+
+func TestTheProgramServesItsOwnAppWithoutAFolder(t *testing.T) {
+	t.Parallel()
 
 	// act
-	go func() {
-		served <- server.Serve(ctx, notifier, listener, http.NotFoundHandler(), time.Second)
-	}()
-
-	ready := systemdtest.Receive(t, socket)
-	response, err := http.Get("http://" + listener.Addr().String()) //nolint:noctx // a test's request to itself
-	require.NoError(t, err)
-	require.NoError(t, response.Body.Close())
-	stop()
-
-	stopping := systemdtest.Receive(t, socket)
+	app, err := browserApp("", builtApp)
 
 	// assert
-	require.NoError(t, <-served)
-	assert.Equal(t, "READY=1", ready)
-	assert.Equal(t, "STOPPING=1", stopping)
+	require.NoError(t, err)
+
+	page, err := fs.ReadFile(app, "index.html")
+	require.NoError(t, err)
+	assert.Equal(t, "the built-in app", string(page))
 }
 
-func TestServeFinishesARunningRequestBeforeItReturns(t *testing.T) {
-	// arrange: a request that ends because the server stops, like one that waits for messages
-	notifier, listener := open(t)
-	ctx, stop := context.WithCancel(t.Context())
-	started := make(chan struct{})
-	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		close(started)
-		<-r.Context().Done()
-		time.Sleep(100 * time.Millisecond) //nolint:forbidigo // the handler has work left to do
+func TestAFolderReplacesTheBuiltInApp(t *testing.T) {
+	t.Parallel()
 
-		_, _ = w.Write([]byte("done"))
-	})
-	served := make(chan error, 1)
-	answered := make(chan string, 1)
-
-	go func() { served <- server.Serve(ctx, notifier, listener, handler, 5*time.Second) }()
-
-	go func() {
-		response, err := http.Get("http://" + listener.Addr().String()) //nolint:noctx // a test's request to itself
-		if err != nil {
-			answered <- err.Error()
-
-			return
-		}
-
-		defer func() { _ = response.Body.Close() }()
-
-		body, _ := io.ReadAll(response.Body)
-		answered <- string(body)
-	}()
-
-	<-started
+	// arrange
+	folder := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(folder, "index.html"), []byte("my app"), 0o600))
 
 	// act
-	stop()
+	app, err := browserApp(folder, builtApp)
 
-	err := <-served
-
-	// assert: the answer is already on its way when Serve returns
+	// assert
 	require.NoError(t, err)
 
-	select {
-	case body := <-answered:
-		assert.Equal(t, "done", body)
-	case <-time.After(time.Second):
-		t.Fatal("the request got no answer")
-	}
+	page, err := fs.ReadFile(app, "index.html")
+	require.NoError(t, err)
+	assert.Equal(t, "my app", string(page))
 }
 
-func open(t *testing.T) (*systemd.Notifier, net.Listener) {
-	t.Helper()
+func TestAProgramWithoutAnAppNeedsAFolder(t *testing.T) {
+	t.Parallel()
 
-	notifier, err := systemd.Open()
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = notifier.Close() })
+	// act
+	_, err := browserApp("", nil)
 
-	var config net.ListenConfig
-
-	listener, err := config.Listen(t.Context(), "tcp", "127.0.0.1:0")
-	require.NoError(t, err)
-
-	return notifier, listener
+	// assert
+	require.ErrorContains(t, err, "AILINK__UI__DIR")
 }

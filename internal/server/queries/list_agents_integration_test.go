@@ -1,0 +1,44 @@
+//go:build integration
+
+package queries_test
+
+import (
+	"ailink/internal/server/models"
+	"ailink/internal/server/queries"
+
+	"github.com/gofrs/uuid/v5"
+
+	"github.com/The127/mediatr"
+	. "github.com/onsi/ginkgo/v2"
+	. "github.com/onsi/gomega"
+)
+
+var _ = Describe("listing the AIs of a room", func() {
+	It("says which are listening", func() {
+		roomID, err := env.Room(ctx, "login")
+		Expect(err).NotTo(HaveOccurred())
+		joined, err := env.Join(ctx, roomID, "karo", "api")
+		Expect(err).NotTo(HaveOccurred())
+
+		list := func() []queries.Presence {
+			result, err := mediatr.Send[queries.ListAgentsResult](ctx, env.Mediator, queries.ListAgents{RoomID: roomID})
+			Expect(err).NotTo(HaveOccurred())
+
+			return result.Agents
+		}
+		before := list()
+
+		env.Hub.Heard(joined.Agent.ID)
+
+		after := list()
+
+		Expect(before).To(HaveExactElements(HaveField("Connected", false)))
+		Expect(after).To(HaveExactElements(HaveField("Connected", true)))
+	})
+
+	It("refuses a room that isn't there", func() {
+		_, err := mediatr.Send[queries.ListAgentsResult](ctx, env.Mediator, queries.ListAgents{RoomID: uuid.Must(uuid.NewV7())})
+
+		Expect(err).To(MatchError(models.ErrNoRoom))
+	})
+})
