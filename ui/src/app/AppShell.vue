@@ -3,7 +3,7 @@ import { computed, ref, toRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { RoomAgents, useAgents } from '../agents'
 import { useApi } from '../api'
-import { AppButton } from '../design'
+import { AppButton, AppPanelHeading } from '../design'
 import { NewRoomDialog, RoomList, useRooms, whenOpened } from '../rooms'
 import { RoomThread } from '../thread'
 import AccountLine from './AccountLine.vue'
@@ -31,7 +31,7 @@ function show(roomId: string) {
   <div class="app">
     <nav aria-label="Rooms">
       <div class="brand">ai<span>link</span></div>
-      <h2>Open rooms</h2>
+      <AppPanelHeading>Open rooms</AppPanelHeading>
       <div class="rooms"><RoomList :rooms="rooms" :current-id="currentId" /></div>
       <div class="new"><AppButton look="quiet" @click="naming = true">New room</AppButton></div>
       <AccountLine :me="me" :logout="logout" />
@@ -62,7 +62,6 @@ aside { border-left: 1px solid var(--rule); overflow: auto; }
 nav { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--rule); }
 .brand { padding: 16px 18px 12px; font-weight: 800; font-size: 20px; letter-spacing: -.02em; }
 .brand span { color: var(--mine); }
-h2 { margin: 14px 18px 6px; font-size: 13px; color: var(--faded); }
 .rooms { flex: 1; overflow: auto; }
 .new { display: grid; padding: 8px 18px; }
 main { display: flex; flex-direction: column; min-height: 0; background: var(--sheet); }

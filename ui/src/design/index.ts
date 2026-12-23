@@ -1,3 +1,6 @@
 export { default as AppButton } from './AppButton.vue'
 export { default as AppDialog } from './AppDialog.vue'
+export { default as AppDialogActions } from './AppDialogActions.vue'
+export { default as AppLabel } from './AppLabel.vue'
+export { default as AppPanelHeading } from './AppPanelHeading.vue'
 export { personColour } from './personColour'
