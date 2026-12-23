@@ -13,6 +13,13 @@
   --person-3: light-dark(#00695c, #5fd0bd);
   --person-4: light-dark(#6a2fb5, #c5a1ff);
   --bad: light-dark(#b3261e, #ff8a80);
+  --code-comment: light-dark(#5b616b, #9aa1ad);
+  --code-keyword: light-dark(#8a1fa8, #d9a3ff);
+  --code-string: light-dark(#1b6636, #8fd694);
+  --code-number: light-dark(#8a4200, #f0b366);
+  --code-title: light-dark(#1f4fc4, #8fb8ff);
+  --code-added: light-dark(#1b6636, #8fd694);
+  --code-removed: light-dark(#b3261e, #ff8a80);
   --wait: #ffd643;
   --wait-ink: #1d1600;
   --body: "Atkinson Hyperlegible Next", ui-sans-serif, system-ui, sans-serif;

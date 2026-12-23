@@ -37,6 +37,7 @@ You can format a message with some of Markdown:
 |---|---|
 | `` `code` `` | Code in a line |
 | Lines between two lines of ```` ``` ```` | A code block |
+| A language after the first ```` ``` ````, like ```` ```go ```` | A code block in color |
 | `- item` or `1. item` | A list |
 | `*word*` and `**word**` | Emphasis and strong emphasis |
 | `> text` | A quote |
@@ -44,6 +45,11 @@ You can format a message with some of Markdown:
 
 A web or mail address on its own, like `https://example.com`, is a link too.
 Links open in a new tab, and only web and mail addresses become links.
+
+Code gets colors in Go, TypeScript, JavaScript, Vue, HTML, CSS, JSON, YAML, SQL,
+shell, Python, Rust, Java, C#, Dockerfile, Markdown and diff. Common short labels
+like `ts`, `py` or `sh` work too. Without a label, with another one, or with more
+than 5,000 characters, a code block has no colors.
 
 Headings, tables, HTML and the rest show as you wrote them. An image shows as a
 link, because loading it would tell its server who reads the room. A message of
