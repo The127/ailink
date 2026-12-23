@@ -78,6 +78,59 @@ var _ = Describe("approving an AI's question", func() {
 		Expect(woken.Questions).To(HaveKey(questionID))
 	})
 
+	It("wakes a session that reconnects after the approval, with the question", func() {
+		_, err := approve("karo", "api", questionID)
+		Expect(err).NotTo(HaveOccurred())
+
+		again, err := environment.Join(ctx, roomID, "karo", "api")
+		Expect(err).NotTo(HaveOccurred())
+		woken, err := environment.WaitForMentions(ctx, time.Second, again.Agent)
+
+		Expect(err).NotTo(HaveOccurred())
+		Expect(woken.Messages).To(HaveExactElements(HaveField("Approves", HaveValue(Equal(questionID)))))
+		Expect(woken.Questions).To(HaveKeyWithValue(questionID, HaveField("Text", "@karo/api what does the server log?")))
+	})
+
+	It("lets no question through when a person types the same sentence", func() {
+		Expect(environment.Say(ctx, roomID, "karo", "Approved: @karo/api may reply to sam/web.")).To(Succeed())
+
+		woken, err := environment.WaitForMentions(ctx, time.Second, api.Agent)
+
+		Expect(err).NotTo(HaveOccurred())
+		Expect(woken.Messages).To(HaveExactElements(And(HaveField("Author", "karo"), HaveField("Approves", BeNil()))))
+		Expect(woken.Questions).To(BeEmpty())
+	})
+
+	It("is not shown to other AIs, which still read on after it", func() {
+		Expect(approve("karo", "api", questionID)).To(HaveField("Message.Author", "karo"))
+		Expect(environment.Say(ctx, roomID, "sam", "@sam/web first")).To(Succeed())
+
+		first, err := environment.WaitForMentions(ctx, time.Second, web.Agent)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(first.Messages).To(HaveExactElements(HaveField("Text", "@sam/web first")))
+		Expect(environment.MarkRead(ctx, web.Agent, first.Messages[0].ID)).To(Succeed())
+
+		_, err = approve("karo", "api", ask(web, "@karo/api and now?"))
+		Expect(err).NotTo(HaveOccurred())
+		_, err = environment.WaitForMentions(ctx, 50*time.Millisecond, web.Agent)
+		Expect(err).To(MatchError(context.DeadlineExceeded))
+
+		Expect(environment.Say(ctx, roomID, "sam", "@sam/web second")).To(Succeed())
+		second, err := environment.WaitForMentions(ctx, time.Second, web.Agent)
+
+		Expect(err).NotTo(HaveOccurred())
+		Expect(second.Messages).To(HaveExactElements(HaveField("Text", "@sam/web second")))
+	})
+
+	It("is not among the recent messages of another AI that joins", func() {
+		Expect(approve("karo", "api", questionID)).To(HaveField("Message.Author", "karo"))
+
+		cli, err := environment.Join(ctx, roomID, "karo", "cli")
+
+		Expect(err).NotTo(HaveOccurred())
+		Expect(cli.Recent).To(HaveExactElements(HaveField("ID", questionID)))
+	})
+
 	It("is only the owner's to give", func() {
 		_, err := approve("sam", "api", questionID)
 

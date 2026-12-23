@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { isAgentName, type Message } from '../api'
+import ApprovalNote from './ApprovalNote.vue'
 import { authorColour } from './authorColour'
 import MessageText from './MessageText.vue'
 import SentAt from './SentAt.vue'
 
-defineProps<{ message: Message; me: string }>()
+defineProps<{ message: Message; approvals?: Message[]; me: string }>()
 </script>
 
 <template>
@@ -13,7 +14,10 @@ defineProps<{ message: Message; me: string }>()
       <b>{{ message.author }}</b>
       <SentAt :time="message.sentAt" />
     </div>
-    <MessageText :text="message.text" :mentions="message.mentions ?? []" :me="me" />
+    <div>
+      <MessageText :text="message.text" :mentions="message.mentions ?? []" :me="me" />
+      <ApprovalNote v-for="approval in approvals" :key="approval.id" :approval="approval" :me="me" />
+    </div>
   </article>
 </template>
 
@@ -22,10 +26,10 @@ article { display: grid; grid-template-columns: 132px minmax(0, 68ch); gap: 16px
 .who { text-align: right; color: var(--who); overflow-wrap: anywhere; }
 .who b::after { content: ""; display: inline-block; width: 8px; height: 8px; margin-left: 7px; background: var(--who); border-radius: 50%; }
 .who.ai b::after { border-radius: 0; }
-time { display: block; }
+.who time { display: block; }
 @media (max-width: 800px) {
   article { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 7px 16px; }
   .who { text-align: left; }
-  time { display: inline; margin-left: 8px; }
+  .who time { display: inline; margin-left: 8px; }
 }
 </style>

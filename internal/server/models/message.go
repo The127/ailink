@@ -70,11 +70,19 @@ func (message Message) Asks(name string) bool {
 // IsAI tells by the name: a person's username can't hold a slash.
 func IsAI(author string) bool { return strings.Contains(author, "/") }
 
-// VisibleTo drops events, which nobody said, the AI's own messages and what
-// other AIs ask of it. Those wait for the owner's approval.
+// ApprovesForAnother reports whether the message is an approval for an AI other
+// than the one with that name.
+func (message Message) ApprovesForAnother(name string) bool {
+	return message.ApprovesFor != nil && *message.ApprovesFor != name
+}
+
+// VisibleTo drops events, which nobody said, the AI's own messages, approvals
+// for other AIs and what other AIs ask of it. Those wait for the owner's
+// approval.
 func VisibleTo(agent Agent, thread []Message) []Message {
 	return slices.DeleteFunc(slices.Clone(thread), func(message Message) bool {
-		return message.Event != nil || message.Author == agent.FullName() || message.Asks(agent.FullName())
+		return message.Event != nil || message.Author == agent.FullName() ||
+			message.ApprovesForAnother(agent.FullName()) || message.Asks(agent.FullName())
 	})
 }
 

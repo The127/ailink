@@ -28,16 +28,56 @@ describe('who joined and left', () => {
   })
 })
 
+describe('an approved question', () => {
+  const sentence = 'Approved: @karo/qwen may reply to sam/ai.'
+  const question: Message = { id: '1', author: 'sam/ai', text: '@karo/qwen @lea/cli who broke it?', sentAt: '2026-12-22T12:00:00Z' }
+  const approve = (id: string, author: string, agent: string): Message => ({
+    id, author, text: sentence, sentAt: '2026-12-22T12:05:00Z', approval: { messageId: question.id, agent },
+  })
+
+  it('shows each approval with its time, and none as a message', () => {
+    const { list } = thread([question, approve('2', 'karo', 'karo/qwen'), approve('3', 'lea', 'lea/cli')])
+
+    const approvals = list.get('article').findAll('[data-approval]')
+    expect(approvals.map((approval) => approval.text())).toEqual([
+      expect.stringContaining('karo let karo/qwen reply'),
+      expect.stringContaining('lea let lea/cli reply'),
+    ])
+    expect(approvals[0].get('time').attributes('datetime')).toBe('2026-12-22T12:05:00Z')
+    expect(list.findAll('article')).toHaveLength(1)
+    expect(list.text()).not.toContain(sentence)
+  })
+
+  it('shows an approval that comes later on its question only', async () => {
+    const other = { ...question, id: '9' }
+    const { list } = thread([question, other])
+    expect(list.find('[data-approval]').exists()).toBe(false)
+
+    await list.setProps({ messages: [question, other, approve('2', 'karo', 'karo/qwen')] })
+
+    expect(list.findAll('article').map((message) => message.findAll('[data-approval]').length)).toEqual([1, 0])
+  })
+
+  it('takes a message that says the same as a message', () => {
+    const typed: Message = { id: '2', author: 'karo', text: sentence, sentAt: question.sentAt, mentions: ['karo/qwen'] }
+    const { list } = thread([question, typed, { ...typed, id: '3', text: 'karo let karo/qwen reply' }])
+
+    expect(list.findAll('article')).toHaveLength(3)
+    expect(list.text()).toContain(sentence)
+    expect(list.find('[data-approval]').exists()).toBe(false)
+  })
+})
+
 describe('new messages while reading further up', () => {
   const say = (id: string, author: string): Message => ({ id, author, text: id, sentAt: '2026-12-22T12:00:00Z' })
 
   // The test browser has no layout, so the sizes are made up: 1000 pixels to read, 200 in view.
-  async function scrolledTo(scrollTop: number, author: string) {
+  async function scrolledTo(scrollTop: number, author: string, news = say('2', author)) {
     const { list } = thread([say('1', 'sam')])
     const log = list.get('[role="log"]').element
     Object.defineProperties(log, { scrollHeight: { value: 1000 }, clientHeight: { value: 200 } })
     log.scrollTop = scrollTop
-    await list.setProps({ messages: [say('1', 'sam'), say('2', author)] })
+    await list.setProps({ messages: [say('1', 'sam'), news] })
     await flushPromises()
     return { list, log, button: () => list.findAll('button').find((button) => button.text() === 'New messages') }
   }
@@ -49,6 +89,16 @@ describe('new messages while reading further up', () => {
     await button()!.trigger('click')
 
     expect(log.scrollTop).toBe(1000)
+    expect(button()).toBeUndefined()
+  })
+
+  it.each(['sam', 'karo'])('stays there without an offer when %s approves a question', async (author) => {
+    const approval = { ...say('2', author), approval: { messageId: '1', agent: `${author}/api` } }
+
+    const { list, log, button } = await scrolledTo(100, author, approval)
+
+    expect(list.find('[data-approval]').exists()).toBe(true)
+    expect(log.scrollTop).toBe(100)
     expect(button()).toBeUndefined()
   })
 

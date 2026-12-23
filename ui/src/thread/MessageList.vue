@@ -1,11 +1,24 @@
 <script setup lang="ts">
-import { nextTick, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import type { Message } from '../api'
 import { AppButton } from '../design'
 import EventItem from './EventItem.vue'
 import MessageItem from './MessageItem.vue'
 
 const props = defineProps<{ messages: Message[]; me: string }>()
+
+// An approval shows on its question. Only the server sets the field, so a message
+// with the same words stays a message.
+const lines = computed(() => props.messages.filter((message) => !message.approval))
+const approvalsByQuestion = computed(() => {
+  const byQuestion = new Map<string, Message[]>()
+  for (const message of props.messages) {
+    if (!message.approval) continue
+    const questionId = message.approval.messageId
+    byQuestion.set(questionId, [...(byQuestion.get(questionId) ?? []), message])
+  }
+  return byQuestion
+})
 
 const log = useTemplateRef('log')
 
@@ -25,10 +38,10 @@ function onScroll() {
 // Follow new messages, unless the reader has scrolled up to read old ones. What
 // they write themselves takes them to the end.
 watch(
-  () => props.messages.length,
+  () => lines.value.length,
   async (length, before) => {
     if (!log.value) return
-    const mine = before > 0 && props.messages.slice(before).some((message) => message.author === props.me && !message.event)
+    const mine = before > 0 && lines.value.slice(before).some((message) => message.author === props.me && !message.event)
     const follows = before === 0 || length < before || mine || isAtEnd(log.value)
     await nextTick()
     if (follows) toEnd()
@@ -40,10 +53,10 @@ watch(
 <template>
   <div class="frame">
     <div ref="log" class="log" role="log" aria-live="polite" @scroll.passive="onScroll">
-      <p v-if="messages.length === 0" class="empty">Nothing here yet. Describe the problem.</p>
-      <template v-for="message in messages" :key="message.id">
+      <p v-if="lines.length === 0" class="empty">Nothing here yet. Describe the problem.</p>
+      <template v-for="message in lines" :key="message.id">
         <EventItem v-if="message.event" :message="message" :me="me" />
-        <MessageItem v-else :message="message" :me="me" />
+        <MessageItem v-else :message="message" :approvals="approvalsByQuestion.get(message.id)" :me="me" />
       </template>
     </div>
     <div v-if="behind" class="jump"><AppButton look="solid" @click="toEnd">New messages</AppButton></div>

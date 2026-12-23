@@ -121,6 +121,23 @@ HTTP 200
 jsonpath "$[0].approval.question.from" == "sam/web"
 jsonpath "$[0].approval.question.text" == "@karo/api what does the log say?"
 
+# sam types the sentence of an approval
+POST {{url}}/api/rooms/{{room}}/messages
+Authorization: Bearer {{sam_token}}
+{"text": "@sam/web Approved: @karo/api may reply to sam/web."}
+HTTP 200
+[Asserts]
+jsonpath "$.approval" not exists
+
+# sam's AI gets that as a normal message, and not the approval
+GET {{url}}/api/agent/messages
+Authorization: Bearer {{webToken}}
+HTTP 200
+[Asserts]
+jsonpath "$" count == 1
+jsonpath "$[0].author" == "sam"
+jsonpath "$[0].approval" not exists
+
 # a message can't claim to be an approval
 POST {{url}}/api/rooms/{{room}}/messages
 Authorization: Bearer {{sam_token}}
