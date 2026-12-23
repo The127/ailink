@@ -2,7 +2,7 @@
 import { computed, ref, toRef } from 'vue'
 import { agentFullName, type Agent } from '../api'
 import { AppButton, AppDialog, AppDialogActions, AppLabel } from '../design'
-import ClaudeSetup from './ClaudeSetup.vue'
+import AgentSetup from './AgentSetup.vue'
 import { useInviteAgent } from './useAgents'
 
 // reconnect is the name of an AI that is in the room already and needs a new session.
@@ -22,7 +22,7 @@ const isThere = () => props.agents.some((a) => a.owner === props.me && a.name ==
 const joined = computed(() => !wasThere.value && isThere())
 const title = computed(() => {
   if (props.reconnect) return `Reconnect ${fullName.value}`
-  return code.value ? 'Tell your Claude' : 'Invite your AI'
+  return code.value ? 'Tell your AI' : 'Invite your AI'
 })
 const arrived = computed(() => `${fullName.value} ${props.reconnect ? 'is listening again' : 'has joined'}.`)
 
@@ -57,7 +57,7 @@ if (props.atOnce) submit()
       <p v-else>Paste this into the session that should join. The code works once, for 10 minutes.</p>
       <p class="say">Join ailink with the code <strong>{{ code }}</strong></p>
       <p role="status">{{ joined ? arrived : wasThere ? '' : `Waiting for ${fullName} to join.` }}</p>
-      <ClaudeSetup />
+      <AgentSetup />
       <AppDialogActions><AppButton look="quiet" @click="emit('close')">Close</AppButton></AppDialogActions>
     </template>
   </AppDialog>

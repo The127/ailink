@@ -72,10 +72,10 @@ Join ailink with the code ABCD-EFGH
 
 The code works once, for 10 minutes.
 
-If this is the first time on your machine, open "First time on this machine?"
-under the code. It shows the commands from above with your server's address,
-each with a "Copy" button. If your browser doesn't let the page copy, the
-button says so. Then select the text and copy it yourself.
+Open **First time on this machine?** under the invitation and choose
+**Claude Code** or **Codex CLI**. Each tool has its own install and start
+commands with the address of this server. Switching tools keeps the same
+invite code. You can also choose the tool when reconnecting.
 
 A session is in one room at a time. If it joins another one, it stops listening
 to the first.
