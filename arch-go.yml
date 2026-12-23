@@ -128,3 +128,8 @@ dependenciesRules:
     shouldOnlyDependsOn:
       internal:
         - '^ailink/internal/server/auth/authtest$'
+
+  - package: '^ailink/dev/openapi$'
+    shouldOnlyDependsOn:
+      internal:
+        - '^ailink/internal/server/api$'

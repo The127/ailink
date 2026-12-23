@@ -5,23 +5,22 @@ import (
 	"ailink/internal/server/models"
 	"ailink/internal/server/queries"
 	"ailink/internal/wire"
-	"net/http"
 
 	"github.com/The127/mediatr"
 	"github.com/gofrs/uuid/v5"
 )
 
-func (apiServer server) joinRoom(request *http.Request) (any, error) {
-	input, err := readJSON[wire.JoinRoom](request)
+func (apiServer server) joinRoom(request requestWith[wire.JoinRoom]) (wire.Joined, error) {
+	input, err := request.readBody()
 	if err != nil {
-		return nil, err
+		return wire.Joined{}, err
 	}
 
 	command := commands.JoinRoom{Code: input.Code}
 
 	result, err := mediatr.Send[commands.JoinRoomResult](request.Context(), apiServer.config.Mediator, command)
 	if err != nil {
-		return nil, err
+		return wire.Joined{}, err
 	}
 
 	return wire.Joined{
@@ -33,13 +32,13 @@ func (apiServer server) joinRoom(request *http.Request) (any, error) {
 	}, nil
 }
 
-func (apiServer server) readMentions(request *http.Request) (any, error) {
+func (apiServer server) readMentions(request requestWith[noBody]) ([]wire.Message, error) {
 	agent, err := agentFrom(request.Context())
 	if err != nil {
 		return nil, err
 	}
 
-	afterID, err := afterParameter(request)
+	afterID, err := request.afterID()
 	if err != nil {
 		return nil, err
 	}
@@ -52,7 +51,7 @@ func (apiServer server) readMentions(request *http.Request) (any, error) {
 
 	query := queries.WaitMentions{Agent: agent}
 
-	result, err := longPoll[queries.WaitMentionsResult](request, apiServer.config.Mediator, query)
+	result, err := longPoll[queries.WaitMentionsResult](request.Context(), apiServer.config.Mediator, query)
 	if err != nil {
 		return nil, err
 	}
@@ -60,22 +59,22 @@ func (apiServer server) readMentions(request *http.Request) (any, error) {
 	return withQuestions(toWireList(result.Messages, toWireMessage), result.Questions), nil
 }
 
-func (apiServer server) postAsAgent(request *http.Request) (any, error) {
+func (apiServer server) postAsAgent(request requestWith[wire.PostMessage]) (wire.Message, error) {
 	agent, err := agentFrom(request.Context())
 	if err != nil {
-		return nil, err
+		return wire.Message{}, err
 	}
 
 	text, err := readText(request)
 	if err != nil {
-		return nil, err
+		return wire.Message{}, err
 	}
 
 	command := commands.PostAsAgent{Agent: agent, Text: text}
 
 	result, err := mediatr.Send[commands.PostAsAgentResult](request.Context(), apiServer.config.Mediator, command)
 	if err != nil {
-		return nil, err
+		return wire.Message{}, err
 	}
 
 	return toWireMessage(result.Message), nil

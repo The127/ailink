@@ -41,24 +41,29 @@ type server struct {
 	config Config
 }
 
-func (apiServer server) addRoutes(mux *http.ServeMux) {
-	anyone := routeGroup{mux: mux}.with(limitBody)
-	anyone.handle("GET /api/config", apiServer.getConfig)
+// addRoutes returns what the API document says about the routes.
+func (apiServer server) addRoutes(mux *http.ServeMux) []operation {
+	var operations []operation
+
+	anyone := routeGroup{mux: mux, operations: &operations}.with(limitBody)
+	anyone.handle("getConfig", "GET /api/config", apiServer.getConfig)
 	// The invite code is the proof here, so there is no authentication.
-	anyone.handle("POST /api/join", apiServer.joinRoom)
+	anyone.handle("joinRoom", "POST /api/join", apiServer.joinRoom)
 
-	users := anyone.with(authenticateUser(apiServer.config.Verifier))
-	users.handle("GET /api/me", apiServer.getMe)
-	users.handle("GET /api/rooms", apiServer.listRooms)
-	users.handle("POST /api/rooms", apiServer.openRoom)
-	users.handle("GET /api/rooms/{room}/messages", apiServer.readMessages)
-	users.handle("POST /api/rooms/{room}/messages", apiServer.postMessage)
-	users.handle("POST /api/rooms/{room}/messages/{message}/approvals", apiServer.approveQuestion)
-	users.handle("POST /api/rooms/{room}/invites", apiServer.inviteAgent)
-	users.handle("GET /api/rooms/{room}/agents", apiServer.listAgents)
-	users.handle("DELETE /api/rooms/{room}/agents/{agent}", apiServer.removeAgent)
+	users := anyone.authenticatedBy(userCaller, authenticateUser(apiServer.config.Verifier))
+	users.handle("getMe", "GET /api/me", apiServer.getMe)
+	users.handle("listRooms", "GET /api/rooms", apiServer.listRooms)
+	users.handle("openRoom", "POST /api/rooms", apiServer.openRoom)
+	users.handle("readMessages", "GET /api/rooms/{room}/messages", apiServer.readMessages, afterParameter)
+	users.handle("postMessage", "POST /api/rooms/{room}/messages", apiServer.postMessage)
+	users.handle("approveQuestion", "POST /api/rooms/{room}/messages/{message}/approvals", apiServer.approveQuestion)
+	users.handle("inviteAgent", "POST /api/rooms/{room}/invites", apiServer.inviteAgent)
+	users.handle("listAgents", "GET /api/rooms/{room}/agents", apiServer.listAgents)
+	users.handle("removeAgent", "DELETE /api/rooms/{room}/agents/{agent}", apiServer.removeAgent)
 
-	agents := anyone.with(authenticateAgent(apiServer.config.Mediator))
-	agents.handle("GET /api/agent/messages", apiServer.readMentions)
-	agents.handle("POST /api/agent/messages", apiServer.postAsAgent)
+	agents := anyone.authenticatedBy(agentCaller, authenticateAgent(apiServer.config.Mediator))
+	agents.handle("readMentions", "GET /api/agent/messages", apiServer.readMentions, afterParameter)
+	agents.handle("postAsAgent", "POST /api/agent/messages", apiServer.postAsAgent)
+
+	return operations
 }
