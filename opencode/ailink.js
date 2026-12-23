@@ -1,3 +1,3 @@
 // OpenCode loads this entry from its plugins directory. The checkout beside
 // that directory keeps the MCP SDK and launcher out of the user's project.
-export { Ailink } from "../ailink/opencode/plugin.js"
+export { default } from "../ailink/opencode/plugin.js"
