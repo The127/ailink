@@ -4,6 +4,7 @@ import (
 	"ailink/internal/channel"
 	"context"
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -21,6 +22,11 @@ type claudeCode struct {
 
 func startSession(ctx context.Context, t *testing.T, baseURL string) claudeCode {
 	sessionSide, serverSide := mcp.NewInMemoryTransports()
+
+	return startSessionOver(ctx, t, baseURL, sessionSide, serverSide)
+}
+
+func startSessionOver(ctx context.Context, t *testing.T, baseURL string, sessionSide, serverSide mcp.Transport) claudeCode {
 	go func() { _ = channel.Serve(ctx, serverSide, baseURL, "") }()
 
 	connection, err := sessionSide.Connect(ctx)
@@ -66,12 +72,16 @@ func (claude claudeCode) receive() string {
 }
 
 func (claude claudeCode) callTool(name string, arguments map[string]string) string {
+	claude.callToolWithoutWaiting(2, name, arguments)
+
+	return claude.receive()
+}
+
+func (claude claudeCode) callToolWithoutWaiting(id int, name string, arguments map[string]string) {
 	params, err := json.Marshal(map[string]any{"name": name, "arguments": arguments})
 	if err != nil {
 		claude.t.Fatal(err)
 	}
 
-	claude.send(`{"jsonrpc":"2.0","id":2,"method":"tools/call","params":` + string(params) + `}`)
-
-	return claude.receive()
+	claude.send(fmt.Sprintf(`{"jsonrpc":"2.0","id":%d,"method":"tools/call","params":%s}`, id, params))
 }
