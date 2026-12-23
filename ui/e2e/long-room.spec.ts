@@ -18,8 +18,8 @@ test('a long room opens at its end, and the older messages load when you scroll 
 
   // The event that admin joined is the first of 151.
   const sent = page.waitForRequest((request) => request.method() === 'POST' && request.url().endsWith('/messages'))
-  await page.getByLabel('Message').fill('Message 1.')
-  await page.getByLabel('Message').press('Enter')
+  await page.getByLabel('Message', { exact: true }).fill('Message 1.')
+  await page.getByLabel('Message', { exact: true }).press('Enter')
   const first = await sent
   const authorization = (await first.allHeaders()).authorization
   await expect(page.getByRole('log')).toContainText('Message 1.')

@@ -54,7 +54,7 @@ test('a wide screen passes the accessibility check', async ({ page }) => {
   await expectAccessible(page)
 
   // The thread has to scroll before the keyboard needs a way to scroll it.
-  const message = page.getByLabel('Message')
+  const message = page.getByLabel('Message', { exact: true })
   await message.fill(Array.from({ length: 60 }, (_, line) => `Line ${line + 1}`).join('\n'))
   await message.press('Enter')
   await expect(page.getByRole('log')).toContainText('Line 60')
