@@ -17,8 +17,10 @@ onMounted(() => {
 
 <template>
   <!-- What it holds covers the whole dialog, so a click on the dialog itself is one beside it.
-       A dialog that opens inside also tells when it closes, which isn't meant for this one. -->
-  <dialog ref="drawer" :class="side" :aria-label="label" @close.self="emit('close')" @click.self="emit('close')">
+       A dialog that opens inside also tells when it closes, which isn't meant for this one.
+       On Escape the browser would hide it before the address says that it is closed, and
+       opening it again in between would do nothing. -->
+  <dialog ref="drawer" :class="side" :aria-label="label" @cancel.self.prevent="emit('close')" @close.self="emit('close')" @click.self="emit('close')">
     <div class="content">
       <div class="close"><AppButton look="link" @click="emit('close')">Close</AppButton></div>
       <slot v-if="opened" />
