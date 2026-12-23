@@ -23,8 +23,4 @@ a:hover { background: var(--well); }
 a[aria-current="page"] { background: var(--sheet); box-shadow: inset 3px 0 var(--ink); }
 b { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 small { color: var(--faded); font-size: 13px; }
-@media (max-width: 800px) {
-  ul { display: flex; overflow-x: auto; }
-  li { flex: 0 0 200px; }
-}
 </style>

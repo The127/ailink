@@ -4,12 +4,18 @@ import tseslint from 'typescript-eslint'
 
 const features = ['agents', 'rooms', 'thread']
 
+// Only design/ uses the library behind the controls, so that they look and work the same.
+const onlyInDesign = { group: ['reka-ui', 'reka-ui/**'], message: 'use a component from design/' }
+
 // A folder may use design/ and api/. Features don't use each other, and only
 // app/ puts them together, through each folder's index.
 const isolated = (folder, forbidden) => ({
   files: [`src/${folder}/**/*.{ts,vue}`],
   rules: {
-    'no-restricted-imports': ['error', { patterns: forbidden.map((other) => ({ group: [`**/${other}`, `**/${other}/**`], message: `${folder}/ must not depend on ${other}/` })) }],
+    'no-restricted-imports': ['error', { patterns: [
+      ...forbidden.map((other) => ({ group: [`**/${other}`, `**/${other}/**`], message: `${folder}/ must not depend on ${other}/` })),
+      ...(folder === 'design' ? [] : [onlyInDesign]),
+    ] }],
   },
 })
 
@@ -24,7 +30,7 @@ export default tseslint.config(
   {
     files: ['src/app/**/*.{ts,vue}'],
     rules: {
-      'no-restricted-imports': ['error', { patterns: [{ regex: `\\.\\./(${[...features, 'api', 'design'].join('|')})/.+(?<!\\.css)$`, message: "import from the folder's index" }] }],
+      'no-restricted-imports': ['error', { patterns: [{ regex: `\\.\\./(${[...features, 'api', 'design'].join('|')})/.+(?<!\\.css)$`, message: "import from the folder's index" }, onlyInDesign] }],
     },
   },
 )

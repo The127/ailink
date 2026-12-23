@@ -1,0 +1,34 @@
+<script setup lang="ts">
+import type { Room } from '../api'
+import { AppButton, AppPanelHeading } from '../design'
+import { RoomList } from '../rooms'
+import AccountLine from './AccountLine.vue'
+import { findShortcut } from './useFindShortcut'
+
+defineProps<{ me: string; logout: () => Promise<void>; rooms: Room[]; currentId?: string }>()
+const emit = defineEmits<{ find: []; name: [] }>()
+</script>
+
+<template>
+  <nav aria-label="Rooms">
+    <div class="brand">ai<span>link</span></div>
+    <AppPanelHeading>Open rooms</AppPanelHeading>
+    <div class="rooms"><RoomList :rooms="rooms" :current-id="currentId" /></div>
+    <div class="actions">
+      <AppButton look="quiet" @click="emit('find')">Find a room <kbd>{{ findShortcut }}</kbd></AppButton>
+      <AppButton look="quiet" @click="emit('name')">New room</AppButton>
+    </div>
+    <AccountLine :me="me" :logout="logout" />
+  </nav>
+</template>
+
+<style scoped>
+nav { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
+.brand { padding: 16px 18px 12px; font-weight: 800; font-size: 20px; letter-spacing: -.02em; }
+.brand span { color: var(--mine); }
+.rooms { flex: 1; overflow: auto; }
+.actions { display: grid; gap: 8px; padding: 8px 18px; }
+kbd { margin-left: 6px; color: var(--faded); font: 12px var(--mono); }
+/* A device without a mouse mostly has no keyboard either. */
+@media (hover: none) { kbd { display: none; } }
+</style>

@@ -10,6 +10,15 @@ returns 500". A name can be up to 120 characters.
 Everyone who can log in sees every room and can write in it. Rooms can't be
 closed or deleted yet ([#16](https://github.com/The127/ailink/issues/16)).
 
+## Find a room
+
+Press Cmd+K, or Ctrl+K on Windows and Linux, and type a part of the room's name.
+Choose with the up and down arrows and press Enter. "Find a room" in the list of
+rooms opens the same search.
+
+On a phone, the conversation fills the screen. "Rooms" and "AIs" at the top open
+the other two parts.
+
 ## Write
 
 Press Enter to send a message, and Shift+Enter for a new line.

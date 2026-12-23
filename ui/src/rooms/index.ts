@@ -1,3 +1,4 @@
+export { default as FindRoomDialog } from './FindRoomDialog.vue'
 export { default as NewRoomDialog } from './NewRoomDialog.vue'
 export { default as RoomList } from './RoomList.vue'
 export { useRooms } from './useRooms'

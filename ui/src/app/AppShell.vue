@@ -1,44 +1,57 @@
 <script setup lang="ts">
-import { computed, ref, toRef } from 'vue'
+import { computed, ref, toRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { RoomAgents, useAgents } from '../agents'
-import { AppButton, AppPanelHeading } from '../design'
-import { NewRoomDialog, RoomList, useRooms, whenOpened } from '../rooms'
+import { AppButton, AppDrawer, useNarrowScreen } from '../design'
+import { FindRoomDialog, NewRoomDialog, useRooms, whenOpened } from '../rooms'
 import { RoomThread } from '../thread'
-import AccountLine from './AccountLine.vue'
+import RoomsPanel from './RoomsPanel.vue'
+import { useFindShortcut } from './useFindShortcut'
 
-defineProps<{ me: string; logout: () => Promise<void> }>()
+const props = defineProps<{ me: string; logout: () => Promise<void> }>()
 
 const { data: rooms } = useRooms()
 const route = useRoute()
 const router = useRouter()
-const naming = ref(false)
+const narrow = useNarrowScreen()
+const dialog = ref<'find' | 'name'>()
+// On a narrow screen the side columns open over the conversation.
+const drawer = ref<'rooms' | 'agents'>()
 
 const currentId = computed(() => (route.params.roomId as string | undefined) || undefined)
 const current = computed(() => rooms.value?.find((room) => room.id === currentId.value))
 // The panel lists the room's AIs, and the message box suggests their names.
 const { data: agents } = useAgents(toRef(() => current.value?.id))
 
+const roomsPanel = computed(() => ({ ...props, rooms: rooms.value ?? [], currentId: currentId.value }))
+
+useFindShortcut(() => (dialog.value = 'find'))
+watch([currentId, narrow], () => (drawer.value = undefined))
+
 function show(roomId: string) {
-  naming.value = false
+  dialog.value = undefined
+  drawer.value = undefined
   void router.push(`/rooms/${roomId}`)
 }
 </script>
 
 <template>
-  <div class="app">
-    <nav aria-label="Rooms">
-      <div class="brand">ai<span>link</span></div>
-      <AppPanelHeading>Open rooms</AppPanelHeading>
-      <div class="rooms"><RoomList :rooms="rooms ?? []" :current-id="currentId" /></div>
-      <div class="new"><AppButton look="quiet" @click="naming = true">New room</AppButton></div>
-      <AccountLine :me="me" :logout="logout" />
-    </nav>
+  <div class="app" :class="{ narrow }">
+    <!-- Without a room there is no conversation, so on a narrow screen the rooms take its place. -->
+    <div v-if="!narrow || !current" class="column">
+      <RoomsPanel v-bind="roomsPanel" @find="dialog = 'find'" @name="dialog = 'name'" />
+    </div>
     <main>
       <template v-if="current">
         <header>
-          <h1>{{ current.name }}</h1>
-          <p>{{ whenOpened(current) }}</p>
+          <div class="title">
+            <h1>{{ current.name }}</h1>
+            <p>{{ whenOpened(current) }}</p>
+          </div>
+          <template v-if="narrow">
+            <AppButton look="quiet" @click="drawer = 'rooms'">Rooms</AppButton>
+            <AppButton look="quiet" @click="drawer = 'agents'">AIs</AppButton>
+          </template>
         </header>
         <RoomThread :room-id="current.id" :me="me" :agents="agents ?? []" />
       </template>
@@ -46,31 +59,39 @@ function show(roomId: string) {
         {{ currentId ? "There's no such room." : rooms.length ? 'Pick a room.' : 'No rooms yet. Open one for the problem at hand.' }}
       </p>
     </main>
-    <aside v-if="current" aria-label="In this room">
-      <!-- The key starts over in every room. -->
+    <!-- The key starts over in every room. -->
+    <aside v-if="current && !narrow" aria-label="In this room">
       <RoomAgents :key="current.id" :room-id="current.id" :me="me" :agents="agents ?? []" />
     </aside>
-    <NewRoomDialog v-if="naming" @opened="show" @close="naming = false" />
+    <AppDrawer v-if="drawer === 'rooms'" label="Rooms" side="left" @close="drawer = undefined">
+      <RoomsPanel v-bind="roomsPanel" @find="dialog = 'find'" @name="dialog = 'name'" />
+    </AppDrawer>
+    <AppDrawer v-if="current && drawer === 'agents'" label="In this room" side="right" @close="drawer = undefined">
+      <RoomAgents :key="current.id" :room-id="current.id" :me="me" :agents="agents ?? []" />
+    </AppDrawer>
+    <FindRoomDialog v-if="dialog === 'find'" :rooms="rooms ?? []" @picked="show" @close="dialog = undefined" />
+    <NewRoomDialog v-if="dialog === 'name'" @opened="show" @close="dialog = undefined" />
   </div>
 </template>
 
 <style scoped>
 .app { display: grid; grid-template-columns: 248px minmax(0, 1fr) 236px; height: 100%; }
+.column { display: flex; min-height: 0; border-right: 1px solid var(--rule); }
 aside { border-left: 1px solid var(--rule); overflow: auto; }
-nav { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--rule); }
-.brand { padding: 16px 18px 12px; font-weight: 800; font-size: 20px; letter-spacing: -.02em; }
-.brand span { color: var(--mine); }
-.rooms { flex: 1; overflow: auto; }
-.new { display: grid; padding: 8px 18px; }
 main { display: flex; flex-direction: column; min-height: 0; background: var(--sheet); }
-header { border-bottom: 1px solid var(--rule); padding: 12px 24px; }
+header { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--rule); padding: 12px 24px; }
+.title { flex: 1; min-width: 0; }
 h1 { margin: 0; font-size: 19px; letter-spacing: -.01em; overflow-wrap: anywhere; }
 header p { margin: 0; color: var(--faded); font-size: 13px; }
 .nothing { color: var(--faded); padding: 24px; }
-@media (max-width: 800px) {
-  .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
-  aside { border: 0; border-top: 1px solid var(--rule); max-height: 30vh; }
-  nav { border: 0; border-bottom: 1px solid var(--rule); }
-  .brand, h2 { display: none; }
-}
+.narrow { display: flex; flex-direction: column; }
+.narrow main { flex: 1; }
+.narrow .column { flex: 1; border: 0; }
+/* Below the rooms there is only a hint. */
+.narrow .column + main { flex: none; }
+.narrow .nothing { margin: 0; padding: 12px 18px; }
+.narrow header { padding: 8px 12px 8px 16px; }
+.narrow h1 { font-size: 17px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.narrow header p { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.narrow header button { min-height: 44px; }
 </style>
