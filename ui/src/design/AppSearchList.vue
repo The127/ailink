@@ -13,15 +13,19 @@ const found = computed(() => {
 </script>
 
 <template>
-  <ListboxRoot highlight-on-hover>
-    <ListboxFilter v-model="typed" class="filter" auto-focus :aria-label="label" autocomplete="off" />
-    <ListboxContent class="found" :aria-label="label">
-      <ListboxItem v-for="option in found" :key="option.id" :value="option.id" class="option" @select="emit('pick', option.id)">
-        {{ option.name }}
-      </ListboxItem>
-    </ListboxContent>
-    <p v-if="found.length === 0" role="status">{{ nothing }}</p>
-  </ListboxRoot>
+  <!-- The list gets shorter while you type and moves away from a resting pointer.
+       Reka UI would then drop the highlight, and Enter would do nothing. -->
+  <div @pointerleave.capture.stop>
+    <ListboxRoot highlight-on-hover>
+      <ListboxFilter v-model="typed" class="filter" auto-focus :aria-label="label" autocomplete="off" />
+      <ListboxContent class="found" :aria-label="label">
+        <ListboxItem v-for="option in found" :key="option.id" :value="option.id" class="option" @select="emit('pick', option.id)">
+          {{ option.name }}
+        </ListboxItem>
+      </ListboxContent>
+      <p v-if="found.length === 0" role="status">{{ nothing }}</p>
+    </ListboxRoot>
+  </div>
 </template>
 
 <style scoped>
