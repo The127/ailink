@@ -29,15 +29,15 @@ type InviteAgentResult struct {
 
 // InviteAgentHandler handles InviteAgent.
 type InviteAgentHandler struct {
-	db     *linq.DB
-	clock  clock.Service
-	random random.Service
-	ids    uuid.Generator
+	db          *linq.DB
+	clock       clock.Service
+	random      random.Service
+	idGenerator uuid.Generator
 }
 
 // NewInviteAgentHandler returns the handler.
 func NewInviteAgentHandler(db *linq.DB, clock clock.Service, random random.Service, idGenerator uuid.Generator) *InviteAgentHandler {
-	return &InviteAgentHandler{db: db, clock: clock, random: random, ids: idGenerator}
+	return &InviteAgentHandler{db: db, clock: clock, random: random, idGenerator: idGenerator}
 }
 
 // Handle stores the invite.
@@ -45,9 +45,9 @@ func (handler *InviteAgentHandler) Handle(ctx context.Context, command InviteAge
 	code := models.NewCode(handler.random)
 	expiresAt := handler.clock.Now().Add(models.InviteLifetime)
 
-	id, err := handler.ids.NewV7()
+	id, err := newID(handler.idGenerator, "the invite")
 	if err != nil {
-		return InviteAgentResult{}, fmt.Errorf("making an ID for the invite: %w", err)
+		return InviteAgentResult{}, err
 	}
 
 	invite := &models.Invite{

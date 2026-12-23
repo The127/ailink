@@ -34,15 +34,15 @@ type JoinRoomResult struct {
 
 // JoinRoomHandler handles JoinRoom.
 type JoinRoomHandler struct {
-	db     *linq.DB
-	clock  clock.Service
-	random random.Service
-	ids    uuid.Generator
+	db          *linq.DB
+	clock       clock.Service
+	random      random.Service
+	idGenerator uuid.Generator
 }
 
 // NewJoinRoomHandler returns the handler.
 func NewJoinRoomHandler(db *linq.DB, clock clock.Service, random random.Service, idGenerator uuid.Generator) *JoinRoomHandler {
-	return &JoinRoomHandler{db: db, clock: clock, random: random, ids: idGenerator}
+	return &JoinRoomHandler{db: db, clock: clock, random: random, idGenerator: idGenerator}
 }
 
 // Handle uses up the code and adds the AI, in one save. The invite has a
@@ -57,9 +57,9 @@ func (handler *JoinRoomHandler) Handle(ctx context.Context, command JoinRoom) (J
 
 	token := handler.random.Text()
 
-	id, err := handler.ids.NewV7()
+	id, err := newID(handler.idGenerator, "the AI")
 	if err != nil {
-		return JoinRoomResult{}, fmt.Errorf("making an ID for the AI: %w", err)
+		return JoinRoomResult{}, err
 	}
 
 	join := func(session *linq.Session) error {
@@ -159,7 +159,7 @@ func (handler *JoinRoomHandler) addOrReplace(ctx context.Context, session *linq.
 		return nil, fmt.Errorf("reading the AI: %w", err)
 	}
 
-	joined, err := newEvent(handler.ids, newcomer.RoomID, newcomer.FullName(), models.Joined, handler.clock.Now().UTC())
+	joined, err := newEvent(handler.idGenerator, newcomer.RoomID, newcomer.FullName(), models.Joined, handler.clock.Now().UTC())
 	if err != nil {
 		return nil, err
 	}

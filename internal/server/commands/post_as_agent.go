@@ -25,14 +25,14 @@ type PostAsAgentResult struct {
 
 // PostAsAgentHandler handles PostAsAgent.
 type PostAsAgentHandler struct {
-	db    *linq.DB
-	clock clock.Service
-	ids   uuid.Generator
+	db          *linq.DB
+	clock       clock.Service
+	idGenerator uuid.Generator
 }
 
 // NewPostAsAgentHandler returns the handler.
 func NewPostAsAgentHandler(db *linq.DB, clock clock.Service, idGenerator uuid.Generator) *PostAsAgentHandler {
-	return &PostAsAgentHandler{db: db, clock: clock, ids: idGenerator}
+	return &PostAsAgentHandler{db: db, clock: clock, idGenerator: idGenerator}
 }
 
 // Handle stores the message. It also counts it on the AI's row, so that the
@@ -40,9 +40,9 @@ func NewPostAsAgentHandler(db *linq.DB, clock clock.Service, idGenerator uuid.Ge
 func (handler *PostAsAgentHandler) Handle(ctx context.Context, command PostAsAgent) (PostAsAgentResult, error) {
 	var message *models.Message
 
-	id, err := handler.ids.NewV7()
+	id, err := newID(handler.idGenerator, "the message")
 	if err != nil {
-		return PostAsAgentResult{}, fmt.Errorf("making an ID for the message: %w", err)
+		return PostAsAgentResult{}, err
 	}
 
 	err = saveWithRetry(ctx, handler.db, func(session *linq.Session) error {

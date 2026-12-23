@@ -27,14 +27,14 @@ type ApproveQuestionResult struct {
 
 // ApproveQuestionHandler handles ApproveQuestion.
 type ApproveQuestionHandler struct {
-	db    *linq.DB
-	clock clock.Service
-	ids   uuid.Generator
+	db          *linq.DB
+	clock       clock.Service
+	idGenerator uuid.Generator
 }
 
 // NewApproveQuestionHandler returns the handler.
 func NewApproveQuestionHandler(db *linq.DB, clock clock.Service, idGenerator uuid.Generator) *ApproveQuestionHandler {
-	return &ApproveQuestionHandler{db: db, clock: clock, ids: idGenerator}
+	return &ApproveQuestionHandler{db: db, clock: clock, idGenerator: idGenerator}
 }
 
 // Handle writes the approval into the thread as the owner's message, which wakes
@@ -72,9 +72,9 @@ func (handler *ApproveQuestionHandler) Handle(ctx context.Context, command Appro
 		return ApproveQuestionResult{}, models.ErrNoQuestion
 	}
 
-	id, err := handler.ids.NewV7()
+	id, err := newID(handler.idGenerator, "the approval")
 	if err != nil {
-		return ApproveQuestionResult{}, fmt.Errorf("making an ID for the approval: %w", err)
+		return ApproveQuestionResult{}, err
 	}
 
 	message := models.Message{
@@ -84,7 +84,7 @@ func (handler *ApproveQuestionHandler) Handle(ctx context.Context, command Appro
 		Approves: &question.ID, ApprovesFor: &name,
 	}
 
-	err = insertAsPerson(ctx, handler.db, handler.ids, &message)
+	err = insertAsPerson(ctx, handler.db, handler.idGenerator, &message)
 	if errors.Is(err, linq.ErrUniqueViolation) {
 		return ApproveQuestionResult{}, models.ErrApproved
 	}
