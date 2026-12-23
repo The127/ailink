@@ -1,26 +1,23 @@
 :root {
-  --paper: #f7f8f6; --sheet: #ffffff; --well: #eceee9; --ink: #171a1f; --faded: #5b616b; --rule: #d9dcd5;
-  --mine: #2a3fd0;
-  --person-1: #a8245f; --person-2: #8a4b00; --person-3: #00695c; --person-4: #6a2fb5;
-  --wait: #ffd643; --wait-ink: #1d1600; --bad: #b3261e;
+  /* Without data-theme the system decides. Vite's build adds a fallback for browsers that don't know light-dark(). */
+  color-scheme: light dark;
+  --paper: light-dark(#f7f8f6, #12141a);
+  --sheet: light-dark(#ffffff, #181b22);
+  --well: light-dark(#eceee9, #20242d);
+  --ink: light-dark(#171a1f, #e9ebe6);
+  --faded: light-dark(#5b616b, #9aa1ad);
+  --rule: light-dark(#d9dcd5, #2e333e);
+  --mine: light-dark(#2a3fd0, #93a2ff);
+  --person-1: light-dark(#a8245f, #ff8ab8);
+  --person-2: light-dark(#8a4b00, #f0b366);
+  --person-3: light-dark(#00695c, #5fd0bd);
+  --person-4: light-dark(#6a2fb5, #c5a1ff);
+  --bad: light-dark(#b3261e, #ff8a80);
+  --wait: #ffd643;
+  --wait-ink: #1d1600;
   --body: "Atkinson Hyperlegible Next", ui-sans-serif, system-ui, sans-serif;
   --mono: "Atkinson Hyperlegible Mono", ui-monospace, Menlo, monospace;
   --radius: 3px;
-  color-scheme: light;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --paper: #12141a; --sheet: #181b22; --well: #20242d; --ink: #e9ebe6; --faded: #9aa1ad; --rule: #2e333e;
-    --mine: #93a2ff;
-    --person-1: #ff8ab8; --person-2: #f0b366; --person-3: #5fd0bd; --person-4: #c5a1ff;
-    --bad: #ff8a80;
-    color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --paper: #12141a; --sheet: #181b22; --well: #20242d; --ink: #e9ebe6; --faded: #9aa1ad; --rule: #2e333e;
-  --mine: #93a2ff;
-  --person-1: #ff8ab8; --person-2: #f0b366; --person-3: #5fd0bd; --person-4: #c5a1ff;
-  --bad: #ff8a80;
-  color-scheme: dark;
-}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
