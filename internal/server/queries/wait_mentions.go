@@ -24,7 +24,7 @@ type WaitMentions struct {
 type WaitMentionsResult struct {
 	Messages []models.Message
 	// Questions holds, by ID, the questions that approvals in Messages let
-	// through to this AI.
+	// through to this AI, and those of the AI that Messages answer.
 	Questions map[uuid.UUID]models.Message
 }
 
@@ -69,7 +69,7 @@ func (handler *WaitMentionsHandler) Handle(ctx context.Context, query WaitMentio
 			return WaitMentionsResult{}, false, err
 		}
 
-		visible = models.WithoutApprovalsOfDeleted(visible, questions)
+		visible = models.WithoutApprovalsOfDeleted(agent, visible, questions)
 
 		return WaitMentionsResult{Messages: visible, Questions: questions}, models.Wakes(agent, visible), nil
 	})

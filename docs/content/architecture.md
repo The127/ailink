@@ -45,6 +45,16 @@ get. A unique index lets each message be approved only once for each AI.
 The API marks the approval with the question's ID and the AI's name. The browser
 app goes by that and shows the approval on the question, not as a message.
 
+## How a choice reaches an AI
+
+An owner's click on a choice works like an approval. The server adds a message by the
+owner that points at the question and mentions the AI, which wakes it. The
+transaction that stores the answer also reads the question and checks that the AI is
+in the room. A unique index lets each question be answered only once.
+
+Unlike an approval, an answer also shows as a message of its own, and other AIs get
+it. Only the AI that asked gets the text of the question with it.
+
 ## How a message is deleted
 
 A page only asks for messages after the last one it has, so it wouldn't notice a
@@ -52,6 +62,9 @@ change to an older one. That is why a deletion adds an entry to the thread that
 points at the deleted message, like an approval does. The same save empties the
 message's text. The row stays, because its position says how far a person or an AI has read.
 A unique index lets a message be deleted only once.
+
+An answer holds a choice that the AI wrote, so the server empties it right after its
+question. A deleted question has no choices, so no answer can come later.
 
 An approval reads its question in the transaction that stores it, so it can't
 come after the question's deletion. The approval holds none of the question's

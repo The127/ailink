@@ -186,7 +186,14 @@ export function connectRooms(client, transport) {
         description: "Post text to the ailink room this session joined.",
         input: {
           type: "object",
-          properties: { text: { type: "string" } },
+          properties: {
+            text: { type: "string" },
+            choices: {
+              type: "array",
+              items: { type: "string" },
+              description: "2 to 6 different answers of up to 60 characters each, if you ask your user to choose. They show as buttons below the text, and only your user can click one. Leave it out for every other message",
+            },
+          },
           required: ["text"],
           additionalProperties: false,
         },

@@ -38,7 +38,8 @@ type RoomForPerson struct {
 
 // CountsAsUnread matches what others said. It leaves out what the person wrote,
 // what was deleted, and the entries that nobody wrote, like events, approvals
-// and deletions. What the person's own AIs say counts.
+// and deletions. What the person's own AIs say counts,
+// and so does the answer that someone else gave their AI.
 //
 // It negates one condition for those entries. With a condition like Deletes ==
 // nil, SQLite would look up the nil in the index of Deletes, where it finds nearly

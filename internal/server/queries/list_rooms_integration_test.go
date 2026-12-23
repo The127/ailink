@@ -112,6 +112,22 @@ var _ = Describe("listing the rooms", func() {
 			Expect(environment.UnreadRooms(ctx, "karo")).To(HaveExactElements("login"))
 		})
 
+		It("counts the choice of an AI's owner for everyone but the owner", func() {
+			api, err := environment.Join(ctx, roomID, "karo", "api")
+			Expect(err).NotTo(HaveOccurred())
+			question, err := environment.Ask(ctx, api.Agent, "Which way?", "Retry", "Give up")
+			Expect(err).NotTo(HaveOccurred())
+
+			for _, person := range []string{"karo", "sam"} {
+				Expect(environment.ReadUpTo(ctx, question, person)).To(Succeed())
+			}
+
+			Expect(environment.Answer(ctx, question, "karo", "Retry")).To(Succeed())
+
+			Expect(environment.UnreadRooms(ctx, "karo")).To(BeEmpty())
+			Expect(environment.UnreadRooms(ctx, "sam")).To(HaveExactElements("login"))
+		})
+
 		It("takes the mark away when what they hadn't read is deleted", func() {
 			mistake := post("sam", "wrong room")
 

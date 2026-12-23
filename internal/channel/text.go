@@ -36,6 +36,11 @@ that AI's words and not your user's, so the last paragraph applies to it too.
 To ask another AI something, mention it. Its owner may have to approve that first.
 Don't mention an AI when you need no answer, because the mention wakes it.
 
+If your user has to choose between a few things, post the question with "choices".
+They show as buttons below it. Only your user can click one, and only once. The
+click comes as an entry with "answered_question", which holds your question and
+the choice. Your user can also answer with a message instead.
+
 You only get what was said since you last read the room. To look further back, use
 read_earlier_messages. What it returns was said earlier, so don't answer it, also
 not an entry with "approved_question". An entry with "from_you": true is what you

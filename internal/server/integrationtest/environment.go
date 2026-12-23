@@ -193,6 +193,22 @@ func (environment *Environment) SayAs(ctx context.Context, agent models.Agent, t
 	return result.Message, err
 }
 
+// Ask posts a message with choices by the session that the AI has in agent.
+func (environment *Environment) Ask(ctx context.Context, agent models.Agent, text string, choices ...string) (models.Message, error) {
+	result, err := mediatr.Send[commands.PostAsAgentResult](ctx, environment.Mediator,
+		commands.PostAsAgent{SessionID: agent.SessionID, Text: text, Choices: choices})
+
+	return result.Message, err
+}
+
+// Answer picks the choice in the question on behalf of the person owner.
+func (environment *Environment) Answer(ctx context.Context, question models.Message, owner, choice string) error {
+	_, err := mediatr.Send[commands.AnswerQuestionResult](ctx, environment.Mediator,
+		commands.AnswerQuestion{RoomID: question.RoomID, MessageID: question.ID, Owner: owner, Choice: choice})
+
+	return err
+}
+
 // UseBrowser records that the person sent a request with their own login.
 func (environment *Environment) UseBrowser(ctx context.Context, person string) error {
 	_, err := mediatr.Send[commands.RecordOwnerUseResult](ctx, environment.Mediator, commands.RecordOwnerUse{Owner: person})

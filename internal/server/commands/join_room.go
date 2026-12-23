@@ -32,7 +32,7 @@ type JoinRoomResult struct {
 	// Recent is what was said before it came.
 	Recent []models.Message
 	// Questions holds, by ID, the questions that approvals in Recent let through
-	// to this AI.
+	// to this AI, and those of the AI that Recent answers.
 	Questions map[uuid.UUID]models.Message
 	// FirstMessageID is where the part of the thread starts that Recent was taken
 	// from. The AI may not see that message. It is uuid.Nil if nothing was said.
@@ -111,7 +111,7 @@ func (handler *JoinRoomHandler) Handle(ctx context.Context, command JoinRoom) (J
 			return err
 		}
 
-		recent = models.WithoutApprovalsOfDeleted(recent, questions)
+		recent = models.WithoutApprovalsOfDeleted(*agent, recent, questions)
 
 		return nil
 	}

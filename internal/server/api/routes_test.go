@@ -45,6 +45,7 @@ var (
 		"POST " + roomPath + "/messages",
 		"DELETE " + messagePath,
 		"POST " + messagePath + "/approvals",
+		"POST " + messagePath + "/answers",
 		"POST " + messagePath + "/ignored",
 		"POST " + messagePath + "/read",
 		"GET /api/questions",
@@ -183,6 +184,8 @@ func TestAMistakeInARequestSaysWhereItIs(t *testing.T) {
 		{"POST " + messagePath + "/approvals", userToken, `hello`, 400, "body"},
 		{"POST " + badRoom + "/messages/x/read", userToken, ``, 422, "path.room"},
 		{"POST " + roomPath + "/messages/x/read", userToken, ``, 422, "path.message"},
+		{"POST " + roomPath + "/messages/x/answers", userToken, `hello`, 400, "path.message"},
+		{"POST " + messagePath + "/answers", userToken, `{}`, 422, "body"},
 		{"POST " + badRoom + "/invites", userToken, `hello`, 400, "path.room"},
 		{"POST " + roomPath + "/invites", userToken, `hello`, 400, "body"},
 		{"POST " + roomPath + "/invites", userToken, `{"name":"a/b"}`, 422, "body.name"},
@@ -465,6 +468,45 @@ func TestWhetherTheOwnAIsTalkIsSavedForWhoeverIsLoggedIn(t *testing.T) {
 	assert.True(t, inRoom.Allowed)
 	assert.False(t, inRoom.RoomID.IsNil())
 	assert.Equal(t, commands.ClearRoomOwnAgentsTalk{RoomID: inRoom.RoomID, Owner: "karo"}, cleared)
+}
+
+func TestAChoiceIsTheOneOfWhoeverIsLoggedIn(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	var answered commands.AnswerQuestion
+
+	questionID := uuid.Must(uuid.FromString("01a3f2c0-0000-7000-8000-000000000002"))
+	mediator := mediatr.NewMediator()
+	mediatr.RegisterHandler(mediator, recordNothing)
+	mediatr.RegisterHandler(mediator, func(_ context.Context, command commands.AnswerQuestion) (commands.AnswerQuestionResult, error) {
+		answered = command
+		return commands.AnswerQuestionResult{Message: models.Message{Answers: &questionID, Choice: "Retry"}}, nil
+	})
+
+	// act
+	response := send(mediator, "POST "+messagePath+"/answers", userToken, `{"choice":"Retry","owner":"sam"}`)
+
+	// assert
+	assert.Equal(t, "karo", answered.Owner)
+	assert.Equal(t, "Retry", answered.Choice)
+	assert.Contains(t, response.Body.String(), `"answer":{"messageId":"`+questionID.String()+`","choice":"Retry"}`)
+}
+
+func TestARefusedChoiceSaysWhy(t *testing.T) {
+	t.Parallel()
+
+	for refusal, wantStatus := range map[error]int{
+		models.ErrNoMessage: 404, models.ErrNoChoices: 404, models.ErrNoAgent: 404,
+		models.ErrNotYourAI: 403, models.ErrAnswered: 409, models.ErrNotOffered: 422,
+	} {
+		// act
+		response := send(mediatorAnswering[commands.AnswerQuestion](commands.AnswerQuestionResult{}, refusal), "POST "+messagePath+"/answers", userToken, `{"choice":"Retry"}`)
+
+		// assert
+		assert.Equal(t, wantStatus, response.Code, refusal)
+		assert.Equal(t, refusal.Error(), detailOf(t, response))
+	}
 }
 
 func TestSettingsAreSavedForWhoeverIsLoggedIn(t *testing.T) {

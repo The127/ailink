@@ -114,6 +114,23 @@ var _ = Describe("listing the AIs of a room", func() {
 			Expect(got(joined)).To(BeEmpty())
 		})
 
+		It("names a choice that the owner clicked, until the AI writes", func() {
+			question, err := environment.Ask(ctx, joined.Agent, "Which way?", "Retry", "Give up")
+			Expect(err).NotTo(HaveOccurred())
+			Expect(environment.Answer(ctx, question, "karo", "Retry")).To(Succeed())
+			Expect(listen(joined)).To(Succeed())
+
+			woken, err := environment.WaitForMentions(ctx, time.Second, joined.Agent)
+			Expect(err).NotTo(HaveOccurred())
+
+			get(joined)
+			Expect(woken.Messages).To(HaveExactElements(HaveField("Answers", HaveValue(Equal(question.ID)))))
+			Expect(got(joined)).To(Equal([]uuid.UUID{woken.Messages[0].ID}))
+
+			answer(joined)
+			Expect(got(joined)).To(BeEmpty())
+		})
+
 		It("names every mention before one answer, and nothing that didn't wake the AI", func() {
 			first := say("@karo/api why?")
 

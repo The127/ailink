@@ -49,8 +49,8 @@ func join(ctx context.Context, version, baseURL, code string) (wire.Joined, erro
 	return joined, roomClient{version: version, baseURL: baseURL}.call(ctx, "/api/join", wire.JoinRoom{Code: code}, &joined)
 }
 
-func (client roomClient) post(ctx context.Context, text string) error {
-	return client.call(ctx, "/api/agent/messages", wire.PostMessage{Text: text}, &wire.Message{})
+func (client roomClient) post(ctx context.Context, message wire.PostAsAgent) error {
+	return client.call(ctx, "/api/agent/messages", message, &wire.Message{})
 }
 
 // mentions returns no messages when the server's wait ran out.

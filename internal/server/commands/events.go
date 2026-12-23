@@ -40,7 +40,8 @@ func addEvent(session *linq.Session, idGenerator uuid.Generator, roomID uuid.UUI
 // also if an owner changes theirs at that moment.
 //
 // What a person writes lets their own AIs go on talking to each other. An
-// approval doesn't, because it covers one message.
+// approval doesn't, because it covers one message. A click on a choice doesn't
+// either, or an AI could ask for one easy click to go on for longer.
 func insertAsPerson(ctx context.Context, db *linq.DB, idGenerator uuid.Generator, message *models.Message) error {
 	joined, err := newEvent(idGenerator, message.RoomID, message.Author, models.Joined, message.SentAt)
 	if err != nil {
@@ -66,7 +67,7 @@ func insertAsPerson(ctx context.Context, db *linq.DB, idGenerator uuid.Generator
 
 		message.WaitFor(waiting)
 
-		if message.Approves == nil {
+		if message.Approves == nil && message.Answers == nil {
 			if err := restartOwnAgentsTalk(ctx, transaction, message.RoomID, message.Author); err != nil {
 				return err
 			}
