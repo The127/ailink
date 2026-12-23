@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import type { Message } from '../api'
+import { withApi } from '../api/withApi'
 import MessageList from './MessageList.vue'
 
 const question: Message = { id: '7', author: 'sam/web', text: '@karo/api why?', sentAt: '2026-12-22T12:00:00Z' }
@@ -9,8 +10,8 @@ const approval: Message = {
   approval: { messageId: '7', agent: 'karo/api' },
 }
 
-function thread(messages: Message[], me = 'karo', approve = vi.fn(() => Promise.resolve())) {
-  return { approve, list: mount(MessageList, { props: { messages, me, approve } }) }
+function thread(messages: Message[], me = 'karo', approve = vi.fn(() => Promise.resolve(approval))) {
+  return { approve, list: mount(MessageList, { props: { roomId: 'r1', messages, me }, global: withApi({ approve }) }) }
 }
 
 describe('approving a question', () => {
@@ -20,7 +21,7 @@ describe('approving a question', () => {
     await list.get('button[data-approve]').trigger('click')
 
     expect(list.get('button[data-approve]').text()).toBe('Let karo/api reply')
-    expect(approve).toHaveBeenCalledWith('7', 'api')
+    expect(approve).toHaveBeenCalledWith('r1', '7', 'api')
   })
 
   it('shows the question as written until it is approved', () => {
@@ -48,7 +49,17 @@ describe('approving a question', () => {
     await list.get('button[data-approve]').trigger('click')
     await flushPromises()
 
-    expect(list.get('[role="alert"]').text()).toContain('there is no such AI in the room')
+    expect(list.get('[role="alert"]').text()).toBe('Not approved: there is no such AI in the room')
+  })
+
+  it('approves once when it is clicked twice', async () => {
+    const { list, approve } = thread([question], 'karo', vi.fn(() => new Promise<never>(() => {})))
+    const button = list.get('button[data-approve]')
+
+    await button.trigger('click')
+    await button.trigger('click')
+
+    expect(approve).toHaveBeenCalledOnce()
   })
 })
 

@@ -1,17 +1,18 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { agentFullName, type Agent, type Invite } from '../api'
+import { computed, ref, toRef } from 'vue'
+import { agentFullName, type Agent } from '../api'
 import { AppButton, AppDialog, AppDialogActions, AppLabel } from '../design'
 import ClaudeSetup from './ClaudeSetup.vue'
+import { useInviteAgent } from './useAgents'
 
 // reconnect is the name of an AI that is in the room already and needs a new session.
-const props = defineProps<{ me: string; agents: Agent[]; invite: (name: string) => Promise<Invite>; reconnect?: string }>()
+const props = defineProps<{ roomId: string; me: string; agents: Agent[]; reconnect?: string }>()
 const emit = defineEmits<{ close: [] }>()
 
 const name = ref(props.reconnect ?? '')
-const code = ref('')
-const busy = ref(false)
-const problem = ref('')
+const { mutate: invite, isPending: busy, error, data: invited } = useInviteAgent(toRef(props, 'roomId'))
+const code = computed(() => invited.value?.code)
+const problem = computed(() => error.value && `There's no code: ${error.value.message}`)
 // An AI that is invited again may still count as connected from its old session.
 const wasThere = ref(false)
 
@@ -24,21 +25,13 @@ const title = computed(() => {
 })
 const arrived = computed(() => `${fullName.value} ${props.reconnect ? 'is listening again' : 'has joined'}.`)
 
-async function submit() {
+function submit() {
   if (busy.value) return
-  busy.value = true
-  problem.value = ''
   wasThere.value = isThere()
-  try {
-    code.value = (await props.invite(name.value)).code
-  } catch (error) {
-    problem.value = `There's no code: ${(error as Error).message}`
-  } finally {
-    busy.value = false
-  }
+  invite(name.value)
 }
 
-if (props.reconnect) void submit()
+if (props.reconnect) submit()
 </script>
 
 <template>

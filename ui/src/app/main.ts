@@ -5,8 +5,9 @@ import '@fontsource/atkinson-hyperlegible-next/800.css'
 import '@fontsource/atkinson-hyperlegible-mono/400.css'
 import '../design/tokens.css'
 import '../design/base.css'
+import { VueQueryPlugin } from '@tanstack/vue-query'
 import { createApp } from 'vue'
-import { apiKey, createApi } from '../api'
+import { apiKey, createApi, createQueryClient } from '../api'
 import AppShell from './AppShell.vue'
 import { appRouter } from './router'
 import { startSession } from './session'
@@ -18,7 +19,11 @@ async function start() {
   const api = createApi({ token: session.token, onLoggedOut: () => void session.login() })
   // The server names you, because it knows which claim holds the username.
   const { username } = await api.me()
-  createApp(AppShell, { me: username, logout: session.logout }).provide(apiKey, api).use(appRouter()).mount('#app')
+  createApp(AppShell, { me: username, logout: session.logout })
+    .provide(apiKey, api)
+    .use(VueQueryPlugin, { queryClient: createQueryClient() })
+    .use(appRouter())
+    .mount('#app')
 }
 
 start().catch((error: Error) => {

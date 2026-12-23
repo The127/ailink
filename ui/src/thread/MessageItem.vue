@@ -1,32 +1,25 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, toRef } from 'vue'
 import { isAgentName, nameWithoutOwner, type Message } from '../api'
 import { AppButton } from '../design'
 import { authorColour } from './authorColour'
 import MessageText from './MessageText.vue'
 import SentAt from './SentAt.vue'
+import { useApproveQuestion } from './writeToThread'
 
 const props = defineProps<{
+  roomId: string
   message: Message
   me: string
   // The names of my AIs that this message asks and that I haven't approved.
   waiting: string[]
-  approve: (messageId: string, agent: string) => Promise<unknown>
 }>()
 
-const problem = ref('')
-const busy = ref(false)
+const { mutate: approve, isPending: busy, error } = useApproveQuestion(toRef(props, 'roomId'))
+const problem = computed(() => error.value && `Not approved: ${error.value.message}`)
 
-async function letAnswer(agent: string) {
-  problem.value = ''
-  busy.value = true
-  try {
-    await props.approve(props.message.id, nameWithoutOwner(agent))
-  } catch (error) {
-    problem.value = `Not approved: ${(error as Error).message}`
-  } finally {
-    busy.value = false
-  }
+function letAnswer(agent: string) {
+  if (!busy.value) approve({ messageId: props.message.id, agent: nameWithoutOwner(agent) })
 }
 </script>
 

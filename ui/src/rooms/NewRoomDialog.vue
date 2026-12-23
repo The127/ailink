@@ -1,26 +1,17 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import type { Room } from '../api'
+import { computed, ref } from 'vue'
 import { AppButton, AppDialog, AppDialogActions, AppLabel } from '../design'
+import { useOpenRoom } from './useRooms'
 
-const props = defineProps<{ open: (name: string) => Promise<Room> }>()
 const emit = defineEmits<{ opened: [roomId: string]; close: [] }>()
 
 const name = ref('')
-const busy = ref(false)
-const problem = ref('')
+const { mutate: open, isPending: busy, error } = useOpenRoom()
+const problem = computed(() => error.value && `The room wasn't opened: ${error.value.message}`)
 
-async function submit() {
+function submit() {
   if (busy.value || !name.value.trim()) return
-  busy.value = true
-  problem.value = ''
-  try {
-    emit('opened', (await props.open(name.value.trim())).id)
-  } catch (error) {
-    problem.value = `The room wasn't opened: ${(error as Error).message}`
-  } finally {
-    busy.value = false
-  }
+  open(name.value.trim(), { onSuccess: (room) => emit('opened', room.id) })
 }
 </script>
 

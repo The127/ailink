@@ -1,5 +1,6 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { withApi } from '../api/withApi'
 import MessageComposer from './MessageComposer.vue'
 
 const agents = [
@@ -10,8 +11,9 @@ const agents = [
 
 enableAutoUnmount(afterEach)
 
-function composer(send = vi.fn(() => Promise.resolve())) {
-  const wrapper = mount(MessageComposer, { props: { send, agents }, attachTo: document.body })
+function composer() {
+  const post = vi.fn(() => Promise.resolve({ id: '1', author: 'karo', text: '', sentAt: '' }))
+  const wrapper = mount(MessageComposer, { props: { roomId: 'r1', agents }, global: withApi({ post }), attachTo: document.body })
   const box = wrapper.get('textarea')
   // Puts the text in the box with the caret where the | is, or at the end.
   async function type(marked: string) {
@@ -27,7 +29,7 @@ function composer(send = vi.fn(() => Promise.resolve())) {
   }
   const options = () => wrapper.findAll('[role="option"]').map((option) => option.text())
   const chosen = () => wrapper.find('[role="option"][aria-selected="true"]')
-  return { wrapper, box, send, type, press, options, chosen }
+  return { wrapper, box, post, type, press, options, chosen }
 }
 
 describe('MessageComposer suggestions', () => {
@@ -57,7 +59,7 @@ describe('MessageComposer suggestions', () => {
   })
 
   it('picks with the arrows and Enter without sending', async () => {
-    const { box, send, type, press } = composer()
+    const { box, post, type, press } = composer()
 
     await type('hi @ka')
     await press('ArrowDown')
@@ -65,7 +67,7 @@ describe('MessageComposer suggestions', () => {
 
     expect(box.element.value).toBe('hi @karo/docs ')
     expect(box.element.selectionStart).toBe('hi @karo/docs '.length)
-    expect(send).not.toHaveBeenCalled()
+    expect(post).not.toHaveBeenCalled()
   })
 
   it('wraps around with the arrows', async () => {
@@ -108,14 +110,14 @@ describe('MessageComposer suggestions', () => {
   })
 
   it('sends on Enter once the list is closed with Escape', async () => {
-    const { send, type, press, options } = composer()
+    const { post, type, press, options } = composer()
 
     await type('thanks @karo')
     await press('Escape')
     expect(options()).toEqual([])
     await press('Enter')
 
-    expect(send).toHaveBeenCalledWith('thanks @karo')
+    expect(post).toHaveBeenCalledWith('r1', 'thanks @karo')
   })
 
   it('stays closed for the mention you pressed Escape on, not for the next', async () => {
@@ -142,14 +144,14 @@ describe('MessageComposer suggestions', () => {
   })
 
   it('leaves Shift+Enter and a composing input method alone', async () => {
-    const { box, send, type, press } = composer()
+    const { box, post, type, press } = composer()
 
     await type('@ka')
     await press('Enter', { shiftKey: true })
     await press('Enter', { isComposing: true })
 
     expect(box.element.value).toBe('@ka')
-    expect(send).not.toHaveBeenCalled()
+    expect(post).not.toHaveBeenCalled()
   })
 
   it('closes when you leave the box', async () => {

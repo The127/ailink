@@ -1,0 +1,3 @@
+allowBuilds:
+  # Its script only picks between Vue 2 and Vue 3, and it comes set up for Vue 3.
+  vue-demi: false
