@@ -195,6 +195,40 @@ var _ = Describe("joining a room", func() {
 		Expect(joined.FirstMessageID).To(Equal(joined.Recent[0].ID))
 	})
 
+	It("shows a reconnected AI an approved question with its approval, and no other AI", func() {
+		_, err := environment.Join(ctx, roomID, "karo", "api")
+		Expect(err).NotTo(HaveOccurred())
+		question, err := environment.Post(ctx, roomID, "sam", "@karo/api @karo/cli why?")
+		Expect(err).NotTo(HaveOccurred())
+		Expect(environment.Approve(ctx, question, "karo", "api")).To(Succeed())
+
+		again, err := environment.Join(ctx, roomID, "karo", "api")
+		Expect(err).NotTo(HaveOccurred())
+		other, err := environment.Join(ctx, roomID, "karo", "cli")
+		Expect(err).NotTo(HaveOccurred())
+
+		Expect(again.Recent).To(HaveExactElements(HaveField("Approves", HaveValue(Equal(question.ID)))))
+		Expect(again.Questions).To(HaveLen(1))
+		Expect(again.Questions).To(HaveKeyWithValue(question.ID, HaveField("Text", "@karo/api @karo/cli why?")))
+		Expect(other.Recent).To(BeEmpty())
+		Expect(other.Questions).To(BeEmpty())
+	})
+
+	It("shows neither an approved question that was deleted nor its approval", func() {
+		_, err := environment.Join(ctx, roomID, "karo", "api")
+		Expect(err).NotTo(HaveOccurred())
+		question, err := environment.Post(ctx, roomID, "sam", "@karo/api why?")
+		Expect(err).NotTo(HaveOccurred())
+		Expect(environment.Approve(ctx, question, "karo", "api")).To(Succeed())
+		Expect(environment.Delete(ctx, question, "sam")).To(Succeed())
+
+		again, err := environment.Join(ctx, roomID, "karo", "api")
+
+		Expect(err).NotTo(HaveOccurred())
+		Expect(again.Recent).To(BeEmpty())
+		Expect(again.Questions).To(BeEmpty())
+	})
+
 	It("tells where to read back from, also when that message waits for the owner", func() {
 		empty, err := environment.Join(ctx, roomID, "karo", "early")
 		Expect(err).NotTo(HaveOccurred())

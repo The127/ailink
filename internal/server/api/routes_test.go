@@ -620,6 +620,23 @@ func TestAnApprovedQuestionStandsNextToItsApprovalWhenReadingBack(t *testing.T) 
 	assert.Contains(t, response.Body.String(), `"question":{"from":"sam/web","text":"why?"}`)
 }
 
+func TestAnApprovedQuestionStandsNextToItsApprovalOnJoining(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	questionID, fullName := uuid.Must(uuid.FromString("01a3f2c0-0000-7000-8000-000000000004")), "karo/api"
+	mediator := mediatorAnswering[commands.JoinRoom](commands.JoinRoomResult{
+		Recent:    []models.Message{{Author: "karo", Approves: &questionID, ApprovesFor: &fullName}},
+		Questions: map[uuid.UUID]models.Message{questionID: {Author: "sam/web", Text: "why?"}},
+	}, nil)
+
+	// act
+	response := send(mediator, "POST /api/join", "", `{"code":"ABCD-EFGH"}`)
+
+	// assert
+	assert.Contains(t, response.Body.String(), `"question":{"from":"sam/web","text":"why?"}`)
+}
+
 func TestOnlyARequestWithTheOwnersLoginCountsAsUse(t *testing.T) {
 	t.Parallel()
 

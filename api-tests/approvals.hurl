@@ -182,3 +182,18 @@ Authorization: Bearer {{sam_token}}
 HTTP 200
 [Asserts]
 jsonpath "$.approval" not exists
+
+# karo reconnects the AI
+POST {{url}}/api/rooms/{{room}}/invites
+Authorization: Bearer {{karo_token}}
+{"name": "api"}
+HTTP 200
+[Captures]
+againCode: jsonpath "$.code"
+
+# the new session gets the approved question when it joins
+POST {{url}}/api/join
+{"code": "{{againCode}}"}
+HTTP 200
+[Asserts]
+jsonpath "$.recent[?(@.approval)].approval.question.text" == "@karo/api what does the log say?"
