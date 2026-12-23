@@ -1,3 +1,4 @@
+export { default as AppAgentIcon } from './AppAgentIcon.vue'
 export { default as AppButton } from './AppButton.vue'
 export { default as AppCount } from './AppCount.vue'
 export { default as AppDialog } from './AppDialog.vue'
