@@ -32,6 +32,58 @@ describe('a message that waits', () => {
   })
 })
 
+describe('a message that an AI got', () => {
+  const sentAt = '2026-12-22T12:00:00Z'
+  const asked: Message = { id: '1', author: 'karo', text: '@karo/api @karo/web why?', sentAt }
+  const agent = (name: string, gotMessageIds?: string[]): Agent => ({ id: name, owner: 'karo', name, connected: true, gotMessageIds })
+  const notes = (list: ReturnType<typeof thread>['list']) => list.findAll('[data-got]').map((note) => note.text())
+
+  it('names each AI that got it, on that message only', () => {
+    const { list } = thread([asked, { ...asked, id: '2' }], 'none', 'karo', [agent('api', ['1']), agent('web', ['1']), agent('docs')])
+
+    expect(notes(list)).toEqual(['karo/api got this', 'karo/web got this'])
+    expect(list.findAll('article')[1].find('[data-got]').exists()).toBe(false)
+  })
+
+  it('stops saying so when the AI has answered', async () => {
+    const { list } = thread([asked], 'none', 'karo', [agent('api', ['1'])])
+
+    await list.setProps({ agents: [agent('api')] })
+
+    expect(notes(list)).toEqual([])
+  })
+
+  // A screen reader reads out what is added to the new messages.
+  it('keeps the same line when the AIs are read again', async () => {
+    const { list } = thread([], 'none', 'karo', [agent('api', ['1'])])
+    await list.setProps({ news: [asked] })
+    const line = list.get('[aria-live="polite"] [data-got]').element
+    const changes: MutationRecord[] = []
+    const observer = new MutationObserver((records) => changes.push(...records))
+    observer.observe(list.element, { childList: true, characterData: true, subtree: true })
+
+    await list.setProps({ agents: [agent('api', ['1'])] })
+    await flushPromises()
+
+    expect(list.get('[data-got]').element).toBe(line)
+    expect(changes).toEqual([])
+    observer.disconnect()
+  })
+
+  it('stays in view at the end of the thread', async () => {
+    const { list } = thread([asked], 'none', 'karo', [agent('api')])
+    const log = list.get('[role="log"]').element
+    Object.defineProperty(log, 'scrollHeight', { get: () => 500 + 30 * notes(list).length })
+    Object.defineProperty(log, 'clientHeight', { get: () => 200 })
+    log.scrollTop = 300
+
+    await list.setProps({ agents: [agent('api', ['1'])] })
+    await flushPromises()
+
+    expect(log.scrollTop).toBe(530)
+  })
+})
+
 describe('a deleted message', () => {
   const sentAt = '2026-12-22T12:00:00Z'
   const deleted: Message = { id: '1', author: 'sam/web', text: '', sentAt, deleted: true }

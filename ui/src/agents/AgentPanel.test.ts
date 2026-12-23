@@ -37,6 +37,16 @@ describe('AgentPanel', () => {
     expect(panel.text()).toContain('sam/webNot connected')
   })
 
+  it('says which AI got a mention that it has not answered', () => {
+    const got = [
+      { ...agents[0], gotMessageIds: ['1'] },
+      { id: '3', owner: 'karo', name: 'docs', connected: true },
+    ]
+    const panel = mount(AgentPanel, { props: { me: 'karo', agents: got } })
+
+    expect(panel.findAll('small').map((state) => state.text())).toEqual(['Listening, got a mention', 'Listening'])
+  })
+
   it('says of each AI once that it is one, and not of its owner', () => {
     const panel = mount(AgentPanel, { props: { me: 'karo', agents } })
 

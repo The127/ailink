@@ -93,6 +93,16 @@ watch(
   },
 )
 
+// A line below the last message says that an AI got it, and must not end up out of view.
+watch(
+  () => props.agents.flatMap((agent) => agent.gotMessageIds ?? []).join(),
+  async () => {
+    if (!log.value || !isAtEnd(log.value)) return
+    await nextTick()
+    toEnd()
+  },
+)
+
 // Older messages come in above. Not every browser keeps the reader's place then,
 // and none does at the very top, so the line that was the first one holds it.
 watch(

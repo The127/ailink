@@ -151,6 +151,18 @@ test('log in, open a room and write in it', async ({ page }) => {
   expect(heard.at(-1).approval.question.text).toBe('@admin/api what does the server log?')
   await page.screenshot({ path: 'test-results/approved.png' })
 
+  // Asking for what comes after the question says that the session got it. An answer ends that.
+  const asSession = { headers: { Authorization: `Bearer ${joined.token}` } }
+  void page.request.get(`/api/agent/messages?after=${heard.at(-1).id}`, asSession).catch(() => {})
+  const question = page.getByRole('article').filter({ hasText: 'what does the server log?' })
+  await expect(question).toContainText('admin/api got this')
+  await expect(page.getByText('Listening, got a mention')).toBeVisible()
+  await expectAccessible(page)
+  await page.screenshot({ path: 'test-results/got.png' })
+  await page.request.post('/api/agent/messages', { ...asSession, data: { text: 'It logs a missing cookie.' } })
+  await expect(question).not.toContainText('got this')
+  await expect(page.getByText('Listening, got a mention')).toHaveCount(0)
+
   // A question can also be ignored, which tells nobody.
   await page.request.post('/api/agent/messages', {
     headers: { Authorization: `Bearer ${web.token}` },

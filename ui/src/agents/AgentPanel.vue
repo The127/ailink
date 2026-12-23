@@ -7,6 +7,11 @@ const props = defineProps<{ agents: Agent[]; me: string; removing?: boolean }>()
 defineEmits<{ remove: [agentId: string]; reconnect: [name: string] }>()
 
 const owners = computed(() => [...new Set([props.me, ...props.agents.map((agent) => agent.owner)])])
+
+function stateOf(agent: Agent) {
+  if (!agent.connected) return 'Not connected'
+  return agent.gotMessageIds?.length ? 'Listening, got a mention' : 'Listening'
+}
 </script>
 
 <template>
@@ -18,7 +23,7 @@ const owners = computed(() => [...new Set([props.me, ...props.agents.map((agent)
         <span>{{ agentFullName(agent) }}</span>
         <AppButton v-if="owner === me" look="link" data-remove :disabled="removing" @click="$emit('remove', agent.id)">Remove</AppButton>
         <small>
-          {{ agent.connected ? 'Listening' : 'Not connected' }}
+          {{ stateOf(agent) }}
           <AppButton v-if="owner === me && !agent.connected" look="link" data-reconnect @click="$emit('reconnect', agent.name)">Reconnect</AppButton>
         </small>
       </li>
