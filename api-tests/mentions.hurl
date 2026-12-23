@@ -35,23 +35,24 @@ Authorization: Bearer {{sam_token}}
 {"text": "@karo/api and you?"}
 HTTP 200
 
-# karo gets the new mention without its text
+# karo gets the new mention without its text. The other files run at the same
+# time and mention karo in their rooms. With two mentions here, each of these
+# would be a list.
 GET {{url}}/api/mentions?after={{start}}
 Authorization: Bearer {{karo_token}}
 HTTP 200
 [Asserts]
-jsonpath "$.mentions" count == 1
-jsonpath "$.mentions[0].messageId" == "{{message}}"
-jsonpath "$.mentions[0].roomName" == "mentions"
-jsonpath "$.mentions[0].author" == "sam"
-jsonpath "$.mentions[0].text" not exists
+jsonpath "$.mentions[?(@.roomId=='{{room}}')].messageId" == "{{message}}"
+jsonpath "$.mentions[?(@.roomId=='{{room}}')].roomName" == "mentions"
+jsonpath "$.mentions[?(@.roomId=='{{room}}')].author" == "sam"
+jsonpath "$.mentions[?(@.roomId=='{{room}}')].text" not exists
 
 # sam gets nothing
 GET {{url}}/api/mentions?after={{start}}
 Authorization: Bearer {{sam_token}}
 HTTP 200
 [Asserts]
-jsonpath "$.mentions" count == 0
+jsonpath "$.mentions[?(@.roomId=='{{room}}')]" not exists
 
 # a message that isn't there
 GET {{url}}/api/mentions?after=01a3f2c0-0000-7000-8000-000000000999
