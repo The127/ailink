@@ -29,6 +29,16 @@ describe('FindRoomDialog', () => {
     expect(dialog.emitted('picked')).toEqual([['2']])
   })
 
+  it('still opens the room with Enter when the list moves away from the pointer', async () => {
+    const { dialog } = await dialogWith('slow')
+
+    // The browser tells every element that the pointer has left.
+    for (const element of dialog.element.querySelectorAll('*')) element.dispatchEvent(new PointerEvent('pointerleave'))
+    await dialog.get('input').trigger('keydown', { key: 'Enter' })
+
+    expect(dialog.emitted('picked')).toEqual([['1']])
+  })
+
   it('says when no room fits', async () => {
     const { dialog, names } = await dialogWith('zebra')
 
