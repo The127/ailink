@@ -14,6 +14,10 @@ type messageConfiguration struct{}
 func (messageConfiguration) Configure(builder *linq.EntityBuilder[Message]) {
 	builder.HasKey(func(message Message) any { return message.Position })
 	builder.HasIndex(func(message Message) any { return message.ID }).IsUnique()
+	// Finds the newest messages of one room without reading those of the others.
+	builder.HasIndex(func(message Message) any {
+		return PositionInRoom{RoomID: message.RoomID, Position: message.Position}
+	})
 	// The database lets a question be approved once for each AI. Messages that
 	// approve nothing don't collide, because NULLs are all different.
 	builder.HasIndex(func(message Message) any {
@@ -70,6 +74,14 @@ func (ownerRoomSettingsConfiguration) Configure(builder *linq.EntityBuilder[Owne
 	}).IsUnique()
 }
 
+type personReadPositionConfiguration struct{}
+
+func (personReadPositionConfiguration) Configure(builder *linq.EntityBuilder[PersonReadPosition]) {
+	builder.HasIndex(func(readPosition PersonReadPosition) any {
+		return PersonInRoom{RoomID: readPosition.RoomID, Person: readPosition.Person}
+	}).IsUnique()
+}
+
 type ownerConfiguration struct{}
 
 func (ownerConfiguration) Configure(builder *linq.EntityBuilder[Owner]) {
@@ -111,6 +123,10 @@ func ConfigureModel(db *linq.DB) error {
 	}
 
 	if err := db.Apply(ownerRoomSettingsConfiguration{}); err != nil {
+		return err
+	}
+
+	if err := db.Apply(personReadPositionConfiguration{}); err != nil {
 		return err
 	}
 

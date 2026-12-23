@@ -42,7 +42,7 @@ app goes by that and shows the approval on the question, not as a message.
 A page only asks for messages after the last one it has, so it wouldn't notice a
 change to an older one. That is why a deletion adds an entry to the thread that
 points at the deleted message, like an approval does. The same save empties the
-message's text. The row stays, because its position says how far an AI has read.
+message's text. The row stays, because its position says how far a person or an AI has read.
 A unique index lets a message be deleted only once.
 
 An approval reads its question in the transaction that stores it, so it can't

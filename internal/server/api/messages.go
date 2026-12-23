@@ -35,6 +35,11 @@ type deleteMessageInput struct {
 	OfMessage
 }
 
+type markRoomReadInput struct {
+	AsUser
+	OfMessage
+}
+
 func (apiServer server) readMessages(ctx context.Context, input *readMessagesInput) ([]wire.Message, error) {
 	query := queries.WaitMessages{RoomID: input.RoomID, After: input.After}
 
@@ -47,14 +52,16 @@ func (apiServer server) readMessages(ctx context.Context, input *readMessagesInp
 }
 
 func (apiServer server) readHistory(ctx context.Context, input *readHistoryInput) (wire.History, error) {
-	query := queries.ReadHistory{RoomID: input.RoomID, Before: input.Before}
+	query := queries.ReadHistory{RoomID: input.RoomID, Before: input.Before, Person: input.Username}
 
 	result, err := mediatr.Send[queries.ReadHistoryResult](ctx, apiServer.config.Mediator, query)
 	if err != nil {
 		return wire.History{}, err
 	}
 
-	return wire.History{Messages: toWireList(result.Messages, toWireMessageFor(input.Username)), HasOlder: result.HasOlder}, nil
+	return wire.History{
+		Messages: toWireList(result.Messages, toWireMessageFor(input.Username)), HasOlder: result.HasOlder, FirstUnreadID: result.FirstUnreadID,
+	}, nil
 }
 
 func (apiServer server) postMessage(ctx context.Context, input *postMessageInput) (wire.Message, error) {
@@ -71,6 +78,15 @@ func (apiServer server) postMessage(ctx context.Context, input *postMessageInput
 func (apiServer server) deleteMessage(ctx context.Context, input *deleteMessageInput) error {
 	command := commands.DeleteMessage{RoomID: input.RoomID, MessageID: input.MessageID, DeletedBy: input.Username}
 	if _, err := mediatr.Send[commands.DeleteMessageResult](ctx, apiServer.config.Mediator, command); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func (apiServer server) markRoomRead(ctx context.Context, input *markRoomReadInput) error {
+	command := commands.MovePersonReadPosition{RoomID: input.RoomID, MessageID: input.MessageID, Person: input.Username}
+	if _, err := mediatr.Send[commands.MovePersonReadPositionResult](ctx, apiServer.config.Mediator, command); err != nil {
 		return err
 	}
 

@@ -5,15 +5,19 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/gofrs/uuid/v5"
+
 	"github.com/The127/golinq/linq"
 )
 
-// ListRooms asks for every room.
-type ListRooms struct{}
+// ListRooms asks for every room, and whether the person has read it.
+type ListRooms struct {
+	Person string
+}
 
 // ListRoomsResult holds the rooms, the newest first.
 type ListRoomsResult struct {
-	Rooms []models.Room
+	Rooms []models.RoomForPerson
 }
 
 // ListRoomsHandler handles ListRooms.
@@ -24,12 +28,71 @@ type ListRoomsHandler struct {
 // NewListRoomsHandler returns the handler.
 func NewListRoomsHandler(db *linq.DB) *ListRoomsHandler { return &ListRoomsHandler{db: db} }
 
-// Handle reads the rooms.
-func (handler *ListRoomsHandler) Handle(ctx context.Context, _ ListRooms) (ListRoomsResult, error) {
+// positionsInRoom has the position of the newest message in the room that would
+// be unread for someone who has read nothing, and how far the person has read.
+// Each is nil if there is none.
+type positionsInRoom struct {
+	RoomID           uuid.UUID
+	NewestPosition   *int
+	LastReadPosition *int
+}
+
+func (positions positionsInRoom) hasUnread() bool {
+	if positions.NewestPosition == nil {
+		return false
+	}
+
+	return positions.LastReadPosition == nil || *positions.NewestPosition > *positions.LastReadPosition
+}
+
+// Handle reads the rooms, and in one more query which of them are unread.
+func (handler *ListRoomsHandler) Handle(ctx context.Context, query ListRooms) (ListRoomsResult, error) {
 	rooms, err := handler.db.NewSession().Source[models.Room]().AsNoTracking().OrderByDescending(func(storedRoom models.Room) any { return storedRoom.ID }).ToList(ctx)
 	if err != nil {
 		return ListRoomsResult{}, fmt.Errorf("listing the rooms: %w", err)
 	}
 
-	return ListRoomsResult{Rooms: rooms}, nil
+	positions, err := positionsInRooms(handler.db, query.Person).ToList(ctx)
+	if err != nil {
+		return ListRoomsResult{}, fmt.Errorf("reading what is unread: %w", err)
+	}
+
+	unread := map[uuid.UUID]bool{}
+	for _, inRoom := range positions {
+		unread[inRoom.RoomID] = inRoom.hasUnread()
+	}
+
+	result := ListRoomsResult{Rooms: make([]models.RoomForPerson, 0, len(rooms))}
+	for _, room := range rooms {
+		result.Rooms = append(result.Rooms, models.RoomForPerson{Room: room, Unread: unread[room.ID]})
+	}
+
+	return result, nil
+}
+
+// positionsInRooms lets the database go back from the end of each thread to the
+// newest message that counts. It mostly is one of the last, so a long room costs
+// no more than a short one.
+func positionsInRooms(db *linq.DB, person string) linq.Query[positionsInRoom] {
+	countsAsUnread := models.CountsAsUnread(person)
+
+	return db.Source[models.Room]().
+		Select(func(room models.Room) positionsInRoom {
+			return positionsInRoom{
+				RoomID: room.ID,
+				NewestPosition: db.Source[models.Message]().
+					Where(func(message models.Message) bool { return message.RoomID == room.ID }).
+					Where(countsAsUnread).
+					OrderByDescending(func(message models.Message) any { return message.Position }).
+					Select(func(message models.Message) *int { return &message.Position }).
+					FirstValue(),
+				LastReadPosition: db.Source[models.PersonReadPosition]().
+					Where(func(readPosition models.PersonReadPosition) bool {
+						return readPosition.RoomID == room.ID && readPosition.Person == person
+					}).
+					OrderByDescending(func(readPosition models.PersonReadPosition) any { return readPosition.LastReadPosition }).
+					Select(func(readPosition models.PersonReadPosition) *int { return &readPosition.LastReadPosition }).
+					FirstValue(),
+			}
+		})
 }

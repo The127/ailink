@@ -24,6 +24,13 @@ func toWireRoom(room models.Room) wire.Room {
 	}
 }
 
+func toWireRoomForPerson(room models.RoomForPerson) wire.Room {
+	result := toWireRoom(room.Room)
+	result.Unread = room.Unread
+
+	return result
+}
+
 func toWireMessage(message models.Message) wire.Message {
 	result := wire.Message{
 		ID: message.ID, Author: message.Author, Text: message.Text, SentAt: message.SentAt, Mentions: wire.MentionedIn(message.Text),

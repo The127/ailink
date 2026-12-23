@@ -76,6 +76,7 @@ export type ErrorModel = {
 };
 
 export type History = {
+    firstUnreadId?: string;
     hasOlder: boolean;
     messages: Array<Message>;
 };
@@ -168,6 +169,7 @@ export type Room = {
     name: string;
     openedAt: string;
     openedBy: string;
+    unread?: boolean;
 };
 
 export type RoomSettings = {
@@ -791,6 +793,34 @@ export type IgnoreQuestionResponses = {
 };
 
 export type IgnoreQuestionResponse = IgnoreQuestionResponses[keyof IgnoreQuestionResponses];
+
+export type MarkRoomReadData = {
+    body?: never;
+    path: {
+        room: string;
+        message: string;
+    };
+    query?: never;
+    url: '/api/rooms/{room}/messages/{message}/read';
+};
+
+export type MarkRoomReadErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type MarkRoomReadError = MarkRoomReadErrors[keyof MarkRoomReadErrors];
+
+export type MarkRoomReadResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type MarkRoomReadResponse = MarkRoomReadResponses[keyof MarkRoomReadResponses];
 
 export type ClearRoomSettingsData = {
     body?: never;

@@ -239,6 +239,36 @@ func (environment *Environment) MarkRead(ctx context.Context, agent models.Agent
 	return err
 }
 
+// ReadUpTo notes that the person has read the room up to the message.
+func (environment *Environment) ReadUpTo(ctx context.Context, message models.Message, person string) error {
+	_, err := mediatr.Send[commands.MovePersonReadPositionResult](ctx, environment.Mediator,
+		commands.MovePersonReadPosition{RoomID: message.RoomID, MessageID: message.ID, Person: person})
+
+	return err
+}
+
+// UnreadRooms returns the names of the rooms with something that the person hasn't read.
+func (environment *Environment) UnreadRooms(ctx context.Context, person string) ([]string, error) {
+	result, err := mediatr.Send[queries.ListRoomsResult](ctx, environment.Mediator, queries.ListRooms{Person: person})
+
+	var names []string
+
+	for _, room := range result.Rooms {
+		if room.Unread {
+			names = append(names, room.Room.Name)
+		}
+	}
+
+	return names, err
+}
+
+// FirstUnread returns the ID of the oldest message in the room that the person
+// hasn't read, or nil if they have read everything.
+func (environment *Environment) FirstUnread(ctx context.Context, roomID uuid.UUID, person string) (*uuid.UUID, error) {
+	result, err := mediatr.Send[queries.ReadHistoryResult](ctx, environment.Mediator, queries.ReadHistory{RoomID: roomID, Person: person})
+	return result.FirstUnreadID, err
+}
+
 // FindAgent returns the AI that the token belongs to.
 func (environment *Environment) FindAgent(ctx context.Context, token string) (models.Agent, error) {
 	result, err := mediatr.Send[queries.FindAgentResult](ctx, environment.Mediator, queries.FindAgent{Token: token})

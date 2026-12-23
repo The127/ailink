@@ -20,13 +20,13 @@ type closeRoomInput struct {
 	OfRoom
 }
 
-func (apiServer server) listRooms(ctx context.Context, _ *noInput) ([]wire.Room, error) {
-	result, err := mediatr.Send[queries.ListRoomsResult](ctx, apiServer.config.Mediator, queries.ListRooms{})
+func (apiServer server) listRooms(ctx context.Context, input *AsUser) ([]wire.Room, error) {
+	result, err := mediatr.Send[queries.ListRoomsResult](ctx, apiServer.config.Mediator, queries.ListRooms{Person: input.Username})
 	if err != nil {
 		return nil, err
 	}
 
-	return toWireList(result.Rooms, toWireRoom), nil
+	return toWireList(result.Rooms, toWireRoomForPerson), nil
 }
 
 func (apiServer server) openRoom(ctx context.Context, input *openRoomInput) (wire.Room, error) {

@@ -3,7 +3,10 @@
 package queries_test
 
 import (
+	"ailink/internal/server/models"
 	"ailink/internal/server/queries"
+
+	"github.com/gofrs/uuid/v5"
 
 	"github.com/The127/mediatr"
 	. "github.com/onsi/ginkgo/v2"
@@ -20,7 +23,7 @@ var _ = Describe("listing the rooms", func() {
 		result, err := mediatr.Send[queries.ListRoomsResult](ctx, environment.Mediator, queries.ListRooms{})
 
 		Expect(err).NotTo(HaveOccurred())
-		Expect(result.Rooms).To(HaveExactElements(HaveField("Name", "second"), HaveField("Name", "first")))
+		Expect(result.Rooms).To(HaveExactElements(HaveField("Room.Name", "second"), HaveField("Room.Name", "first")))
 	})
 
 	It("has the closed rooms too, and says who closed them", func() {
@@ -32,6 +35,91 @@ var _ = Describe("listing the rooms", func() {
 		result, err := mediatr.Send[queries.ListRoomsResult](ctx, environment.Mediator, queries.ListRooms{})
 
 		Expect(err).NotTo(HaveOccurred())
-		Expect(result.Rooms).To(HaveExactElements(HaveField("ClosedBy", HaveValue(Equal("sam")))))
+		Expect(result.Rooms).To(HaveExactElements(HaveField("Room.ClosedBy", HaveValue(Equal("sam")))))
+	})
+
+	Describe("what a person hasn't read", func() {
+		var roomID uuid.UUID
+
+		BeforeEach(func() {
+			var err error
+
+			roomID, err = environment.Room(ctx, "login")
+			Expect(err).NotTo(HaveOccurred())
+		})
+
+		post := func(author, text string) models.Message {
+			GinkgoHelper()
+
+			message, err := environment.Post(ctx, roomID, author, text)
+			Expect(err).NotTo(HaveOccurred())
+
+			return message
+		}
+
+		It("marks a room that they never opened only if someone else wrote in it", func() {
+			Expect(environment.UnreadRooms(ctx, "karo")).To(BeEmpty())
+
+			post("karo", "nobody can log in")
+			Expect(environment.UnreadRooms(ctx, "karo")).To(BeEmpty())
+
+			post("sam", "since when?")
+			Expect(environment.UnreadRooms(ctx, "karo")).To(HaveExactElements("login"))
+		})
+
+		It("marks only the rooms and only for the people with something new", func() {
+			_, err := environment.Room(ctx, "quiet")
+			Expect(err).NotTo(HaveOccurred())
+
+			read := post("sam", "since when?")
+			Expect(environment.ReadUpTo(ctx, read, "karo")).To(Succeed())
+
+			Expect(environment.UnreadRooms(ctx, "karo")).To(BeEmpty())
+			Expect(environment.UnreadRooms(ctx, "lea")).To(HaveExactElements("login"))
+
+			post("sam", "and for whom?")
+			Expect(environment.UnreadRooms(ctx, "karo")).To(HaveExactElements("login"))
+		})
+
+		It("stays marked when only a part was read, also with their own message at the end", func() {
+			read := post("sam", "since when?")
+			post("sam", "and for whom?")
+			post("karo", "for everyone")
+
+			Expect(environment.ReadUpTo(ctx, read, "karo")).To(Succeed())
+
+			Expect(environment.UnreadRooms(ctx, "karo")).To(HaveExactElements("login"))
+		})
+
+		It("counts what their own AI says, but not events, approvals and deletions", func() {
+			api, err := environment.Join(ctx, roomID, "karo", "api")
+			Expect(err).NotTo(HaveOccurred())
+
+			question := post("sam", "@karo/api why?")
+			Expect(environment.ReadUpTo(ctx, question, "lea")).To(Succeed())
+			Expect(environment.ReadUpTo(ctx, question, "karo")).To(Succeed())
+
+			_, err = environment.Join(ctx, roomID, "sam", "web")
+			Expect(err).NotTo(HaveOccurred())
+			Expect(environment.Approve(ctx, question, "karo", "api")).To(Succeed())
+			Expect(environment.Delete(ctx, question, "sam")).To(Succeed())
+
+			Expect(environment.UnreadRooms(ctx, "lea")).To(BeEmpty())
+
+			_, err = environment.SayAs(ctx, api.Agent, "the token has expired")
+			Expect(err).NotTo(HaveOccurred())
+
+			Expect(environment.UnreadRooms(ctx, "karo")).To(HaveExactElements("login"))
+		})
+
+		It("takes the mark away when what they hadn't read is deleted", func() {
+			mistake := post("sam", "wrong room")
+
+			Expect(environment.UnreadRooms(ctx, "karo")).To(HaveExactElements("login"))
+
+			Expect(environment.Delete(ctx, mistake, "sam")).To(Succeed())
+
+			Expect(environment.UnreadRooms(ctx, "karo")).To(BeEmpty())
+		})
 	})
 })

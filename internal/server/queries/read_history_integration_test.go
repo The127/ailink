@@ -148,4 +148,33 @@ var _ = Describe("reading the history of a room", func() {
 
 		Expect(err).To(MatchError(models.ErrNoRoom))
 	})
+
+	It("names the oldest message of others that the person hasn't read, also if it is older than the newest part", func() {
+		fill(2)
+
+		read, err := environment.Post(ctx, roomID, "sam", "read")
+		Expect(err).NotTo(HaveOccurred())
+		Expect(environment.ReadUpTo(ctx, read, "karo")).To(Succeed())
+		Expect(environment.FirstUnread(ctx, roomID, "karo")).To(BeNil())
+
+		Expect(environment.Say(ctx, roomID, "karo", "my own")).To(Succeed())
+		unread, err := environment.Post(ctx, roomID, "sam", "new")
+		Expect(err).NotTo(HaveOccurred())
+		fill(101)
+
+		Expect(environment.FirstUnread(ctx, roomID, "karo")).To(HaveValue(Equal(unread.ID)))
+	})
+
+	It("names no unread message in an older part", func() {
+		fill(2)
+
+		newest, err := environment.ReadHistory(ctx, roomID, uuid.Nil)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(newest.FirstUnreadID).To(HaveValue(Equal(newest.Messages[1].ID)))
+
+		older, err := environment.ReadHistory(ctx, roomID, newest.Messages[1].ID)
+
+		Expect(err).NotTo(HaveOccurred())
+		Expect(older.FirstUnreadID).To(BeNil())
+	})
 })
