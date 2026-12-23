@@ -14,10 +14,16 @@ import (
 )
 
 var _ = Describe("inviting an AI", func() {
-	It("returns a code that runs out", func() {
-		roomID, err := environment.Room(ctx, "login")
-		Expect(err).NotTo(HaveOccurred())
+	var roomID uuid.UUID
 
+	BeforeEach(func() {
+		var err error
+
+		roomID, err = environment.Room(ctx, "login")
+		Expect(err).NotTo(HaveOccurred())
+	})
+
+	It("returns a code that runs out", func() {
 		result, err := mediatr.Send[commands.InviteAgentResult](ctx, environment.Mediator, commands.InviteAgent{RoomID: roomID, Owner: "karo", Name: "api"})
 
 		Expect(err).NotTo(HaveOccurred())
