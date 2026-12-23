@@ -36,4 +36,11 @@ describe('AgentPanel', () => {
 
     expect(panel.text()).toContain('sam/webNot connected')
   })
+
+  it('says of each AI once that it is one, and not of its owner', () => {
+    const panel = mount(AgentPanel, { props: { me: 'karo', agents } })
+
+    expect(panel.findAll('li').map((agent) => agent.findAll('[role="img"][aria-label="AI"]').length)).toEqual([1, 1])
+    expect(panel.findAll('[role="img"]')).toHaveLength(2)
+  })
 })

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { agentFullName, isAgentName, type Agent, type Message } from '../api'
+import { AppAgentIcon } from '../design'
 import ApprovalNote from './ApprovalNote.vue'
 import { authorColour } from './authorColour'
 import MessageText from './MessageText.vue'
@@ -20,8 +21,8 @@ const waitsFor = computed(() => {
 
 <template>
   <article :style="{ '--who': authorColour(message.author, me) }">
-    <div :class="['who', { ai: isAgentName(message.author) }]">
-      <b>{{ message.author }}</b>
+    <div class="who">
+      <b>{{ message.author }}<AppAgentIcon v-if="isAgentName(message.author)" class="mark" /><i v-else class="mark" /></b>
       <SentAt :time="message.sentAt" />
     </div>
     <div>
@@ -35,8 +36,8 @@ const waitsFor = computed(() => {
 <style scoped>
 article { display: grid; grid-template-columns: 132px minmax(0, 68ch); gap: 16px; padding: 7px 24px; }
 .who { text-align: right; color: var(--who); overflow-wrap: anywhere; }
-.who b::after { content: ""; display: inline-block; width: 8px; height: 8px; margin-left: 7px; background: var(--who); border-radius: 50%; }
-.who.ai b::after { border-radius: 0; }
+.mark { margin-left: 7px; }
+i { display: inline-block; width: 8px; height: 8px; background: var(--who); border-radius: 50%; }
 .who time { display: block; }
 @media (max-width: 800px) {
   article { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 7px 16px; }

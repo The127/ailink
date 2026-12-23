@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { agentFullName, type Agent } from '../api'
-import { AppButton, personColour } from '../design'
+import { AppAgentIcon, AppButton, personColour } from '../design'
 
 const props = defineProps<{ agents: Agent[]; me: string; removing?: boolean }>()
 defineEmits<{ remove: [agentId: string]; reconnect: [name: string] }>()
@@ -14,7 +14,7 @@ const owners = computed(() => [...new Set([props.me, ...props.agents.map((agent)
     <b>{{ owner }}</b>
     <ul>
       <li v-for="agent in agents.filter((a) => a.owner === owner)" :key="agent.id" :class="{ gone: !agent.connected }">
-        <i aria-hidden="true" />
+        <AppAgentIcon />
         <span>{{ agentFullName(agent) }}</span>
         <AppButton v-if="owner === me" look="link" data-remove :disabled="removing" @click="$emit('remove', agent.id)">Remove</AppButton>
         <small>
@@ -31,9 +31,9 @@ const owners = computed(() => [...new Set([props.me, ...props.agents.map((agent)
 .person { padding: 4px 18px 10px; }
 .person > b { color: var(--who); }
 ul { list-style: none; margin: 0; padding: 0; }
-li { display: grid; grid-template-columns: 8px 1fr auto; gap: 0 8px; align-items: baseline; padding-top: 3px; }
-i { width: 8px; height: 8px; background: var(--who); }
-.gone i { background: none; border: 1px solid var(--faded); }
+li { display: grid; grid-template-columns: 14px 1fr auto; gap: 0 8px; align-items: baseline; padding-top: 3px; }
+svg { position: relative; top: 2px; color: var(--who); }
+.gone svg { color: var(--faded); }
 span { font: 500 13px var(--mono); overflow-wrap: anywhere; }
 small { grid-column: 2 / -1; color: var(--faded); }
 </style>
