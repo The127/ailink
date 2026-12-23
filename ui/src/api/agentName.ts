@@ -1,4 +1,4 @@
-import type { Agent } from './client'
+import type { Agent } from './generated'
 
 // The server calls an AI "owner/name", like "karo/api", and a person by their
 // username alone. A message's author can be either.

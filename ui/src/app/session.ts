@@ -1,4 +1,5 @@
 import { UserManager, type User } from 'oidc-client-ts'
+import { readConfig } from '../api'
 
 export interface Session {
   token: () => string
@@ -11,7 +12,7 @@ const callbackPath = '/auth/callback'
 // startSession returns once someone is logged in. Until then the browser is away
 // at the issuer, and the promise stays open.
 export async function startSession(): Promise<Session> {
-  const config = (await (await fetch('/api/config')).json()) as { issuer: string; clientId: string; scopes: string }
+  const config = await readConfig()
   const manager = new UserManager({
     authority: config.issuer,
     client_id: config.clientId,

@@ -1,32 +1,16 @@
-export interface Room {
-  id: string
-  name: string
-  openedBy: string
-  openedAt: string
-}
-
-export interface Message {
-  id: string
-  author: string
-  text: string
-  sentAt: string
-  // Set by the server when the author joins or leaves the room. There is no text then.
-  event?: 'joined' | 'left'
-  // Set on the message by which an owner approves another AI's question.
-  approval?: { messageId: string; agent: string }
-}
-
-export interface Agent {
-  id: string
-  owner: string
-  name: string
-  connected: boolean
-}
-
-export interface Invite {
-  code: string
-  expiresAt: string
-}
+import {
+  approveQuestion,
+  getConfig,
+  getMe,
+  inviteAgent,
+  listAgents,
+  listRooms,
+  openRoom,
+  postMessage,
+  readMessages,
+  removeAgent,
+} from './generated'
+import { createClient } from './generated/client'
 
 export class ApiError extends Error {
   constructor(
@@ -45,31 +29,43 @@ export interface ApiOptions {
 
 export type Api = ReturnType<typeof createApi>
 
-export function createApi({ token, onLoggedOut, send = (...args) => fetch(...args) }: ApiOptions) {
-  async function call<T>(path: string, init: { method?: string; body?: unknown; signal?: AbortSignal } = {}): Promise<T> {
-    const response = await send(`/api${path}`, {
-      method: init.method ?? (init.body === undefined ? 'GET' : 'POST'),
-      headers: { Authorization: `Bearer ${token()}` },
-      body: init.body === undefined ? undefined : JSON.stringify(init.body),
-      signal: init.signal,
-    })
-    if (response.status === 401) onLoggedOut()
+function connect({ token, onLoggedOut, send }: Partial<ApiOptions>) {
+  const client = createClient({
+    auth: token,
+    fetch: send,
+    // Otherwise the client hands a web page from a proxy to the caller as if it were the answer.
+    parseAs: 'json',
+    // The generated types already say that every call throws, but a new client doesn't by itself.
+    throwOnError: true,
+  })
+  // The client itself would throw the server's text as a plain string.
+  client.interceptors.response.use(async (response) => {
+    if (response.status === 401) onLoggedOut?.()
     if (!response.ok) throw new ApiError(response.status, (await response.text()).trim())
-    return (await response.json()) as T
-  }
+    return response
+  })
+  return client
+}
+
+// Tells where to log in, so it works before there is a token.
+export function readConfig(send?: typeof fetch) {
+  return getConfig({ client: connect({ send }) })
+}
+
+export function createApi(options: ApiOptions) {
+  const client = connect(options)
 
   return {
-    me: () => call<{ username: string }>('/me'),
-    rooms: () => call<Room[]>('/rooms'),
-    openRoom: (name: string) => call<Room>('/rooms', { body: { name } }),
+    me: () => getMe({ client }),
+    rooms: () => listRooms({ client }),
+    openRoom: (name: string) => openRoom({ client, body: { name } }),
     messages: (roomId: string, after: string, signal: AbortSignal) =>
-      call<Message[]>(`/rooms/${roomId}/messages${after && `?after=${after}`}`, { signal }),
-    post: (roomId: string, text: string) => call<Message>(`/rooms/${roomId}/messages`, { body: { text } }),
+      readMessages({ client, path: { room: roomId }, query: { after: after || undefined }, signal }),
+    post: (roomId: string, text: string) => postMessage({ client, path: { room: roomId }, body: { text } }),
     approve: (roomId: string, messageId: string, agent: string) =>
-      call<Message>(`/rooms/${roomId}/messages/${messageId}/approvals`, { body: { agent } }),
-    agents: (roomId: string) => call<Agent[]>(`/rooms/${roomId}/agents`),
-    invite: (roomId: string, name: string) => call<Invite>(`/rooms/${roomId}/invites`, { body: { name } }),
-    removeAgent: (roomId: string, agentId: string) =>
-      call<object>(`/rooms/${roomId}/agents/${agentId}`, { method: 'DELETE' }),
+      approveQuestion({ client, path: { room: roomId, message: messageId }, body: { agent } }),
+    agents: (roomId: string) => listAgents({ client, path: { room: roomId } }),
+    invite: (roomId: string, name: string) => inviteAgent({ client, path: { room: roomId }, body: { name } }),
+    removeAgent: (roomId: string, agentId: string) => removeAgent({ client, path: { room: roomId, agent: agentId } }),
   }
 }
