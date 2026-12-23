@@ -145,9 +145,7 @@ func recentThread(ctx context.Context, session *linq.Session, roomID uuid.UUID) 
 // database refuses a second AI of one name, and the event with it.
 func (handler *JoinRoomHandler) addOrReplace(ctx context.Context, session *linq.Session, newcomer models.Agent) (*models.Agent, error) {
 	existing, err := session.Source[models.Agent]().
-		Where(func(agent models.Agent) bool {
-			return agent.RoomID == newcomer.RoomID && agent.Owner == newcomer.Owner && agent.Name == newcomer.Name
-		}).
+		Where(models.AgentWithKey(models.AgentKey{RoomID: newcomer.RoomID, Owner: newcomer.Owner, Name: newcomer.Name})).
 		First(ctx)
 	if err == nil {
 		existing.TokenHash = newcomer.TokenHash

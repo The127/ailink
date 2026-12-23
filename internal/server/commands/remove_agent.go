@@ -3,8 +3,6 @@ package commands
 import (
 	"ailink/internal/server/models"
 	"context"
-	"errors"
-	"fmt"
 
 	"github.com/gofrs/uuid/v5"
 
@@ -43,12 +41,8 @@ func (handler *RemoveAgentHandler) Handle(ctx context.Context, command RemoveAge
 				return storedAgent.ID == command.AgentID && storedAgent.RoomID == command.RoomID && storedAgent.Owner == command.Owner
 			}).
 			First(ctx)
-		if errors.Is(err, linq.ErrNotFound) {
-			return models.ErrNoAgent
-		}
-
 		if err != nil {
-			return fmt.Errorf("reading the AI: %w", err)
+			return models.AgentReadError(err)
 		}
 
 		left, err := newEvent(handler.idGenerator, agent.RoomID, agent.FullName(), models.Left, handler.clock.Now().UTC())

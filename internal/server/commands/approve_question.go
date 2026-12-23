@@ -42,22 +42,14 @@ func NewApproveQuestionHandler(db *linq.DB, clock clock.Service, idGenerator uui
 // database refuses a second approval.
 func (handler *ApproveQuestionHandler) Handle(ctx context.Context, command ApproveQuestion) (ApproveQuestionResult, error) {
 	agent, err := handler.db.NewSession().Source[models.Agent]().AsNoTracking().
-		Where(func(storedAgent models.Agent) bool {
-			return storedAgent.RoomID == command.RoomID && storedAgent.Owner == command.Owner && storedAgent.Name == command.AgentName
-		}).
+		Where(models.AgentWithKey(models.AgentKey{RoomID: command.RoomID, Owner: command.Owner, Name: command.AgentName})).
 		First(ctx)
-	if errors.Is(err, linq.ErrNotFound) {
-		return ApproveQuestionResult{}, models.ErrNoAgent
-	}
-
 	if err != nil {
-		return ApproveQuestionResult{}, fmt.Errorf("reading the AI: %w", err)
+		return ApproveQuestionResult{}, models.AgentReadError(err)
 	}
 
 	question, err := handler.db.NewSession().Source[models.Message]().AsNoTracking().
-		Where(func(storedMessage models.Message) bool {
-			return storedMessage.ID == command.MessageID && storedMessage.RoomID == command.RoomID
-		}).
+		Where(models.MessageInRoom(command.RoomID, command.MessageID)).
 		First(ctx)
 	if errors.Is(err, linq.ErrNotFound) {
 		return ApproveQuestionResult{}, models.ErrNoQuestion

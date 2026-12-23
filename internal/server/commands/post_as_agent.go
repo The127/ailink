@@ -3,8 +3,6 @@ package commands
 import (
 	"ailink/internal/server/models"
 	"context"
-	"errors"
-	"fmt"
 
 	"github.com/gofrs/uuid/v5"
 
@@ -47,14 +45,10 @@ func (handler *PostAsAgentHandler) Handle(ctx context.Context, command PostAsAge
 
 	err = saveWithRetry(ctx, handler.db, func(session *linq.Session) error {
 		agent, err := session.Source[models.Agent]().
-			Where(func(storedAgent models.Agent) bool { return storedAgent.TokenHash == command.Agent.TokenHash }).
+			Where(models.AgentWithTokenHash(command.Agent.TokenHash)).
 			First(ctx)
-		if errors.Is(err, linq.ErrNotFound) {
-			return models.ErrNoAgent
-		}
-
 		if err != nil {
-			return fmt.Errorf("reading the AI: %w", err)
+			return models.AgentReadError(err)
 		}
 
 		agent.PostCount++
