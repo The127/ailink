@@ -13,18 +13,18 @@ import (
 
 var _ = Describe("finding an AI by its token", func() {
 	It("knows no token it did not give out", func() {
-		_, err := mediatr.Send[queries.FindAgentResult](ctx, env.Mediator, queries.FindAgent{Token: "nope"})
+		_, err := mediatr.Send[queries.FindAgentResult](ctx, environment.Mediator, queries.FindAgent{Token: "nope"})
 
 		Expect(err).To(MatchError(models.ErrNoAgent))
 	})
 
 	It("finds the AI", func() {
-		roomID, err := env.Room(ctx, "login")
+		roomID, err := environment.Room(ctx, "login")
 		Expect(err).NotTo(HaveOccurred())
-		joined, err := env.Join(ctx, roomID, "karo", "api")
+		joined, err := environment.Join(ctx, roomID, "karo", "api")
 		Expect(err).NotTo(HaveOccurred())
 
-		result, err := mediatr.Send[queries.FindAgentResult](ctx, env.Mediator, queries.FindAgent{Token: joined.Token})
+		result, err := mediatr.Send[queries.FindAgentResult](ctx, environment.Mediator, queries.FindAgent{Token: joined.Token})
 
 		Expect(err).NotTo(HaveOccurred())
 		Expect(result.Agent.ID).To(Equal(joined.Agent.ID))

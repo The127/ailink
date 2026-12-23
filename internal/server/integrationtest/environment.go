@@ -34,43 +34,43 @@ type Environment struct {
 }
 
 // New creates an environment whose database lives in dir.
-func New(ctx context.Context, dir string) (*Environment, error) {
-	database, closeDatabase, err := db.Open(ctx, filepath.Join(dir, "ailink.db"))
+func New(ctx context.Context, directory string) (*Environment, error) {
+	database, closeDatabase, err := db.Open(ctx, filepath.Join(directory, "ailink.db"))
 	if err != nil {
 		return nil, err
 	}
 
 	clockService, setTime := clock.NewMockClock(Start)
-	env := &Environment{DB: database, Clock: clockService, SetTime: setTime, Hub: hub.New(clockService), Close: closeDatabase}
-	env.Mediator = setup.Mediator(setup.Services{DB: database, Clock: clockService, Random: random.NewCryptoRandom(), Hub: env.Hub})
+	environment := &Environment{DB: database, Clock: clockService, SetTime: setTime, Hub: hub.New(clockService), Close: closeDatabase}
+	environment.Mediator = setup.Mediator(setup.Services{DB: database, Clock: clockService, Random: random.NewCryptoRandom(), Hub: environment.Hub})
 
-	return env, nil
+	return environment, nil
 }
 
 // Room opens a room and returns its ID.
-func (e *Environment) Room(ctx context.Context, name string) (uuid.UUID, error) {
-	result, err := mediatr.Send[commands.OpenRoomResult](ctx, e.Mediator, commands.OpenRoom{Name: name, OpenedBy: "karo"})
+func (environment *Environment) Room(ctx context.Context, name string) (uuid.UUID, error) {
+	result, err := mediatr.Send[commands.OpenRoomResult](ctx, environment.Mediator, commands.OpenRoom{Name: name, OpenedBy: "karo"})
 	return result.Room.ID, err
 }
 
 // Say posts a message.
-func (e *Environment) Say(ctx context.Context, roomID uuid.UUID, author, text string) error {
-	_, err := mediatr.Send[commands.PostMessageResult](ctx, e.Mediator, commands.PostMessage{RoomID: roomID, Author: author, Text: text})
+func (environment *Environment) Say(ctx context.Context, roomID uuid.UUID, author, text string) error {
+	_, err := mediatr.Send[commands.PostMessageResult](ctx, environment.Mediator, commands.PostMessage{RoomID: roomID, Author: author, Text: text})
 	return err
 }
 
 // Invite returns a code for owner/name.
-func (e *Environment) Invite(ctx context.Context, roomID uuid.UUID, owner, name string) (string, error) {
-	result, err := mediatr.Send[commands.InviteAgentResult](ctx, e.Mediator, commands.InviteAgent{RoomID: roomID, Owner: owner, Name: name})
+func (environment *Environment) Invite(ctx context.Context, roomID uuid.UUID, owner, name string) (string, error) {
+	result, err := mediatr.Send[commands.InviteAgentResult](ctx, environment.Mediator, commands.InviteAgent{RoomID: roomID, Owner: owner, Name: name})
 	return result.Code, err
 }
 
 // Join invites owner/name and joins with the code.
-func (e *Environment) Join(ctx context.Context, roomID uuid.UUID, owner, name string) (commands.JoinRoomResult, error) {
-	code, err := e.Invite(ctx, roomID, owner, name)
+func (environment *Environment) Join(ctx context.Context, roomID uuid.UUID, owner, name string) (commands.JoinRoomResult, error) {
+	code, err := environment.Invite(ctx, roomID, owner, name)
 	if err != nil {
 		return commands.JoinRoomResult{}, err
 	}
 
-	return mediatr.Send[commands.JoinRoomResult](ctx, e.Mediator, commands.JoinRoom{Code: code})
+	return mediatr.Send[commands.JoinRoomResult](ctx, environment.Mediator, commands.JoinRoom{Code: code})
 }

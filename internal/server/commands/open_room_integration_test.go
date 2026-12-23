@@ -15,7 +15,7 @@ import (
 
 var _ = Describe("opening a room", func() {
 	It("keeps who opened it and when", func() {
-		result, err := mediatr.Send[commands.OpenRoomResult](ctx, env.Mediator, commands.OpenRoom{Name: "login", OpenedBy: "sam"})
+		result, err := mediatr.Send[commands.OpenRoomResult](ctx, environment.Mediator, commands.OpenRoom{Name: "login", OpenedBy: "sam"})
 
 		Expect(err).NotTo(HaveOccurred())
 		stamp, err := uuid.TimestampFromV7(result.Room.ID)

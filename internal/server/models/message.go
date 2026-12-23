@@ -56,8 +56,8 @@ type Approval struct {
 
 // Asks reports whether the message is another AI asking the AI with that name,
 // which its owner has to approve.
-func (m Message) Asks(name string) bool {
-	return IsAI(m.Author) && m.Author != name && wire.Mentions(m.Text, name)
+func (message Message) Asks(name string) bool {
+	return IsAI(message.Author) && message.Author != name && wire.Mentions(message.Text, name)
 }
 
 // IsAI tells by the name: a person's username can't hold a slash.
@@ -66,12 +66,14 @@ func IsAI(author string) bool { return strings.Contains(author, "/") }
 // VisibleTo drops events, which nobody said, the AI's own messages and what
 // other AIs ask of it. Those wait for the owner's approval.
 func VisibleTo(agent Agent, thread []Message) []Message {
-	return slices.DeleteFunc(slices.Clone(thread), func(m Message) bool {
-		return m.Event != nil || m.Author == agent.FullName() || (IsAI(m.Author) && wire.Mentions(m.Text, agent.FullName()))
+	return slices.DeleteFunc(slices.Clone(thread), func(message Message) bool {
+		return message.Event != nil || message.Author == agent.FullName() || (IsAI(message.Author) && wire.Mentions(message.Text, agent.FullName()))
 	})
 }
 
 // Wakes reports whether one of the messages is a person asking the AI.
 func Wakes(agent Agent, thread []Message) bool {
-	return slices.ContainsFunc(thread, func(m Message) bool { return !IsAI(m.Author) && wire.Mentions(m.Text, agent.FullName()) })
+	return slices.ContainsFunc(thread, func(message Message) bool {
+		return !IsAI(message.Author) && wire.Mentions(message.Text, agent.FullName())
+	})
 }

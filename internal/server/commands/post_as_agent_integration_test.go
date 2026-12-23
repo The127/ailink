@@ -26,14 +26,14 @@ var _ = Describe("an AI posting", func() {
 	BeforeEach(func() {
 		var err error
 
-		roomID, err = env.Room(ctx, "login")
+		roomID, err = environment.Room(ctx, "login")
 		Expect(err).NotTo(HaveOccurred())
-		joined, err = env.Join(ctx, roomID, "karo", "api")
+		joined, err = environment.Join(ctx, roomID, "karo", "api")
 		Expect(err).NotTo(HaveOccurred())
 	})
 
 	post := func() (commands.PostAsAgentResult, error) {
-		return mediatr.Send[commands.PostAsAgentResult](ctx, env.Mediator, commands.PostAsAgent{Agent: joined.Agent, Text: "on it"})
+		return mediatr.Send[commands.PostAsAgentResult](ctx, environment.Mediator, commands.PostAsAgent{Agent: joined.Agent, Text: "on it"})
 	}
 
 	It("signs the message with the AI's full name", func() {
@@ -41,7 +41,7 @@ var _ = Describe("an AI posting", func() {
 	})
 
 	It("is refused once the AI was removed", func() {
-		_, err := mediatr.Send[commands.RemoveAgentResult](ctx, env.Mediator,
+		_, err := mediatr.Send[commands.RemoveAgentResult](ctx, environment.Mediator,
 			commands.RemoveAgent{RoomID: roomID, AgentID: joined.Agent.ID, Owner: "karo"})
 		Expect(err).NotTo(HaveOccurred())
 
@@ -54,7 +54,7 @@ var _ = Describe("an AI posting", func() {
 	meanwhile := func(something func()) {
 		done := false
 
-		env.DB.OnSaving(func(context.Context, *linq.SaveContext) error {
+		environment.DB.OnSaving(func(context.Context, *linq.SaveContext) error {
 			if !done {
 				done = true
 
@@ -67,7 +67,7 @@ var _ = Describe("an AI posting", func() {
 
 	It("is refused when the AI is removed while it posts", func() {
 		meanwhile(func() {
-			_, err := mediatr.Send[commands.RemoveAgentResult](ctx, env.Mediator,
+			_, err := mediatr.Send[commands.RemoveAgentResult](ctx, environment.Mediator,
 				commands.RemoveAgent{RoomID: roomID, AgentID: joined.Agent.ID, Owner: "karo"})
 			Expect(err).NotTo(HaveOccurred())
 		})
@@ -75,13 +75,13 @@ var _ = Describe("an AI posting", func() {
 		_, err := post()
 
 		Expect(err).To(MatchError(models.ErrNoAgent))
-		Expect(env.Say(ctx, roomID, "sam", "anyone?")).To(Succeed())
+		Expect(environment.Say(ctx, roomID, "sam", "anyone?")).To(Succeed())
 		Expect(happened(roomID)).To(Equal([]string{"karo/api joined", "karo/api left", "sam joined", "sam: anyone?"}))
 	})
 
 	It("is refused when a new session takes its place while it posts", func() {
 		meanwhile(func() {
-			_, err := env.Join(ctx, roomID, "karo", "api")
+			_, err := environment.Join(ctx, roomID, "karo", "api")
 			Expect(err).NotTo(HaveOccurred())
 		})
 

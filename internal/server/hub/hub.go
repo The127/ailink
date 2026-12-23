@@ -31,36 +31,36 @@ func New(clock clock.Service) *Hub {
 
 // Changed returns a channel that closes at the next Announce. Take it before
 // reading, so that a change in between is not missed.
-func (h *Hub) Changed() <-chan struct{} {
-	h.mutex.Lock()
-	defer h.mutex.Unlock()
+func (hub *Hub) Changed() <-chan struct{} {
+	hub.mutex.Lock()
+	defer hub.mutex.Unlock()
 
-	return h.changed
+	return hub.changed
 }
 
 // Announce wakes everyone who waits for a change.
-func (h *Hub) Announce() {
-	h.mutex.Lock()
-	defer h.mutex.Unlock()
+func (hub *Hub) Announce() {
+	hub.mutex.Lock()
+	defer hub.mutex.Unlock()
 
-	close(h.changed)
-	h.changed = make(chan struct{})
+	close(hub.changed)
+	hub.changed = make(chan struct{})
 }
 
 // Heard notes that the AI is listening now.
-func (h *Hub) Heard(agentID uuid.UUID) {
-	h.mutex.Lock()
-	defer h.mutex.Unlock()
+func (hub *Hub) Heard(agentID uuid.UUID) {
+	hub.mutex.Lock()
+	defer hub.mutex.Unlock()
 
-	h.lastHeard[agentID] = h.clock.Now()
+	hub.lastHeard[agentID] = hub.clock.Now()
 }
 
 // Connected reports whether the AI listened recently.
-func (h *Hub) Connected(agentID uuid.UUID) bool {
-	h.mutex.Lock()
-	defer h.mutex.Unlock()
+func (hub *Hub) Connected(agentID uuid.UUID) bool {
+	hub.mutex.Lock()
+	defer hub.mutex.Unlock()
 
-	heard, found := h.lastHeard[agentID]
+	heard, found := hub.lastHeard[agentID]
 
-	return found && h.clock.Now().Sub(heard) < connectedFor
+	return found && hub.clock.Now().Sub(heard) < connectedFor
 }

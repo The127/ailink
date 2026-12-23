@@ -32,20 +32,20 @@ type PostMessageHandler struct {
 }
 
 // NewPostMessageHandler returns the handler.
-func NewPostMessageHandler(db *linq.DB, clock clock.Service, ids uuid.Generator) *PostMessageHandler {
-	return &PostMessageHandler{db: db, clock: clock, ids: ids}
+func NewPostMessageHandler(db *linq.DB, clock clock.Service, idGenerator uuid.Generator) *PostMessageHandler {
+	return &PostMessageHandler{db: db, clock: clock, ids: idGenerator}
 }
 
 // Handle stores the message.
-func (h *PostMessageHandler) Handle(ctx context.Context, command PostMessage) (PostMessageResult, error) {
-	id, err := h.ids.NewV7()
+func (handler *PostMessageHandler) Handle(ctx context.Context, command PostMessage) (PostMessageResult, error) {
+	id, err := handler.ids.NewV7()
 	if err != nil {
 		return PostMessageResult{}, fmt.Errorf("making an ID for the message: %w", err)
 	}
 
-	message := &models.Message{ID: id, RoomID: command.RoomID, Author: command.Author, Text: command.Text, SentAt: h.clock.Now().UTC()}
+	message := &models.Message{ID: id, RoomID: command.RoomID, Author: command.Author, Text: command.Text, SentAt: handler.clock.Now().UTC()}
 
-	err = insertAsPerson(ctx, h.db, h.ids, message)
+	err = insertAsPerson(ctx, handler.db, handler.ids, message)
 	if errors.Is(err, linq.ErrForeignKeyViolation) {
 		return PostMessageResult{}, models.ErrNoRoom
 	}

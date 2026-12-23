@@ -14,16 +14,16 @@ import (
 
 var _ = Describe("marking as read", func() {
 	It("only moves forward, also when many mark at once", func() {
-		roomID, err := env.Room(ctx, "login")
+		roomID, err := environment.Room(ctx, "login")
 		Expect(err).NotTo(HaveOccurred())
-		joined, err := env.Join(ctx, roomID, "karo", "api")
+		joined, err := environment.Join(ctx, roomID, "karo", "api")
 		Expect(err).NotTo(HaveOccurred())
 
 		for range 20 {
-			Expect(env.Say(ctx, roomID, "sam", "hi")).To(Succeed())
+			Expect(environment.Say(ctx, roomID, "sam", "hi")).To(Succeed())
 		}
 
-		thread, err := mediatr.Send[queries.WaitMessagesResult](ctx, env.Mediator, queries.WaitMessages{RoomID: roomID})
+		thread, err := mediatr.Send[queries.WaitMessagesResult](ctx, environment.Mediator, queries.WaitMessages{RoomID: roomID})
 		Expect(err).NotTo(HaveOccurred())
 
 		var marks sync.WaitGroup
@@ -31,14 +31,14 @@ var _ = Describe("marking as read", func() {
 			marks.Go(func() {
 				defer GinkgoRecover()
 
-				_, err := mediatr.Send[commands.MarkReadResult](ctx, env.Mediator, commands.MarkRead{AgentID: joined.Agent.ID, MessageID: message.ID})
+				_, err := mediatr.Send[commands.MarkReadResult](ctx, environment.Mediator, commands.MarkRead{AgentID: joined.Agent.ID, MessageID: message.ID})
 				Expect(err).NotTo(HaveOccurred())
 			})
 		}
 
 		marks.Wait()
 
-		found, err := mediatr.Send[queries.FindAgentResult](ctx, env.Mediator, queries.FindAgent{Token: joined.Token})
+		found, err := mediatr.Send[queries.FindAgentResult](ctx, environment.Mediator, queries.FindAgent{Token: joined.Token})
 
 		Expect(err).NotTo(HaveOccurred())
 

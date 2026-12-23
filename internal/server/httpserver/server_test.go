@@ -46,12 +46,12 @@ func TestServeFinishesARunningRequestBeforeItReturns(t *testing.T) {
 	notifier, listener := open(t)
 	ctx, stop := context.WithCancel(t.Context())
 	started := make(chan struct{})
-	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	handler := http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		close(started)
-		<-r.Context().Done()
+		<-request.Context().Done()
 		time.Sleep(100 * time.Millisecond) //nolint:forbidigo // the handler has work left to do
 
-		_, _ = w.Write([]byte("done"))
+		_, _ = writer.Write([]byte("done"))
 	})
 	served := make(chan error, 1)
 	answered := make(chan string, 1)

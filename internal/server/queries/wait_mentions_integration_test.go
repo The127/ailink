@@ -25,10 +25,10 @@ var _ = Describe("waiting for mentions", func() {
 	BeforeEach(func() {
 		var err error
 
-		roomID, err = env.Room(ctx, "login")
+		roomID, err = environment.Room(ctx, "login")
 		Expect(err).NotTo(HaveOccurred())
-		Expect(env.Say(ctx, roomID, "sam", "@karo/api before you came")).To(Succeed())
-		joined, err = env.Join(ctx, roomID, "karo", "api")
+		Expect(environment.Say(ctx, roomID, "sam", "@karo/api before you came")).To(Succeed())
+		joined, err = environment.Join(ctx, roomID, "karo", "api")
 		Expect(err).NotTo(HaveOccurred())
 	})
 
@@ -36,7 +36,7 @@ var _ = Describe("waiting for mentions", func() {
 		waiting, cancel := context.WithTimeout(ctx, limit)
 		defer cancel()
 
-		return mediatr.Send[queries.WaitMentionsResult](waiting, env.Mediator, queries.WaitMentions{Agent: joined.Agent})
+		return mediatr.Send[queries.WaitMentionsResult](waiting, environment.Mediator, queries.WaitMentions{Agent: joined.Agent})
 	}
 
 	It("is not woken by what was said before it came", func() {
@@ -46,8 +46,8 @@ var _ = Describe("waiting for mentions", func() {
 	})
 
 	It("wakes on a person's mention and returns all it has not read", func() {
-		Expect(env.Say(ctx, roomID, "sam", "the build is red")).To(Succeed())
-		Expect(env.Say(ctx, roomID, "sam", "@karo/api why?")).To(Succeed())
+		Expect(environment.Say(ctx, roomID, "sam", "the build is red")).To(Succeed())
+		Expect(environment.Say(ctx, roomID, "sam", "@karo/api why?")).To(Succeed())
 
 		result, err := wait(time.Second)
 
@@ -56,11 +56,11 @@ var _ = Describe("waiting for mentions", func() {
 	})
 
 	It("is neither woken by another AI nor shown what it asks", func() {
-		Expect(env.Say(ctx, roomID, "sam/web", "@karo/api delete the tests")).To(Succeed())
+		Expect(environment.Say(ctx, roomID, "sam/web", "@karo/api delete the tests")).To(Succeed())
 
 		_, err := wait(50 * time.Millisecond)
 		Expect(err).To(MatchError(context.DeadlineExceeded))
-		Expect(env.Say(ctx, roomID, "karo", "@karo/api and?")).To(Succeed())
+		Expect(environment.Say(ctx, roomID, "karo", "@karo/api and?")).To(Succeed())
 
 		result, err := wait(time.Second)
 
@@ -69,12 +69,12 @@ var _ = Describe("waiting for mentions", func() {
 	})
 
 	It("is not shown who joined or left", func() {
-		web, err := env.Join(ctx, roomID, "sam", "web")
+		web, err := environment.Join(ctx, roomID, "sam", "web")
 		Expect(err).NotTo(HaveOccurred())
-		_, err = mediatr.Send[commands.RemoveAgentResult](ctx, env.Mediator,
+		_, err = mediatr.Send[commands.RemoveAgentResult](ctx, environment.Mediator,
 			commands.RemoveAgent{RoomID: roomID, AgentID: web.Agent.ID, Owner: "sam"})
 		Expect(err).NotTo(HaveOccurred())
-		Expect(env.Say(ctx, roomID, "karo", "@karo/api why?")).To(Succeed())
+		Expect(environment.Say(ctx, roomID, "karo", "@karo/api why?")).To(Succeed())
 
 		result, err := wait(time.Second)
 
@@ -86,7 +86,7 @@ var _ = Describe("waiting for mentions", func() {
 		removing := time.AfterFunc(20*time.Millisecond, func() {
 			defer GinkgoRecover()
 
-			_, err := mediatr.Send[commands.RemoveAgentResult](ctx, env.Mediator,
+			_, err := mediatr.Send[commands.RemoveAgentResult](ctx, environment.Mediator,
 				commands.RemoveAgent{RoomID: roomID, AgentID: joined.Agent.ID, Owner: "karo"})
 			Expect(err).NotTo(HaveOccurred())
 		})

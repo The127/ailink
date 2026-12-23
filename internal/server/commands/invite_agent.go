@@ -36,16 +36,16 @@ type InviteAgentHandler struct {
 }
 
 // NewInviteAgentHandler returns the handler.
-func NewInviteAgentHandler(db *linq.DB, clock clock.Service, random random.Service, ids uuid.Generator) *InviteAgentHandler {
-	return &InviteAgentHandler{db: db, clock: clock, random: random, ids: ids}
+func NewInviteAgentHandler(db *linq.DB, clock clock.Service, random random.Service, idGenerator uuid.Generator) *InviteAgentHandler {
+	return &InviteAgentHandler{db: db, clock: clock, random: random, ids: idGenerator}
 }
 
 // Handle stores the invite.
-func (h *InviteAgentHandler) Handle(ctx context.Context, command InviteAgent) (InviteAgentResult, error) {
-	code := models.NewCode(h.random)
-	expiresAt := h.clock.Now().Add(models.InviteLifetime)
+func (handler *InviteAgentHandler) Handle(ctx context.Context, command InviteAgent) (InviteAgentResult, error) {
+	code := models.NewCode(handler.random)
+	expiresAt := handler.clock.Now().Add(models.InviteLifetime)
 
-	id, err := h.ids.NewV7()
+	id, err := handler.ids.NewV7()
 	if err != nil {
 		return InviteAgentResult{}, fmt.Errorf("making an ID for the invite: %w", err)
 	}
@@ -56,7 +56,7 @@ func (h *InviteAgentHandler) Handle(ctx context.Context, command InviteAgent) (I
 		AgentName: command.Name, ExpiresAt: expiresAt.Unix(),
 	}
 
-	err = insert(ctx, h.db, invite)
+	err = insert(ctx, handler.db, invite)
 	if errors.Is(err, linq.ErrForeignKeyViolation) {
 		return InviteAgentResult{}, models.ErrNoRoom
 	}

@@ -18,11 +18,11 @@ func Listen(t testing.TB) net.PacketConn {
 
 	// A path under t.TempDir contains the test's name and can exceed the
 	// limit for Unix socket paths, which is 104 bytes on macOS.
-	dir, err := os.MkdirTemp("", "notify")
+	directory, err := os.MkdirTemp("", "notify")
 	require.NoError(t, err)
-	t.Cleanup(func() { _ = os.RemoveAll(dir) })
+	t.Cleanup(func() { _ = os.RemoveAll(directory) })
 
-	path := filepath.Join(dir, "socket")
+	path := filepath.Join(directory, "socket")
 	socket, err := net.ListenPacket("unixgram", path)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = socket.Close() })

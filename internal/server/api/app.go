@@ -13,10 +13,10 @@ import (
 func appFiles(app fs.FS) http.Handler {
 	files := http.FileServerFS(app)
 
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		name := strings.TrimPrefix(path.Clean("/"+r.URL.Path), "/")
+	return http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
+		name := strings.TrimPrefix(path.Clean("/"+request.URL.Path), "/")
 		if !isFile(app, name) {
-			http.ServeFileFS(w, r, app, "index.html")
+			http.ServeFileFS(response, request, app, "index.html")
 			return
 		}
 
@@ -24,10 +24,10 @@ func appFiles(app fs.FS) http.Handler {
 		// file has no modification time, so without this a browser loads it again
 		// on every visit.
 		if strings.HasPrefix(name, "assets/") {
-			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+			response.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 		}
 
-		files.ServeHTTP(w, r)
+		files.ServeHTTP(response, request)
 	})
 }
 
@@ -46,10 +46,10 @@ func securityHeaders(issuer string, next http.Handler) http.Handler {
 
 	policy := "default-src 'self'; connect-src " + connect + "; base-uri 'none'; frame-ancestors 'none'; object-src 'none'"
 
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Security-Policy", policy)
-		w.Header().Set("X-Content-Type-Options", "nosniff")
-		w.Header().Set("Referrer-Policy", "no-referrer")
-		next.ServeHTTP(w, r)
+	return http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
+		response.Header().Set("Content-Security-Policy", policy)
+		response.Header().Set("X-Content-Type-Options", "nosniff")
+		response.Header().Set("Referrer-Policy", "no-referrer")
+		next.ServeHTTP(response, request)
 	})
 }

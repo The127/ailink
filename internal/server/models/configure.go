@@ -5,31 +5,35 @@ import "github.com/The127/golinq/linq"
 type messageConfiguration struct{}
 
 func (messageConfiguration) Configure(builder *linq.EntityBuilder[Message]) {
-	builder.HasKey(func(m Message) any { return m.Position })
-	builder.HasIndex(func(m Message) any { return m.ID }).IsUnique()
+	builder.HasKey(func(message Message) any { return message.Position })
+	builder.HasIndex(func(message Message) any { return message.ID }).IsUnique()
 	// The database lets a question be approved once for each AI. Messages that
 	// approve nothing don't collide, because NULLs are all different.
-	builder.HasIndex(func(m Message) any { return Approval{Approves: m.Approves, ApprovesFor: m.ApprovesFor} }).IsUnique()
+	builder.HasIndex(func(message Message) any {
+		return Approval{Approves: message.Approves, ApprovesFor: message.ApprovesFor}
+	}).IsUnique()
 	// The database records once that a person joined a room. It is NULL on
 	// everything else, so that nothing else collides.
-	builder.HasIndex(func(m Message) any { return PersonJoin{RoomID: m.RoomID, JoiningPerson: m.JoiningPerson} }).IsUnique()
+	builder.HasIndex(func(message Message) any {
+		return PersonJoin{RoomID: message.RoomID, JoiningPerson: message.JoiningPerson}
+	}).IsUnique()
 }
 
 type agentConfiguration struct{}
 
 func (agentConfiguration) Configure(builder *linq.EntityBuilder[Agent]) {
-	builder.HasIndex(func(a Agent) any { return AgentKey{RoomID: a.RoomID, Owner: a.Owner, Name: a.Name} }).IsUnique()
-	builder.HasIndex(func(a Agent) any { return a.TokenHash }).IsUnique()
+	builder.HasIndex(func(agent Agent) any { return AgentKey{RoomID: agent.RoomID, Owner: agent.Owner, Name: agent.Name} }).IsUnique()
+	builder.HasIndex(func(agent Agent) any { return agent.TokenHash }).IsUnique()
 	// A save that read the AI before someone removed or replaced it must fail.
-	builder.Property(func(a Agent) any { return a.Version }).IsVersion()
+	builder.Property(func(agent Agent) any { return agent.Version }).IsVersion()
 }
 
 type inviteConfiguration struct{}
 
 func (inviteConfiguration) Configure(builder *linq.EntityBuilder[Invite]) {
-	builder.HasIndex(func(i Invite) any { return i.CodeHash }).IsUnique()
+	builder.HasIndex(func(invite Invite) any { return invite.CodeHash }).IsUnique()
 	// Two sessions that join with one code must not both use it up.
-	builder.Property(func(i Invite) any { return i.Version }).IsVersion()
+	builder.Property(func(invite Invite) any { return invite.Version }).IsVersion()
 }
 
 // ConfigureModel tells golinq what the database holds.

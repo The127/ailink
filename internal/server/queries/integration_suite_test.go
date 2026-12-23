@@ -12,8 +12,8 @@ import (
 )
 
 var (
-	env *integrationtest.Environment
-	ctx context.Context
+	environment *integrationtest.Environment
+	ctx         context.Context
 )
 
 func TestQueries(t *testing.T) {
@@ -26,7 +26,7 @@ var _ = BeforeEach(func(specContext SpecContext) {
 
 	var err error
 
-	env, err = integrationtest.New(ctx, GinkgoT().TempDir())
+	environment, err = integrationtest.New(ctx, GinkgoT().TempDir())
 	Expect(err).NotTo(HaveOccurred())
-	DeferCleanup(env.Close)
+	DeferCleanup(environment.Close)
 })

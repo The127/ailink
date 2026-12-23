@@ -30,19 +30,19 @@ type OpenRoomHandler struct {
 }
 
 // NewOpenRoomHandler returns the handler.
-func NewOpenRoomHandler(db *linq.DB, clock clock.Service, ids uuid.Generator) *OpenRoomHandler {
-	return &OpenRoomHandler{db: db, clock: clock, ids: ids}
+func NewOpenRoomHandler(db *linq.DB, clock clock.Service, idGenerator uuid.Generator) *OpenRoomHandler {
+	return &OpenRoomHandler{db: db, clock: clock, ids: idGenerator}
 }
 
 // Handle creates the room.
-func (h *OpenRoomHandler) Handle(ctx context.Context, command OpenRoom) (OpenRoomResult, error) {
-	id, err := h.ids.NewV7()
+func (handler *OpenRoomHandler) Handle(ctx context.Context, command OpenRoom) (OpenRoomResult, error) {
+	id, err := handler.ids.NewV7()
 	if err != nil {
 		return OpenRoomResult{}, fmt.Errorf("making an ID for the room: %w", err)
 	}
 
-	room := &models.Room{ID: id, Name: command.Name, OpenedBy: command.OpenedBy, OpenedAt: h.clock.Now().UTC()}
-	if err := insert(ctx, h.db, room); err != nil {
+	room := &models.Room{ID: id, Name: command.Name, OpenedBy: command.OpenedBy, OpenedAt: handler.clock.Now().UTC()}
+	if err := insert(ctx, handler.db, room); err != nil {
 		return OpenRoomResult{}, fmt.Errorf("opening the room: %w", err)
 	}
 

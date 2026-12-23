@@ -36,28 +36,30 @@ func NewWaitMentionsHandler(db *linq.DB, hub *hub.Hub) *WaitMentionsHandler {
 }
 
 // Handle waits, and counts the AI as connected while it does.
-func (h *WaitMentionsHandler) Handle(ctx context.Context, query WaitMentions) (WaitMentionsResult, error) {
-	h.hub.Heard(query.Agent.ID)
-	defer h.hub.Heard(query.Agent.ID)
+func (handler *WaitMentionsHandler) Handle(ctx context.Context, query WaitMentions) (WaitMentionsResult, error) {
+	handler.hub.Heard(query.Agent.ID)
+	defer handler.hub.Heard(query.Agent.ID)
 
 	for {
-		changed := h.hub.Changed()
+		changed := handler.hub.Changed()
 		// Read every round, because the AI may be removed or replaced while waiting.
-		agent, err := findAgent(ctx, h.db, query.Agent.TokenHash)
+		agent, err := findAgent(ctx, handler.db, query.Agent.TokenHash)
 		if err != nil {
 			return WaitMentionsResult{}, err
 		}
 
-		unread, err := h.db.NewSession().Source[models.Message]().AsNoTracking().
-			Where(func(m models.Message) bool { return m.RoomID == agent.RoomID && m.Position > agent.LastReadPosition }).
-			OrderBy(func(m models.Message) any { return m.Position }).
+		unread, err := handler.db.NewSession().Source[models.Message]().AsNoTracking().
+			Where(func(message models.Message) bool {
+				return message.RoomID == agent.RoomID && message.Position > agent.LastReadPosition
+			}).
+			OrderBy(func(message models.Message) any { return message.Position }).
 			ToList(ctx)
 		if err != nil {
 			return WaitMentionsResult{}, err
 		}
 
 		if unread = models.VisibleTo(agent, unread); models.Wakes(agent, unread) {
-			questions, err := h.approvedQuestions(ctx, agent, unread)
+			questions, err := handler.approvedQuestions(ctx, agent, unread)
 
 			return WaitMentionsResult{Messages: unread, Questions: questions}, err
 		}
@@ -72,7 +74,7 @@ func (h *WaitMentionsHandler) Handle(ctx context.Context, query WaitMentions) (W
 
 // approvedQuestions reads the questions themselves, which the AI can't see
 // otherwise and may have read past.
-func (h *WaitMentionsHandler) approvedQuestions(ctx context.Context, agent models.Agent, messages []models.Message) (map[uuid.UUID]models.Message, error) {
+func (handler *WaitMentionsHandler) approvedQuestions(ctx context.Context, agent models.Agent, messages []models.Message) (map[uuid.UUID]models.Message, error) {
 	questions := map[uuid.UUID]models.Message{}
 
 	for _, message := range messages {
@@ -82,8 +84,10 @@ func (h *WaitMentionsHandler) approvedQuestions(ctx context.Context, agent model
 
 		id := *message.Approves
 
-		question, err := h.db.NewSession().Source[models.Message]().AsNoTracking().
-			Where(func(m models.Message) bool { return m.ID == id && m.RoomID == agent.RoomID }).
+		question, err := handler.db.NewSession().Source[models.Message]().AsNoTracking().
+			Where(func(storedMessage models.Message) bool {
+				return storedMessage.ID == id && storedMessage.RoomID == agent.RoomID
+			}).
 			First(ctx)
 		if err != nil {
 			return nil, fmt.Errorf("reading the approved question: %w", err)

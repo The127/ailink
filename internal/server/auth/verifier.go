@@ -31,8 +31,8 @@ func NewVerifier(ctx context.Context, issuer, audience, usernameClaim string) (*
 }
 
 // Username returns who the token belongs to.
-func (v *Verifier) Username(ctx context.Context, token string) (string, error) {
-	verified, err := v.tokens.Verify(ctx, token)
+func (verifier *Verifier) Username(ctx context.Context, token string) (string, error) {
+	verified, err := verifier.tokens.Verify(ctx, token)
 	if err != nil {
 		return "", err
 	}
@@ -42,9 +42,9 @@ func (v *Verifier) Username(ctx context.Context, token string) (string, error) {
 		return "", err
 	}
 
-	username, _ := claims[v.usernameClaim].(string)
+	username, _ := claims[verifier.usernameClaim].(string)
 	if !usernamePattern.MatchString(username) {
-		return "", fmt.Errorf("the claim %q holds no usable username", v.usernameClaim)
+		return "", fmt.Errorf("the claim %q holds no usable username", verifier.usernameClaim)
 	}
 
 	return username, nil

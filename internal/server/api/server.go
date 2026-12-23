@@ -29,23 +29,23 @@ type Config struct {
 
 // Handler serves the API under /api and the browser app everywhere else.
 func Handler(config Config) http.Handler {
-	s := server{config: config, mediator: config.Mediator}
+	apiServer := server{config: config, mediator: config.Mediator}
 	mux := http.NewServeMux()
 
-	mux.HandleFunc("GET /api/config", s.getConfig)
-	mux.HandleFunc("GET /api/me", s.asUser(s.getMe))
-	mux.HandleFunc("GET /api/rooms", s.asUser(s.listRooms))
-	mux.HandleFunc("POST /api/rooms", s.asUser(s.openRoom))
-	mux.HandleFunc("GET /api/rooms/{room}/messages", s.asUser(s.readMessages))
-	mux.HandleFunc("POST /api/rooms/{room}/messages", s.asUser(s.postMessage))
-	mux.HandleFunc("POST /api/rooms/{room}/messages/{message}/approvals", s.asUser(s.approveQuestion))
-	mux.HandleFunc("POST /api/rooms/{room}/invites", s.asUser(s.inviteAgent))
-	mux.HandleFunc("GET /api/rooms/{room}/agents", s.asUser(s.listAgents))
-	mux.HandleFunc("DELETE /api/rooms/{room}/agents/{agent}", s.asUser(s.removeAgent))
+	mux.HandleFunc("GET /api/config", apiServer.getConfig)
+	mux.HandleFunc("GET /api/me", apiServer.asUser(apiServer.getMe))
+	mux.HandleFunc("GET /api/rooms", apiServer.asUser(apiServer.listRooms))
+	mux.HandleFunc("POST /api/rooms", apiServer.asUser(apiServer.openRoom))
+	mux.HandleFunc("GET /api/rooms/{room}/messages", apiServer.asUser(apiServer.readMessages))
+	mux.HandleFunc("POST /api/rooms/{room}/messages", apiServer.asUser(apiServer.postMessage))
+	mux.HandleFunc("POST /api/rooms/{room}/messages/{message}/approvals", apiServer.asUser(apiServer.approveQuestion))
+	mux.HandleFunc("POST /api/rooms/{room}/invites", apiServer.asUser(apiServer.inviteAgent))
+	mux.HandleFunc("GET /api/rooms/{room}/agents", apiServer.asUser(apiServer.listAgents))
+	mux.HandleFunc("DELETE /api/rooms/{room}/agents/{agent}", apiServer.asUser(apiServer.removeAgent))
 	// The invite code is the proof here, so there is no login.
-	mux.HandleFunc("POST /api/join", s.joinRoom)
-	mux.HandleFunc("GET /api/agent/messages", s.asAgent(s.readMentions))
-	mux.HandleFunc("POST /api/agent/messages", s.asAgent(s.postAsAgent))
+	mux.HandleFunc("POST /api/join", apiServer.joinRoom)
+	mux.HandleFunc("GET /api/agent/messages", apiServer.asAgent(apiServer.readMentions))
+	mux.HandleFunc("POST /api/agent/messages", apiServer.asAgent(apiServer.postAsAgent))
 	mux.Handle("/api/", http.NotFoundHandler())
 	mux.Handle("/", appFiles(config.UI))
 

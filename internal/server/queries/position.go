@@ -17,7 +17,9 @@ func positionOf(ctx context.Context, db *linq.DB, roomID, messageID uuid.UUID) (
 	}
 
 	message, err := db.NewSession().Source[models.Message]().AsNoTracking().
-		Where(func(m models.Message) bool { return m.ID == messageID && m.RoomID == roomID }).
+		Where(func(storedMessage models.Message) bool {
+			return storedMessage.ID == messageID && storedMessage.RoomID == roomID
+		}).
 		First(ctx)
 	if errors.Is(err, linq.ErrNotFound) {
 		return 0, models.ErrNoMessage

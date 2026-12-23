@@ -19,83 +19,83 @@ const (
 	maxRoomNameRunes = 120
 )
 
-func (s server) listRooms(w http.ResponseWriter, r *http.Request, _ string) {
-	result, err := mediatr.Send[queries.ListRoomsResult](r.Context(), s.mediator, queries.ListRooms{})
+func (apiServer server) listRooms(response http.ResponseWriter, request *http.Request, _ string) {
+	result, err := mediatr.Send[queries.ListRoomsResult](request.Context(), apiServer.mediator, queries.ListRooms{})
 	if err != nil {
-		writeError(w, err)
+		writeError(response, err)
 		return
 	}
 
-	writeJSON(w, toWireRooms(result.Rooms))
+	writeJSON(response, toWireRooms(result.Rooms))
 }
 
-func (s server) openRoom(w http.ResponseWriter, r *http.Request, username string) {
+func (apiServer server) openRoom(response http.ResponseWriter, request *http.Request, username string) {
 	var input struct{ Name string }
-	if !readJSON(w, r, &input) {
+	if !readJSON(response, request, &input) {
 		return
 	}
 
 	name := strings.TrimSpace(input.Name)
 	if name == "" || utf8.RuneCountInString(name) > maxRoomNameRunes {
-		http.Error(w, "give the room a name of up to 120 characters", http.StatusBadRequest)
+		http.Error(response, "give the room a name of up to 120 characters", http.StatusBadRequest)
 		return
 	}
 
-	result, err := mediatr.Send[commands.OpenRoomResult](r.Context(), s.mediator, commands.OpenRoom{Name: name, OpenedBy: username})
+	result, err := mediatr.Send[commands.OpenRoomResult](request.Context(), apiServer.mediator, commands.OpenRoom{Name: name, OpenedBy: username})
 	if err != nil {
-		writeError(w, err)
+		writeError(response, err)
 		return
 	}
 
-	writeJSON(w, toWireRoom(result.Room))
+	writeJSON(response, toWireRoom(result.Room))
 }
 
-func (s server) readMessages(w http.ResponseWriter, r *http.Request, _ string) {
-	roomID, ok := pathID(w, r, "room")
+func (apiServer server) readMessages(response http.ResponseWriter, request *http.Request, _ string) {
+	roomID, ok := pathID(response, request, "room")
 	if !ok {
 		return
 	}
 
-	afterID, ok := afterParameter(w, r)
+	afterID, ok := afterParameter(response, request)
 	if !ok {
 		return
 	}
 
-	ctx, cancel := context.WithTimeout(r.Context(), longPoll)
+	ctx, cancel := context.WithTimeout(request.Context(), longPoll)
 	defer cancel()
 
-	result, err := mediatr.Send[queries.WaitMessagesResult](ctx, s.mediator, queries.WaitMessages{RoomID: roomID, After: afterID})
+	result, err := mediatr.Send[queries.WaitMessagesResult](ctx, apiServer.mediator, queries.WaitMessages{RoomID: roomID, After: afterID})
 	// A reader that went away is not a failure.
-	if r.Context().Err() != nil {
+	if request.Context().Err() != nil {
 		return
 	}
 
 	if err != nil && !errors.Is(err, context.DeadlineExceeded) {
-		writeError(w, err)
+		writeError(response, err)
 		return
 	}
 
-	writeJSON(w, toWireMessages(result.Messages))
+	writeJSON(response, toWireMessages(result.Messages))
 }
 
-func (s server) postMessage(w http.ResponseWriter, r *http.Request, username string) {
-	roomID, ok := pathID(w, r, "room")
+func (apiServer server) postMessage(response http.ResponseWriter, request *http.Request, username string) {
+	roomID, ok := pathID(response, request, "room")
 	if !ok {
 		return
 	}
 
-	text, ok := readText(w, r)
+	text, ok := readText(response, request)
 	if !ok {
 		return
 	}
 
 	command := commands.PostMessage{RoomID: roomID, Author: username, Text: text}
 
-	result, err := mediatr.Send[commands.PostMessageResult](r.Context(), s.mediator, command)
+	result, err := mediatr.Send[commands.PostMessageResult](request.Context(), apiServer.mediator, command)
 	if err != nil {
-		writeError(w, err)
+		writeError(response, err)
 		return
 	}
 
-	writeJSON(w, toWireMessage(result.Message))
+	writeJSON(response, toWireMessage(result.Message))
 }

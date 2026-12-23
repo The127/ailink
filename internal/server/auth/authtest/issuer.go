@@ -32,27 +32,27 @@ func New(url string) (*Issuer, error) {
 }
 
 // ServeHTTP answers discovery and the request for the keys.
-func (i *Issuer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+func (issuer *Issuer) ServeHTTP(response http.ResponseWriter, request *http.Request) {
 	var body any = map[string]any{
-		"issuer": i.URL, "jwks_uri": i.URL + "/keys",
+		"issuer": issuer.URL, "jwks_uri": issuer.URL + "/keys",
 		"id_token_signing_alg_values_supported": []string{"RS256"},
 	}
-	if r.URL.Path == "/keys" {
+	if request.URL.Path == "/keys" {
 		body = map[string]any{"keys": []any{map[string]any{
 			"kty": "RSA", "alg": "RS256", "use": "sig", "kid": "test",
-			"n": encode(i.key.N.Bytes()), "e": encode(big.NewInt(int64(i.key.E)).Bytes()),
+			"n": encode(issuer.key.N.Bytes()), "e": encode(big.NewInt(int64(issuer.key.E)).Bytes()),
 		}}}
 	}
 
-	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(body)
+	response.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(response).Encode(body)
 }
 
 // Sign makes a token for the user that is good for an hour. Claims in override
 // replace the good ones.
-func (i *Issuer) Sign(username string, override map[string]any) (string, error) {
+func (issuer *Issuer) Sign(username string, override map[string]any) (string, error) {
 	claims := map[string]any{
-		"iss": i.URL, "aud": "ailink-web", "sub": "id-" + username,
+		"iss": issuer.URL, "aud": "ailink-web", "sub": "id-" + username,
 		"preferred_username": username, "exp": time.Now().Add(time.Hour).Unix(),
 	}
 	for name, value := range override {
@@ -67,7 +67,7 @@ func (i *Issuer) Sign(username string, override map[string]any) (string, error) 
 	signed := encode([]byte(`{"alg":"RS256","kid":"test"}`)) + "." + encode(payload)
 	digest := sha256.Sum256([]byte(signed))
 
-	signature, err := rsa.SignPKCS1v15(rand.Reader, i.key, crypto.SHA256, digest[:])
+	signature, err := rsa.SignPKCS1v15(rand.Reader, issuer.key, crypto.SHA256, digest[:])
 	if err != nil {
 		return "", err
 	}
@@ -90,8 +90,8 @@ func NewFakeIssuer(t testing.TB) *Issuer {
 }
 
 // Token is Sign for tests.
-func (i *Issuer) Token(t testing.TB, username string, override map[string]any) string {
-	token, err := i.Sign(username, override)
+func (issuer *Issuer) Token(t testing.TB, username string, override map[string]any) string {
+	token, err := issuer.Sign(username, override)
 	if err != nil {
 		t.Fatal(err)
 	}

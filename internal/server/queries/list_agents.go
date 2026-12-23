@@ -39,14 +39,14 @@ func NewListAgentsHandler(db *linq.DB, hub *hub.Hub) *ListAgentsHandler {
 }
 
 // Handle reads the AIs of the room.
-func (h *ListAgentsHandler) Handle(ctx context.Context, query ListAgents) (ListAgentsResult, error) {
-	if err := requireRoom(ctx, h.db, query.RoomID); err != nil {
+func (handler *ListAgentsHandler) Handle(ctx context.Context, query ListAgents) (ListAgentsResult, error) {
+	if err := requireRoom(ctx, handler.db, query.RoomID); err != nil {
 		return ListAgentsResult{}, err
 	}
 
-	agents, err := h.db.NewSession().Source[models.Agent]().AsNoTracking().
-		Where(func(a models.Agent) bool { return a.RoomID == query.RoomID }).
-		OrderBy(func(a models.Agent) any { return a.ID }).
+	agents, err := handler.db.NewSession().Source[models.Agent]().AsNoTracking().
+		Where(func(storedAgent models.Agent) bool { return storedAgent.RoomID == query.RoomID }).
+		OrderBy(func(storedAgent models.Agent) any { return storedAgent.ID }).
 		ToList(ctx)
 	if err != nil {
 		return ListAgentsResult{}, fmt.Errorf("listing the AIs: %w", err)
@@ -54,7 +54,7 @@ func (h *ListAgentsHandler) Handle(ctx context.Context, query ListAgents) (ListA
 
 	present := make([]Presence, 0, len(agents))
 	for _, agent := range agents {
-		present = append(present, Presence{Agent: agent, Connected: h.hub.Connected(agent.ID)})
+		present = append(present, Presence{Agent: agent, Connected: handler.hub.Connected(agent.ID)})
 	}
 
 	return ListAgentsResult{Agents: present}, nil

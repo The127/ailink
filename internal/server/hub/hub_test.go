@@ -15,34 +15,34 @@ func TestAnAIStopsCountingAsConnected(t *testing.T) {
 
 	// arrange
 	now := time.Date(2026, 12, 22, 12, 0, 0, 0, time.UTC)
-	clk, setTime := clock.NewMockClock(now)
-	h := New(clk)
+	mockClock, setTime := clock.NewMockClock(now)
+	hub := New(mockClock)
 	first, second := uuid.Must(uuid.NewV4()), uuid.Must(uuid.NewV4())
-	h.Heard(first)
+	hub.Heard(first)
 
 	// act
-	before := h.Connected(first)
+	before := hub.Connected(first)
 
 	setTime(now.Add(connectedFor))
 
-	after := h.Connected(first)
+	after := hub.Connected(first)
 
 	// assert
 	assert.True(t, before)
 	assert.False(t, after)
-	assert.False(t, h.Connected(second))
+	assert.False(t, hub.Connected(second))
 }
 
 func TestAnnounceWakesEveryoneWhoTookTheChannelBefore(t *testing.T) {
 	t.Parallel()
 
 	// arrange
-	clk, _ := clock.NewMockClock(time.Time{})
-	h := New(clk)
-	first, second := h.Changed(), h.Changed()
+	mockClock, _ := clock.NewMockClock(time.Time{})
+	hub := New(mockClock)
+	first, second := hub.Changed(), hub.Changed()
 
 	// act
-	h.Announce()
+	hub.Announce()
 
 	// assert
 	<-first

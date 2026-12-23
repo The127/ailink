@@ -40,38 +40,38 @@ func startSession(ctx context.Context, t *testing.T, baseURL string) claudeCode 
 	return session
 }
 
-func (c claudeCode) send(line string) {
+func (claude claudeCode) send(line string) {
 	message, err := jsonrpc.DecodeMessage([]byte(line))
 	if err != nil {
-		c.t.Fatal(err)
+		claude.t.Fatal(err)
 	}
 
-	if err := c.connection.Write(c.ctx, message); err != nil {
-		c.t.Fatal(err)
+	if err := claude.connection.Write(claude.ctx, message); err != nil {
+		claude.t.Fatal(err)
 	}
 }
 
-func (c claudeCode) receive() string {
-	message, err := c.connection.Read(c.ctx)
+func (claude claudeCode) receive() string {
+	message, err := claude.connection.Read(claude.ctx)
 	if err != nil {
-		c.t.Fatal(err)
+		claude.t.Fatal(err)
 	}
 
 	line, err := jsonrpc.EncodeMessage(message)
 	if err != nil {
-		c.t.Fatal(err)
+		claude.t.Fatal(err)
 	}
 
 	return string(line)
 }
 
-func (c claudeCode) callTool(name string, arguments map[string]string) string {
+func (claude claudeCode) callTool(name string, arguments map[string]string) string {
 	params, err := json.Marshal(map[string]any{"name": name, "arguments": arguments})
 	if err != nil {
-		c.t.Fatal(err)
+		claude.t.Fatal(err)
 	}
 
-	c.send(`{"jsonrpc":"2.0","id":2,"method":"tools/call","params":` + string(params) + `}`)
+	claude.send(`{"jsonrpc":"2.0","id":2,"method":"tools/call","params":` + string(params) + `}`)
 
-	return c.receive()
+	return claude.receive()
 }

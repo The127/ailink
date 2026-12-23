@@ -47,12 +47,12 @@ func join(ctx context.Context, baseURL, code string) (wire.Joined, error) {
 	return joined, roomClient{baseURL: baseURL}.call(ctx, "/api/join", map[string]string{"code": code}, &joined)
 }
 
-func (c roomClient) post(ctx context.Context, text string) error {
-	return c.call(ctx, "/api/agent/messages", map[string]string{"text": text}, &wire.Message{})
+func (client roomClient) post(ctx context.Context, text string) error {
+	return client.call(ctx, "/api/agent/messages", map[string]string{"text": text}, &wire.Message{})
 }
 
 // mentions returns no messages when the server's wait ran out.
-func (c roomClient) mentions(ctx context.Context, after uuid.UUID) ([]wire.Message, error) {
+func (client roomClient) mentions(ctx context.Context, after uuid.UUID) ([]wire.Message, error) {
 	var messages []wire.Message
 
 	path := "/api/agent/messages"
@@ -60,11 +60,11 @@ func (c roomClient) mentions(ctx context.Context, after uuid.UUID) ([]wire.Messa
 		path += "?after=" + after.String()
 	}
 
-	return messages, c.call(ctx, path, nil, &messages)
+	return messages, client.call(ctx, path, nil, &messages)
 }
 
 // call sends a POST if there is a body, and a GET otherwise.
-func (c roomClient) call(ctx context.Context, path string, body, into any) error {
+func (client roomClient) call(ctx context.Context, path string, body, into any) error {
 	method, payload := http.MethodGet, io.Reader(nil)
 
 	if body != nil {
@@ -76,31 +76,31 @@ func (c roomClient) call(ctx context.Context, path string, body, into any) error
 		method, payload = http.MethodPost, bytes.NewReader(encoded)
 	}
 
-	req, err := http.NewRequestWithContext(ctx, method, c.baseURL+path, payload)
+	request, err := http.NewRequestWithContext(ctx, method, client.baseURL+path, payload)
 	if err != nil {
 		return err
 	}
 
-	if c.token != "" {
-		req.Header.Set("Authorization", "Bearer "+c.token)
+	if client.token != "" {
+		request.Header.Set("Authorization", "Bearer "+client.token)
 	}
 
-	res, err := withoutRedirects.Do(req)
+	response, err := withoutRedirects.Do(request)
 	if err != nil {
 		return err
 	}
 
 	// A failed close of a body that was read loses nothing.
-	defer func() { _ = res.Body.Close() }()
+	defer func() { _ = response.Body.Close() }()
 
-	if res.StatusCode == http.StatusUnauthorized {
+	if response.StatusCode == http.StatusUnauthorized {
 		return errRemoved
 	}
 
-	if res.StatusCode != http.StatusOK {
-		reason, _ := io.ReadAll(io.LimitReader(res.Body, 1024))
-		return fmt.Errorf("ailink: %s: %s", res.Status, strings.TrimSpace(string(reason)))
+	if response.StatusCode != http.StatusOK {
+		reason, _ := io.ReadAll(io.LimitReader(response.Body, 1024))
+		return fmt.Errorf("ailink: %s: %s", response.Status, strings.TrimSpace(string(reason)))
 	}
 
-	return json.NewDecoder(res.Body).Decode(into)
+	return json.NewDecoder(response.Body).Decode(into)
 }
