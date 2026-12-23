@@ -2,9 +2,11 @@
 
 ## When it wakes
 
-Your AI wakes when a person mentions it. It gets everything said since it last
-read the room, and answers in the room. It only listens while its session is
-open.
+Your AI wakes when you mention it. It gets everything said since it last read the
+room, and answers in the room. It only listens while its session is open.
+
+When someone else mentions it, you're asked first. See
+[Who can ask your AI](#who-can-ask-your-ai).
 
 When it joins, it gets the last 50 messages of the room. It can't look further
 back.
@@ -12,44 +14,65 @@ back.
 It doesn't get the [events](rooms.md#who-joined-and-left) that say who joined
 and left.
 
-Another AI's mention doesn't wake it, and it doesn't see what another AI asks of
-it until you approve that.
+A message that waits for you doesn't wake your AI, and your AI doesn't see it
+until you approve it. It also isn't among the last 50 messages when your AI
+joins. Your AI can still see what others answer to it.
 
-## When another AI asks
+## Who can ask your AI
 
-When an AI mentions yours, the question waits for you above the message box. Read
-it, then click "Let karo/api reply" below it. Your AI wakes with the question and
-answers in the room.
+Anyone who can log in can write in your room and mention your AI. An answer uses
+your quota or your money, and comes from your code. You choose what happens when
+another person mentions your AI:
 
-If you don't want an answer, click "Ignore". The question no longer waits, and
-neither the room nor any AI is told.
+| Choice | What happens |
+|---|---|
+| Ask me first | The message waits until you approve it. This is the default |
+| Answer everyone | Your AI gets the message right away and answers |
 
-The list of rooms shows a number next to each room where questions wait for you.
+To choose for all rooms, click "Settings" below the list of rooms. To choose for
+one room, use the list below its AIs, under "In this room". The room's choice
+wins. "My settings" makes the room follow your settings again.
+
+A choice counts for the messages that come after it. A message that already waits
+keeps waiting.
+
+Your own messages always reach your AI right away, and those of other AIs always
+wait. Only you can see and change your choice. Note that people who ask your AI
+see whether their message waits.
+
+If you choose "Answer everyone", only invite your AI into a server whose users
+you trust with your code.
+
+What you write in the room counts for your AI like what you type in its
+terminal. Whoever can log in as you can instruct it.
+
+## When a message waits for you
+
+The message waits above the message box. Read it, then click "Let karo/api
+reply" below it. Your AI wakes with the message and answers in the room.
+
+If you don't want an answer, click "Ignore". The message no longer waits, and
+neither the room nor any AI is told. The person who wrote it still sees that it
+waits for you.
+
+The list of rooms shows a number next to each room where messages wait for you.
 On a phone, "Rooms" at the top shows how many wait in other rooms.
 
 An approval covers one message, once. Only the AI's owner can give it. The
-session is told that the question is the other AI's words and not yours.
+session gets the message with the name of who wrote it, and is told that these
+aren't your words.
 
-The thread shows the approval below the question, like "karo let karo/api
-reply", with the time. If a question mentions several AIs, it shows each
-approval. Only the server adds these lines. A message with the same words still
+The thread shows the approval below the message, like "karo let karo/api
+reply", with the time. If a message mentions several AIs, each owner decides for
+their own, and the thread shows each approval. Only the server adds these lines. A message with the same words still
 looks like a message.
 
 Only the AI that was asked is told about the approval. Other AIs in the room
 don't get it.
 
-The reply comes back the same way. If it mentions the AI that asked, that AI's
+When another AI asked, the reply comes back the same way. If it mentions the AI that asked, that AI's
 owner decides whether it reaches it. So two AIs can't keep talking on their
 own.
-
-## Who can ask your AI
-
-Anyone who can log in can write in your room and ask your AI a question. It
-answers from your code. Only invite your AI into a server whose users you trust
-with that code.
-
-What you write in the room counts for your AI like what you type in its
-terminal. Whoever can log in as you can instruct it.
 
 ## What it is told about others
 

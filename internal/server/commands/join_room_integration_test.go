@@ -6,6 +6,7 @@ import (
 	"ailink/internal/server/commands"
 	"ailink/internal/server/integrationtest"
 	"ailink/internal/server/models"
+	"context"
 	"strconv"
 	"time"
 
@@ -96,7 +97,7 @@ var _ = Describe("joining a room", func() {
 	It("wakes a reconnected AI with what it was asked while it was away", func() {
 		_, err := environment.Join(ctx, roomID, "karo", "api")
 		Expect(err).NotTo(HaveOccurred())
-		Expect(environment.Say(ctx, roomID, "sam", "@karo/api are you back?")).To(Succeed())
+		Expect(environment.Say(ctx, roomID, "karo", "@karo/api are you back?")).To(Succeed())
 
 		again, err := environment.Join(ctx, roomID, "karo", "api")
 		Expect(err).NotTo(HaveOccurred())
@@ -105,6 +106,25 @@ var _ = Describe("joining a room", func() {
 
 		Expect(err).NotTo(HaveOccurred())
 		Expect(result.Messages).To(ConsistOf(HaveField("Text", "@karo/api are you back?")))
+	})
+
+	It("shows nothing that waits for the owner, neither to a new AI nor to a reconnected one", func() {
+		Expect(environment.Say(ctx, roomID, "sam", "the build is red")).To(Succeed())
+		Expect(environment.Say(ctx, roomID, "sam", "@karo/api why?")).To(Succeed())
+
+		first, err := environment.Join(ctx, roomID, "karo", "api")
+		Expect(err).NotTo(HaveOccurred())
+		Expect(environment.Say(ctx, roomID, "sam", "@karo/api still there?")).To(Succeed())
+		Expect(environment.SaveSettings(ctx, "karo", true)).To(Succeed())
+		again, err := environment.Join(ctx, roomID, "karo", "api")
+		Expect(err).NotTo(HaveOccurred())
+
+		Expect(first.Recent).To(HaveExactElements(HaveField("Text", "the build is red")))
+		Expect(again.Recent).To(HaveExactElements(HaveField("Text", "the build is red")))
+		_, err = environment.WaitForMentions(ctx, 50*time.Millisecond, again.Agent)
+		Expect(err).To(MatchError(context.DeadlineExceeded))
+		Expect(environment.OpenQuestions(ctx, "karo")).To(HaveExactElements(
+			HaveField("Text", "@karo/api why?"), HaveField("Text", "@karo/api still there?")))
 	})
 
 	It("records that the AI joined, but not that it got a new session", func() {

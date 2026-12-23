@@ -50,7 +50,7 @@ var _ = Describe("marking as read", func() {
 		var questionID uuid.UUID
 
 		BeforeEach(func() {
-			Expect(environment.Say(ctx, roomID, "sam", "@karo/api why?")).To(Succeed())
+			Expect(environment.Say(ctx, roomID, "karo", "@karo/api why?")).To(Succeed())
 
 			messages := thread(roomID)
 			questionID = messages[len(messages)-1].ID

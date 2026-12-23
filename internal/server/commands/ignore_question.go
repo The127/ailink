@@ -10,8 +10,8 @@ import (
 	"github.com/The127/golinq/linq"
 )
 
-// IgnoreQuestion takes another AI's question to one of the owner's AIs out of
-// what waits for the owner.
+// IgnoreQuestion takes a question to one of the owner's AIs out of what waits
+// for the owner.
 type IgnoreQuestion struct {
 	RoomID    uuid.UUID
 	MessageID uuid.UUID

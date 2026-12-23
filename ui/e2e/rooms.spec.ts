@@ -158,6 +158,21 @@ test('log in, open a room and write in it', async ({ page }) => {
   await expect(waiting).toHaveCount(0)
   await expect(page.getByRole('log')).not.toContainText('Ignored')
 
+  // Whether other people have to wait is a choice for all rooms, and the room's own choice wins.
+  const roomChoice = page.getByLabel('When other people mention your AIs here')
+  await expect(roomChoice.locator('option:checked')).toHaveText('My settings (ask me first)')
+  await page.getByRole('link', { name: 'Settings' }).click()
+  await expect(page).toHaveTitle('Settings · ailink')
+  await expect(page.getByRole('radio', { name: 'Ask me first' })).toBeChecked()
+  await page.getByRole('radio', { name: 'Answer everyone' }).check()
+  await page.screenshot({ path: 'test-results/settings.png' })
+  await page.goBack()
+  await expect(roomChoice.locator('option:checked')).toHaveText('My settings (answer everyone)')
+  await roomChoice.selectOption('Ask me first')
+  await page.reload()
+  await expect(roomChoice).toHaveValue('ask-first')
+  await page.screenshot({ path: 'test-results/room-choice.png' })
+
   // The second session never listened, so it counts as gone and gets a new code without its name.
   await page.getByRole('button', { name: 'Reconnect' }).click()
   const newCode = await page.locator('dialog strong').innerText()

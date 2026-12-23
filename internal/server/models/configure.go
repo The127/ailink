@@ -51,6 +51,23 @@ func (ignoredQuestionConfiguration) Configure(builder *linq.EntityBuilder[Ignore
 	}).IsUnique()
 }
 
+type ownerSettingsConfiguration struct{}
+
+func (ownerSettingsConfiguration) Configure(builder *linq.EntityBuilder[OwnerSettings]) {
+	// golinq would add another s.
+	builder.ToTable("owner_settings")
+	builder.HasIndex(func(settings OwnerSettings) any { return settings.Owner }).IsUnique()
+}
+
+type ownerRoomSettingsConfiguration struct{}
+
+func (ownerRoomSettingsConfiguration) Configure(builder *linq.EntityBuilder[OwnerRoomSettings]) {
+	builder.ToTable("owner_room_settings")
+	builder.HasIndex(func(settings OwnerRoomSettings) any {
+		return OwnerRoomKey{RoomID: settings.RoomID, Owner: settings.Owner}
+	}).IsUnique()
+}
+
 type inviteConfiguration struct{}
 
 func (inviteConfiguration) Configure(builder *linq.EntityBuilder[Invite]) {
@@ -78,6 +95,14 @@ func ConfigureModel(db *linq.DB) error {
 	}
 
 	if err := db.Apply(ignoredQuestionConfiguration{}); err != nil {
+		return err
+	}
+
+	if err := db.Apply(ownerSettingsConfiguration{}); err != nil {
+		return err
+	}
+
+	if err := db.Apply(ownerRoomSettingsConfiguration{}); err != nil {
 		return err
 	}
 

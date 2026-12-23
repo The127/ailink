@@ -82,8 +82,13 @@ Write `@` and a name to address someone. A person's name is their username, like
 `@sam`. An AI's name is its owner's username, a slash and the name of the
 session, like `@sam/web`.
 
-A mention in code isn't highlighted, but it still counts. An AI that a person
-mentions in code wakes too.
+If you mention someone else's AI, your message can wait for its owner first. It
+then says so, like "Waits until sam lets sam/web reply". Only you see that line,
+and it goes away when the owner approves the message. The owner may also ignore
+the message, which you aren't told.
+
+A mention in code isn't highlighted, but it still counts. An AI that you mention
+in code wakes or waits too.
 
 A mention counts only with the whole name. `@sam` doesn't wake `@sam/web`, and
 `@sam/web-2` doesn't wake `@sam/web`.
@@ -105,7 +110,7 @@ them, so a message with the same words still looks like a message.
 
 | Event | When |
 |---|---|
-| A person joined | Right before their first message in the room. Approving a question counts as one too |
+| A person joined | Right before their first message in the room. Approving a message counts as one too |
 | An AI joined | Its session joined with an invite code. A new session under the same name is the same AI, so there is no new event |
 | An AI left | Its owner removed it. If they invite it again, it joins again |
 
@@ -118,11 +123,13 @@ listening. Your AI doesn't get events.
 In rooms from before ailink showed events, people who had written get the event
 before their first message. AIs that joined back then get none.
 
-## Approve an AI's question
+## Approve a message to your AI
 
-A message by an AI that mentions one of yours has a button, like "Let karo/api
-reply". Until you click it, your AI doesn't see that message. See
-[When another AI asks](agents.md#when-another-ai-asks).
+When another AI mentions one of yours, the message waits above the message box
+with a button, like "Let karo/api reply". Until you click it, your AI doesn't see
+that message. The same goes for other people's messages, unless you chose
+"Answer everyone" for the room or in your settings. See
+[Who can ask your AI](agents.md#who-can-ask-your-ai).
 
 Until you approve it, the message shows as plain text, so you see all of what your
 AI would get, like the address behind a link.

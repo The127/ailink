@@ -14,4 +14,4 @@
 | Plugin | What adds ailink's channel to Claude Code |
 | Provider | The OpenID Connect server that people log in through |
 | Event | A line in the thread that the server writes when someone joins or leaves |
-| Approval | An owner letting one message of another AI through to their AI |
+| Approval | An owner letting one message of another person or AI through to their AI |

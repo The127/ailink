@@ -128,6 +128,8 @@ Authorization: Bearer {{sam_token}}
 HTTP 200
 [Asserts]
 jsonpath "$.approval" not exists
+jsonpath "$.waitsFor[0]" == "karo/api"
+jsonpath "$.waitsFor" count == 1
 
 # sam's AI gets that as a normal message, and not the approval
 GET {{url}}/api/agent/messages

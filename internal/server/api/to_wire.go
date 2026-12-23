@@ -37,6 +37,27 @@ func toWireMessage(message models.Message) wire.Message {
 	return result
 }
 
+// toWireMessageFor also tells the reader which AIs their own messages wait for.
+// Nobody else is told, because it shows what the AIs' owners chose.
+func toWireMessageFor(reader string) func(models.Message) wire.Message {
+	return func(message models.Message) wire.Message {
+		result := toWireMessage(message)
+		if message.Author == reader {
+			result.WaitsFor = message.WaitsForNames()
+		}
+
+		return result
+	}
+}
+
+func toWireOtherPeople(answersEveryone bool) string {
+	if answersEveryone {
+		return wire.AnswerEveryone
+	}
+
+	return wire.AskFirst
+}
+
 func toWireOpenQuestion(question models.OpenQuestion) wire.OpenQuestion {
 	return wire.OpenQuestion{
 		RoomID: question.RoomID, MessageID: question.MessageID, Agent: question.AgentName,

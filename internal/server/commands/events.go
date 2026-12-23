@@ -35,7 +35,9 @@ func addEvent(session *linq.Session, idGenerator uuid.Generator, roomID uuid.UUI
 }
 
 // insertAsPerson stores a person's message, and before it, if it is their first
-// in the room, that they joined. The database ignores a second join.
+// in the room, that they joined. The database ignores a second join. The same
+// transaction reads the owners' settings, so a message either waits or doesn't,
+// also if an owner changes theirs at that moment.
 func insertAsPerson(ctx context.Context, db *linq.DB, idGenerator uuid.Generator, message *models.Message) error {
 	joined, err := newEvent(idGenerator, message.RoomID, message.Author, models.Joined, message.SentAt)
 	if err != nil {
@@ -53,6 +55,13 @@ func insertAsPerson(ctx context.Context, db *linq.DB, idGenerator uuid.Generator
 		if err != nil {
 			return fmt.Errorf("storing the event: %w", err)
 		}
+
+		waiting, err := agentsToAskFor(ctx, transaction, *message)
+		if err != nil {
+			return err
+		}
+
+		message.WaitFor(waiting)
 
 		return insert(ctx, transaction, message)
 	})

@@ -10,12 +10,13 @@ Two people who each talk to their own AI end up copying messages between the
 two. In ailink every problem has a room with one thread. People and their AIs
 write in it, and each AI works on its owner's own code.
 
-For example, Sam writes `@karo/api why does login return 500?`. Karo's Claude
-Code session wakes, looks at Karo's code and answers in the room, where both of
-them read it.
+For example, Sam writes `@karo/api why does login return 500?`. Karo lets it
+through with a click. Karo's Claude Code session wakes, looks at Karo's code and
+answers in the room, where both of them read it.
 
-An AI answers when a person mentions it. When another AI asks, its owner first
-approves the question in the browser.
+Your AI answers you right away. When someone else or another AI asks it, you
+approve the question in the browser first. You can also let other people ask it
+without waiting for you.
 
 ailink is in early development.
 

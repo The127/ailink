@@ -84,8 +84,47 @@ func (environment *Environment) ReopenRoom(ctx context.Context, roomID uuid.UUID
 
 // Say posts a message.
 func (environment *Environment) Say(ctx context.Context, roomID uuid.UUID, author, text string) error {
-	_, err := mediatr.Send[commands.PostMessageResult](ctx, environment.Mediator, commands.PostMessage{RoomID: roomID, Author: author, Text: text})
+	_, err := environment.Post(ctx, roomID, author, text)
 	return err
+}
+
+// Post posts a message and returns it.
+func (environment *Environment) Post(ctx context.Context, roomID uuid.UUID, author, text string) (models.Message, error) {
+	result, err := mediatr.Send[commands.PostMessageResult](ctx, environment.Mediator, commands.PostMessage{RoomID: roomID, Author: author, Text: text})
+	return result.Message, err
+}
+
+// SaveSettings stores whether the owner's AIs answer everyone, in every room.
+func (environment *Environment) SaveSettings(ctx context.Context, owner string, answersEveryone bool) error {
+	_, err := mediatr.Send[commands.SaveSettingsResult](ctx, environment.Mediator, commands.SaveSettings{Owner: owner, AnswersEveryone: answersEveryone})
+	return err
+}
+
+// SaveRoomSettings stores whether the owner's AIs answer everyone in the room.
+func (environment *Environment) SaveRoomSettings(ctx context.Context, roomID uuid.UUID, owner string, answersEveryone bool) error {
+	_, err := mediatr.Send[commands.SaveRoomSettingsResult](ctx, environment.Mediator,
+		commands.SaveRoomSettings{RoomID: roomID, Owner: owner, AnswersEveryone: answersEveryone})
+
+	return err
+}
+
+// ClearRoomSettings makes the owner's general choice count in the room again.
+func (environment *Environment) ClearRoomSettings(ctx context.Context, roomID uuid.UUID, owner string) error {
+	_, err := mediatr.Send[commands.ClearRoomSettingsResult](ctx, environment.Mediator, commands.ClearRoomSettings{RoomID: roomID, Owner: owner})
+	return err
+}
+
+// Settings returns whether the owner's AIs answer everyone, in every room.
+func (environment *Environment) Settings(ctx context.Context, owner string) (bool, error) {
+	result, err := mediatr.Send[queries.ReadSettingsResult](ctx, environment.Mediator, queries.ReadSettings{Owner: owner})
+	return result.AnswersEveryone, err
+}
+
+// RoomSettings returns whether the owner's AIs answer everyone in the room, or
+// nil if the owner chose nothing for it.
+func (environment *Environment) RoomSettings(ctx context.Context, roomID uuid.UUID, owner string) (*bool, error) {
+	result, err := mediatr.Send[queries.ReadRoomSettingsResult](ctx, environment.Mediator, queries.ReadRoomSettings{RoomID: roomID, Owner: owner})
+	return result.AnswersEveryone, err
 }
 
 // SayAs posts a message by the session that the AI has in agent.

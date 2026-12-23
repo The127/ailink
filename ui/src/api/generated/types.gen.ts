@@ -64,6 +64,7 @@ export type Message = {
     mentions?: Array<string>;
     sentAt: string;
     text: string;
+    waitsFor?: Array<string>;
 };
 
 export type OpenQuestion = {
@@ -95,6 +96,18 @@ export type Room = {
     name: string;
     openedAt: string;
     openedBy: string;
+};
+
+export type RoomSettings = {
+    otherPeople?: 'ask-first' | 'answer-everyone';
+};
+
+export type SaveSettings = {
+    otherPeople: 'ask-first' | 'answer-everyone';
+};
+
+export type Settings = {
+    otherPeople: 'ask-first' | 'answer-everyone';
 };
 
 export type Uuid = string;
@@ -549,6 +562,131 @@ export type IgnoreQuestionErrors = {
 export type IgnoreQuestionError = IgnoreQuestionErrors[keyof IgnoreQuestionErrors];
 
 export type IgnoreQuestionResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
+export type ClearRoomSettingsData = {
+    body?: never;
+    path: {
+        room: Uuid;
+    };
+    query?: never;
+    url: '/api/rooms/{room}/settings';
+};
+
+export type ClearRoomSettingsErrors = {
+    /**
+     * Why the request was refused, in one line
+     */
+    default: string;
+};
+
+export type ClearRoomSettingsError = ClearRoomSettingsErrors[keyof ClearRoomSettingsErrors];
+
+export type ClearRoomSettingsResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
+export type GetRoomSettingsData = {
+    body?: never;
+    path: {
+        room: Uuid;
+    };
+    query?: never;
+    url: '/api/rooms/{room}/settings';
+};
+
+export type GetRoomSettingsErrors = {
+    /**
+     * Why the request was refused, in one line
+     */
+    default: string;
+};
+
+export type GetRoomSettingsError = GetRoomSettingsErrors[keyof GetRoomSettingsErrors];
+
+export type GetRoomSettingsResponses = {
+    /**
+     * OK
+     */
+    200: RoomSettings;
+};
+
+export type GetRoomSettingsResponse = GetRoomSettingsResponses[keyof GetRoomSettingsResponses];
+
+export type SaveRoomSettingsData = {
+    body: SaveSettings;
+    path: {
+        room: Uuid;
+    };
+    query?: never;
+    url: '/api/rooms/{room}/settings';
+};
+
+export type SaveRoomSettingsErrors = {
+    /**
+     * Why the request was refused, in one line
+     */
+    default: string;
+};
+
+export type SaveRoomSettingsError = SaveRoomSettingsErrors[keyof SaveRoomSettingsErrors];
+
+export type SaveRoomSettingsResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};
+
+export type GetSettingsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/settings';
+};
+
+export type GetSettingsErrors = {
+    /**
+     * Why the request was refused, in one line
+     */
+    default: string;
+};
+
+export type GetSettingsError = GetSettingsErrors[keyof GetSettingsErrors];
+
+export type GetSettingsResponses = {
+    /**
+     * OK
+     */
+    200: Settings;
+};
+
+export type GetSettingsResponse = GetSettingsResponses[keyof GetSettingsResponses];
+
+export type SaveSettingsData = {
+    body: SaveSettings;
+    path?: never;
+    query?: never;
+    url: '/api/settings';
+};
+
+export type SaveSettingsErrors = {
+    /**
+     * Why the request was refused, in one line
+     */
+    default: string;
+};
+
+export type SaveSettingsError = SaveSettingsErrors[keyof SaveSettingsErrors];
+
+export type SaveSettingsResponses = {
     /**
      * OK
      */

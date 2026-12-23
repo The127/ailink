@@ -27,6 +27,11 @@ type IgnoreQuestion struct {
 	Agent string `json:"agent"`
 }
 
+// SaveSettings is the caller's choice for their AIs, in every room or in one.
+type SaveSettings struct {
+	OtherPeople string `json:"otherPeople" enum:"ask-first,answer-everyone"`
+}
+
 // JoinRoom trades an invite code for a place in the room.
 type JoinRoom struct {
 	Code string `json:"code"`

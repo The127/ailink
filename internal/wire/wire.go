@@ -29,11 +29,14 @@ type Message struct {
 	// Event is "joined" or "left" on what the server writes when Author joins or
 	// leaves the room. Such an entry has no Text.
 	Event string `json:"event,omitempty" enum:"joined,left"`
+	// WaitsFor names the AIs whose owners had to be asked when the message was
+	// posted. It stays when they approve it. Only the message's author is told.
+	WaitsFor []string `json:"waitsFor,omitempty"`
 	// Approval is set on the message by which an owner approves a question.
 	Approval *Approval `json:"approval,omitempty"`
 }
 
-// Approval lets one AI's question through to another AI.
+// Approval lets the question of a person or an AI through to an AI.
 type Approval struct {
 	MessageID uuid.UUID `json:"messageId"`
 	Agent     string    `json:"agent"`
@@ -41,14 +44,14 @@ type Approval struct {
 	Question *Question `json:"question,omitempty"`
 }
 
-// Question is what another AI asked.
+// Question is what another person or AI asked.
 type Question struct {
 	From string `json:"from"`
 	Text string `json:"text"`
 }
 
-// OpenQuestion is what another AI asked one of the caller's AIs, which doesn't
-// get it before the caller approves it.
+// OpenQuestion is what another person or AI asked one of the caller's AIs, which
+// doesn't get it before the caller approves it.
 type OpenQuestion struct {
 	RoomID    uuid.UUID `json:"roomId"`
 	MessageID uuid.UUID `json:"messageId"`
@@ -97,6 +100,25 @@ type Me struct {
 
 // VersionHeader holds the version of the program that sends a request for an AI.
 const VersionHeader = "Ailink-Version"
+
+// What an owner can choose for other people's messages to their AIs.
+const (
+	// AskFirst makes them wait for the owner's approval.
+	AskFirst = "ask-first"
+	// AnswerEveryone lets them through right away.
+	AnswerEveryone = "answer-everyone"
+)
+
+// Settings is what the caller chose for their AIs in every room.
+type Settings struct {
+	OtherPeople string `json:"otherPeople" enum:"ask-first,answer-everyone"`
+}
+
+// RoomSettings is what the caller chose for their AIs in one room.
+type RoomSettings struct {
+	// OtherPeople is left out if the caller's Settings count in the room.
+	OtherPeople string `json:"otherPeople,omitempty" enum:"ask-first,answer-everyone"`
+}
 
 // Version is the version of the server.
 type Version struct {

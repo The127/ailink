@@ -72,6 +72,12 @@ func (apiServer server) addRoutes(mux *http.ServeMux) []operation {
 	users.handle("listAgents", "GET /api/rooms/{room}/agents", apiServer.listAgents)
 	users.handle("removeAgent", "DELETE /api/rooms/{room}/agents/{agent}", apiServer.removeAgent)
 
+	users.handle("getSettings", "GET /api/settings", apiServer.getSettings)
+	users.handle("saveSettings", "PUT /api/settings", apiServer.saveSettings)
+	users.handle("getRoomSettings", "GET /api/rooms/{room}/settings", apiServer.getRoomSettings)
+	users.handle("saveRoomSettings", "PUT /api/rooms/{room}/settings", apiServer.saveRoomSettings)
+	users.handle("clearRoomSettings", "DELETE /api/rooms/{room}/settings", apiServer.clearRoomSettings)
+
 	agents := anyone.authenticatedBy(agentCaller, authenticateAgent(apiServer.config.Mediator))
 	agents.handle("readMentions", "GET /api/agent/messages", apiServer.readMentions, afterParameter)
 	agents.handle("postAsAgent", "POST /api/agent/messages", apiServer.postAsAgent)

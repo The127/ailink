@@ -3,7 +3,7 @@ import { useApi, type OpenQuestion } from '../api'
 
 const questionsKey = ['questions']
 
-// What other AIs ask mine, in every room. It is read again and again, so that a
+// What other people and AIs ask mine and waits for me, in every room. It is read again and again, so that a
 // question in a room that isn't open shows up too.
 export function useQuestions() {
   const api = useApi()

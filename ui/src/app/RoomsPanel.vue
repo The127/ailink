@@ -25,6 +25,7 @@ const closedRooms = computed(() => (props.rooms ?? []).filter((room) => room.clo
     <div class="actions">
       <AppButton look="quiet" @click="emit('find')">Find a room <kbd>{{ findShortcut }}</kbd></AppButton>
       <AppButton look="quiet" @click="emit('name')">New room</AppButton>
+      <RouterLink to="/settings" :replace="replace">Settings</RouterLink>
     </div>
     <AccountLine :me="me" :logout="logout" />
   </nav>
@@ -37,6 +38,8 @@ nav { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 
 .problem { margin: 0; padding: 4px 18px 8px; font-size: 13px; overflow-wrap: anywhere; }
 .rooms { flex: 1; overflow: auto; }
 .actions { display: grid; gap: 8px; padding: 8px 18px; }
+.actions a { border: 1px solid var(--rule); border-radius: var(--radius); padding: 6px 14px; min-height: 36px; color: inherit; font-weight: 500; text-align: center; text-decoration: none; }
+.actions a[aria-current] { border-color: var(--ink); }
 kbd { margin-left: 6px; color: var(--faded); font: 12px var(--mono); }
 /* A device without a mouse mostly has no keyboard either. */
 @media (hover: none) { kbd { display: none; } }

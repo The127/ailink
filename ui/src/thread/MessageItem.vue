@@ -1,11 +1,21 @@
 <script setup lang="ts">
-import { isAgentName, type Message } from '../api'
+import { computed } from 'vue'
+import { agentFullName, isAgentName, type Agent, type Message } from '../api'
 import ApprovalNote from './ApprovalNote.vue'
 import { authorColour } from './authorColour'
 import MessageText from './MessageText.vue'
 import SentAt from './SentAt.vue'
+import WaitingNote from './WaitingNote.vue'
 
-defineProps<{ message: Message; approvals?: Message[]; me: string }>()
+const props = defineProps<{ message: Message; approvals?: Message[]; me: string; agents: Agent[] }>()
+
+// The server names every AI that the message waits for, also after the approval
+// and also one that isn't in the room, like a mistyped name.
+const waitsFor = computed(() => {
+  const approved = new Set(props.approvals?.map((message) => message.approval?.agent))
+  const names = new Set(props.message.waitsFor?.filter((name) => !approved.has(name)))
+  return props.agents.filter((agent) => names.has(agentFullName(agent)))
+})
 </script>
 
 <template>
@@ -17,6 +27,7 @@ defineProps<{ message: Message; approvals?: Message[]; me: string }>()
     <div>
       <MessageText :text="message.text" :mentions="message.mentions ?? []" :me="me" />
       <ApprovalNote v-for="approval in approvals" :key="approval.id" :approval="approval" :me="me" />
+      <WaitingNote v-for="agent in waitsFor" :key="agent.id" :agent="agent" />
     </div>
   </article>
 </template>

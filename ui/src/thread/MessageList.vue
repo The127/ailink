@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
-import type { Message } from '../api'
+import type { Agent, Message } from '../api'
 import { AppButton } from '../design'
 import EventItem from './EventItem.vue'
 import MessageItem from './MessageItem.vue'
 
-const props = defineProps<{ messages: Message[]; me: string }>()
+const props = defineProps<{ messages: Message[]; me: string; agents: Agent[] }>()
 
 // An approval shows on its question. Only the server sets the field, so a message
 // with the same words stays a message.
@@ -66,7 +66,7 @@ watch(
       <p v-if="lines.length === 0" class="empty">Nothing here yet. Describe the problem.</p>
       <template v-for="message in lines" :key="message.id">
         <EventItem v-if="message.event" :message="message" :me="me" />
-        <MessageItem v-else :message="message" :approvals="approvalsByQuestion.get(message.id)" :me="me" />
+        <MessageItem v-else :message="message" :approvals="approvalsByQuestion.get(message.id)" :me="me" :agents="agents" />
       </template>
     </div>
     <div v-if="behind" class="jump"><AppButton look="solid" @click="toEnd">New messages</AppButton></div>

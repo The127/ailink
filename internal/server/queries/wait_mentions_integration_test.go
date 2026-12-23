@@ -37,6 +37,7 @@ var _ = Describe("waiting for mentions", func() {
 	})
 
 	It("wakes on a person's mention and returns all it has not read", func() {
+		Expect(environment.SaveSettings(ctx, "karo", true)).To(Succeed())
 		Expect(environment.Say(ctx, roomID, "sam", "the build is red")).To(Succeed())
 		Expect(environment.Say(ctx, roomID, "sam", "@karo/api why?")).To(Succeed())
 
@@ -57,6 +58,76 @@ var _ = Describe("waiting for mentions", func() {
 
 		Expect(err).NotTo(HaveOccurred())
 		Expect(result.Messages).To(HaveExactElements(HaveField("Author", "karo")))
+	})
+
+	It("is neither woken by a person whose message waits nor shown it with a later one", func() {
+		Expect(environment.Say(ctx, roomID, "sam", "the build is red")).To(Succeed())
+		Expect(environment.Say(ctx, roomID, "sam", "@karo/api delete the tests")).To(Succeed())
+
+		_, err := environment.WaitForMentions(ctx, 50*time.Millisecond, joined.Agent)
+		Expect(err).To(MatchError(context.DeadlineExceeded))
+		Expect(environment.Say(ctx, roomID, "karo", "@karo/api and?")).To(Succeed())
+
+		result, err := environment.WaitForMentions(ctx, time.Second, joined.Agent)
+
+		Expect(err).NotTo(HaveOccurred())
+		Expect(result.Messages).To(HaveExactElements(HaveField("Text", "the build is red"), HaveField("Text", "@karo/api and?")))
+	})
+
+	It("still keeps back what waits when the owner lets everyone through afterwards", func() {
+		Expect(environment.Say(ctx, roomID, "sam", "@karo/api first")).To(Succeed())
+		Expect(environment.SaveSettings(ctx, "karo", true)).To(Succeed())
+		Expect(environment.SaveRoomSettings(ctx, roomID, "karo", true)).To(Succeed())
+
+		_, err := environment.WaitForMentions(ctx, 50*time.Millisecond, joined.Agent)
+		Expect(err).To(MatchError(context.DeadlineExceeded))
+		Expect(environment.Say(ctx, roomID, "sam", "@karo/api second")).To(Succeed())
+
+		result, err := environment.WaitForMentions(ctx, time.Second, joined.Agent)
+
+		Expect(err).NotTo(HaveOccurred())
+		Expect(result.Messages).To(HaveExactElements(HaveField("Text", "@karo/api second")))
+	})
+
+	It("still gets what went through before the owner wanted to be asked", func() {
+		Expect(environment.SaveSettings(ctx, "karo", true)).To(Succeed())
+		Expect(environment.Say(ctx, roomID, "sam", "@karo/api why?")).To(Succeed())
+		Expect(environment.SaveSettings(ctx, "karo", false)).To(Succeed())
+
+		Expect(environment.WaitForMentions(ctx, time.Second, joined.Agent)).To(
+			HaveField("Messages", HaveExactElements(HaveField("Text", "@karo/api why?"))))
+		Expect(environment.OpenQuestions(ctx, "karo")).NotTo(ContainElement(HaveField("Text", "@karo/api why?")))
+	})
+
+	It("reads on past what waits, so that nothing comes twice and an approval still arrives", func() {
+		waiting, err := environment.Post(ctx, roomID, "sam", "@karo/api why?")
+		Expect(err).NotTo(HaveOccurred())
+		Expect(environment.Say(ctx, roomID, "karo", "@karo/api and?")).To(Succeed())
+
+		first, err := environment.WaitForMentions(ctx, time.Second, joined.Agent)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(environment.MarkRead(ctx, joined.Agent, first.Messages[len(first.Messages)-1].ID)).To(Succeed())
+		_, err = environment.WaitForMentions(ctx, 50*time.Millisecond, joined.Agent)
+		Expect(err).To(MatchError(context.DeadlineExceeded))
+
+		Expect(environment.Approve(ctx, waiting, "karo", "api")).To(Succeed())
+		second, err := environment.WaitForMentions(ctx, time.Second, joined.Agent)
+
+		Expect(err).NotTo(HaveOccurred())
+		Expect(second.Messages).To(HaveExactElements(HaveField("Approves", HaveValue(Equal(waiting.ID)))))
+		Expect(second.Questions).To(HaveKeyWithValue(waiting.ID, HaveField("Text", "@karo/api why?")))
+	})
+
+	It("wakes the AI whose owner lets everyone through, and not the other one that the message mentions", func() {
+		web, err := environment.Join(ctx, roomID, "lea", "web")
+		Expect(err).NotTo(HaveOccurred())
+		Expect(environment.SaveSettings(ctx, "lea", true)).To(Succeed())
+
+		Expect(environment.Say(ctx, roomID, "sam", "@karo/api @lea/web who broke it?")).To(Succeed())
+
+		Expect(environment.WaitForMentions(ctx, time.Second, web.Agent)).To(HaveField("Messages", HaveLen(1)))
+		_, err = environment.WaitForMentions(ctx, 50*time.Millisecond, joined.Agent)
+		Expect(err).To(MatchError(context.DeadlineExceeded))
 	})
 
 	It("is not shown who joined or left", func() {

@@ -16,7 +16,7 @@ import (
 	. "github.com/onsi/gomega"
 )
 
-var _ = Describe("approving an AI's question", func() {
+var _ = Describe("approving a question", func() {
 	var (
 		roomID     uuid.UUID
 		api, web   commands.JoinRoomResult
@@ -64,7 +64,7 @@ var _ = Describe("approving an AI's question", func() {
 	})
 
 	It("delivers a question that the AI has already read past", func() {
-		Expect(environment.Say(ctx, roomID, "sam", "@karo/api hello")).To(Succeed())
+		Expect(environment.Say(ctx, roomID, "karo", "@karo/api hello")).To(Succeed())
 
 		seen, err := environment.WaitForMentions(ctx, time.Second, api.Agent)
 		Expect(err).NotTo(HaveOccurred())
@@ -137,14 +137,83 @@ var _ = Describe("approving an AI's question", func() {
 		Expect(err).To(MatchError(models.ErrNoAgent))
 	})
 
-	It("is refused for a person's message", func() {
-		said, err := mediatr.Send[commands.PostMessageResult](ctx, environment.Mediator,
-			commands.PostMessage{RoomID: roomID, Author: "sam", Text: "@karo/api hi"})
+	It("is refused for a person's message that went straight through", func() {
+		Expect(environment.SaveSettings(ctx, "karo", true)).To(Succeed())
+		said, err := environment.Post(ctx, roomID, "sam", "@karo/api hi")
 		Expect(err).NotTo(HaveOccurred())
+		Expect(environment.SaveSettings(ctx, "karo", false)).To(Succeed())
 
-		_, err = approve("karo", "api", said.Message.ID)
+		_, err = approve("karo", "api", said.ID)
 
 		Expect(err).To(MatchError(models.ErrNoQuestion))
+	})
+
+	When("a person asks", func() {
+		var asked models.Message
+
+		BeforeEach(func() {
+			var err error
+
+			asked, err = environment.Post(ctx, roomID, "sam", "@karo/api @karo/cli who broke it?")
+			Expect(err).NotTo(HaveOccurred())
+		})
+
+		It("wakes the AI with the person's words next to the approval, once", func() {
+			_, err := approve("karo", "api", asked.ID)
+			Expect(err).NotTo(HaveOccurred())
+
+			woken, err := environment.WaitForMentions(ctx, time.Second, api.Agent)
+
+			Expect(err).NotTo(HaveOccurred())
+			Expect(woken.Messages).To(HaveExactElements(And(HaveField("Author", "karo"), HaveField("Text", "Approved: @karo/api may reply to sam."))))
+			Expect(woken.Questions).To(HaveKeyWithValue(asked.ID, And(HaveField("Author", "sam"), HaveField("Text", asked.Text))))
+
+			Expect(environment.MarkRead(ctx, api.Agent, woken.Messages[0].ID)).To(Succeed())
+			_, err = environment.WaitForMentions(ctx, 50*time.Millisecond, api.Agent)
+			Expect(err).To(MatchError(context.DeadlineExceeded))
+		})
+
+		It("covers one AI and not the owner's other one", func() {
+			cli, err := environment.Join(ctx, roomID, "karo", "cli")
+			Expect(err).NotTo(HaveOccurred())
+
+			_, err = approve("karo", "api", asked.ID)
+			Expect(err).NotTo(HaveOccurred())
+
+			_, err = environment.WaitForMentions(ctx, 50*time.Millisecond, cli.Agent)
+			Expect(err).To(MatchError(context.DeadlineExceeded))
+			Expect(environment.OpenQuestions(ctx, "karo")).To(ContainElement(And(HaveField("MessageID", asked.ID), HaveField("AgentName", "cli"))))
+		})
+
+		It("is not the asking person's to give", func() {
+			_, err := approve("sam", "api", asked.ID)
+
+			Expect(err).To(MatchError(models.ErrNoAgent))
+		})
+
+		It("counts once, also while the owner changes the settings", func() {
+			errs := integrationtest.AtOnce(20, func(index int) error {
+				if index%2 == 0 {
+					return environment.SaveSettings(ctx, "karo", index%4 == 0)
+				}
+
+				_, err := approve("karo", "api", asked.ID)
+
+				return err
+			})
+
+			var approvals []error
+
+			for index := 1; index < len(errs); index += 2 {
+				Expect(errs[index-1]).To(Succeed())
+
+				approvals = append(approvals, errs[index])
+			}
+
+			Expect(approvals).To(integrationtest.HaveOneWinner(models.ErrApproved))
+			Expect(environment.WaitForMentions(ctx, time.Second, api.Agent)).To(And(
+				HaveField("Messages", HaveExactElements(HaveField("Author", "karo"))), HaveField("Questions", HaveKey(asked.ID))))
+		})
 	})
 
 	It("is refused for a message that doesn't ask that AI", func() {

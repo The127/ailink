@@ -15,7 +15,7 @@ import (
 	. "github.com/onsi/gomega"
 )
 
-var _ = Describe("ignoring an AI's question", func() {
+var _ = Describe("ignoring a question", func() {
 	var (
 		roomID   uuid.UUID
 		api, web commands.JoinRoomResult
@@ -56,6 +56,20 @@ var _ = Describe("ignoring an AI's question", func() {
 		Expect(err).NotTo(HaveOccurred())
 
 		Expect(environment.Ignore(ctx, statement, "karo", "api")).To(MatchError(models.ErrNoQuestion))
+	})
+
+	It("keeps a person's message from the AI and tells nobody", func() {
+		asked, err := environment.Post(ctx, roomID, "sam", "@karo/api why?")
+		Expect(err).NotTo(HaveOccurred())
+
+		before := happened(roomID)
+
+		Expect(environment.Ignore(ctx, asked, "karo", "api")).To(Succeed())
+
+		Expect(happened(roomID)).To(Equal(before))
+		Expect(environment.OpenQuestions(ctx, "karo")).To(HaveExactElements(HaveField("MessageID", question.ID)))
+		Expect(environment.Say(ctx, roomID, "karo", "@karo/api hi")).To(Succeed())
+		Expect(environment.WaitForMentions(ctx, time.Second, api.Agent)).To(HaveField("Messages", HaveExactElements(HaveField("Text", "@karo/api hi"))))
 	})
 
 	It("can be followed by an approval", func() {

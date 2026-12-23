@@ -1,11 +1,35 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { Message } from '../api'
+import type { Agent, Message } from '../api'
 import MessageList from './MessageList.vue'
 
-function thread(messages: Message[], me = 'karo') {
-  return { list: mount(MessageList, { props: { messages, me } }) }
+function thread(messages: Message[], me = 'karo', agents: Agent[] = []) {
+  return { list: mount(MessageList, { props: { messages, me, agents } }) }
 }
+
+describe('a message that waits', () => {
+  const agent = (owner: string, name: string): Agent => ({ id: `${owner}/${name}`, owner, name, connected: true })
+  const asked: Message = {
+    id: '1', author: 'sam', text: '@karo/api @lea/cli @lea/gone why?', sentAt: '2026-12-22T12:00:00Z', waitsFor: ['karo/api', 'lea/cli', 'lea/gone'],
+  }
+  const notes = (list: ReturnType<typeof thread>['list']) => list.findAll('[data-waiting]').map((note) => note.text())
+
+  it('says for which owners, but not for an AI that is not in the room', () => {
+    const { list } = thread([asked], 'sam', [agent('karo', 'api'), agent('lea', 'cli'), agent('lea', 'web')])
+
+    expect(notes(list)).toEqual(['Waits until karo lets karo/api reply', 'Waits until lea lets lea/cli reply'])
+  })
+
+  it('stops saying so for the AI whose owner approved', async () => {
+    const { list } = thread([asked], 'sam', [agent('karo', 'api'), agent('lea', 'cli')])
+    const approval: Message = { id: '2', author: 'karo', text: '', sentAt: asked.sentAt, approval: { messageId: '1', agent: 'karo/api' } }
+
+    await list.setProps({ messages: [asked, approval] })
+
+    expect(notes(list)).toEqual(['Waits until lea lets lea/cli reply'])
+    expect(list.get('[data-approval]').text()).toContain('karo let karo/api reply')
+  })
+})
 
 describe('who joined and left', () => {
   const joined: Message = { id: '1', author: 'karo/api', text: '', sentAt: '2026-12-22T12:00:00Z', event: 'joined' }

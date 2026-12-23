@@ -18,7 +18,7 @@ watch(() => messages.value.length, readQuestionsAgain)
 
 <template>
   <p v-if="lost" class="lost" role="status">Can't reach the server. Trying again.</p>
-  <MessageList :messages="messages" :me="me" />
+  <MessageList :messages="messages" :me="me" :agents="agents" />
   <WaitingQuestions :questions="waiting" :me="me" />
   <!-- The key gives every room its own draft. -->
   <MessageComposer :key="roomId" :room-id="roomId" :agents="agents" />

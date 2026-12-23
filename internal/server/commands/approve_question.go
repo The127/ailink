@@ -12,7 +12,7 @@ import (
 	"github.com/The127/golinq/linq"
 )
 
-// ApproveQuestion lets another AI's question through to one of the owner's AIs.
+// ApproveQuestion lets a question that waits through to one of the owner's AIs.
 type ApproveQuestion struct {
 	RoomID    uuid.UUID
 	MessageID uuid.UUID

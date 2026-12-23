@@ -43,6 +43,46 @@ func TestOnlyAPersonWakesAnAI(t *testing.T) {
 	assert.True(t, byPerson)
 }
 
+func TestAMessageThatWaitsNeitherWakesTheAINorIsShownToIt(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	api, web := Agent{Owner: "karo", Name: "api"}, Agent{Owner: "lea", Name: "web"}
+	message := Message{Author: "sam", Text: "@karo/api @lea/web go"}
+	message.WaitFor([]string{"karo/api"})
+
+	// act and assert
+	assert.Empty(t, VisibleTo(api, []Message{message}))
+	assert.False(t, Wakes(api, []Message{message}))
+	assert.Equal(t, []Message{message}, VisibleTo(web, []Message{message}))
+	assert.True(t, Wakes(web, []Message{message}))
+}
+
+func TestAMessageWaitsOnlyForTheWholeNameOfAnAI(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	message := Message{Author: "sam", Text: "@karo/api-2 go"}
+	message.WaitFor([]string{"karo/api-2"})
+
+	// act and assert
+	assert.True(t, message.Asks("karo/api-2"))
+	assert.False(t, message.Asks("karo/api"))
+}
+
+func TestOnlyTheAIsOfOthersAreFoundByOwner(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	message := Message{Author: "sam", Text: "@karo/api @sam/web @karo @karo/ci @lea/cli @karo/api go"}
+
+	// act
+	mentioned := message.MentionsOfOthersAIs()
+
+	// assert
+	assert.Equal(t, map[string][]string{"karo": {"karo/api", "karo/ci"}, "lea": {"lea/cli"}}, mentioned)
+}
+
 func TestAnAIIsShownNoEvents(t *testing.T) {
 	t.Parallel()
 
