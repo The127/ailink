@@ -43,6 +43,7 @@ var (
 		"POST " + messagePath + "/approvals",
 		"POST " + messagePath + "/ignored",
 		"GET /api/questions",
+		"GET /api/mentions",
 		"POST " + roomPath + "/invites",
 		"GET " + roomPath + "/agents",
 		"DELETE " + agentPath,
@@ -169,6 +170,7 @@ func TestTheFirstMistakeInARequestIsReported(t *testing.T) {
 		{"PUT " + badRoom + "/settings", userToken, `hello`, noRoomID},
 		{"PUT " + roomPath + "/settings", userToken, `{"otherPeople":""}`, noChoice},
 		{"DELETE " + badRoom + "/settings", userToken, ``, noRoomID},
+		{"GET /api/mentions?after=1", userToken, ``, noAfterID},
 		{"POST /api/join", "", `hello`, noJSON},
 		{"GET /api/agent/messages?after=1", agentToken, ``, noAfterID},
 		{"POST /api/agent/messages", agentToken, `hello`, noJSON},
@@ -206,6 +208,7 @@ func TestAnAnswerIsJSONThatNobodyKeeps(t *testing.T) {
 		{"GET " + roomPath + "/settings", userToken, mediatorAnswering[queries.ReadRoomSettings](queries.ReadRoomSettingsResult{}, nil), `{}`},
 		{"GET " + roomPath + "/settings", userToken, mediatorAnswering[queries.ReadRoomSettings](queries.ReadRoomSettingsResult{AnswersEveryone: new(bool)}, nil), `{"otherPeople":"ask-first"}`},
 		{"GET " + roomPath + "/history", userToken, mediatorAnswering[queries.ReadHistory](queries.ReadHistoryResult{}, nil), `{"messages":[],"hasOlder":false}`},
+		{"GET /api/mentions", userToken, mediatorAnswering[queries.ListMentions](queries.ListMentionsResult{Mentions: []models.Mention{{Author: "sam", RoomName: "login", Text: "@karo the password is hunter2"}}}, nil), `{"lastMessageId":"00000000-0000-0000-0000-000000000000","mentions":[{"roomId":"00000000-0000-0000-0000-000000000000","roomName":"login","messageId":"00000000-0000-0000-0000-000000000000","author":"sam"}]}`},
 		{"GET /api/agent/messages", agentToken, mediatorAnswering[queries.WaitMentions](queries.WaitMentionsResult{}, nil), `[]`},
 		{"DELETE " + agentPath, userToken, mediatorAnswering[commands.RemoveAgent](commands.RemoveAgentResult{}, nil), `{}`},
 	} {

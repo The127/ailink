@@ -61,6 +61,13 @@ export type Me = {
     username: string;
 };
 
+export type Mention = {
+    author: string;
+    messageId: Uuid;
+    roomId: Uuid;
+    roomName: string;
+};
+
 export type Message = {
     approval?: Approval;
     author: string;
@@ -92,6 +99,11 @@ export type PostMessage = {
 export type Question = {
     from: string;
     text: string;
+};
+
+export type RecentMentions = {
+    lastMessageId: Uuid;
+    mentions: Array<Mention>;
 };
 
 export type Room = {
@@ -250,6 +262,36 @@ export type GetMeResponses = {
 };
 
 export type GetMeResponse = GetMeResponses[keyof GetMeResponses];
+
+export type ListMentionsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * The lastMessageId of your last request. Leave it out to get only that, without mentions.
+         */
+        after?: Uuid;
+    };
+    url: '/api/mentions';
+};
+
+export type ListMentionsErrors = {
+    /**
+     * Why the request was refused, in one line
+     */
+    default: string;
+};
+
+export type ListMentionsError = ListMentionsErrors[keyof ListMentionsErrors];
+
+export type ListMentionsResponses = {
+    /**
+     * OK
+     */
+    200: RecentMentions;
+};
+
+export type ListMentionsResponse = ListMentionsResponses[keyof ListMentionsResponses];
 
 export type ListOpenQuestionsData = {
     body?: never;

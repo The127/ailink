@@ -70,6 +70,23 @@ type OpenQuestion struct {
 	AskedAt time.Time `json:"askedAt"`
 }
 
+// RecentMentions is what others said to the caller since an earlier message.
+type RecentMentions struct {
+	// LastMessageID is the newest message of all rooms, to ask again after it. It
+	// is all zeros while there are no messages.
+	LastMessageID uuid.UUID `json:"lastMessageId"`
+	Mentions      []Mention `json:"mentions"`
+}
+
+// Mention is a message that addresses the caller. It has no text, because it is
+// for notifications, which also show on a locked screen.
+type Mention struct {
+	RoomID    uuid.UUID `json:"roomId"`
+	RoomName  string    `json:"roomName"`
+	MessageID uuid.UUID `json:"messageId"`
+	Author    string    `json:"author"`
+}
+
 // Agent is an AI in a room.
 type Agent struct {
 	ID        uuid.UUID `json:"id"`

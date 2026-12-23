@@ -3,13 +3,20 @@ import { useQuery } from '@tanstack/vue-query'
 import { ref, useId, watch } from 'vue'
 import { useApi } from '../api'
 import { AppButton } from '../design'
+import { notifications, stopNotifications, turnNotificationsOff, turnNotificationsOn } from './notifications'
 import { chooseTheme, chosenTheme } from './theme'
 
-defineProps<{ me: string; logout: () => Promise<void> }>()
+const props = defineProps<{ me: string; logout: () => Promise<void> }>()
 
 const themeId = useId()
 const theme = ref(chosenTheme())
 watch(theme, chooseTheme)
+
+// Leaving for the provider takes a moment, and other tabs stay open.
+function signOut() {
+  stopNotifications()
+  return props.logout()
+}
 
 const api = useApi()
 const { data: server } = useQuery({ queryKey: ['version'], queryFn: () => api.version() })
@@ -26,7 +33,11 @@ const { data: server } = useQuery({ queryKey: ['version'], queryFn: () => api.ve
         <option value="dark">Dark</option>
       </select>
     </div>
-    <AppButton look="link" @click="logout">Sign out</AppButton>
+    <AppButton v-if="notifications === 'off'" look="link" @click="turnNotificationsOn">Notify me of mentions</AppButton>
+    <AppButton v-else-if="notifications === 'on'" look="link" @click="turnNotificationsOff">Stop notifying me</AppButton>
+    <small v-else-if="notifications === 'blocked'">You blocked notifications in this browser.</small>
+    <small v-else>This browser can't show notifications.</small>
+    <AppButton look="link" @click="signOut">Sign out</AppButton>
     <small v-if="server">Version {{ server.version }}</small>
   </div>
 </template>

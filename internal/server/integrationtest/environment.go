@@ -161,6 +161,16 @@ func (environment *Environment) OpenQuestions(ctx context.Context, owner string)
 	return result.Questions, err
 }
 
+// LastMessage tells the person where to start with Mentions.
+func (environment *Environment) LastMessage(ctx context.Context, username string) (queries.ListMentionsResult, error) {
+	return mediatr.Send[queries.ListMentionsResult](ctx, environment.Mediator, queries.ListMentions{Username: username, OnlyLast: true})
+}
+
+// Mentions returns what mentions the person after the message with the ID afterID.
+func (environment *Environment) Mentions(ctx context.Context, username string, afterID uuid.UUID) (queries.ListMentionsResult, error) {
+	return mediatr.Send[queries.ListMentionsResult](ctx, environment.Mediator, queries.ListMentions{Username: username, After: afterID})
+}
+
 // Approve lets the message through to owner/name.
 func (environment *Environment) Approve(ctx context.Context, message models.Message, owner, name string) error {
 	_, err := mediatr.Send[commands.ApproveQuestionResult](ctx, environment.Mediator,
