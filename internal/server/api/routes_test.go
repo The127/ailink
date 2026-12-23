@@ -220,6 +220,33 @@ func TestAnAnswerIsJSONThatNobodyKeeps(t *testing.T) {
 	}
 }
 
+func TestAnAIWaitsForMentionsInItsOwnRoom(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	agent := models.Agent{RoomID: uuid.Must(uuid.NewV4()), SessionID: uuid.Must(uuid.NewV4())}
+
+	var waited queries.WaitMentions
+
+	mediator := mediatr.NewMediator()
+	mediatr.RegisterHandler(mediator, func(context.Context, queries.FindAgent) (queries.FindAgentResult, error) {
+		return queries.FindAgentResult{Agent: agent}, nil
+	})
+	mediatr.RegisterHandler(mediator, func(context.Context, commands.MarkRead) (commands.MarkReadResult, error) {
+		return commands.MarkReadResult{}, nil
+	})
+	mediatr.RegisterHandler(mediator, func(_ context.Context, query queries.WaitMentions) (queries.WaitMentionsResult, error) {
+		waited = query
+		return queries.WaitMentionsResult{}, nil
+	})
+
+	// act
+	send(mediator, "GET /api/agent/messages", agentToken, ``)
+
+	// assert
+	assert.Equal(t, queries.WaitMentions{SessionID: agent.SessionID, RoomID: agent.RoomID}, waited)
+}
+
 func TestOnlyTheAuthorIsToldThatAMessageWaits(t *testing.T) {
 	t.Parallel()
 

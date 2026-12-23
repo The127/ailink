@@ -4,6 +4,7 @@ package queries_test
 
 import (
 	"ailink/internal/server/commands"
+	"ailink/internal/server/integrationtest"
 	"ailink/internal/server/models"
 	"context"
 	"time"
@@ -45,6 +46,29 @@ var _ = Describe("waiting for mentions", func() {
 
 		Expect(err).NotTo(HaveOccurred())
 		Expect(result.Messages).To(HaveExactElements(HaveField("Text", "the build is red"), HaveField("Text", "@karo/api why?")))
+	})
+
+	It("misses no mention when many people mention it at once", func() {
+		const mentionCount = 20
+
+		posted := make(chan []error, 1)
+
+		go func() {
+			posted <- integrationtest.AtOnce(mentionCount, func(int) error {
+				return environment.Say(ctx, roomID, "karo", "@karo/api why?")
+			})
+		}()
+
+		for readCount := 0; readCount < mentionCount; {
+			result, err := environment.WaitForMentions(ctx, 2*time.Second, joined.Agent)
+			Expect(err).NotTo(HaveOccurred(), "read %d of %d", readCount, mentionCount)
+
+			readCount += len(result.Messages)
+			lastMessage := result.Messages[len(result.Messages)-1]
+			Expect(environment.MarkRead(ctx, joined.Agent, lastMessage.ID)).To(Succeed())
+		}
+
+		Expect(<-posted).To(HaveEach(Succeed()))
 	})
 
 	It("is neither woken by another AI nor shown what it asks", func() {
