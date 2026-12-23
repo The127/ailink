@@ -45,8 +45,7 @@ export function useSuggestions(draft: Ref<string>, box: Ref<HTMLTextAreaElement 
   }
 
   async function pick(index: number) {
-    const { start } = mention.value!
-    const inserted = insertName(draft.value, start, suggestions.value[index].name)
+    const inserted = insertName(draft.value, mention.value!, suggestions.value[index].name)
     draft.value = inserted.text
     caret.value = inserted.caret
     await nextTick()
