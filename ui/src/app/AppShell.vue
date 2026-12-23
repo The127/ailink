@@ -2,7 +2,6 @@
 import { computed, ref, toRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { RoomAgents, useAgents } from '../agents'
-import { useApi } from '../api'
 import { AppButton, AppPanelHeading } from '../design'
 import { NewRoomDialog, RoomList, useRooms, whenOpened } from '../rooms'
 import { RoomThread } from '../thread'
@@ -10,16 +9,15 @@ import AccountLine from './AccountLine.vue'
 
 defineProps<{ me: string; logout: () => Promise<void> }>()
 
-const api = useApi()
-const { rooms, loaded, open } = useRooms(api)
+const { data: rooms } = useRooms()
 const route = useRoute()
 const router = useRouter()
 const naming = ref(false)
 
 const currentId = computed(() => (route.params.roomId as string | undefined) || undefined)
-const current = computed(() => rooms.value.find((room) => room.id === currentId.value))
+const current = computed(() => rooms.value?.find((room) => room.id === currentId.value))
 // The panel lists the room's AIs, and the message box suggests their names.
-const { agents, problem, remove, invite } = useAgents(api, toRef(() => current.value?.id))
+const { data: agents } = useAgents(toRef(() => current.value?.id))
 
 function show(roomId: string) {
   naming.value = false
@@ -32,7 +30,7 @@ function show(roomId: string) {
     <nav aria-label="Rooms">
       <div class="brand">ai<span>link</span></div>
       <AppPanelHeading>Open rooms</AppPanelHeading>
-      <div class="rooms"><RoomList :rooms="rooms" :current-id="currentId" /></div>
+      <div class="rooms"><RoomList :rooms="rooms ?? []" :current-id="currentId" /></div>
       <div class="new"><AppButton look="quiet" @click="naming = true">New room</AppButton></div>
       <AccountLine :me="me" :logout="logout" />
     </nav>
@@ -42,17 +40,17 @@ function show(roomId: string) {
           <h1>{{ current.name }}</h1>
           <p>{{ whenOpened(current) }}</p>
         </header>
-        <RoomThread :room-id="current.id" :me="me" :agents="agents" />
+        <RoomThread :room-id="current.id" :me="me" :agents="agents ?? []" />
       </template>
-      <p v-else-if="loaded" class="nothing">
+      <p v-else-if="rooms" class="nothing">
         {{ currentId ? "There's no such room." : rooms.length ? 'Pick a room.' : 'No rooms yet. Open one for the problem at hand.' }}
       </p>
     </main>
     <aside v-if="current" aria-label="In this room">
       <!-- The key starts over in every room. -->
-      <RoomAgents :key="current.id" :me="me" :agents="agents" :problem="problem" :remove="remove" :invite="invite" />
+      <RoomAgents :key="current.id" :room-id="current.id" :me="me" :agents="agents ?? []" />
     </aside>
-    <NewRoomDialog v-if="naming" :open="open" @opened="show" @close="naming = false" />
+    <NewRoomDialog v-if="naming" @opened="show" @close="naming = false" />
   </div>
 </template>
 

@@ -1,18 +1,24 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
+import type { Agent, Api } from '../api'
+import { withApi } from '../api/withApi'
 import InviteDialog from './InviteDialog.vue'
 
-const invite = () => Promise.resolve({ code: 'ABCD-EFGH', expiresAt: '' })
+const answered = () => Promise.resolve({ code: 'ABCD-EFGH', expiresAt: '' })
+
+function dialogWith(invite: Api['invite'], props: { agents: Agent[]; reconnect?: string } = { agents: [] }) {
+  return mount(InviteDialog, { props: { roomId: 'r1', me: 'karo', ...props }, global: withApi({ invite }), attachTo: document.body })
+}
 
 describe('InviteDialog', () => {
   it('shows the code for the named AI and says when it has joined', async () => {
-    const invited = vi.fn(invite)
-    const dialog = mount(InviteDialog, { props: { me: 'karo', agents: [], invite: invited }, attachTo: document.body })
+    const invite = vi.fn(answered)
+    const dialog = dialogWith(invite)
 
     await dialog.get('input').setValue('api')
     await dialog.get('form').trigger('submit')
     await flushPromises()
-    expect(invited).toHaveBeenCalledWith('api')
+    expect(invite).toHaveBeenCalledWith('r1', 'api')
     expect(dialog.text()).toContain('ABCD-EFGH')
     expect(dialog.text()).toContain('Waiting for karo/api')
 
@@ -23,12 +29,12 @@ describe('InviteDialog', () => {
   })
 
   it('gets a code to reconnect an AI without asking for its name', async () => {
-    const invited = vi.fn(invite)
+    const invite = vi.fn(answered)
     const gone = { id: '1', owner: 'karo', name: 'api', connected: false }
-    const dialog = mount(InviteDialog, { props: { me: 'karo', agents: [gone], invite: invited, reconnect: 'api' }, attachTo: document.body })
+    const dialog = dialogWith(invite, { agents: [gone], reconnect: 'api' })
     await flushPromises()
 
-    expect(invited).toHaveBeenCalledExactlyOnceWith('api')
+    expect(invite).toHaveBeenCalledExactlyOnceWith('r1', 'api')
     expect(dialog.find('input').exists()).toBe(false)
     expect(dialog.text()).toContain('ABCD-EFGH')
     expect(dialog.text()).toContain('Waiting for karo/api')
@@ -36,6 +42,22 @@ describe('InviteDialog', () => {
     await dialog.setProps({ agents: [{ ...gone, connected: true }] })
 
     expect(dialog.text()).toContain('karo/api is listening again')
+    dialog.unmount()
+  })
+
+  it('says why there is no code, and asks once when it is submitted twice', async () => {
+    let refuse: (error: Error) => void = () => {}
+    const invite = vi.fn(() => new Promise<never>((_, reject) => (refuse = reject)))
+    const dialog = dialogWith(invite)
+
+    await dialog.get('input').setValue('api')
+    await dialog.get('form').trigger('submit')
+    await dialog.get('form').trigger('submit')
+    refuse(new Error('the server is down'))
+    await flushPromises()
+
+    expect(invite).toHaveBeenCalledOnce()
+    expect(dialog.get('[role="alert"]').text()).toBe("There's no code: the server is down")
     dialog.unmount()
   })
 })

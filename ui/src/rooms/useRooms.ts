@@ -1,31 +1,20 @@
-import { onScopeDispose, ref } from 'vue'
-import type { Api, Room } from '../api'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
+import { useApi } from '../api'
 
-const refreshEvery = 5000
+const roomsKey = ['rooms']
 
 // The list is read again and again, so that rooms others open show up.
-export function useRooms(api: Pick<Api, 'rooms' | 'openRoom'>) {
-  const rooms = ref<Room[]>([])
-  const loaded = ref(false)
+export function useRooms() {
+  const api = useApi()
+  return useQuery({ queryKey: roomsKey, queryFn: () => api.rooms(), refetchInterval: 5000 })
+}
 
-  async function refresh() {
-    try {
-      rooms.value = await api.rooms()
-      loaded.value = true
-    } catch {
-      // The next round tries again, and the thread says when the server is gone.
-    }
-  }
-
-  async function open(name: string) {
-    const room = await api.openRoom(name)
-    await refresh()
-    return room
-  }
-
-  void refresh()
-  const timer = setInterval(() => void refresh(), refreshEvery)
-  onScopeDispose(() => clearInterval(timer))
-
-  return { rooms, loaded, open }
+// It is done once the list holds the new room, so that the room can be shown.
+export function useOpenRoom() {
+  const api = useApi()
+  const queries = useQueryClient()
+  return useMutation({
+    mutationFn: (name: string) => api.openRoom(name),
+    onSuccess: () => queries.invalidateQueries({ queryKey: roomsKey }),
+  })
 }

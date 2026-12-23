@@ -5,11 +5,7 @@ import { askedOfMine } from './mentions'
 import EventItem from './EventItem.vue'
 import MessageItem from './MessageItem.vue'
 
-const props = defineProps<{
-  messages: Message[]
-  me: string
-  approve: (messageId: string, agent: string) => Promise<unknown>
-}>()
+const props = defineProps<{ roomId: string; messages: Message[]; me: string }>()
 
 const approved = computed(
   () => new Set(props.messages.flatMap(({ approval }) => (approval ? [`${approval.messageId} ${approval.agent}`] : []))),
@@ -36,7 +32,7 @@ watch(
     <p v-if="messages.length === 0" class="empty">Nothing here yet. Describe the problem.</p>
     <template v-for="message in messages" :key="message.id">
       <EventItem v-if="message.event" :message="message" :me="me" />
-      <MessageItem v-else :message="message" :me="me" :waiting="waiting(message)" :approve="approve" />
+      <MessageItem v-else :room-id="roomId" :message="message" :me="me" :waiting="waiting(message)" />
     </template>
   </div>
 </template>

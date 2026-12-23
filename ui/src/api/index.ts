@@ -1,4 +1,5 @@
 export * from './agentName'
 export * from './client'
 export * from './context'
+export { createQueryClient } from './queryClient'
 export type { Agent, Invite, Message, Room } from './generated'

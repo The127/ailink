@@ -3,7 +3,8 @@ import type { Api, Message } from '../api'
 
 const retryAfter = 2000
 
-// useThread keeps reading a room for as long as it is shown.
+// useThread keeps reading a room for as long as it is shown. It isn't a query,
+// because each request waits for news and adds to what is there.
 export function useThread(api: Pick<Api, 'messages'>, roomId: Ref<string>) {
   const messages = ref<Message[]>([])
   const lost = ref(false)

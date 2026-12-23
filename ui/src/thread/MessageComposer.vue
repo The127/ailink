@@ -1,14 +1,15 @@
 <script setup lang="ts">
-import { ref, useTemplateRef } from 'vue'
+import { computed, ref, toRef, useTemplateRef } from 'vue'
 import type { Agent } from '../api'
 import { AppButton } from '../design'
 import { useSuggestions } from './useSuggestions'
+import { usePostMessage } from './writeToThread'
 
-const props = defineProps<{ send: (text: string) => Promise<unknown>; agents: Agent[] }>()
+const props = defineProps<{ roomId: string; agents: Agent[] }>()
 
 const draft = ref('')
-const busy = ref(false)
-const problem = ref('')
+const { mutate: send, isPending: busy, error } = usePostMessage(toRef(props, 'roomId'))
+const problem = computed(() => error.value && `Your message wasn't sent: ${error.value.message}`)
 const box = useTemplateRef<HTMLTextAreaElement>('box')
 const { listId, optionId, suggestions, open, chosen, follow, leave, choose, pick, onKeydown } = useSuggestions(
   draft,
@@ -16,19 +17,10 @@ const { listId, optionId, suggestions, open, chosen, follow, leave, choose, pick
   () => props.agents,
 )
 
-async function submit() {
+function submit() {
   const text = draft.value.trim()
   if (busy.value || !text) return
-  busy.value = true
-  problem.value = ''
-  try {
-    await props.send(text)
-    draft.value = ''
-  } catch (error) {
-    problem.value = `Your message wasn't sent: ${(error as Error).message}`
-  } finally {
-    busy.value = false
-  }
+  send(text, { onSuccess: () => (draft.value = '') })
 }
 
 function keydown(event: KeyboardEvent) {
@@ -36,7 +28,7 @@ function keydown(event: KeyboardEvent) {
   // Shift makes a new line, and so does Enter while an input method is composing.
   if (event.shiftKey || event.isComposing) return
   event.preventDefault()
-  void submit()
+  submit()
 }
 </script>
 

@@ -1,46 +1,31 @@
-import { onScopeDispose, ref, watch, type Ref } from 'vue'
-import type { Agent, Api } from '../api'
+import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
+import { computed, type Ref } from 'vue'
+import { useApi } from '../api'
 
-const refreshEvery = 3000
+const agentsKey = (roomId?: string) => ['agents', roomId]
 
 // useAgents keeps reading the AIs of the room that is shown, if one is.
-export function useAgents(api: Pick<Api, 'agents' | 'invite' | 'removeAgent'>, roomId: Ref<string | undefined>) {
-  const agents = ref<Agent[]>([])
-  const problem = ref('')
-
-  async function refresh() {
-    const room = roomId.value
-    if (!room) return
-    try {
-      const found = await api.agents(room)
-      if (room === roomId.value) agents.value = found
-    } catch {
-      // The next round tries again, and the thread says when the server is gone.
-    }
-  }
-
-  async function remove(agentId: string) {
-    const room = roomId.value!
-    problem.value = ''
-    try {
-      await api.removeAgent(room, agentId)
-    } catch (error) {
-      if (room === roomId.value) problem.value = `The AI wasn't removed: ${(error as Error).message}`
-    }
-    await refresh()
-  }
-
-  watch(
-    roomId,
-    () => {
-      agents.value = []
-      problem.value = ''
-      void refresh()
-    },
-    { immediate: true },
+export function useAgents(roomId: Ref<string | undefined>) {
+  const api = useApi()
+  return useQuery(
+    computed(() => {
+      const shown = roomId.value
+      return { queryKey: agentsKey(shown), queryFn: shown ? () => api.agents(shown) : skipToken, refetchInterval: 3000 }
+    }),
   )
-  const timer = setInterval(() => void refresh(), refreshEvery)
-  onScopeDispose(() => clearInterval(timer))
+}
 
-  return { agents, problem, remove, invite: (name: string) => api.invite(roomId.value!, name) }
+export function useInviteAgent(roomId: Ref<string>) {
+  const api = useApi()
+  return useMutation({ mutationFn: (name: string) => api.invite(roomId.value, name) })
+}
+
+// The list is read again also after a failure, because the AI may be gone already.
+export function useRemoveAgent(roomId: Ref<string>) {
+  const api = useApi()
+  const queries = useQueryClient()
+  return useMutation({
+    mutationFn: (agentId: string) => api.removeAgent(roomId.value, agentId),
+    onSettled: () => queries.invalidateQueries({ queryKey: agentsKey(roomId.value) }),
+  })
 }

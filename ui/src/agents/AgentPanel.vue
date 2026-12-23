@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { agentFullName, type Agent } from '../api'
 import { AppButton, personColour } from '../design'
 
-const props = defineProps<{ agents: Agent[]; me: string }>()
+const props = defineProps<{ agents: Agent[]; me: string; removing?: boolean }>()
 defineEmits<{ remove: [agentId: string]; reconnect: [name: string] }>()
 
 const owners = computed(() => [...new Set([props.me, ...props.agents.map((agent) => agent.owner)])])
@@ -16,7 +16,7 @@ const owners = computed(() => [...new Set([props.me, ...props.agents.map((agent)
       <li v-for="agent in agents.filter((a) => a.owner === owner)" :key="agent.id" :class="{ gone: !agent.connected }">
         <i aria-hidden="true" />
         <span>{{ agentFullName(agent) }}</span>
-        <AppButton v-if="owner === me" look="link" data-remove @click="$emit('remove', agent.id)">Remove</AppButton>
+        <AppButton v-if="owner === me" look="link" data-remove :disabled="removing" @click="$emit('remove', agent.id)">Remove</AppButton>
         <small>
           {{ agent.connected ? 'Listening' : 'Not connected' }}
           <AppButton v-if="owner === me && !agent.connected" look="link" data-reconnect @click="$emit('reconnect', agent.name)">Reconnect</AppButton>
