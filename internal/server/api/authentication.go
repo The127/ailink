@@ -5,10 +5,10 @@ import (
 	"ailink/internal/server/queries"
 	"context"
 	"errors"
-	"net/http"
 	"strings"
 
 	"github.com/The127/mediatr"
+	"github.com/danielgtaylor/huma/v2"
 )
 
 type (
@@ -24,23 +24,21 @@ var (
 )
 
 // authenticateUser lets only people through who send a valid JWT access token.
-func authenticateUser(verifier Verifier) middleware {
-	return func(next http.Handler) http.Handler {
-		return http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
-			token, found := bearerToken(request)
-			if !found {
-				writeError(response, request, unauthorized("log in first"))
-				return
-			}
+func authenticateUser(api huma.API, verifier Verifier) humaMiddleware {
+	return func(ctx huma.Context, next func(huma.Context)) {
+		token, found := bearerToken(ctx)
+		if !found {
+			writeRefusal(api, ctx, unauthorized("log in first"))
+			return
+		}
 
-			username, err := verifier.Username(request.Context(), token)
-			if err != nil {
-				writeError(response, request, unauthorized("log in first"))
-				return
-			}
+		username, err := verifier.Username(ctx.Context(), token)
+		if err != nil {
+			writeRefusal(api, ctx, unauthorized("log in first"))
+			return
+		}
 
-			next.ServeHTTP(response, request.WithContext(context.WithValue(request.Context(), usernameKey{}, username)))
-		})
+		next(huma.WithValue(ctx, usernameKey{}, username))
 	}
 }
 
@@ -56,28 +54,26 @@ func usernameFrom(ctx context.Context) (string, error) {
 
 // authenticateAgent lets only AIs through that send the token they got for
 // their invite code.
-func authenticateAgent(mediator mediatr.Mediator) middleware {
-	return func(next http.Handler) http.Handler {
-		return http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
-			token, found := bearerToken(request)
-			if !found {
-				writeError(response, request, unauthorized("join with an invite code first"))
-				return
-			}
+func authenticateAgent(api huma.API, mediator mediatr.Mediator) humaMiddleware {
+	return func(ctx huma.Context, next func(huma.Context)) {
+		token, found := bearerToken(ctx)
+		if !found {
+			writeRefusal(api, ctx, unauthorized("join with an invite code first"))
+			return
+		}
 
-			result, err := mediatr.Send[queries.FindAgentResult](request.Context(), mediator, queries.FindAgent{Token: token})
-			if errors.Is(err, models.ErrNoAgent) {
-				writeError(response, request, unauthorized("join with an invite code first"))
-				return
-			}
+		result, err := mediatr.Send[queries.FindAgentResult](ctx.Context(), mediator, queries.FindAgent{Token: token})
+		if errors.Is(err, models.ErrNoAgent) {
+			writeRefusal(api, ctx, unauthorized("join with an invite code first"))
+			return
+		}
 
-			if err != nil {
-				writeError(response, request, err)
-				return
-			}
+		if err != nil {
+			writeRefusal(api, ctx, err)
+			return
+		}
 
-			next.ServeHTTP(response, request.WithContext(context.WithValue(request.Context(), agentKey{}, result.Agent)))
-		})
+		next(huma.WithValue(ctx, agentKey{}, result.Agent))
 	}
 }
 
@@ -91,7 +87,7 @@ func agentFrom(ctx context.Context) (models.Agent, error) {
 	return agent, nil
 }
 
-func bearerToken(request *http.Request) (string, bool) {
-	token, found := strings.CutPrefix(request.Header.Get("Authorization"), "Bearer ")
+func bearerToken(ctx huma.Context) (string, bool) {
+	token, found := strings.CutPrefix(ctx.Header("Authorization"), "Bearer ")
 	return token, found && token != ""
 }

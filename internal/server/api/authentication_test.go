@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"log"
 	"net/http"
 	"net/http/httptest"
@@ -8,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/go-chi/chi/v5"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -15,11 +17,11 @@ import (
 // can't run in parallel, because it reads the log.
 func TestAHandlerWithoutItsAuthenticationFails(t *testing.T) {
 	for _, test := range []struct {
-		handle handler
+		handle func(ctx context.Context) error
 		want   error
 	}{
-		{func(request *http.Request) (any, error) { return usernameFrom(request.Context()) }, errNoUser},
-		{func(request *http.Request) (any, error) { return agentFrom(request.Context()) }, errNoAgent},
+		{func(ctx context.Context) error { _, err := usernameFrom(ctx); return err }, errNoUser},
+		{func(ctx context.Context) error { _, err := agentFrom(ctx); return err }, errNoAgent},
 	} {
 		// arrange
 		var logged strings.Builder
@@ -27,10 +29,15 @@ func TestAHandlerWithoutItsAuthenticationFails(t *testing.T) {
 		log.SetOutput(&logged)
 		defer log.SetOutput(os.Stderr)
 
+		router := chi.NewRouter()
+		handle(newAPI(router), "misplaced", "GET /", func(ctx context.Context, _ *noInput) (struct{}, error) {
+			return struct{}{}, test.handle(ctx)
+		})
+
 		response := httptest.NewRecorder()
 
 		// act
-		answer(test.handle).ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/", nil))
+		router.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/", nil))
 
 		// assert
 		assert.Equal(t, http.StatusInternalServerError, response.Code)

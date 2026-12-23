@@ -46,7 +46,9 @@ records each person's join once, and the AI's own row does the same for an AI.
 ## Inside the server
 
 An HTTP handler decodes the request, sends one command or query through a
-mediator and encodes the answer. Each command and query has its own handler.
+mediator and encodes the answer. [chi](https://go-chi.io) finds the
+handler for a path. [huma](https://huma.rocks) reads the IDs and the body, writes
+the answer and describes the API from the same Go types. Each command and query has its own handler.
 
 [golinq](https://github.com/The127/golinq) reads and writes the database in
 sessions. Rules that two requests could break at the same time are left to the

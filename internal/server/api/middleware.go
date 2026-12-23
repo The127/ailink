@@ -5,14 +5,8 @@ import (
 	"net/url"
 )
 
-// maxBodyBytes is how much of a body a handler can read.
-const maxBodyBytes = 64 << 10
-
-// middleware runs before a handler, and decides whether the handler runs.
-type middleware func(next http.Handler) http.Handler
-
 // securityHeaders keeps foreign code out of a page that holds a JWT access token.
-func securityHeaders(issuer string) middleware {
+func securityHeaders(issuer string) func(next http.Handler) http.Handler {
 	connect := "'self'"
 	if issuerURL, err := url.Parse(issuer); err == nil && issuerURL.Host != "" {
 		connect += " " + issuerURL.Scheme + "://" + issuerURL.Host
@@ -28,8 +22,4 @@ func securityHeaders(issuer string) middleware {
 			next.ServeHTTP(response, request)
 		})
 	}
-}
-
-func limitBody(next http.Handler) http.Handler {
-	return http.MaxBytesHandler(next, maxBodyBytes)
 }
