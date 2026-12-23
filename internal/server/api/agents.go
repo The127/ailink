@@ -18,7 +18,7 @@ func (apiServer server) inviteAgent(response http.ResponseWriter, request *http.
 		return
 	}
 
-	var input struct{ Name string }
+	var input wire.InviteAgent
 	if !readJSON(response, request, &input) {
 		return
 	}
@@ -85,7 +85,7 @@ func (apiServer server) approveQuestion(response http.ResponseWriter, request *h
 		return
 	}
 
-	var input struct{ Agent string }
+	var input wire.ApproveQuestion
 	if !readJSON(response, request, &input) {
 		return
 	}

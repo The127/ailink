@@ -3,6 +3,7 @@ package api
 import (
 	"ailink/internal/server/commands"
 	"ailink/internal/server/queries"
+	"ailink/internal/wire"
 	"context"
 	"errors"
 	"net/http"
@@ -30,7 +31,7 @@ func (apiServer server) listRooms(response http.ResponseWriter, request *http.Re
 }
 
 func (apiServer server) openRoom(response http.ResponseWriter, request *http.Request, username string) {
-	var input struct{ Name string }
+	var input wire.OpenRoom
 	if !readJSON(response, request, &input) {
 		return
 	}

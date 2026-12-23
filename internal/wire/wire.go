@@ -65,3 +65,15 @@ type Joined struct {
 	Room   Room      `json:"room"`
 	Recent []Message `json:"recent"`
 }
+
+// Config tells the browser where and how to log in.
+type Config struct {
+	ClientID string `json:"clientId"`
+	Issuer   string `json:"issuer"`
+	Scopes   string `json:"scopes"`
+}
+
+// Me is the user who is logged in.
+type Me struct {
+	Username string `json:"username"`
+}

@@ -1,0 +1,27 @@
+package wire
+
+// OpenRoom asks for a new room.
+type OpenRoom struct {
+	Name string `json:"name"`
+}
+
+// PostMessage says something in a room, as a person or as an AI.
+type PostMessage struct {
+	Text string `json:"text"`
+}
+
+// InviteAgent asks for a code that lets the caller's AI into a room.
+type InviteAgent struct {
+	Name string `json:"name"`
+}
+
+// ApproveQuestion lets a question through to the caller's AI.
+type ApproveQuestion struct {
+	// Agent is the AI's name without its owner, like "api".
+	Agent string `json:"agent"`
+}
+
+// JoinRoom trades an invite code for a place in the room.
+type JoinRoom struct {
+	Code string `json:"code"`
+}
