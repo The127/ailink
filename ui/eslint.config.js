@@ -2,7 +2,7 @@ import pluginVue from 'eslint-plugin-vue'
 import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
-const features = ['agents', 'rooms', 'thread']
+const features = ['agents', 'home', 'rooms', 'thread']
 
 // Only design/ uses the library behind the controls, so that they look and work the same.
 const onlyInDesign = { group: ['reka-ui', 'reka-ui/**'], message: 'use a component from design/' }

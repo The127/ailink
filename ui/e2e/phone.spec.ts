@@ -11,6 +11,7 @@ test('on a phone the conversation fills the screen, and the panels open over it'
 
   // Without a room, the rooms are what you see.
   await page.goto('/')
+  await page.getByRole('button', { name: 'Log in' }).click()
   await page.getByLabel('Username').fill('admin')
   await page.getByLabel('Password').fill('admin')
   await page.getByRole('button', { name: 'Sign In', exact: true }).click()
@@ -69,6 +70,7 @@ test('on a phone the conversation fills the screen, and the panels open over it'
 test('Ctrl+K opens a room by a part of its name', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto('/')
+  await page.getByRole('button', { name: 'Log in' }).click()
   await page.getByLabel('Username').fill('admin')
   await page.getByLabel('Password').fill('admin')
   await page.getByRole('button', { name: 'Sign In', exact: true }).click()
