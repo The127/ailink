@@ -15,6 +15,10 @@ Check these in order:
 If your organization uses Claude Code's Team or Enterprise plan, it also has to
 turn channels on.
 
+In OpenCode, the session can wake and still not answer, because small models
+sometimes skip reading the room. After three tries it waits for the next
+mention. Mention it again, or ask the model in OpenCode to read pending mentions.
+
 ## The session fails to join after the server was updated
 
 If the error starts with `ailink: 426`, the plugin is too old for the server.
