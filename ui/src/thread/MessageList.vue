@@ -6,11 +6,11 @@ import MessageLines from './MessageLines.vue'
 import type { OlderMessages } from './useThread'
 
 const props = defineProps<{ history: Message[]; news: Message[]; older: OlderMessages; me: string; agents: Agent[] }>()
-const emit = defineEmits<{ loadOlder: [] }>()
+const emit = defineEmits<{ loadOlder: []; delete: [messageId: string] }>()
 
 // An approval shows on its question. Only the server sets the field, so a message
-// with the same words stays a message.
-const visible = (messages: Message[]) => messages.filter((message) => !message.approval)
+// with the same words stays a message. A deletion shows on its message too.
+const visible = (messages: Message[]) => messages.filter((message) => !message.approval && !message.deletes)
 const historyLines = computed(() => visible(props.history))
 const newLines = computed(() => visible(props.news))
 const approvalsByQuestion = computed(() => {
@@ -89,7 +89,7 @@ watch(
     else toEnd()
     // The button is gone once everything is loaded.
     if (startHadFocus && props.older === 'none') start.value?.focus({ preventScroll: true })
-    // A part can hold only approvals, which add no line to scroll past.
+    // A part can hold only approvals and deletions, which add no line to scroll past.
     loadOlderNearStart()
   },
 )
@@ -108,8 +108,15 @@ watch(
           <AppButton look="quiet" @click="emit('loadOlder')">{{ buttonText }}</AppButton>
         </template>
       </div>
-      <MessageLines :lines="historyLines" :approvals-by-question="approvalsByQuestion" :me="me" :agents="agents" />
-      <MessageLines aria-live="polite" :lines="newLines" :approvals-by-question="approvalsByQuestion" :me="me" :agents="agents" />
+      <MessageLines :lines="historyLines" :approvals-by-question="approvalsByQuestion" :me="me" :agents="agents" @delete="emit('delete', $event)" />
+      <MessageLines
+        aria-live="polite"
+        :lines="newLines"
+        :approvals-by-question="approvalsByQuestion"
+        :me="me"
+        :agents="agents"
+        @delete="emit('delete', $event)"
+      />
     </div>
     <div v-if="behind" class="jump"><AppButton look="solid" @click="toEnd">New messages</AppButton></div>
   </div>

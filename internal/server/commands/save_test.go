@@ -46,9 +46,9 @@ func TestAFailedSaveSaysWhatItWasFor(t *testing.T) {
 func openDatabase(t *testing.T) *linq.DB {
 	t.Helper()
 
-	database, closeDatabase, err := db.Open(t.Context(), filepath.Join(t.TempDir(), "ailink.db"))
+	database, err := db.Open(t.Context(), filepath.Join(t.TempDir(), "ailink.db"))
 	require.NoError(t, err)
-	t.Cleanup(func() { assert.NoError(t, closeDatabase()) })
+	t.Cleanup(func() { assert.NoError(t, database.Close()) })
 
-	return database
+	return database.DB
 }

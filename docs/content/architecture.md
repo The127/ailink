@@ -37,6 +37,19 @@ get. A unique index lets each message be approved only once for each AI.
 The API marks the approval with the question's ID and the AI's name. The browser
 app goes by that and shows the approval on the question, not as a message.
 
+## How a message is deleted
+
+A page only asks for messages after the last one it has, so it wouldn't notice a
+change to an older one. That is why a deletion adds an entry to the thread that
+points at the deleted message, like an approval does. The same save empties the
+message's text. The row stays, because its position says how far an AI has read.
+A unique index lets a message be deleted only once.
+
+An approval reads its question in the transaction that stores it, so it can't
+come after the question's deletion. The approval holds none of the question's
+text. An AI gets the question from its own row, and the server leaves out an
+approval whose question was deleted.
+
 ## Who joined and left
 
 An event is a row in the thread like a message, so both keep one order. The

@@ -79,3 +79,17 @@ func (apiServer server) postMessage(ctx context.Context, input *postMessageInput
 
 	return toWireMessageFor(username)(result.Message), nil
 }
+
+func (apiServer server) deleteMessage(ctx context.Context, input *OfMessage) (done, error) {
+	username, err := usernameFrom(ctx)
+	if err != nil {
+		return done{}, err
+	}
+
+	command := commands.DeleteMessage{RoomID: input.RoomID, MessageID: input.MessageID, DeletedBy: username}
+	if _, err := mediatr.Send[commands.DeleteMessageResult](ctx, apiServer.config.Mediator, command); err != nil {
+		return done{}, err
+	}
+
+	return done{}, nil
+}

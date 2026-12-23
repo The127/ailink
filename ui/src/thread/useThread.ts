@@ -19,10 +19,23 @@ export function useThread(api: Pick<Api, 'history' | 'messages'>, roomId: Ref<st
   const newestId = computed(() => (news.value.at(-1) ?? history.value.at(-1))?.id ?? '')
   let reading = new AbortController()
 
+  // A part of the history that was asked for before a deletion can arrive after
+  // it, so every part is checked again for each one.
+  function forgetDeleted() {
+    const deletedIds = new Set([...history.value, ...news.value].map((message) => message.deletes))
+    const withoutText = (message: Message): Message =>
+      deletedIds.has(message.id) && !message.deleted
+        ? { id: message.id, author: message.author, sentAt: message.sentAt, text: '', deleted: true }
+        : message
+    history.value = history.value.map(withoutText)
+    news.value = news.value.map(withoutText)
+  }
+
   async function addHistory(room: string, signal: AbortSignal) {
     const { messages, hasOlder } = await api.history(room, history.value[0]?.id ?? '', signal)
     if (signal.aborted) return
     history.value = [...messages, ...history.value]
+    forgetDeleted()
     older.value = hasOlder ? 'some' : 'none'
   }
 
@@ -30,6 +43,7 @@ export function useThread(api: Pick<Api, 'history' | 'messages'>, roomId: Ref<st
     const messages = await api.messages(room, newestId.value, signal)
     if (signal.aborted || messages.length === 0) return
     news.value = [...news.value, ...messages]
+    forgetDeleted()
   }
 
   async function read(room: string, signal: AbortSignal) {

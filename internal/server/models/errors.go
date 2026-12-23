@@ -17,4 +17,13 @@ var (
 	ErrNoQuestion = errors.New("that message doesn't wait for your approval")
 	// ErrApproved says that the question was approved before.
 	ErrApproved = errors.New("that question is already approved")
+	// ErrDeleted says that the message was deleted before.
+	ErrDeleted = errors.New("that message is already deleted")
+	// ErrNotErased says that the message is deleted, but that the write-ahead log of
+	// the database still holds its text.
+	ErrNotErased = errors.New("the room doesn't show the text anymore, but the server's files hold it until the next deletion or restart")
+	// ErrNotYourMessage says that neither the person nor one of their AIs wrote the message.
+	ErrNotYourMessage = errors.New("you can only delete your own messages and those of your AIs")
+	// ErrNothingWritten says that the server wrote the entry, so there is no text to delete.
+	ErrNothingWritten = errors.New("only what someone wrote can be deleted")
 )

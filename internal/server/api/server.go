@@ -79,6 +79,7 @@ func (apiServer server) addRoutes(router chi.Router) huma.API {
 	handle(users, "readMessages", "GET /api/rooms/{room}/messages", apiServer.readMessages)
 	handle(users, "readHistory", "GET /api/rooms/{room}/history", apiServer.readHistory)
 	handle(users, "postMessage", "POST /api/rooms/{room}/messages", apiServer.postMessage)
+	handle(users, "deleteMessage", "DELETE /api/rooms/{room}/messages/{message}", apiServer.deleteMessage)
 	handle(users, "approveQuestion", "POST /api/rooms/{room}/messages/{message}/approvals", apiServer.approveQuestion)
 	handle(users, "ignoreQuestion", "POST /api/rooms/{room}/messages/{message}/ignored", apiServer.ignoreQuestion)
 	handle(users, "listOpenQuestions", "GET /api/questions", apiServer.listOpenQuestions)

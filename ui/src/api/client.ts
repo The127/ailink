@@ -2,6 +2,7 @@ import {
   approveQuestion,
   clearRoomSettings,
   closeRoom,
+  deleteMessage,
   getConfig,
   getMe,
   getRoomSettings,
@@ -80,6 +81,7 @@ export function createApi(options: ApiOptions) {
     messages: (roomId: string, after: string, signal: AbortSignal) =>
       readMessages({ client, path: { room: roomId }, query: { after: after || undefined }, signal }),
     post: (roomId: string, text: string) => postMessage({ client, path: { room: roomId }, body: { text } }),
+    deleteMessage: (roomId: string, messageId: string) => deleteMessage({ client, path: { room: roomId, message: messageId } }),
     approve: (roomId: string, messageId: string, agent: string) =>
       approveQuestion({ client, path: { room: roomId, message: messageId }, body: { agent } }),
     ignore: (roomId: string, messageId: string, agent: string) =>

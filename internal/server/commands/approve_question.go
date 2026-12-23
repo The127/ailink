@@ -38,33 +38,44 @@ func NewApproveQuestionHandler(db *linq.DB, clock clock.Service, idGenerator uui
 }
 
 // Handle writes the approval into the thread as the owner's message, which wakes
-// the AI. The database refuses a second approval.
+// the AI. The database refuses a second approval. One transaction reads the
+// question and stores the approval, so a deleted question can't be approved, also
+// if someone deletes it at that moment.
 func (handler *ApproveQuestionHandler) Handle(ctx context.Context, command ApproveQuestion) (ApproveQuestionResult, error) {
-	question, name, err := readQuestion(ctx, handler.db, questionTo(command))
-	if err != nil {
-		return ApproveQuestionResult{}, err
-	}
-
 	id, err := newID(handler.idGenerator, "the approval")
 	if err != nil {
 		return ApproveQuestionResult{}, err
 	}
 
-	message := models.Message{
-		ID:     id,
-		RoomID: command.RoomID, Author: command.Owner, SentAt: handler.clock.Now().UTC(),
-		Text:     fmt.Sprintf("Approved: @%s may reply to %s.", name, question.Author),
-		Approves: &question.ID, ApprovesFor: &name,
-	}
+	var approval models.Message
 
-	err = insertAsPerson(ctx, handler.db, handler.idGenerator, &message)
+	err = handler.db.Transaction(ctx, func(ctx context.Context, transaction *linq.DB) error {
+		question, name, err := readQuestion(ctx, transaction, questionTo(command))
+		if err != nil {
+			return err
+		}
+
+		approval = models.Message{
+			ID:     id,
+			RoomID: command.RoomID, Author: command.Owner, SentAt: handler.clock.Now().UTC(),
+			Text:     fmt.Sprintf("Approved: @%s may reply to %s.", name, question.Author),
+			Approves: &question.ID, ApprovesFor: &name,
+		}
+
+		err = insertAsPerson(ctx, transaction, handler.idGenerator, &approval)
+		if err != nil && !errors.Is(err, models.ErrApproved) {
+			return fmt.Errorf("storing the approval: %w", err)
+		}
+
+		return err
+	})
 	if errors.Is(err, models.ErrApproved) {
 		return ApproveQuestionResult{}, models.ErrApproved
 	}
 
 	if err != nil {
-		return ApproveQuestionResult{}, fmt.Errorf("storing the approval: %w", err)
+		return ApproveQuestionResult{}, err
 	}
 
-	return ApproveQuestionResult{Message: message}, nil
+	return ApproveQuestionResult{Message: approval}, nil
 }

@@ -81,6 +81,43 @@ describe('useThread', () => {
   })
 })
 
+describe('a deletion', () => {
+  const secret = 'hunter2'
+  const deletion = (id: string, deletes: string): Message => ({ ...message(id, ''), deletes })
+  const held = (thread: ReturnType<typeof open>) => JSON.stringify([thread.history.value, thread.news.value])
+
+  it('takes the text out of what was loaded, and keeps who wrote it and when', async () => {
+    const waitsFor = ['karo/api']
+    const api = {
+      history: fakeReads({ hasOlder: false, messages: [message('1', secret), message('2', 'kept')] }),
+      messages: fakeReads([{ ...message('3', secret), mentions: [secret], waitsFor }], [deletion('4', '1')], [deletion('5', '3')]),
+    }
+
+    const thread = open(api)
+    await flushPromises()
+
+    expect(held(thread)).not.toContain(secret)
+    expect(thread.history.value[0]).toEqual({ ...message('1', ''), deleted: true })
+    expect(thread.history.value[1]).toEqual(message('2', 'kept'))
+    expect(thread.news.value[0]).toEqual({ ...message('3', ''), deleted: true })
+    expect(thread.newestId.value).toBe('5')
+  })
+
+  it('counts also for an older part that was read before it and arrives after it', async () => {
+    let arrive: (part: History) => void = () => {}
+    const parts = [Promise.resolve(history(true, '7')), new Promise<History>((resolve) => (arrive = resolve))]
+    const thread = open({ history: () => parts.shift()!, messages: fakeReads([deletion('8', '5')]) })
+    await flushPromises()
+
+    void thread.loadOlder()
+    arrive({ hasOlder: false, messages: [message('5', secret)] })
+    await flushPromises()
+
+    expect(thread.ids()).toEqual(['5', '7', '8'])
+    expect(held(thread)).not.toContain(secret)
+  })
+})
+
 describe('older messages', () => {
   function later<Reply>() {
     let resolve!: (reply: Reply) => void

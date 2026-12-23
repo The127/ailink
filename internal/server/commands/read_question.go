@@ -20,8 +20,8 @@ type questionTo struct {
 }
 
 // readQuestion returns the message and the full name of the AI, if that AI is in
-// the room and the message waits for its owner. Messages never change, so once a
-// message asks an AI, that stays true, whatever the owner's settings are now.
+// the room and the message waits for its owner. Once a message asks an AI, that
+// stays true until the message is deleted, whatever the owner's settings are now.
 func readQuestion(ctx context.Context, db *linq.DB, wanted questionTo) (models.Message, string, error) {
 	agent, err := db.NewSession().Source[models.Agent]().AsNoTracking().
 		Where(models.AgentWithKey(models.AgentKey{RoomID: wanted.RoomID, Owner: wanted.Owner, Name: wanted.AgentName})).

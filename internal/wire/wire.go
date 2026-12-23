@@ -34,6 +34,11 @@ type Message struct {
 	WaitsFor []string `json:"waitsFor,omitempty"`
 	// Approval is set on the message by which an owner approves a question.
 	Approval *Approval `json:"approval,omitempty"`
+	// Deleted says that someone deleted what was written here, so Text is empty.
+	Deleted bool `json:"deleted,omitempty"`
+	// Deletes is only set on the entry that says that a message was deleted. It
+	// names that message, and has no Text.
+	Deletes *uuid.UUID `json:"deletes,omitempty"`
 }
 
 // History is a part of a room's thread.

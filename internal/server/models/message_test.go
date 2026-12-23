@@ -117,3 +117,28 @@ func TestAnApprovalIsOnlyVisibleToTheAIItIsFor(t *testing.T) {
 	assert.Equal(t, []Message{typedCopy}, visibleToAsking)
 	assert.Equal(t, []Message{typedCopy}, visibleToOwnersOther)
 }
+
+func TestDeletingTakesOutTheTextAndEverythingMadeFromIt(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	message := Message{Position: 7, Author: "sam", Text: "@karo/api go", WaitsFor: "karo/api"}
+
+	// act
+	message.Delete()
+
+	// assert
+	assert.Equal(t, Message{Position: 7, Author: "sam", Deleted: true}, message)
+	assert.False(t, message.Asks("karo/api"))
+}
+
+func TestAnAISeesNeitherDeletedMessagesNorDeletions(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	deletedID := uuid.Must(uuid.NewV7())
+	thread := []Message{{ID: deletedID, Author: "sam", Deleted: true}, {Author: "sam", Deletes: &deletedID}}
+
+	// act and assert
+	assert.Empty(t, VisibleTo(Agent{Owner: "karo", Name: "api"}, thread))
+}

@@ -25,7 +25,10 @@ func toWireRoom(room models.Room) wire.Room {
 }
 
 func toWireMessage(message models.Message) wire.Message {
-	result := wire.Message{ID: message.ID, Author: message.Author, Text: message.Text, SentAt: message.SentAt, Mentions: wire.MentionedIn(message.Text)}
+	result := wire.Message{
+		ID: message.ID, Author: message.Author, Text: message.Text, SentAt: message.SentAt, Mentions: wire.MentionedIn(message.Text),
+		Deleted: message.Deleted, Deletes: message.Deletes,
+	}
 	if message.Approves != nil && message.ApprovesFor != nil {
 		result.Approval = &wire.Approval{MessageID: *message.Approves, Agent: *message.ApprovesFor}
 	}

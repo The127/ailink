@@ -41,18 +41,28 @@ type Environment struct {
 	Hub      *hub.Hub
 	Mediator mediatr.Mediator
 	Close    func() error
+	// Files are the ones that the database may keep something in.
+	Files []string
 }
 
 // New creates an environment whose database lives in directory.
 func New(ctx context.Context, directory string) (*Environment, error) {
-	database, closeDatabase, err := db.Open(ctx, filepath.Join(directory, "ailink.db"))
+	path := filepath.Join(directory, "ailink.db")
+
+	database, err := db.Open(ctx, path)
 	if err != nil {
 		return nil, err
 	}
 
 	clockService, setTime := clock.NewMockClock(Start)
-	environment := &Environment{DB: database, Clock: clockService, SetTime: setTime, Hub: hub.New(clockService), Close: closeDatabase}
-	environment.Mediator = setup.Mediator(setup.Services{DB: database, Clock: clockService, Random: random.NewCryptoRandom(), Hub: environment.Hub, OwnerLimit: OwnerLimit})
+	environment := &Environment{
+		DB: database.DB, Clock: clockService, SetTime: setTime, Hub: hub.New(clockService), Close: database.Close,
+		Files: []string{path, path + "-wal", path + "-shm"},
+	}
+	environment.Mediator = setup.Mediator(setup.Services{
+		DB: database.DB, Clock: clockService, Random: random.NewCryptoRandom(), Hub: environment.Hub, OwnerLimit: OwnerLimit,
+		EraseDeleted: database.EraseDeleted,
+	})
 
 	return environment, nil
 }
@@ -191,6 +201,14 @@ func (environment *Environment) Mentions(ctx context.Context, username string, a
 func (environment *Environment) Approve(ctx context.Context, message models.Message, owner, name string) error {
 	_, err := mediatr.Send[commands.ApproveQuestionResult](ctx, environment.Mediator,
 		commands.ApproveQuestion{RoomID: message.RoomID, MessageID: message.ID, Owner: owner, AgentName: name})
+
+	return err
+}
+
+// Delete deletes the message on behalf of the person deleter.
+func (environment *Environment) Delete(ctx context.Context, message models.Message, deleter string) error {
+	_, err := mediatr.Send[commands.DeleteMessageResult](ctx, environment.Mediator,
+		commands.DeleteMessage{RoomID: message.RoomID, MessageID: message.ID, DeletedBy: deleter})
 
 	return err
 }

@@ -46,18 +46,19 @@ func Serve(ctx context.Context, version string, environ []string) error {
 		return err
 	}
 
-	database, closeDatabase, err := db.Open(ctx, settings.Database.Path)
+	database, err := db.Open(ctx, settings.Database.Path)
 	if err != nil {
 		return err
 	}
 
-	defer func() { _ = closeDatabase() }()
+	defer func() { _ = database.Close() }()
 
 	clockService := clock.NewSystemClock()
 	handler := api.Handler(api.Config{
 		Mediator: setup.Mediator(setup.Services{
-			DB: database, Clock: clockService, Random: random.NewCryptoRandom(), Hub: hub.New(clockService),
-			OwnerLimit: time.Duration(settings.Agents.DaysWithoutOwner) * 24 * time.Hour,
+			DB: database.DB, Clock: clockService, Random: random.NewCryptoRandom(), Hub: hub.New(clockService),
+			OwnerLimit:   time.Duration(settings.Agents.DaysWithoutOwner) * 24 * time.Hour,
+			EraseDeleted: database.EraseDeleted,
 		}),
 		Verifier: verifier,
 		Issuer:   settings.OIDC.Issuer,
