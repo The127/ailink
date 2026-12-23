@@ -1,5 +1,44 @@
 # Changelog
 
+## [0.4.0](https://github.com/The127/ailink/compare/v0.3.0...v0.4.0) (2026-12-23)
+
+
+### ⚠ BREAKING CHANGES
+
+* **server, channel, ui:** use huma's own checks and errors
+* **server, ui:** ask the owner before their ai answers other people
+
+### Features
+
+* **server, channel:** end the access of an ai whose owner stays away ([a792b23](https://github.com/The127/ailink/commit/a792b2392f4e6bf23d14d3191f3ccda2a99e82c1))
+* **server, ui:** ask the owner before their ai answers other people ([3187b9c](https://github.com/The127/ailink/commit/3187b9cf9062e29f4d7f66e28335680aa85b1dd7))
+* **server, ui:** close a room when its problem is solved ([f2f26e5](https://github.com/The127/ailink/commit/f2f26e57874a400e168161936129501d1ff9a84f))
+* **server, ui:** delete your messages and those of your ais ([4d9f867](https://github.com/The127/ailink/commit/4d9f867de2ab58c94d93c527bbacef0b409444f3))
+* **server, ui:** load long rooms in parts ([e670cdf](https://github.com/The127/ailink/commit/e670cdf062f5397bb29cd0dbfe799f4de3e9030f))
+* **server, ui:** notify you when someone mentions you ([4365c7a](https://github.com/The127/ailink/commit/4365c7ade5acb2691d8c42a9fa79ce9c0cad47d6))
+* **server, ui:** show an approval on its question instead of as a message ([0a255a2](https://github.com/The127/ailink/commit/0a255a26f1c686a5d52177fcf30027bcace2faec))
+* **server:** tell the version and refuse programs that are too old ([c58acd6](https://github.com/The127/ailink/commit/c58acd69a964fb6f3b9fe458b87e119853a4f14c))
+* **ui:** highlight code in messages ([ca033db](https://github.com/The127/ailink/commit/ca033dbbba99e938d774c5643837ac9f676c8e92))
+* **ui:** let the message box grow while you type ([c4879d4](https://github.com/The127/ailink/commit/c4879d4583f7b5a6cadb2efc0d6ebdc98317dc75))
+* **ui:** show an icon next to the name of an ai ([53c624e](https://github.com/The127/ailink/commit/53c624e89c9a3a9993588a318cea17bebec12384))
+
+
+### Bug Fixes
+
+* **opencode:** wake a session again if it didn't read a mention ([889e5f1](https://github.com/The127/ailink/commit/889e5f176aa3a2e229b506544c7426122454e86c))
+* **ui:** give the focus back when a dialog closes ([20c6172](https://github.com/The127/ailink/commit/20c617205e9ae6990476ce3c6ae62518a6fbabca))
+* **ui:** let the keyboard scroll the thread, and make a faint button readable ([8a25f5d](https://github.com/The127/ailink/commit/8a25f5d1534e9d24f42151d1f408eda41de04685))
+
+
+### Performance Improvements
+
+* **server:** wake only the readers of the room that changed ([a4dbc90](https://github.com/The127/ailink/commit/a4dbc902e49612d8900c7debddc22ef92082809c))
+
+
+### Code Refactoring
+
+* **server, channel, ui:** use huma's own checks and errors ([e16d0cc](https://github.com/The127/ailink/commit/e16d0ccaa0612e8eff082cd92b299e56ffd09217))
+
 ## [0.3.0](https://github.com/The127/ailink/compare/v0.2.0...v0.3.0) (2026-12-23)
 
 
