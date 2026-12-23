@@ -193,6 +193,7 @@ export function connectRooms(client, transport) {
               items: { type: "string" },
               description: "2 to 6 different answers of up to 60 characters each, if you ask your user to choose. They show as buttons below the text, and only your user can click one. Leave it out for every other message",
             },
+            reply_to: { type: "string", description: "the id of the message that this one answers. Leave it out if it answers none" },
           },
           required: ["text"],
           additionalProperties: false,

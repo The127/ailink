@@ -6,6 +6,7 @@ import (
 	"ailink/internal/server/commands"
 	"ailink/internal/server/integrationtest"
 	"ailink/internal/server/models"
+	"slices"
 	"time"
 
 	"github.com/gofrs/uuid/v5"
@@ -133,6 +134,91 @@ var _ = Describe("an AI posting", func() {
 		Expect(lines).To(HaveLen(21))
 		Expect(lines[0]).To(Equal("karo/api joined"))
 		Expect(lines[1:]).To(HaveEach("karo/api: on it"))
+	})
+
+	Describe("a reply", func() {
+		ask := func(author, text string) models.Message {
+			GinkgoHelper()
+
+			question, err := environment.Post(ctx, roomID, author, text)
+			Expect(err).NotTo(HaveOccurred())
+
+			return question
+		}
+		reply := func(answeredID uuid.UUID) error {
+			_, err := environment.ReplyAs(ctx, joined.Agent, "on it", answeredID)
+			return err
+		}
+
+		It("names the message that it answers", func() {
+			question := ask("karo", "@karo/api why?")
+
+			Expect(environment.ReplyAs(ctx, joined.Agent, "on it", question.ID)).To(HaveField("RepliesTo", HaveValue(Equal(question.ID))))
+		})
+
+		It("can answer what waited for the owner only after the approval", func() {
+			question := ask("sam", "@karo/api why?")
+			Expect(reply(question.ID)).To(Equal(models.ErrNoMessage))
+
+			Expect(environment.Approve(ctx, question, "karo", "api")).To(Succeed())
+
+			Expect(reply(question.ID)).To(Succeed())
+		})
+
+		It("is refused in the same way for everything else that the AI can't see", func() {
+			otherRoomID, err := environment.Room(ctx, "other")
+			Expect(err).NotTo(HaveOccurred())
+			elsewhere, err := environment.Post(ctx, otherRoomID, "sam", "why?")
+			Expect(err).NotTo(HaveOccurred())
+
+			deleted := ask("sam", "why?")
+			Expect(environment.Delete(ctx, deleted, "sam")).To(Succeed())
+
+			for _, answeredID := range []uuid.UUID{elsewhere.ID, deleted.ID, uuid.Must(uuid.NewV7()), thread(roomID)[0].ID} {
+				Expect(reply(answeredID)).To(Equal(models.ErrNoMessage))
+			}
+		})
+
+		It("is either refused or kept without the text when the message is deleted at that moment", func() {
+			question := ask("sam", "why?")
+
+			errs := integrationtest.AtOnce(20, func(index int) error {
+				if index == 10 {
+					return environment.Delete(ctx, question, "sam")
+				}
+
+				return reply(question.ID)
+			})
+
+			Expect(errs[10]).NotTo(HaveOccurred())
+			Expect(errs).To(HaveEach(Or(BeNil(), Equal(models.ErrNoMessage))))
+
+			history, err := environment.ReadHistory(ctx, roomID, uuid.Nil)
+			Expect(err).NotTo(HaveOccurred())
+
+			replies := slices.DeleteFunc(history.Messages, func(message models.Message) bool { return message.RepliesTo == nil })
+			Expect(replies).To(HaveLen(succeeded(errs) - 1))
+
+			if len(replies) > 0 {
+				Expect(history.Answered).To(HaveKeyWithValue(question.ID, HaveField("Text", "")))
+			}
+		})
+
+		It("can answer the owner's choice, and loses its text with the question", func() {
+			question, err := environment.Ask(ctx, joined.Agent, "Which way?", "Retry", "Give up")
+			Expect(err).NotTo(HaveOccurred())
+			Expect(environment.Answer(ctx, question, "karo", "Retry")).To(Succeed())
+
+			history, err := environment.ReadHistory(ctx, roomID, uuid.Nil)
+			Expect(err).NotTo(HaveOccurred())
+
+			answer := history.Messages[len(history.Messages)-1]
+			Expect(reply(answer.ID)).To(Succeed())
+			Expect(environment.Delete(ctx, question, "karo")).To(Succeed())
+
+			Expect(environment.ReadHistory(ctx, roomID, uuid.Nil)).To(
+				HaveField("Answered", HaveKeyWithValue(answer.ID, HaveField("Text", ""))))
+		})
 	})
 })
 

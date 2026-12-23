@@ -174,4 +174,90 @@ var _ = Describe("posting a message", func() {
 		Expect(lines[0]).To(Equal("sam joined"))
 		Expect(lines[1:]).To(HaveEach("sam: x"))
 	})
+
+	Describe("as a reply", func() {
+		const secret = "hunter2-is-my-password"
+
+		post := func(author, text string) models.Message {
+			GinkgoHelper()
+
+			message, err := environment.Post(ctx, roomID, author, text)
+			Expect(err).NotTo(HaveOccurred())
+
+			return message
+		}
+
+		It("names the message that it answers", func() {
+			question := post("sam", "why?")
+
+			reply, err := environment.Reply(ctx, roomID, "karo", "a unit is wrong", question.ID)
+
+			Expect(err).NotTo(HaveOccurred())
+			Expect(thread(roomID)).To(ContainElement(And(HaveField("ID", reply.ID), HaveField("RepliesTo", HaveValue(Equal(question.ID))))))
+		})
+
+		It("is refused in the same way for a message of another room and for one that isn't there", func() {
+			otherRoomID, err := environment.Room(ctx, "other")
+			Expect(err).NotTo(HaveOccurred())
+			elsewhere, err := environment.Post(ctx, otherRoomID, "sam", "why?")
+			Expect(err).NotTo(HaveOccurred())
+
+			for _, answeredID := range []uuid.UUID{elsewhere.ID, uuid.Must(uuid.NewV7()), uuid.Nil} {
+				_, err := environment.Reply(ctx, roomID, "karo", "because", answeredID)
+				Expect(err).To(Equal(models.ErrNoMessage))
+			}
+
+			Expect(environment.ReadHistory(ctx, roomID, uuid.Nil)).To(HaveField("Messages", BeEmpty()))
+		})
+
+		It("is refused for what the server wrote", func() {
+			api, err := environment.Join(ctx, roomID, "karo", "api")
+			Expect(err).NotTo(HaveOccurred())
+
+			question := post("sam", "@"+api.Agent.FullName()+" why?")
+			Expect(environment.Approve(ctx, question, "karo", "api")).To(Succeed())
+			Expect(environment.Delete(ctx, question, "sam")).To(Succeed())
+
+			for _, entry := range thread(roomID) {
+				if entry.IsWritten() {
+					continue
+				}
+
+				_, err := environment.Reply(ctx, roomID, "karo", "because", entry.ID)
+				Expect(err).To(MatchError(models.ErrNoMessage))
+			}
+		})
+
+		It("keeps nothing of a message that is deleted before, while or after it is posted", func() {
+			for range 20 {
+				question := post("sam", secret)
+
+				errs := integrationtest.AtOnce(8, func(index int) error {
+					if index == 0 {
+						return environment.Delete(ctx, question, "sam")
+					}
+
+					_, err := environment.Reply(ctx, roomID, "karo", "because", question.ID)
+
+					return err
+				})
+
+				Expect(errs).To(HaveEach(Succeed()), "nobody loses what they wrote")
+
+				read, err := environment.ReadHistory(ctx, roomID, uuid.Nil)
+				Expect(err).NotTo(HaveOccurred())
+				Expect(read.Answered).To(HaveKeyWithValue(question.ID, And(HaveField("Deleted", true), HaveField("Text", ""))))
+				Expect(fmt.Sprintf("%+v", read)).NotTo(ContainSubstring(secret))
+			}
+		})
+
+		It("doesn't say what it answered once it is deleted itself", func() {
+			reply, err := environment.Reply(ctx, roomID, "karo", "because", post("sam", "why?").ID)
+			Expect(err).NotTo(HaveOccurred())
+
+			Expect(environment.Delete(ctx, reply, "karo")).To(Succeed())
+
+			Expect(thread(roomID)).To(ContainElement(And(HaveField("ID", reply.ID), HaveField("RepliesTo", BeNil()))))
+		})
+	})
 })

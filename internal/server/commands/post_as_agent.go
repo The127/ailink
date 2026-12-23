@@ -18,11 +18,16 @@ type PostAsAgent struct {
 	Text      string
 	// Choices are what the AI offers its owner to choose from. Most messages have none.
 	Choices []string
+	// RepliesTo is the message that this one answers, if it answers one. The AI
+	// has to be able to see it.
+	RepliesTo *uuid.UUID
 }
 
 // PostAsAgentResult is the stored message.
 type PostAsAgentResult struct {
 	Message models.Message
+	// Answered holds, by ID, the message that this one replies to.
+	Answered map[uuid.UUID]models.Message
 }
 
 // PostAsAgentHandler handles PostAsAgent.
@@ -60,11 +65,11 @@ func (handler *PostAsAgentHandler) Handle(ctx context.Context, command PostAsAge
 		return PostAsAgentResult{}, err
 	}
 
-	var message *models.Message
+	var result PostAsAgentResult
 
 	err = handler.db.Transaction(ctx, func(ctx context.Context, transaction *linq.DB) error {
 		stored, err := handler.store(ctx, transaction, id, command, choices)
-		message = stored
+		result = stored
 
 		return err
 	})
@@ -72,11 +77,14 @@ func (handler *PostAsAgentHandler) Handle(ctx context.Context, command PostAsAge
 		return PostAsAgentResult{}, err
 	}
 
-	return PostAsAgentResult{Message: *message}, nil
+	return result, nil
 }
 
-func (handler *PostAsAgentHandler) store(ctx context.Context, transaction *linq.DB, id uuid.UUID, command PostAsAgent, choices []string) (*models.Message, error) {
-	var message *models.Message
+func (handler *PostAsAgentHandler) store(ctx context.Context, transaction *linq.DB, id uuid.UUID, command PostAsAgent, choices []string) (PostAsAgentResult, error) {
+	var (
+		message  *models.Message
+		answered map[uuid.UUID]models.Message
+	)
 
 	err := saveWithRetry(ctx, transaction, "storing the message", func(session *linq.Session) error {
 		wanted := models.AgentWithSession(command.SessionID)
@@ -101,7 +109,17 @@ func (handler *PostAsAgentHandler) store(ctx context.Context, transaction *linq.
 			return fmt.Errorf("raising the version of the AI: %w", err)
 		}
 
-		message = &models.Message{ID: id, RoomID: agent.RoomID, Author: agent.FullName(), Text: command.Text, SentAt: handler.clock.Now().UTC()}
+		message = &models.Message{
+			ID: id, RoomID: agent.RoomID, Author: agent.FullName(), Text: command.Text, SentAt: handler.clock.Now().UTC(), RepliesTo: command.RepliesTo,
+		}
+
+		if answered, err = models.AnsweredVisibleTo(ctx, session, *agent, []models.Message{*message}); err != nil {
+			return err
+		}
+
+		if err := requireAnswered(*message, answered); err != nil {
+			return err
+		}
 
 		message.Offer(choices)
 
@@ -118,6 +136,9 @@ func (handler *PostAsAgentHandler) store(ctx context.Context, transaction *linq.
 
 		return nil
 	})
+	if err != nil {
+		return PostAsAgentResult{}, err
+	}
 
-	return message, err
+	return PostAsAgentResult{Message: *message, Answered: answered}, nil
 }

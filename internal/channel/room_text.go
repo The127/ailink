@@ -3,13 +3,18 @@ package channel
 import (
 	"ailink/internal/wire"
 	"encoding/json"
+
+	"github.com/gofrs/uuid/v5"
 )
 
 // entry is one message as a session sees it. Only the server's data fills From,
 // FromYourUser and FromYou.
 type entry struct {
-	From         string `json:"from"`
-	FromYourUser bool   `json:"from_your_user"`
+	// ID is what post_message takes to reply to the message. An approval has none,
+	// because its question has one.
+	ID           uuid.UUID `json:"id,omitzero"`
+	From         string    `json:"from"`
+	FromYourUser bool      `json:"from_your_user"`
 	// FromYou marks what this AI said itself, which only comes as history.
 	FromYou bool   `json:"from_you,omitempty"`
 	Text    string `json:"text"`
@@ -17,15 +22,41 @@ type entry struct {
 	Choices []string `json:"choices,omitempty"`
 	// ApprovedQuestion is the question of another person or AI that the entry's
 	// author let through.
-	ApprovedQuestion *wire.Question `json:"approved_question,omitempty"`
+	ApprovedQuestion *question `json:"approved_question,omitempty"`
 	// AnsweredQuestion is what this AI asked, if the entry is its user's choice.
 	AnsweredQuestion *answeredQuestion `json:"answered_question,omitempty"`
+	// ReplyTo is the message that this one answers.
+	ReplyTo *answered `json:"reply_to,omitempty"`
 }
 
 // answeredQuestion is a question of this AI with what its user chose.
 type answeredQuestion struct {
 	Question string `json:"question"`
 	Choice   string `json:"choice"`
+}
+
+// question is what another person or AI asked.
+type question struct {
+	ID      uuid.UUID `json:"id"`
+	From    string    `json:"from"`
+	Text    string    `json:"text"`
+	ReplyTo *answered `json:"reply_to,omitempty"`
+}
+
+// answered is a message that another one replies to. It has only an ID if the
+// session may not see it.
+type answered struct {
+	ID         uuid.UUID `json:"id"`
+	From       string    `json:"from,omitempty"`
+	StartsWith string    `json:"starts_with,omitempty"`
+}
+
+func answeredBy(reply *wire.Reply) *answered {
+	if reply == nil {
+		return nil
+	}
+
+	return &answered{ID: reply.MessageID, From: reply.Author, StartsWith: reply.Text}
 }
 
 // roomText is what a session reads about its room. It is JSON, so that nothing
@@ -47,9 +78,19 @@ type roomText struct {
 func entries(messages []wire.Message, joined wire.Joined) []entry {
 	result := make([]entry, 0, len(messages))
 	for _, message := range messages {
-		said := entry{From: message.Author, FromYourUser: message.Author == joined.Owner, FromYou: message.Author == joined.Name, Text: message.Text, Choices: message.Choices}
+		said := entry{
+			ID: message.ID, From: message.Author, FromYourUser: message.Author == joined.Owner, FromYou: message.Author == joined.Name,
+			Text: message.Text, Choices: message.Choices, ReplyTo: answeredBy(message.ReplyTo),
+		}
+
 		if message.Approval != nil {
-			said.ApprovedQuestion = message.Approval.Question
+			said.ID = uuid.Nil
+
+			if asked := message.Approval.Question; asked != nil {
+				said.ApprovedQuestion = &question{
+					ID: message.Approval.MessageID, From: asked.From, Text: asked.Text, ReplyTo: answeredBy(asked.ReplyTo),
+				}
+			}
 		}
 
 		// Only the AI that asked gets the question.

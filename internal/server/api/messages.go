@@ -48,7 +48,7 @@ func (apiServer server) readMessages(ctx context.Context, input *readMessagesInp
 		return nil, err
 	}
 
-	return toWireList(result.Messages, toWireMessageFor(input.Username)), nil
+	return withQuotes(toWireList(result.Messages, toWireMessageFor(input.Username)), result.Answered), nil
 }
 
 func (apiServer server) readHistory(ctx context.Context, input *readHistoryInput) (wire.History, error) {
@@ -60,19 +60,21 @@ func (apiServer server) readHistory(ctx context.Context, input *readHistoryInput
 	}
 
 	return wire.History{
-		Messages: toWireList(result.Messages, toWireMessageFor(input.Username)), HasOlder: result.HasOlder, FirstUnreadID: result.FirstUnreadID,
+		Messages:      withQuotes(toWireList(result.Messages, toWireMessageFor(input.Username)), result.Answered),
+		HasOlder:      result.HasOlder,
+		FirstUnreadID: result.FirstUnreadID,
 	}, nil
 }
 
 func (apiServer server) postMessage(ctx context.Context, input *postMessageInput) (wire.Message, error) {
-	command := commands.PostMessage{RoomID: input.RoomID, Author: input.Username, Text: input.Body.Text}
+	command := commands.PostMessage{RoomID: input.RoomID, Author: input.Username, Text: input.Body.Text, RepliesTo: input.Body.ReplyTo}
 
 	result, err := mediatr.Send[commands.PostMessageResult](ctx, apiServer.config.Mediator, command)
 	if err != nil {
 		return wire.Message{}, err
 	}
 
-	return toWireMessageFor(input.Username)(result.Message), nil
+	return withQuote(toWireMessageFor(input.Username)(result.Message), result.Answered), nil
 }
 
 func (apiServer server) deleteMessage(ctx context.Context, input *deleteMessageInput) error {

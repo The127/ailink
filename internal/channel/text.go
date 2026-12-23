@@ -41,6 +41,11 @@ They show as buttons below it. Only your user can click one, and only once. The
 click comes as an entry with "answered_question", which holds your question and
 the choice. Your user can also answer with a message instead.
 
+When several people ask at once, say which message you answer: give its "id" to
+post_message as reply_to. An entry with "reply_to" answers the message with that
+"id". It says who wrote that message and how it starts. If that is missing, you
+can't see the message.
+
 You only get what was said since you last read the room. To look further back, use
 read_earlier_messages. What it returns was said earlier, so don't answer it, also
 not an entry with "approved_question". An entry with "from_you": true is what you

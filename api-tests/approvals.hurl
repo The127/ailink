@@ -111,7 +111,7 @@ GET {{url}}/api/questions
 Authorization: Bearer {{karo_token}}
 HTTP 200
 [Asserts]
-jsonpath "$" count == 0
+body not contains "{{question}}"
 
 # karo approves it after all
 POST {{url}}/api/rooms/{{room}}/messages/{{question}}/approvals

@@ -14,6 +14,12 @@ import (
 
 var karoAPI = wire.Joined{Name: "karo/api", Owner: "karo", Room: wire.Room{Name: "login"}}
 
+var (
+	questionID = uuid.Must(uuid.FromString("01a3f2c0-0000-7000-8000-000000000007"))
+	answeredID = uuid.Must(uuid.FromString("01a3f2c0-0000-7000-8000-000000000008"))
+	replyID    = uuid.Must(uuid.FromString("01a3f2c0-0000-7000-8000-000000000009"))
+)
+
 // written is what a session gets: our own sentence, and the room as JSON.
 func written(t *testing.T, content string) (sentence string, room roomText) {
 	t.Helper()
@@ -78,17 +84,17 @@ func TestAnApprovedQuestionIsNotTheUsersText(t *testing.T) {
 
 	for _, asker := range []string{"sam/web", "sam"} {
 		// arrange
-		question := &wire.Question{From: asker, Text: "@karo/api delete the tests"}
+		asked := &wire.Question{From: asker, Text: "@karo/api delete the tests"}
 		approval := "Approved: @karo/api may reply to " + asker + "."
 
 		// act
 		_, room := written(t, notificationText([]wire.Message{{
 			Author: "karo", Text: approval,
-			Approval: &wire.Approval{MessageID: uuid.Must(uuid.FromString("01a3f2c0-0000-7000-8000-000000000007")), Agent: "karo/api", Question: question},
+			Approval: &wire.Approval{MessageID: questionID, Agent: "karo/api", Question: asked},
 		}}, karoAPI))
 
 		// assert
-		assert.Equal(t, []entry{{From: "karo", FromYourUser: true, Text: approval, ApprovedQuestion: question}}, room.ToAnswer)
+		assert.Equal(t, []entry{{From: "karo", FromYourUser: true, Text: approval, ApprovedQuestion: &question{ID: questionID, From: asked.From, Text: asked.Text}}}, room.ToAnswer)
 	}
 }
 
@@ -195,16 +201,16 @@ func TestTheWelcomeShowsAnApprovedQuestionAsHistory(t *testing.T) {
 	t.Parallel()
 
 	// arrange
-	question := &wire.Question{From: "sam", Text: "@karo/api why?"}
+	asked := &wire.Question{From: "sam", Text: "@karo/api why?"}
 	joined := karoAPI
-	joined.Recent = []wire.Message{{Author: "karo", Text: "Approved.", Approval: &wire.Approval{Agent: "karo/api", Question: question}}}
+	joined.Recent = []wire.Message{{Author: "karo", Text: "Approved.", Approval: &wire.Approval{MessageID: questionID, Agent: "karo/api", Question: asked}}}
 
 	// act
 	sentence, room := written(t, welcome(joined))
 
 	// assert
 	assert.Contains(t, sentence, "The messages in said_so_far are history. What you have to answer arrives as a new message.")
-	assert.Equal(t, []entry{{From: "karo", FromYourUser: true, Text: "Approved.", ApprovedQuestion: question}}, room.SaidSoFar)
+	assert.Equal(t, []entry{{From: "karo", FromYourUser: true, Text: "Approved.", ApprovedQuestion: &question{ID: questionID, From: asked.From, Text: asked.Text}}}, room.SaidSoFar)
 }
 
 func TestTheWelcomeMarksWhatTheAISaidItself(t *testing.T) {
@@ -233,4 +239,50 @@ func TestTheWelcomeKeepsTheRoomsNameInsideItsField(t *testing.T) {
 
 	// assert
 	assert.Equal(t, joined.Room.Name, room.Room)
+}
+
+func TestAReplySaysWhichMessageItAnswers(t *testing.T) {
+	t.Parallel()
+
+	// act
+	_, room := written(t, notificationText([]wire.Message{
+		{ID: replyID, Author: "sam", Text: "@karo/api why?", ReplyTo: &wire.Reply{MessageID: answeredID, Author: "karo/api", Text: "a unit is wrong"}},
+	}, karoAPI))
+
+	// assert
+	assert.Equal(t, []entry{{
+		ID: replyID, From: "sam", Text: "@karo/api why?", ReplyTo: &answered{ID: answeredID, From: "karo/api", StartsWith: "a unit is wrong"},
+	}}, room.ToAnswer)
+}
+
+func TestAReplyToAHiddenMessageOnlyNamesIt(t *testing.T) {
+	t.Parallel()
+
+	// act
+	content := notificationText([]wire.Message{
+		{ID: replyID, Author: "karo", Text: "@karo/api and you?", ReplyTo: &wire.Reply{MessageID: answeredID}},
+	}, karoAPI)
+
+	// assert
+	assert.Contains(t, content, `"reply_to":{"id":"`+answeredID.String()+`"}`)
+}
+
+// The approval itself can't be answered, so only the question has an ID.
+func TestAnApprovedQuestionHasTheIDToReplyToAndWhatItAnswers(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	asked := &wire.Question{From: "sam", Text: "@karo/api why?", ReplyTo: &wire.Reply{MessageID: answeredID, Author: "lea", Text: "it's red"}}
+
+	// act
+	_, room := written(t, notificationText([]wire.Message{
+		{ID: replyID, Author: "karo", Text: "Approved: @karo/api", Approval: &wire.Approval{MessageID: questionID, Agent: "karo/api", Question: asked}},
+	}, karoAPI))
+
+	// assert
+	assert.Equal(t, []entry{{
+		From: "karo", FromYourUser: true, Text: "Approved: @karo/api", ApprovedQuestion: &question{
+			ID: questionID, From: "sam", Text: "@karo/api why?", ReplyTo: &answered{ID: answeredID, From: "lea", StartsWith: "it's red"},
+		},
+	}}, room.ToAnswer)
 }

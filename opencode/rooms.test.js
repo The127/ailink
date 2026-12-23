@@ -20,7 +20,7 @@ function fixture(t) {
     const number = servers.push(server)
     server.setRequestHandler(CallToolRequestSchema, async ({ params }) => ({
       isError: params.arguments.code === "expired",
-      content: [{ type: "text", text: number + ":" + params.name + (params.arguments.choices ? " " + JSON.stringify(params.arguments.choices) : "") }],
+      content: [{ type: "text", text: [number, params.name, params.arguments.reply_to, params.arguments.choices?.join()].filter(Boolean).join(":") }],
     }))
     await server.connect(transport)
     return client
@@ -64,8 +64,7 @@ function fixture(t) {
       await endTurn(id)
     },
     read: id => run(hooks.tool.ailink_read_mentions, {}, id),
-    post: id => run(hooks.tool.ailink_post_message, { text: "answer" }, id),
-    ask: (id, choices) => run(hooks.tool.ailink_post_message, { text: "Which way?", choices }, id),
+    post: (id, more) => run(hooks.tool.ailink_post_message, { text: "answer", ...more }, id),
     readEarlier: id => run(hooks.tool.ailink_read_earlier_messages, {}, id),
     notify: (index, content) => servers[index].notification({
       method: "notifications/claude/channel", params: { content },
@@ -96,6 +95,18 @@ test("only the joining session wakes and sees the room text", async t => {
   assert.equal(prompts.length, 2)
 })
 
+test("an answer can say which message it replies to", async t => {
+  // arrange
+  const { join, post } = fixture(t)
+  await join("one")
+
+  // act
+  const posted = await post("one", { reply_to: "a message" })
+
+  // assert
+  assert.equal(posted, "1:post_message:a message")
+})
+
 test("a mention names the tool as OpenCode knows it and keeps the room text", async t => {
   // arrange
   const { join, notify, read } = fixture(t)
@@ -123,15 +134,15 @@ test("a session reads back in the room it joined", async t => {
 
 test("a question reaches the room with its choices", async t => {
   // arrange
-  const { join, ask } = fixture(t)
+  const { join, post } = fixture(t)
   await join("one")
   const choices = ["Retry", "Give up"]
 
   // act
-  const sent = await ask("one", choices)
+  const sent = await post("one", { choices })
 
   // assert
-  assert.equal(sent, "1:post_message " + JSON.stringify(choices))
+  assert.equal(sent, "1:post_message:Retry,Give up")
 })
 
 test("a failed invite keeps the room and a successful one clears old mentions", async t => {

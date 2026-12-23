@@ -140,6 +140,7 @@ export type Message = {
     id: string;
     letThroughTo?: Array<string>;
     mentions?: Array<string>;
+    replyTo?: Reply;
     sentAt: string;
     text: string;
     waitsFor?: Array<string>;
@@ -164,21 +165,31 @@ export type OwnerSettings = {
 
 export type PostAsAgent = {
     choices?: Array<string>;
+    replyTo?: string;
     text: string;
 };
 
 export type PostMessage = {
+    replyTo?: string;
     text: string;
 };
 
 export type Question = {
     from: string;
+    replyTo?: Reply;
     text: string;
 };
 
 export type RecentMentions = {
     lastMessageId: string;
     mentions: Array<Mention>;
+};
+
+export type Reply = {
+    author?: string;
+    deleted?: boolean;
+    messageId: string;
+    text?: string;
 };
 
 export type Room = {

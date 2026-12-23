@@ -31,6 +31,9 @@ type ReadEarlierResult struct {
 	// Questions holds, by ID, the questions that approvals in Messages let
 	// through to this AI, and those of the AI that Messages answer.
 	Questions map[uuid.UUID]models.Message
+	// Answered holds, by ID, what Messages and Questions reply to, as far as the
+	// AI may see it.
+	Answered map[uuid.UUID]models.Message
 	// HasOlder says whether something was said before this part.
 	HasOlder bool
 	// FirstMessageID is where this part starts, also if the AI may not see that
@@ -87,8 +90,15 @@ func (handler *ReadEarlierHandler) Handle(ctx context.Context, query ReadEarlier
 		return ReadEarlierResult{}, err
 	}
 
+	conversation = models.WithoutApprovalsOfDeleted(agent, conversation, questions)
+
+	answered, err := models.AnsweredVisibleTo(ctx, handler.db.NewSession(), agent, models.WithQuestions(conversation, questions))
+	if err != nil {
+		return ReadEarlierResult{}, err
+	}
+
 	return ReadEarlierResult{
-		Messages: models.WithoutApprovalsOfDeleted(agent, conversation, questions), Questions: questions,
+		Messages: conversation, Questions: questions, Answered: answered,
 		HasOlder: hasOlder, FirstMessageID: said[0].ID,
 	}, nil
 }

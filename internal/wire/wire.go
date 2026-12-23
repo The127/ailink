@@ -50,6 +50,21 @@ type Message struct {
 	Choices []string `json:"choices,omitempty"`
 	// Answer is set on the message by which an owner picks one of the choices.
 	Answer *Answer `json:"answer,omitempty"`
+	// ReplyTo is set on a message that answers another one.
+	ReplyTo *Reply `json:"replyTo,omitempty"`
+}
+
+// Reply is the message that another one answers.
+type Reply struct {
+	MessageID uuid.UUID `json:"messageId"`
+	// Author and Text are missing if the reader is an AI that may not see the
+	// message, like one that waits for its owner. An AI isn't told about a
+	// deletion either.
+	Author string `json:"author,omitempty"`
+	// Text is the start of what was written, in one line.
+	Text string `json:"text,omitempty"`
+	// Deleted says that someone deleted the message, so Text is empty.
+	Deleted bool `json:"deleted,omitempty"`
 }
 
 // History is a part of a room's thread.
@@ -96,6 +111,8 @@ type Answer struct {
 type Question struct {
 	From string `json:"from"`
 	Text string `json:"text"`
+	// ReplyTo is set if the question answers another message.
+	ReplyTo *Reply `json:"replyTo,omitempty"`
 }
 
 // OpenQuestion is what another person or AI asked one of the caller's AIs, which
