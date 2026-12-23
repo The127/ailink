@@ -1,0 +1,15 @@
+[
+  { "text": "@karo/api why?", "name": "karo/api", "mentioned": true },
+  { "text": "ask @karo/api.", "name": "karo/api", "mentioned": true },
+  { "text": "line\n@karo/api go", "name": "karo/api", "mentioned": true },
+  { "text": "@karo/api.Then stop", "name": "karo/api", "mentioned": true },
+  { "text": "@karo/api-2 why?", "name": "karo/api", "mentioned": false },
+  { "text": "@karo/api/x why?", "name": "karo/api", "mentioned": false },
+  { "text": "@karo why?", "name": "karo/api", "mentioned": false },
+  { "text": "mail@karo/api", "name": "karo/api", "mentioned": false },
+  { "text": "@karo.k/api why?", "name": "karo.k/api", "mentioned": true },
+  { "text": "ask @karo.k/api.", "name": "karo.k/api", "mentioned": true },
+  { "text": "@karo./api why?", "name": "karo./api", "mentioned": true },
+  { "text": "@karo.k/api why?", "name": "karo/api", "mentioned": false },
+  { "text": "@karo.k/api why?", "name": "k/api", "mentioned": false }
+]
