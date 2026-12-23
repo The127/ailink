@@ -85,7 +85,7 @@ test('Ctrl+K opens a room by a part of its name', async ({ page }) => {
 
   await page.keyboard.press('Control+k')
   await page.keyboard.type('finds')
-  await expect(page.getByRole('option')).toHaveCount(1)
+  await expect(page.getByRole('dialog').getByRole('option')).toHaveCount(1)
   await page.screenshot({ path: 'test-results/find-room.png' })
   await page.keyboard.press('Enter')
 
