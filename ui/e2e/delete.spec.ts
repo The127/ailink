@@ -2,7 +2,8 @@ import { expect, test, type Page } from '@playwright/test'
 
 async function logIn(page: Page, address: string) {
   await page.goto(address)
-  await page.getByRole('button', { name: 'Log in' }).click()
+  // Any other address leads right to the login.
+  if (address === '/') await page.getByRole('button', { name: 'Log in' }).click()
   // Another page of the browser may be logged in at the provider already.
   const username = page.getByLabel('Username')
   await expect(username.or(page.getByText('Signed in as admin'))).toBeAttached()
@@ -32,7 +33,6 @@ test('you can delete a message with the keyboard, and other open pages drop it',
   await write(page, 'Never mind.')
   const otherPage = await context.newPage()
   await logIn(otherPage, page.url())
-  await otherPage.goto(page.url())
   await expect(otherPage.getByRole('log')).toContainText('hunter2')
 
   // The button shows on the message under the mouse, and when it has the focus.

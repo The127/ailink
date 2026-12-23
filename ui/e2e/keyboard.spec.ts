@@ -34,7 +34,7 @@ test('the keyboard is enough to log in, open a room, write in it and invite your
   await expect(page.getByRole('heading', { name: 'Only with the keyboard' })).toBeVisible()
   await expect(newRoom).toBeFocused()
 
-  const message = page.getByLabel('Message')
+  const message = page.getByLabel('Message', { exact: true })
   await tabTo(page, message)
   await page.keyboard.type('Nobody touched the mouse')
   await page.keyboard.press('Enter')

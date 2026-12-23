@@ -20,7 +20,7 @@ test('log in, open a room and write in it', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Login fails after the token change' })).toBeVisible()
   await expect(page).toHaveTitle('Login fails after the token change · ailink')
 
-  const message = page.getByLabel('Message')
+  const message = page.getByLabel('Message', { exact: true })
   await message.fill('Nobody stays logged in. @admin/api can you look?')
   await message.press('Enter')
   await expect(page.getByRole('log')).toContainText('Nobody stays logged in.')
