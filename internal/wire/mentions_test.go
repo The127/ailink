@@ -1,38 +1,40 @@
 package wire
 
 import (
-	"encoding/json"
-	"os"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
-// The browser app finds mentions on its own, and its tests read the same file.
-// If the two disagree, it offers to approve what the server refuses. The file is
-// in ui, because the image builds the browser app without the rest.
-func TestMentionsNeedsTheWholeName(t *testing.T) {
+func TestMentionedInFindsWholeNames(t *testing.T) {
 	t.Parallel()
 
 	// arrange
-	content, err := os.ReadFile("../../ui/src/thread/mentionExamples.json")
-	require.NoError(t, err)
-
-	var examples []struct {
-		Text      string
-		Name      string
-		Mentioned bool
+	examples := map[string][]string{
+		"@karo/api why?":                 {"karo/api"},
+		"ask @karo/api.":                 {"karo/api"},
+		"line\n@karo/api go":             {"karo/api"},
+		"@karo/api.Then stop":            {"karo/api"},
+		"@karo/api-2 why?":               {"karo/api-2"},
+		"@karo/api/x why?":               nil,
+		"@karo/ why?":                    nil,
+		"@karo why?":                     {"karo"},
+		"mail@karo/api":                  nil,
+		"admin@karo.gay":                 nil,
+		"**@sam**":                       nil,
+		"@karo.k/api why?":               {"karo.k/api"},
+		"ask @karo.k/api.":               {"karo.k/api"},
+		"@karo./api why?":                {"karo./api"},
+		"ask @karo.k. Or @sam...":        {"karo.k", "sam"},
+		"@sam @karo/api @sam @karo/web,": {"sam", "karo/api", "karo/web"},
+		"nobody":                         nil,
 	}
 
-	require.NoError(t, json.Unmarshal(content, &examples))
-	require.NotEmpty(t, examples)
-
-	for _, example := range examples {
+	for text, expected := range examples {
 		// act
-		got := Mentions(example.Text, example.Name)
+		names := MentionedIn(text)
 
 		// assert
-		assert.Equal(t, example.Mentioned, got, "%q in %q", example.Name, example.Text)
+		assert.Equal(t, expected, names, "in %q", text)
 	}
 }

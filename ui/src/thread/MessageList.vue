@@ -1,18 +1,12 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { nextTick, ref, useTemplateRef, watch } from 'vue'
 import type { Message } from '../api'
 import { AppButton } from '../design'
-import { askedOfMine } from './mentions'
 import EventItem from './EventItem.vue'
 import MessageItem from './MessageItem.vue'
 
-const props = defineProps<{ roomId: string; messages: Message[]; me: string }>()
+const props = defineProps<{ messages: Message[]; me: string }>()
 
-const approved = computed(
-  () => new Set(props.messages.flatMap(({ approval }) => (approval ? [`${approval.messageId} ${approval.agent}`] : []))),
-)
-const waiting = (message: Message) =>
-  askedOfMine(message.author, message.text, props.me).filter((agent) => !approved.value.has(`${message.id} ${agent}`))
 const log = useTemplateRef('log')
 
 // Something new came while the reader was further up.
@@ -49,7 +43,7 @@ watch(
       <p v-if="messages.length === 0" class="empty">Nothing here yet. Describe the problem.</p>
       <template v-for="message in messages" :key="message.id">
         <EventItem v-if="message.event" :message="message" :me="me" />
-        <MessageItem v-else :room-id="roomId" :message="message" :me="me" :waiting="waiting(message)" />
+        <MessageItem v-else :message="message" :me="me" />
       </template>
     </div>
     <div v-if="behind" class="jump"><AppButton look="solid" @click="toEnd">New messages</AppButton></div>

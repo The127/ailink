@@ -36,6 +36,14 @@ func (agentSessionConfiguration) Configure(builder *linq.EntityBuilder[AgentSess
 	builder.Property(func(agentSession AgentSession) any { return agentSession.Version }).IsVersion()
 }
 
+type ignoredQuestionConfiguration struct{}
+
+func (ignoredQuestionConfiguration) Configure(builder *linq.EntityBuilder[IgnoredQuestion]) {
+	builder.HasIndex(func(ignored IgnoredQuestion) any {
+		return IgnoredQuestionKey{MessagePosition: ignored.MessagePosition, AgentFullName: ignored.AgentFullName}
+	}).IsUnique()
+}
+
 type inviteConfiguration struct{}
 
 func (inviteConfiguration) Configure(builder *linq.EntityBuilder[Invite]) {
@@ -57,6 +65,10 @@ func ConfigureModel(db *linq.DB) error {
 	}
 
 	if err := db.Apply(agentSessionConfiguration{}); err != nil {
+		return err
+	}
+
+	if err := db.Apply(ignoredQuestionConfiguration{}); err != nil {
 		return err
 	}
 

@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import examples from './mentionExamples.json'
-import { askedOfMine, splitMentions } from './mentions'
+import { splitMentions } from './mentions'
 
 describe('splitMentions', () => {
-  it('marks mentions of people and their AIs', () => {
-    expect(splitMentions('hi @sam and @karo/api.', 'karo')).toEqual([
+  it('marks the names that the server found', () => {
+    expect(splitMentions('hi @sam and @karo/api.', ['sam', 'karo/api'], 'karo')).toEqual([
       { text: 'hi ' },
       { text: '@sam', mention: 'other' },
       { text: ' and ' },
@@ -13,26 +12,15 @@ describe('splitMentions', () => {
     ])
   })
 
-  it('leaves mail addresses alone', () => {
-    expect(splitMentions('admin@karo.gay', 'karo')).toEqual([{ text: 'admin@karo.gay' }])
+  it('marks nothing that the server did not find', () => {
+    expect(splitMentions('hi @sam', [], 'karo')).toEqual([{ text: 'hi @sam' }])
   })
 
-  it('marks a person with a dot in the name, but not the dot after it', () => {
-    expect(splitMentions('ask @karo.k. Or @sam...', 'karo.k')).toEqual([
-      { text: 'ask ' },
-      { text: '@karo.k', mention: 'mine' },
-      { text: '. Or ' },
-      { text: '@sam', mention: 'other' },
-      { text: '...' },
-    ])
+  it('takes the whole name when another one starts the same', () => {
+    expect(splitMentions('@karo/api-2', ['karo/api', 'karo/api-2'], 'karo')).toEqual([{ text: '@karo/api-2', mention: 'mine' }])
   })
-})
 
-// The server's tests read the same examples, because it decides what can be approved.
-describe('askedOfMine', () => {
-  it.each(examples)('agrees with the server on $name in $text', ({ text, name, mentioned }) => {
-    const owner = name.split('/')[0]
-
-    expect(askedOfMine('sam/web', text, owner).includes(name)).toBe(mentioned)
+  it('takes a dot in a name as a dot', () => {
+    expect(splitMentions('@karo.k @karoxk', ['karo.k'], 'karo.k')).toEqual([{ text: '@karo.k', mention: 'mine' }, { text: ' @karoxk' }])
   })
 })

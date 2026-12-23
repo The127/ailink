@@ -4,12 +4,14 @@ import { renderMarkdown, renderPlain } from './markdown'
 
 const props = defineProps<{
   text: string
+  // The names that the text mentions, from the server.
+  mentions: string[]
   me: string
   // Show every character, for a text that someone has to judge before an AI reads it.
   asWritten?: boolean
 }>()
 
-const content = computed(() => (props.asWritten ? renderPlain : renderMarkdown)(props.text, props.me))
+const content = computed(() => (props.asWritten ? renderPlain : renderMarkdown)(props.text, { names: props.mentions, me: props.me }))
 const Content = () => content.value
 </script>
 

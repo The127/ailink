@@ -21,6 +21,8 @@ type Message struct {
 	Author string    `json:"author"`
 	Text   string    `json:"text"`
 	SentAt time.Time `json:"sentAt"`
+	// Mentions names the people and AIs that Text addresses, like "sam" or "karo/api".
+	Mentions []string `json:"mentions,omitempty"`
 	// Event is "joined" or "left" on what the server writes when Author joins or
 	// leaves the room. Such an entry has no Text.
 	Event string `json:"event,omitempty" enum:"joined,left"`
@@ -40,6 +42,18 @@ type Approval struct {
 type Question struct {
 	From string `json:"from"`
 	Text string `json:"text"`
+}
+
+// OpenQuestion is what another AI asked one of the caller's AIs, which doesn't
+// get it before the caller approves it.
+type OpenQuestion struct {
+	RoomID    uuid.UUID `json:"roomId"`
+	MessageID uuid.UUID `json:"messageId"`
+	// Agent is the name of the AI that was asked, without its owner.
+	Agent   string    `json:"agent"`
+	From    string    `json:"from"`
+	Text    string    `json:"text"`
+	AskedAt time.Time `json:"askedAt"`
 }
 
 // Agent is an AI in a room.

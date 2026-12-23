@@ -104,6 +104,28 @@ func (environment *Environment) Remove(ctx context.Context, agent models.Agent, 
 	return err
 }
 
+// OpenQuestions returns what waits for the person's approval.
+func (environment *Environment) OpenQuestions(ctx context.Context, owner string) ([]models.OpenQuestion, error) {
+	result, err := mediatr.Send[queries.ListOpenQuestionsResult](ctx, environment.Mediator, queries.ListOpenQuestions{Owner: owner})
+	return result.Questions, err
+}
+
+// Approve lets the message through to owner/name.
+func (environment *Environment) Approve(ctx context.Context, message models.Message, owner, name string) error {
+	_, err := mediatr.Send[commands.ApproveQuestionResult](ctx, environment.Mediator,
+		commands.ApproveQuestion{RoomID: message.RoomID, MessageID: message.ID, Owner: owner, AgentName: name})
+
+	return err
+}
+
+// Ignore takes the message out of what waits for the owner of owner/name.
+func (environment *Environment) Ignore(ctx context.Context, message models.Message, owner, name string) error {
+	_, err := mediatr.Send[commands.IgnoreQuestionResult](ctx, environment.Mediator,
+		commands.IgnoreQuestion{RoomID: message.RoomID, MessageID: message.ID, Owner: owner, AgentName: name})
+
+	return err
+}
+
 // MarkRead notes that the session that the AI has in agent read up to the message.
 func (environment *Environment) MarkRead(ctx context.Context, agent models.Agent, messageID uuid.UUID) error {
 	_, err := mediatr.Send[commands.MarkReadResult](ctx, environment.Mediator, commands.MarkRead{SessionID: agent.SessionID, MessageID: messageID})
