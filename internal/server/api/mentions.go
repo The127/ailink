@@ -3,29 +3,36 @@ package api
 import (
 	"ailink/internal/server/queries"
 	"ailink/internal/wire"
+	"context"
 
 	"github.com/The127/mediatr"
+	"github.com/danielgtaylor/huma/v2"
+	"github.com/gofrs/uuid/v5"
 )
 
-var afterMentionParameter = queryParameter{
-	name:        afterParameter.name,
-	description: "The lastMessageId of your last request. Leave it out to get only that, without mentions.",
+type listMentionsInput struct {
+	After uuid.UUID `query:"after" doc:"The lastMessageId of your last request. Leave it out to get only that, without mentions."`
+
+	leftOutAfter bool
 }
 
-func (apiServer server) listMentions(request requestWith[noBody]) (wire.RecentMentions, error) {
-	username, err := usernameFrom(request.Context())
+// Resolve implements huma.Resolver. While there are no messages, the
+// lastMessageId is uuid.Nil too, so After alone doesn't tell.
+func (input *listMentionsInput) Resolve(ctx huma.Context) []error {
+	input.leftOutAfter = ctx.Query("after") == ""
+
+	return nil
+}
+
+func (apiServer server) listMentions(ctx context.Context, input *listMentionsInput) (wire.RecentMentions, error) {
+	username, err := usernameFrom(ctx)
 	if err != nil {
 		return wire.RecentMentions{}, err
 	}
 
-	afterID, err := request.queryID(afterMentionParameter)
-	if err != nil {
-		return wire.RecentMentions{}, err
-	}
+	query := queries.ListMentions{Username: username, After: input.After, OnlyLast: input.leftOutAfter}
 
-	query := queries.ListMentions{Username: username, After: afterID, OnlyLast: request.URL.Query().Get(afterParameter.name) == ""}
-
-	result, err := mediatr.Send[queries.ListMentionsResult](request.Context(), apiServer.config.Mediator, query)
+	result, err := mediatr.Send[queries.ListMentionsResult](ctx, apiServer.config.Mediator, query)
 	if err != nil {
 		return wire.RecentMentions{}, err
 	}

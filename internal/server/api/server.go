@@ -6,9 +6,13 @@ import (
 	"context"
 	"io/fs"
 	"net/http"
+	"strings"
 
 	"github.com/Masterminds/semver/v3"
 	"github.com/The127/mediatr"
+	"github.com/danielgtaylor/huma/v2"
+	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/chi/v5/middleware"
 )
 
 // Verifier says who a login token belongs to.
@@ -35,54 +39,63 @@ type Config struct {
 
 // Handler serves the API under /api and the browser app everywhere else.
 func Handler(config Config) http.Handler {
-	mux := http.NewServeMux()
-	server{config: config}.addRoutes(mux)
-	mux.Handle("/api/", http.NotFoundHandler())
-	mux.Handle("/", appFiles(config.UI))
+	router := chi.NewRouter()
+	router.Use(securityHeaders(config.Issuer), middleware.GetHead)
+	server{config: config}.addRoutes(router)
+	router.MethodNotAllowed(http.NotFound)
 
-	return securityHeaders(config.Issuer)(mux)
+	app := appFiles(config.UI)
+
+	router.NotFound(func(response http.ResponseWriter, request *http.Request) {
+		if request.URL.Path == "/api" || strings.HasPrefix(request.URL.Path, "/api/") {
+			http.NotFound(response, request)
+			return
+		}
+
+		app.ServeHTTP(response, request)
+	})
+
+	return router
 }
 
 type server struct {
 	config Config
 }
 
-// addRoutes returns what the API document says about the routes.
-func (apiServer server) addRoutes(mux *http.ServeMux) []operation {
-	var operations []operation
-
-	anyone := routeGroup{mux: mux, operations: &operations}.with(limitBody)
-	anyone.handle("getConfig", "GET /api/config", apiServer.getConfig)
+// addRoutes returns the API that it adds to the router.
+func (apiServer server) addRoutes(router chi.Router) huma.API {
+	anyone := newAPI(router)
+	handle(anyone, "getConfig", "GET /api/config", apiServer.getConfig)
 	// The invite code is the proof here, so there is no authentication.
-	anyone.with(refuseOldPrograms(apiServer.config.OldestProgram)).handle("joinRoom", "POST /api/join", apiServer.joinRoom)
+	handle(anyone, "joinRoom", "POST /api/join", apiServer.joinRoom, refuseOldPrograms(anyone, apiServer.config.OldestProgram))
 
-	users := anyone.authenticatedBy(userCaller, authenticateUser(apiServer.config.Verifier))
-	users.handle("getMe", "GET /api/me", apiServer.getMe)
-	users.handle("getVersion", "GET /api/version", apiServer.getVersion)
-	users.handle("listRooms", "GET /api/rooms", apiServer.listRooms)
-	users.handle("openRoom", "POST /api/rooms", apiServer.openRoom)
-	users.handle("closeRoom", "POST /api/rooms/{room}/closed", apiServer.closeRoom)
-	users.handle("reopenRoom", "DELETE /api/rooms/{room}/closed", apiServer.reopenRoom)
-	users.handle("readMessages", "GET /api/rooms/{room}/messages", apiServer.readMessages, afterParameter)
-	users.handle("readHistory", "GET /api/rooms/{room}/history", apiServer.readHistory, beforeParameter)
-	users.handle("postMessage", "POST /api/rooms/{room}/messages", apiServer.postMessage)
-	users.handle("approveQuestion", "POST /api/rooms/{room}/messages/{message}/approvals", apiServer.approveQuestion)
-	users.handle("ignoreQuestion", "POST /api/rooms/{room}/messages/{message}/ignored", apiServer.ignoreQuestion)
-	users.handle("listOpenQuestions", "GET /api/questions", apiServer.listOpenQuestions)
-	users.handle("listMentions", "GET /api/mentions", apiServer.listMentions, afterMentionParameter)
-	users.handle("inviteAgent", "POST /api/rooms/{room}/invites", apiServer.inviteAgent)
-	users.handle("listAgents", "GET /api/rooms/{room}/agents", apiServer.listAgents)
-	users.handle("removeAgent", "DELETE /api/rooms/{room}/agents/{agent}", apiServer.removeAgent)
+	users := authenticatedBy(anyone, userCaller, authenticateUser(anyone, apiServer.config.Verifier))
+	handle(users, "getMe", "GET /api/me", apiServer.getMe)
+	handle(users, "getVersion", "GET /api/version", apiServer.getVersion)
+	handle(users, "listRooms", "GET /api/rooms", apiServer.listRooms)
+	handle(users, "openRoom", "POST /api/rooms", apiServer.openRoom)
+	handle(users, "closeRoom", "POST /api/rooms/{room}/closed", apiServer.closeRoom)
+	handle(users, "reopenRoom", "DELETE /api/rooms/{room}/closed", apiServer.reopenRoom)
+	handle(users, "readMessages", "GET /api/rooms/{room}/messages", apiServer.readMessages)
+	handle(users, "readHistory", "GET /api/rooms/{room}/history", apiServer.readHistory)
+	handle(users, "postMessage", "POST /api/rooms/{room}/messages", apiServer.postMessage)
+	handle(users, "approveQuestion", "POST /api/rooms/{room}/messages/{message}/approvals", apiServer.approveQuestion)
+	handle(users, "ignoreQuestion", "POST /api/rooms/{room}/messages/{message}/ignored", apiServer.ignoreQuestion)
+	handle(users, "listOpenQuestions", "GET /api/questions", apiServer.listOpenQuestions)
+	handle(users, "listMentions", "GET /api/mentions", apiServer.listMentions)
+	handle(users, "inviteAgent", "POST /api/rooms/{room}/invites", apiServer.inviteAgent)
+	handle(users, "listAgents", "GET /api/rooms/{room}/agents", apiServer.listAgents)
+	handle(users, "removeAgent", "DELETE /api/rooms/{room}/agents/{agent}", apiServer.removeAgent)
 
-	users.handle("getSettings", "GET /api/settings", apiServer.getSettings)
-	users.handle("saveSettings", "PUT /api/settings", apiServer.saveSettings)
-	users.handle("getRoomSettings", "GET /api/rooms/{room}/settings", apiServer.getRoomSettings)
-	users.handle("saveRoomSettings", "PUT /api/rooms/{room}/settings", apiServer.saveRoomSettings)
-	users.handle("clearRoomSettings", "DELETE /api/rooms/{room}/settings", apiServer.clearRoomSettings)
+	handle(users, "getSettings", "GET /api/settings", apiServer.getSettings)
+	handle(users, "saveSettings", "PUT /api/settings", apiServer.saveSettings)
+	handle(users, "getRoomSettings", "GET /api/rooms/{room}/settings", apiServer.getRoomSettings)
+	handle(users, "saveRoomSettings", "PUT /api/rooms/{room}/settings", apiServer.saveRoomSettings)
+	handle(users, "clearRoomSettings", "DELETE /api/rooms/{room}/settings", apiServer.clearRoomSettings)
 
-	agents := anyone.authenticatedBy(agentCaller, authenticateAgent(apiServer.config.Mediator))
-	agents.handle("readMentions", "GET /api/agent/messages", apiServer.readMentions, afterParameter)
-	agents.handle("postAsAgent", "POST /api/agent/messages", apiServer.postAsAgent)
+	agents := authenticatedBy(anyone, agentCaller, authenticateAgent(anyone, apiServer.config.Mediator))
+	handle(agents, "readMentions", "GET /api/agent/messages", apiServer.readMentions)
+	handle(agents, "postAsAgent", "POST /api/agent/messages", apiServer.postAsAgent)
 
-	return operations
+	return anyone
 }

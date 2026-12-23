@@ -4,29 +4,38 @@ import (
 	"ailink/internal/server/commands"
 	"ailink/internal/server/queries"
 	"ailink/internal/wire"
+	"context"
 
 	"github.com/The127/mediatr"
+	"github.com/gofrs/uuid/v5"
 )
 
-func (apiServer server) readMessages(request requestWith[noBody]) ([]wire.Message, error) {
-	username, err := usernameFrom(request.Context())
+type readMessagesInput struct {
+	OfRoom
+	AfterMessage
+}
+
+type readHistoryInput struct {
+	OfRoom
+
+	// Before is uuid.Nil if the caller left it out.
+	Before uuid.UUID `query:"before" doc:"The ID of the oldest message you have. Leave it out to read the newest ones."`
+}
+
+type postMessageInput struct {
+	OfRoom
+	WithBody[wire.PostMessage]
+}
+
+func (apiServer server) readMessages(ctx context.Context, input *readMessagesInput) ([]wire.Message, error) {
+	username, err := usernameFrom(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	roomID, err := request.pathID("room")
-	if err != nil {
-		return nil, err
-	}
+	query := queries.WaitMessages{RoomID: input.RoomID, After: input.After}
 
-	afterID, err := request.queryID(afterParameter)
-	if err != nil {
-		return nil, err
-	}
-
-	query := queries.WaitMessages{RoomID: roomID, After: afterID}
-
-	result, err := longPoll[queries.WaitMessagesResult](request.Context(), apiServer.config.Mediator, query)
+	result, err := longPoll[queries.WaitMessagesResult](ctx, apiServer.config.Mediator, query)
 	if err != nil {
 		return nil, err
 	}
@@ -34,25 +43,15 @@ func (apiServer server) readMessages(request requestWith[noBody]) ([]wire.Messag
 	return toWireList(result.Messages, toWireMessageFor(username)), nil
 }
 
-func (apiServer server) readHistory(request requestWith[noBody]) (wire.History, error) {
-	username, err := usernameFrom(request.Context())
+func (apiServer server) readHistory(ctx context.Context, input *readHistoryInput) (wire.History, error) {
+	username, err := usernameFrom(ctx)
 	if err != nil {
 		return wire.History{}, err
 	}
 
-	roomID, err := request.pathID("room")
-	if err != nil {
-		return wire.History{}, err
-	}
+	query := queries.ReadHistory{RoomID: input.RoomID, Before: input.Before}
 
-	beforeID, err := request.queryID(beforeParameter)
-	if err != nil {
-		return wire.History{}, err
-	}
-
-	query := queries.ReadHistory{RoomID: roomID, Before: beforeID}
-
-	result, err := mediatr.Send[queries.ReadHistoryResult](request.Context(), apiServer.config.Mediator, query)
+	result, err := mediatr.Send[queries.ReadHistoryResult](ctx, apiServer.config.Mediator, query)
 	if err != nil {
 		return wire.History{}, err
 	}
@@ -60,25 +59,20 @@ func (apiServer server) readHistory(request requestWith[noBody]) (wire.History, 
 	return wire.History{Messages: toWireList(result.Messages, toWireMessageFor(username)), HasOlder: result.HasOlder}, nil
 }
 
-func (apiServer server) postMessage(request requestWith[wire.PostMessage]) (wire.Message, error) {
-	username, err := usernameFrom(request.Context())
+func (apiServer server) postMessage(ctx context.Context, input *postMessageInput) (wire.Message, error) {
+	username, err := usernameFrom(ctx)
 	if err != nil {
 		return wire.Message{}, err
 	}
 
-	roomID, err := request.pathID("room")
+	text, err := readText(input.Body)
 	if err != nil {
 		return wire.Message{}, err
 	}
 
-	text, err := readText(request)
-	if err != nil {
-		return wire.Message{}, err
-	}
+	command := commands.PostMessage{RoomID: input.RoomID, Author: username, Text: text}
 
-	command := commands.PostMessage{RoomID: roomID, Author: username, Text: text}
-
-	result, err := mediatr.Send[commands.PostMessageResult](request.Context(), apiServer.config.Mediator, command)
+	result, err := mediatr.Send[commands.PostMessageResult](ctx, apiServer.config.Mediator, command)
 	if err != nil {
 		return wire.Message{}, err
 	}

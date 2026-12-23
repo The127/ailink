@@ -4,17 +4,23 @@ import (
 	"ailink/internal/server/commands"
 	"ailink/internal/server/queries"
 	"ailink/internal/wire"
+	"context"
 
 	"github.com/The127/mediatr"
 )
 
-func (apiServer server) getSettings(request requestWith[noBody]) (wire.Settings, error) {
-	username, err := usernameFrom(request.Context())
+type saveRoomSettingsInput struct {
+	OfRoom
+	WithBody[wire.SaveSettings]
+}
+
+func (apiServer server) getSettings(ctx context.Context, _ *noInput) (wire.Settings, error) {
+	username, err := usernameFrom(ctx)
 	if err != nil {
 		return wire.Settings{}, err
 	}
 
-	result, err := mediatr.Send[queries.ReadSettingsResult](request.Context(), apiServer.config.Mediator, queries.ReadSettings{Owner: username})
+	result, err := mediatr.Send[queries.ReadSettingsResult](ctx, apiServer.config.Mediator, queries.ReadSettings{Owner: username})
 	if err != nil {
 		return wire.Settings{}, err
 	}
@@ -22,39 +28,34 @@ func (apiServer server) getSettings(request requestWith[noBody]) (wire.Settings,
 	return wire.Settings{OtherPeople: toWireOtherPeople(result.AnswersEveryone)}, nil
 }
 
-func (apiServer server) saveSettings(request requestWith[wire.SaveSettings]) (struct{}, error) {
-	username, err := usernameFrom(request.Context())
+func (apiServer server) saveSettings(ctx context.Context, input *WithBody[wire.SaveSettings]) (done, error) {
+	username, err := usernameFrom(ctx)
 	if err != nil {
-		return struct{}{}, err
+		return done{}, err
 	}
 
-	answersEveryone, err := readAnswersEveryone(request)
+	answersEveryone, err := readAnswersEveryone(input.Body)
 	if err != nil {
-		return struct{}{}, err
+		return done{}, err
 	}
 
 	command := commands.SaveSettings{Owner: username, AnswersEveryone: answersEveryone}
-	if _, err := mediatr.Send[commands.SaveSettingsResult](request.Context(), apiServer.config.Mediator, command); err != nil {
-		return struct{}{}, err
+	if _, err := mediatr.Send[commands.SaveSettingsResult](ctx, apiServer.config.Mediator, command); err != nil {
+		return done{}, err
 	}
 
-	return struct{}{}, nil
+	return done{}, nil
 }
 
-func (apiServer server) getRoomSettings(request requestWith[noBody]) (wire.RoomSettings, error) {
-	username, err := usernameFrom(request.Context())
+func (apiServer server) getRoomSettings(ctx context.Context, input *OfRoom) (wire.RoomSettings, error) {
+	username, err := usernameFrom(ctx)
 	if err != nil {
 		return wire.RoomSettings{}, err
 	}
 
-	roomID, err := request.pathID("room")
-	if err != nil {
-		return wire.RoomSettings{}, err
-	}
+	query := queries.ReadRoomSettings{RoomID: input.RoomID, Owner: username}
 
-	query := queries.ReadRoomSettings{RoomID: roomID, Owner: username}
-
-	result, err := mediatr.Send[queries.ReadRoomSettingsResult](request.Context(), apiServer.config.Mediator, query)
+	result, err := mediatr.Send[queries.ReadRoomSettingsResult](ctx, apiServer.config.Mediator, query)
 	if err != nil {
 		return wire.RoomSettings{}, err
 	}
@@ -66,58 +67,43 @@ func (apiServer server) getRoomSettings(request requestWith[noBody]) (wire.RoomS
 	return wire.RoomSettings{OtherPeople: toWireOtherPeople(*result.AnswersEveryone)}, nil
 }
 
-func (apiServer server) saveRoomSettings(request requestWith[wire.SaveSettings]) (struct{}, error) {
-	username, err := usernameFrom(request.Context())
+func (apiServer server) saveRoomSettings(ctx context.Context, input *saveRoomSettingsInput) (done, error) {
+	username, err := usernameFrom(ctx)
 	if err != nil {
-		return struct{}{}, err
+		return done{}, err
 	}
 
-	roomID, err := request.pathID("room")
+	answersEveryone, err := readAnswersEveryone(input.Body)
 	if err != nil {
-		return struct{}{}, err
+		return done{}, err
 	}
 
-	answersEveryone, err := readAnswersEveryone(request)
-	if err != nil {
-		return struct{}{}, err
+	command := commands.SaveRoomSettings{RoomID: input.RoomID, Owner: username, AnswersEveryone: answersEveryone}
+	if _, err := mediatr.Send[commands.SaveRoomSettingsResult](ctx, apiServer.config.Mediator, command); err != nil {
+		return done{}, err
 	}
 
-	command := commands.SaveRoomSettings{RoomID: roomID, Owner: username, AnswersEveryone: answersEveryone}
-	if _, err := mediatr.Send[commands.SaveRoomSettingsResult](request.Context(), apiServer.config.Mediator, command); err != nil {
-		return struct{}{}, err
-	}
-
-	return struct{}{}, nil
+	return done{}, nil
 }
 
-func (apiServer server) clearRoomSettings(request requestWith[noBody]) (struct{}, error) {
-	username, err := usernameFrom(request.Context())
+func (apiServer server) clearRoomSettings(ctx context.Context, input *OfRoom) (done, error) {
+	username, err := usernameFrom(ctx)
 	if err != nil {
-		return struct{}{}, err
+		return done{}, err
 	}
 
-	roomID, err := request.pathID("room")
-	if err != nil {
-		return struct{}{}, err
+	command := commands.ClearRoomSettings{RoomID: input.RoomID, Owner: username}
+	if _, err := mediatr.Send[commands.ClearRoomSettingsResult](ctx, apiServer.config.Mediator, command); err != nil {
+		return done{}, err
 	}
 
-	command := commands.ClearRoomSettings{RoomID: roomID, Owner: username}
-	if _, err := mediatr.Send[commands.ClearRoomSettingsResult](request.Context(), apiServer.config.Mediator, command); err != nil {
-		return struct{}{}, err
-	}
-
-	return struct{}{}, nil
+	return done{}, nil
 }
 
 // readAnswersEveryone refuses anything but the two choices, so that a mistake in
 // a request opens an AI to nobody.
-func readAnswersEveryone(request requestWith[wire.SaveSettings]) (bool, error) {
-	input, err := request.readBody()
-	if err != nil {
-		return false, err
-	}
-
-	switch input.OtherPeople {
+func readAnswersEveryone(body wire.SaveSettings) (bool, error) {
+	switch body.OtherPeople {
 	case wire.AskFirst:
 		return false, nil
 	case wire.AnswerEveryone:

@@ -2,32 +2,32 @@ package api
 
 import (
 	"ailink/internal/wire"
+	"context"
 	"net/http"
 
 	"github.com/Masterminds/semver/v3"
+	"github.com/danielgtaylor/huma/v2"
 )
 
-func (apiServer server) getVersion(requestWith[noBody]) (wire.Version, error) {
+func (apiServer server) getVersion(context.Context, *noInput) (wire.Version, error) {
 	return wire.Version{Version: apiServer.config.Version}, nil
 }
 
 // refuseOldPrograms refuses programs that are older than oldest, unless that is
 // nil. Programs up to 0.3.0 don't send their version, so one that is missing or
 // can't be read counts as too old.
-func refuseOldPrograms(oldest *semver.Version) middleware {
-	return func(next http.Handler) http.Handler {
-		return http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
-			if oldest != nil && !isAtLeast(oldest, request.Header.Get(wire.VersionHeader)) {
-				writeError(response, request, refusal{
-					status: http.StatusUpgradeRequired,
-					text:   "this ailink plugin is too old for the server, so update the plugin and restart the session",
-				})
+func refuseOldPrograms(api huma.API, oldest *semver.Version) humaMiddleware {
+	return func(ctx huma.Context, next func(huma.Context)) {
+		if oldest != nil && !isAtLeast(oldest, ctx.Header(wire.VersionHeader)) {
+			writeRefusal(api, ctx, refusal{
+				status: http.StatusUpgradeRequired,
+				text:   "this ailink plugin is too old for the server, so update the plugin and restart the session",
+			})
 
-				return
-			}
+			return
+		}
 
-			next.ServeHTTP(response, request)
-		})
+		next(ctx)
 	}
 }
 

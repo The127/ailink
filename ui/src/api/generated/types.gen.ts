@@ -6,14 +6,14 @@ export type ClientOptions = {
 
 export type Agent = {
     connected: boolean;
-    id: Uuid;
+    id: string;
     name: string;
     owner: string;
 };
 
 export type Approval = {
     agent: string;
-    messageId: Uuid;
+    messageId: string;
     question?: Question;
 };
 
@@ -63,8 +63,8 @@ export type Me = {
 
 export type Mention = {
     author: string;
-    messageId: Uuid;
-    roomId: Uuid;
+    messageId: string;
+    roomId: string;
     roomName: string;
 };
 
@@ -72,7 +72,7 @@ export type Message = {
     approval?: Approval;
     author: string;
     event?: 'joined' | 'left';
-    id: Uuid;
+    id: string;
     mentions?: Array<string>;
     sentAt: string;
     text: string;
@@ -83,8 +83,8 @@ export type OpenQuestion = {
     agent: string;
     askedAt: string;
     from: string;
-    messageId: Uuid;
-    roomId: Uuid;
+    messageId: string;
+    roomId: string;
     text: string;
 };
 
@@ -102,14 +102,14 @@ export type Question = {
 };
 
 export type RecentMentions = {
-    lastMessageId: Uuid;
+    lastMessageId: string;
     mentions: Array<Mention>;
 };
 
 export type Room = {
-    closedAt?: null | string;
-    closedBy?: null | string;
-    id: Uuid;
+    closedAt?: string;
+    closedBy?: string;
+    id: string;
     name: string;
     openedAt: string;
     openedBy: string;
@@ -127,8 +127,6 @@ export type Settings = {
     otherPeople: 'ask-first' | 'answer-everyone';
 };
 
-export type Uuid = string;
-
 export type Version = {
     version: string;
 };
@@ -140,7 +138,7 @@ export type ReadMentionsData = {
         /**
          * The ID of the last message you have. Leave it out to read from the start.
          */
-        after?: Uuid;
+        after?: string;
     };
     url: '/api/agent/messages';
 };
@@ -270,7 +268,7 @@ export type ListMentionsData = {
         /**
          * The lastMessageId of your last request. Leave it out to get only that, without mentions.
          */
-        after?: Uuid;
+        after?: string;
     };
     url: '/api/mentions';
 };
@@ -371,7 +369,7 @@ export type OpenRoomResponse = OpenRoomResponses[keyof OpenRoomResponses];
 export type ListAgentsData = {
     body?: never;
     path: {
-        room: Uuid;
+        room: string;
     };
     query?: never;
     url: '/api/rooms/{room}/agents';
@@ -398,8 +396,8 @@ export type ListAgentsResponse = ListAgentsResponses[keyof ListAgentsResponses];
 export type RemoveAgentData = {
     body?: never;
     path: {
-        room: Uuid;
-        agent: Uuid;
+        room: string;
+        agent: string;
     };
     query?: never;
     url: '/api/rooms/{room}/agents/{agent}';
@@ -416,7 +414,7 @@ export type RemoveAgentError = RemoveAgentErrors[keyof RemoveAgentErrors];
 
 export type RemoveAgentResponses = {
     /**
-     * OK
+     * Nothing that a caller needs
      */
     200: unknown;
 };
@@ -424,7 +422,7 @@ export type RemoveAgentResponses = {
 export type ReopenRoomData = {
     body?: never;
     path: {
-        room: Uuid;
+        room: string;
     };
     query?: never;
     url: '/api/rooms/{room}/closed';
@@ -451,7 +449,7 @@ export type ReopenRoomResponse = ReopenRoomResponses[keyof ReopenRoomResponses];
 export type CloseRoomData = {
     body?: never;
     path: {
-        room: Uuid;
+        room: string;
     };
     query?: never;
     url: '/api/rooms/{room}/closed';
@@ -478,13 +476,13 @@ export type CloseRoomResponse = CloseRoomResponses[keyof CloseRoomResponses];
 export type ReadHistoryData = {
     body?: never;
     path: {
-        room: Uuid;
+        room: string;
     };
     query?: {
         /**
          * The ID of the oldest message you have. Leave it out to read the newest ones.
          */
-        before?: Uuid;
+        before?: string;
     };
     url: '/api/rooms/{room}/history';
 };
@@ -510,7 +508,7 @@ export type ReadHistoryResponse = ReadHistoryResponses[keyof ReadHistoryResponse
 export type InviteAgentData = {
     body: InviteAgent;
     path: {
-        room: Uuid;
+        room: string;
     };
     query?: never;
     url: '/api/rooms/{room}/invites';
@@ -537,13 +535,13 @@ export type InviteAgentResponse = InviteAgentResponses[keyof InviteAgentResponse
 export type ReadMessagesData = {
     body?: never;
     path: {
-        room: Uuid;
+        room: string;
     };
     query?: {
         /**
          * The ID of the last message you have. Leave it out to read from the start.
          */
-        after?: Uuid;
+        after?: string;
     };
     url: '/api/rooms/{room}/messages';
 };
@@ -569,7 +567,7 @@ export type ReadMessagesResponse = ReadMessagesResponses[keyof ReadMessagesRespo
 export type PostMessageData = {
     body: PostMessage;
     path: {
-        room: Uuid;
+        room: string;
     };
     query?: never;
     url: '/api/rooms/{room}/messages';
@@ -596,8 +594,8 @@ export type PostMessageResponse = PostMessageResponses[keyof PostMessageResponse
 export type ApproveQuestionData = {
     body: ApproveQuestion;
     path: {
-        room: Uuid;
-        message: Uuid;
+        room: string;
+        message: string;
     };
     query?: never;
     url: '/api/rooms/{room}/messages/{message}/approvals';
@@ -624,8 +622,8 @@ export type ApproveQuestionResponse = ApproveQuestionResponses[keyof ApproveQues
 export type IgnoreQuestionData = {
     body: IgnoreQuestion;
     path: {
-        room: Uuid;
-        message: Uuid;
+        room: string;
+        message: string;
     };
     query?: never;
     url: '/api/rooms/{room}/messages/{message}/ignored';
@@ -642,7 +640,7 @@ export type IgnoreQuestionError = IgnoreQuestionErrors[keyof IgnoreQuestionError
 
 export type IgnoreQuestionResponses = {
     /**
-     * OK
+     * Nothing that a caller needs
      */
     200: unknown;
 };
@@ -650,7 +648,7 @@ export type IgnoreQuestionResponses = {
 export type ClearRoomSettingsData = {
     body?: never;
     path: {
-        room: Uuid;
+        room: string;
     };
     query?: never;
     url: '/api/rooms/{room}/settings';
@@ -667,7 +665,7 @@ export type ClearRoomSettingsError = ClearRoomSettingsErrors[keyof ClearRoomSett
 
 export type ClearRoomSettingsResponses = {
     /**
-     * OK
+     * Nothing that a caller needs
      */
     200: unknown;
 };
@@ -675,7 +673,7 @@ export type ClearRoomSettingsResponses = {
 export type GetRoomSettingsData = {
     body?: never;
     path: {
-        room: Uuid;
+        room: string;
     };
     query?: never;
     url: '/api/rooms/{room}/settings';
@@ -702,7 +700,7 @@ export type GetRoomSettingsResponse = GetRoomSettingsResponses[keyof GetRoomSett
 export type SaveRoomSettingsData = {
     body: SaveSettings;
     path: {
-        room: Uuid;
+        room: string;
     };
     query?: never;
     url: '/api/rooms/{room}/settings';
@@ -719,7 +717,7 @@ export type SaveRoomSettingsError = SaveRoomSettingsErrors[keyof SaveRoomSetting
 
 export type SaveRoomSettingsResponses = {
     /**
-     * OK
+     * Nothing that a caller needs
      */
     200: unknown;
 };
@@ -767,7 +765,7 @@ export type SaveSettingsError = SaveSettingsErrors[keyof SaveSettingsErrors];
 
 export type SaveSettingsResponses = {
     /**
-     * OK
+     * Nothing that a caller needs
      */
     200: unknown;
 };

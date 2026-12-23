@@ -4,19 +4,30 @@ import (
 	"ailink/internal/server/commands"
 	"ailink/internal/server/queries"
 	"ailink/internal/wire"
+	"context"
 
 	"github.com/The127/mediatr"
 )
 
-func (apiServer server) listOpenQuestions(request requestWith[noBody]) ([]wire.OpenQuestion, error) {
-	username, err := usernameFrom(request.Context())
+type approveQuestionInput struct {
+	OfMessage
+	WithBody[wire.ApproveQuestion]
+}
+
+type ignoreQuestionInput struct {
+	OfMessage
+	WithBody[wire.IgnoreQuestion]
+}
+
+func (apiServer server) listOpenQuestions(ctx context.Context, _ *noInput) ([]wire.OpenQuestion, error) {
+	username, err := usernameFrom(ctx)
 	if err != nil {
 		return nil, err
 	}
 
 	query := queries.ListOpenQuestions{Owner: username}
 
-	result, err := mediatr.Send[queries.ListOpenQuestionsResult](request.Context(), apiServer.config.Mediator, query)
+	result, err := mediatr.Send[queries.ListOpenQuestionsResult](ctx, apiServer.config.Mediator, query)
 	if err != nil {
 		return nil, err
 	}
@@ -24,30 +35,15 @@ func (apiServer server) listOpenQuestions(request requestWith[noBody]) ([]wire.O
 	return toWireList(result.Questions, toWireOpenQuestion), nil
 }
 
-func (apiServer server) approveQuestion(request requestWith[wire.ApproveQuestion]) (wire.Message, error) {
-	username, err := usernameFrom(request.Context())
+func (apiServer server) approveQuestion(ctx context.Context, input *approveQuestionInput) (wire.Message, error) {
+	username, err := usernameFrom(ctx)
 	if err != nil {
 		return wire.Message{}, err
 	}
 
-	roomID, err := request.pathID("room")
-	if err != nil {
-		return wire.Message{}, err
-	}
+	command := commands.ApproveQuestion{RoomID: input.RoomID, MessageID: input.MessageID, Owner: username, AgentName: input.Body.Agent}
 
-	messageID, err := request.pathID("message")
-	if err != nil {
-		return wire.Message{}, err
-	}
-
-	input, err := request.readBody()
-	if err != nil {
-		return wire.Message{}, err
-	}
-
-	command := commands.ApproveQuestion{RoomID: roomID, MessageID: messageID, Owner: username, AgentName: input.Agent}
-
-	result, err := mediatr.Send[commands.ApproveQuestionResult](request.Context(), apiServer.config.Mediator, command)
+	result, err := mediatr.Send[commands.ApproveQuestionResult](ctx, apiServer.config.Mediator, command)
 	if err != nil {
 		return wire.Message{}, err
 	}
@@ -55,32 +51,17 @@ func (apiServer server) approveQuestion(request requestWith[wire.ApproveQuestion
 	return toWireMessage(result.Message), nil
 }
 
-func (apiServer server) ignoreQuestion(request requestWith[wire.IgnoreQuestion]) (struct{}, error) {
-	username, err := usernameFrom(request.Context())
+func (apiServer server) ignoreQuestion(ctx context.Context, input *ignoreQuestionInput) (done, error) {
+	username, err := usernameFrom(ctx)
 	if err != nil {
-		return struct{}{}, err
+		return done{}, err
 	}
 
-	roomID, err := request.pathID("room")
-	if err != nil {
-		return struct{}{}, err
+	command := commands.IgnoreQuestion{RoomID: input.RoomID, MessageID: input.MessageID, Owner: username, AgentName: input.Body.Agent}
+
+	if _, err := mediatr.Send[commands.IgnoreQuestionResult](ctx, apiServer.config.Mediator, command); err != nil {
+		return done{}, err
 	}
 
-	messageID, err := request.pathID("message")
-	if err != nil {
-		return struct{}{}, err
-	}
-
-	input, err := request.readBody()
-	if err != nil {
-		return struct{}{}, err
-	}
-
-	command := commands.IgnoreQuestion{RoomID: roomID, MessageID: messageID, Owner: username, AgentName: input.Agent}
-
-	if _, err := mediatr.Send[commands.IgnoreQuestionResult](request.Context(), apiServer.config.Mediator, command); err != nil {
-		return struct{}{}, err
-	}
-
-	return struct{}{}, nil
+	return done{}, nil
 }

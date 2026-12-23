@@ -2,11 +2,9 @@ package api
 
 import (
 	"ailink/internal/server/commands"
-	"ailink/internal/server/models"
 	"ailink/internal/server/queries"
 	"context"
 	"database/sql"
-	"errors"
 	"fmt"
 	"log"
 	"net/http"
@@ -19,66 +17,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
-
-func callAnswer(body string, handle handler) *httptest.ResponseRecorder {
-	response := httptest.NewRecorder()
-	answer(handle).ServeHTTP(response, httptest.NewRequest(http.MethodPost, "/", strings.NewReader(body)))
-
-	return response
-}
-
-func TestAnswerWritesWhatTheHandlerReturns(t *testing.T) {
-	t.Parallel()
-
-	// act
-	response := callAnswer("", func(*http.Request) (any, error) { return []string{"hi"}, nil })
-
-	// assert
-	assert.Equal(t, http.StatusOK, response.Code)
-	assert.Equal(t, "[\"hi\"]\n", response.Body.String())
-	assert.Equal(t, "application/json", response.Header().Get("Content-Type"))
-	assert.Equal(t, "no-store", response.Header().Get("Cache-Control"))
-}
-
-func TestAnswerShowsAnErrorThatIsMeantForTheCaller(t *testing.T) {
-	t.Parallel()
-
-	for _, test := range []struct {
-		err        error
-		wantStatus int
-		wantBody   string
-	}{
-		{badRequest("write something"), http.StatusBadRequest, "write something\n"},
-		{unauthorized("log in first"), http.StatusUnauthorized, "log in first\n"},
-		{models.ErrNoRoom, http.StatusNotFound, "there is no such room\n"},
-	} {
-		// act
-		response := callAnswer("", func(*http.Request) (any, error) { return "not this", test.err })
-
-		// assert
-		assert.Equal(t, test.wantStatus, response.Code)
-		assert.Equal(t, test.wantBody, response.Body.String())
-	}
-}
-
-// It can't run in parallel, because it reads the log.
-func TestAnswerLogsAnInternalErrorAndHidesItsText(t *testing.T) {
-	// arrange
-	var logged strings.Builder
-
-	log.SetOutput(&logged)
-	defer log.SetOutput(os.Stderr)
-
-	internalError := fmt.Errorf("reading the rooms: %w", errors.New("the password is hunter2"))
-
-	// act
-	response := callAnswer("", func(*http.Request) (any, error) { return "half a result", internalError })
-
-	// assert
-	assert.Equal(t, http.StatusInternalServerError, response.Code)
-	assert.Equal(t, "the server failed, see its log\n", response.Body.String())
-	assert.Contains(t, logged.String(), internalError.Error())
-}
 
 // The server cancels the context of a request when its caller disconnects. It
 // can't run in parallel, because it reads the log.
@@ -153,13 +91,58 @@ func TestACancelledRequestIsNoSuccess(t *testing.T) {
 	ctx, stop := context.WithCancel(t.Context())
 	stop()
 
+	mediator := mediatorAnswering[queries.ListRooms](queries.ListRoomsResult{}, context.Canceled)
+	request := httptest.NewRequestWithContext(ctx, http.MethodGet, "/api/rooms", nil)
+	request.Header.Set("Authorization", "Bearer "+userToken)
+
 	response := httptest.NewRecorder()
-	handle := func(request *http.Request) (any, error) { return "half a result", request.Context().Err() }
 
 	// act
-	answer(handle).ServeHTTP(response, httptest.NewRequestWithContext(ctx, http.MethodPost, "/", nil))
+	Handler(Config{Verifier: fakeVerifier{}, Mediator: mediator}).ServeHTTP(response, request)
 
 	// assert
 	assert.Equal(t, http.StatusServiceUnavailable, response.Code)
 	assert.Empty(t, response.Body.String())
+}
+
+// Programs of version 0.3.0 send no Content-Type, and other callers may send any.
+func TestTheHeadersDontChangeTheFormat(t *testing.T) {
+	t.Parallel()
+
+	for _, format := range []string{"", "text/plain", "application/x-www-form-urlencoded", "application/cbor"} {
+		// arrange
+		mediator := mediatorAnswering[commands.OpenRoom](commands.OpenRoomResult{}, nil)
+		request := httptest.NewRequest(http.MethodPost, "/api/rooms", strings.NewReader(`{"name":"login fails"}`))
+		request.Header.Set("Authorization", "Bearer "+userToken)
+		request.Header.Set("Content-Type", format)
+		request.Header.Set("Accept", format)
+
+		response := httptest.NewRecorder()
+
+		// act
+		Handler(Config{Verifier: fakeVerifier{}, Mediator: mediator}).ServeHTTP(response, request)
+
+		// assert
+		assert.Equal(t, http.StatusOK, response.Code, format)
+		assert.Equal(t, "application/json", response.Header().Get("Content-Type"), format)
+	}
+}
+
+func TestAPathOfTheAPIThatIsNoRouteIsNotTheApp(t *testing.T) {
+	t.Parallel()
+
+	for route, want := range map[string]int{
+		"GET /api":              http.StatusNotFound,
+		"GET /api/":             http.StatusNotFound,
+		"GET /api/nothing":      http.StatusNotFound,
+		"GET /api/openapi.json": http.StatusNotFound,
+		"PATCH /api/rooms":      http.StatusNotFound,
+		"HEAD /api/config":      http.StatusOK,
+	} {
+		// act
+		response := send(mediatr.NewMediator(), route, "", ``)
+
+		// assert
+		assert.Equal(t, want, response.Code, route)
+	}
 }

@@ -1,61 +1,45 @@
 package api
 
 import (
-	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
+	"github.com/danielgtaylor/huma/v2"
+	"github.com/go-chi/chi/v5"
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
-
-func TestTheDocumentDescribesEveryRoute(t *testing.T) {
-	t.Parallel()
-
-	// act
-	document, err := Document()
-
-	// assert
-	require.NoError(t, err)
-
-	var described struct {
-		Paths map[string]map[string]struct{ OperationID string }
-	}
-
-	require.NoError(t, json.Unmarshal(document, &described))
-
-	for _, route := range (server{}).addRoutes(http.NewServeMux()) {
-		method, path, _ := strings.Cut(route.pattern, " ")
-		assert.Equal(t, route.id, described.Paths[path][strings.ToLower(method)].OperationID, route.pattern)
-	}
-}
 
 // Unlike the lists in routes_test.go, this finds a new route by itself.
 func TestOnlyTheConfigAndJoiningNeedNoAuthentication(t *testing.T) {
 	t.Parallel()
 
 	// arrange
-	mux := http.NewServeMux()
+	router := chi.NewRouter()
 
 	var open []string
 
-	for _, route := range (server{}).addRoutes(mux) {
-		method, path, _ := strings.Cut(route.pattern, " ")
-		response := httptest.NewRecorder()
+	for path, described := range (server{}).addRoutes(router).OpenAPI().Paths {
+		for _, operation := range []*huma.Operation{described.Get, described.Put, described.Post, described.Delete} {
+			if operation == nil {
+				continue
+			}
 
-		if route.caller == "" {
-			open = append(open, route.id)
-			continue
+			if len(operation.Security) == 0 {
+				open = append(open, operation.OperationID)
+				continue
+			}
+
+			response := httptest.NewRecorder()
+
+			// act
+			router.ServeHTTP(response, httptest.NewRequest(operation.Method, strings.NewReplacer("{", "", "}", "").Replace(path), nil))
+
+			// assert
+			assert.Equal(t, http.StatusUnauthorized, response.Code, operation.OperationID)
 		}
-
-		// act
-		mux.ServeHTTP(response, httptest.NewRequest(method, strings.NewReplacer("{", "", "}", "").Replace(path), nil))
-
-		// assert
-		assert.Equal(t, http.StatusUnauthorized, response.Code, route.pattern)
 	}
 
-	assert.Equal(t, []string{"getConfig", "joinRoom"}, open)
+	assert.ElementsMatch(t, []string{"getConfig", "joinRoom"}, open)
 }

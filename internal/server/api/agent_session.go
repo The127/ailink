@@ -5,20 +5,16 @@ import (
 	"ailink/internal/server/models"
 	"ailink/internal/server/queries"
 	"ailink/internal/wire"
+	"context"
 
 	"github.com/The127/mediatr"
 	"github.com/gofrs/uuid/v5"
 )
 
-func (apiServer server) joinRoom(request requestWith[wire.JoinRoom]) (wire.Joined, error) {
-	input, err := request.readBody()
-	if err != nil {
-		return wire.Joined{}, err
-	}
+func (apiServer server) joinRoom(ctx context.Context, input *WithBody[wire.JoinRoom]) (wire.Joined, error) {
+	command := commands.JoinRoom{Code: input.Body.Code}
 
-	command := commands.JoinRoom{Code: input.Code}
-
-	result, err := mediatr.Send[commands.JoinRoomResult](request.Context(), apiServer.config.Mediator, command)
+	result, err := mediatr.Send[commands.JoinRoomResult](ctx, apiServer.config.Mediator, command)
 	if err != nil {
 		return wire.Joined{}, err
 	}
@@ -32,26 +28,21 @@ func (apiServer server) joinRoom(request requestWith[wire.JoinRoom]) (wire.Joine
 	}, nil
 }
 
-func (apiServer server) readMentions(request requestWith[noBody]) ([]wire.Message, error) {
-	agent, err := agentFrom(request.Context())
-	if err != nil {
-		return nil, err
-	}
-
-	afterID, err := request.queryID(afterParameter)
+func (apiServer server) readMentions(ctx context.Context, input *AfterMessage) ([]wire.Message, error) {
+	agent, err := agentFrom(ctx)
 	if err != nil {
 		return nil, err
 	}
 
 	// Asking for what comes after a message says that it was read.
-	command := commands.MarkRead{SessionID: agent.SessionID, MessageID: afterID}
-	if _, err := mediatr.Send[commands.MarkReadResult](request.Context(), apiServer.config.Mediator, command); err != nil {
+	command := commands.MarkRead{SessionID: agent.SessionID, MessageID: input.After}
+	if _, err := mediatr.Send[commands.MarkReadResult](ctx, apiServer.config.Mediator, command); err != nil {
 		return nil, err
 	}
 
 	query := queries.WaitMentions{SessionID: agent.SessionID, RoomID: agent.RoomID}
 
-	result, err := longPoll[queries.WaitMentionsResult](request.Context(), apiServer.config.Mediator, query)
+	result, err := longPoll[queries.WaitMentionsResult](ctx, apiServer.config.Mediator, query)
 	if err != nil {
 		return nil, err
 	}
@@ -59,20 +50,20 @@ func (apiServer server) readMentions(request requestWith[noBody]) ([]wire.Messag
 	return withQuestions(toWireList(result.Messages, toWireMessage), result.Questions), nil
 }
 
-func (apiServer server) postAsAgent(request requestWith[wire.PostMessage]) (wire.Message, error) {
-	agent, err := agentFrom(request.Context())
+func (apiServer server) postAsAgent(ctx context.Context, input *WithBody[wire.PostMessage]) (wire.Message, error) {
+	agent, err := agentFrom(ctx)
 	if err != nil {
 		return wire.Message{}, err
 	}
 
-	text, err := readText(request)
+	text, err := readText(input.Body)
 	if err != nil {
 		return wire.Message{}, err
 	}
 
 	command := commands.PostAsAgent{SessionID: agent.SessionID, Text: text}
 
-	result, err := mediatr.Send[commands.PostAsAgentResult](request.Context(), apiServer.config.Mediator, command)
+	result, err := mediatr.Send[commands.PostAsAgentResult](ctx, apiServer.config.Mediator, command)
 	if err != nil {
 		return wire.Message{}, err
 	}

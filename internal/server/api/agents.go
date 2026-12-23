@@ -4,36 +4,39 @@ import (
 	"ailink/internal/server/commands"
 	"ailink/internal/server/queries"
 	"ailink/internal/wire"
+	"context"
 	"regexp"
 
 	"github.com/The127/mediatr"
+	"github.com/gofrs/uuid/v5"
 )
 
 var agentNamePattern = regexp.MustCompile(`^[a-z0-9-]{1,20}$`)
 
-func (apiServer server) inviteAgent(request requestWith[wire.InviteAgent]) (wire.Invite, error) {
-	username, err := usernameFrom(request.Context())
+type inviteAgentInput struct {
+	OfRoom
+	WithBody[wire.InviteAgent]
+}
+
+type removeAgentInput struct {
+	OfRoom
+
+	AgentID uuid.UUID `path:"agent"`
+}
+
+func (apiServer server) inviteAgent(ctx context.Context, input *inviteAgentInput) (wire.Invite, error) {
+	username, err := usernameFrom(ctx)
 	if err != nil {
 		return wire.Invite{}, err
 	}
 
-	roomID, err := request.pathID("room")
-	if err != nil {
-		return wire.Invite{}, err
-	}
-
-	input, err := request.readBody()
-	if err != nil {
-		return wire.Invite{}, err
-	}
-
-	if !agentNamePattern.MatchString(input.Name) {
+	if !agentNamePattern.MatchString(input.Body.Name) {
 		return wire.Invite{}, badRequest("name it with up to 20 small letters, digits and hyphens")
 	}
 
-	command := commands.InviteAgent{RoomID: roomID, Owner: username, Name: input.Name}
+	command := commands.InviteAgent{RoomID: input.RoomID, Owner: username, Name: input.Body.Name}
 
-	result, err := mediatr.Send[commands.InviteAgentResult](request.Context(), apiServer.config.Mediator, command)
+	result, err := mediatr.Send[commands.InviteAgentResult](ctx, apiServer.config.Mediator, command)
 	if err != nil {
 		return wire.Invite{}, err
 	}
@@ -41,15 +44,10 @@ func (apiServer server) inviteAgent(request requestWith[wire.InviteAgent]) (wire
 	return wire.Invite{Code: result.Code, ExpiresAt: result.ExpiresAt}, nil
 }
 
-func (apiServer server) listAgents(request requestWith[noBody]) ([]wire.Agent, error) {
-	roomID, err := request.pathID("room")
-	if err != nil {
-		return nil, err
-	}
+func (apiServer server) listAgents(ctx context.Context, input *OfRoom) ([]wire.Agent, error) {
+	query := queries.ListAgents{RoomID: input.RoomID}
 
-	query := queries.ListAgents{RoomID: roomID}
-
-	result, err := mediatr.Send[queries.ListAgentsResult](request.Context(), apiServer.config.Mediator, query)
+	result, err := mediatr.Send[queries.ListAgentsResult](ctx, apiServer.config.Mediator, query)
 	if err != nil {
 		return nil, err
 	}
@@ -57,26 +55,16 @@ func (apiServer server) listAgents(request requestWith[noBody]) ([]wire.Agent, e
 	return toWireList(result.Agents, toWireAgent), nil
 }
 
-func (apiServer server) removeAgent(request requestWith[noBody]) (struct{}, error) {
-	username, err := usernameFrom(request.Context())
+func (apiServer server) removeAgent(ctx context.Context, input *removeAgentInput) (done, error) {
+	username, err := usernameFrom(ctx)
 	if err != nil {
-		return struct{}{}, err
+		return done{}, err
 	}
 
-	roomID, err := request.pathID("room")
-	if err != nil {
-		return struct{}{}, err
+	command := commands.RemoveAgent{RoomID: input.RoomID, AgentID: input.AgentID, Owner: username}
+	if _, err := mediatr.Send[commands.RemoveAgentResult](ctx, apiServer.config.Mediator, command); err != nil {
+		return done{}, err
 	}
 
-	agentID, err := request.pathID("agent")
-	if err != nil {
-		return struct{}{}, err
-	}
-
-	command := commands.RemoveAgent{RoomID: roomID, AgentID: agentID, Owner: username}
-	if _, err := mediatr.Send[commands.RemoveAgentResult](request.Context(), apiServer.config.Mediator, command); err != nil {
-		return struct{}{}, err
-	}
-
-	return struct{}{}, nil
+	return done{}, nil
 }
