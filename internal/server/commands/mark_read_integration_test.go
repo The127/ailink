@@ -5,6 +5,7 @@ package commands_test
 import (
 	"ailink/internal/server/commands"
 	"ailink/internal/server/integrationtest"
+	"time"
 
 	"github.com/gofrs/uuid/v5"
 
@@ -43,5 +44,53 @@ var _ = Describe("marking as read", func() {
 		Expect(environment.MarkRead(ctx, joined.Agent, oldest.ID)).To(Succeed())
 
 		Expect(environment.FindAgent(ctx, joined.Token)).To(HaveField("LastReadPosition", newest.Position))
+	})
+
+	When("a new session takes the AI's place", func() {
+		var questionID uuid.UUID
+
+		BeforeEach(func() {
+			Expect(environment.Say(ctx, roomID, "sam", "@karo/api why?")).To(Succeed())
+
+			messages := thread(roomID)
+			questionID = messages[len(messages)-1].ID
+		})
+
+		replaceSession := func() commands.JoinRoomResult {
+			GinkgoHelper()
+
+			replacement, err := environment.Join(ctx, roomID, "karo", "api")
+			Expect(err).NotTo(HaveOccurred())
+
+			return replacement
+		}
+
+		It("ignores the old session", func() {
+			replacement := replaceSession()
+
+			Expect(environment.MarkRead(ctx, joined.Agent, questionID)).To(Succeed())
+
+			Expect(environment.FindAgent(ctx, replacement.Token)).To(HaveField("LastReadPosition", joined.Agent.LastReadPosition))
+		})
+
+		It("ignores the old session also when it is replaced while it marks", func() {
+			var replacement commands.JoinRoomResult
+
+			environment.Meanwhile(func() { replacement = replaceSession() })
+
+			Expect(environment.MarkRead(ctx, joined.Agent, questionID)).To(Succeed())
+
+			Expect(environment.FindAgent(ctx, replacement.Token)).To(HaveField("LastReadPosition", joined.Agent.LastReadPosition))
+		})
+
+		It("still delivers the question that the old session marked", func() {
+			replacement := replaceSession()
+
+			Expect(environment.MarkRead(ctx, joined.Agent, questionID)).To(Succeed())
+
+			woken, err := environment.WaitForMentions(ctx, time.Second, replacement.Agent)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(woken.Messages).To(HaveExactElements(HaveField("ID", questionID)))
+		})
 	})
 })
