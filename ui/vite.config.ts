@@ -6,7 +6,7 @@ export default defineConfig({
   server: { proxy: { '/api': 'http://127.0.0.1:8765' } },
   test: {
     environment: 'happy-dom',
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'lint/**/*.test.js'],
     coverage: { include: ['src/**/*.{ts,vue}'], exclude: ['src/api/generated/**'], reporter: ['text-summary', 'lcov'] },
   },
 })

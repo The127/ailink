@@ -1,6 +1,7 @@
 import pluginVue from 'eslint-plugin-vue'
 import globals from 'globals'
 import tseslint from 'typescript-eslint'
+import { designTokens, stylesheetParser } from './lint/designTokens.js'
 
 const features = ['agents', 'home', 'rooms', 'settings', 'thread']
 
@@ -27,6 +28,13 @@ export default tseslint.config(
   ...features.map((feature) => isolated(feature, ['app', 'api/generated', ...features.filter((other) => other !== feature)])),
   isolated('design', ['app', 'api', ...features]),
   isolated('api', ['app', 'design', ...features]),
+  {
+    files: ['src/**/*.{vue,css}'],
+    ignores: ['src/design/tokens.css'],
+    plugins: { design: designTokens },
+    rules: { 'design/design-tokens': 'error' },
+  },
+  { files: ['src/**/*.css'], languageOptions: { parser: stylesheetParser } },
   // The index leaves out withApi, so that the app doesn't ship what only tests use.
   {
     files: ['src/app/**/*.{ts,vue}'],
