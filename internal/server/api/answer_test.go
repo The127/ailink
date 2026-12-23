@@ -1,7 +1,11 @@
 package api
 
 import (
+	"ailink/internal/server/commands"
 	"ailink/internal/server/models"
+	"ailink/internal/server/queries"
+	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"log"
@@ -11,7 +15,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/The127/mediatr"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func callAnswer(body string, handle handler) *httptest.ResponseRecorder {
@@ -74,18 +80,86 @@ func TestAnswerLogsAnInternalErrorAndHidesItsText(t *testing.T) {
 	assert.Contains(t, logged.String(), internalError.Error())
 }
 
-// It can't run in parallel, because it reads the log.
-func TestAnswerKeepsQuietWhenTheReaderLeft(t *testing.T) {
-	// arrange
-	var logged strings.Builder
+// The server cancels the context of a request when its caller disconnects. It
+// can't run in parallel, because it reads the log.
+func TestACallerThatDisconnectsIsNoFailure(t *testing.T) {
+	// The error of a commit after the context was cancelled.
+	commitFailure := fmt.Errorf("saving: %w", sql.ErrTxDone)
 
-	log.SetOutput(&logged)
-	defer log.SetOutput(os.Stderr)
+	for _, test := range []struct{ name, route, token, body string }{
+		{"during a command", "POST /api/rooms", userToken, `{"name":"login"}`},
+		// Without a body, because net/http notices a disconnect only once the body is read.
+		{"during the login of an AI", "GET /api/agent/messages", agentToken, ""},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			// arrange
+			var logged strings.Builder
+
+			log.SetOutput(&logged)
+			defer log.SetOutput(os.Stderr)
+
+			started := make(chan struct{})
+			waitForDisconnect := func(ctx context.Context) error {
+				close(started)
+				<-ctx.Done()
+
+				return commitFailure
+			}
+
+			mediator := mediatr.NewMediator()
+			mediatr.RegisterHandler(mediator, func(ctx context.Context, _ commands.OpenRoom) (commands.OpenRoomResult, error) {
+				return commands.OpenRoomResult{}, waitForDisconnect(ctx)
+			})
+			mediatr.RegisterHandler(mediator, func(ctx context.Context, _ queries.FindAgent) (queries.FindAgentResult, error) {
+				return queries.FindAgentResult{}, waitForDisconnect(ctx)
+			})
+
+			running := httptest.NewServer(Handler(Config{Verifier: fakeVerifier{}, Mediator: mediator}))
+
+			ctx, disconnect := context.WithCancel(t.Context())
+			defer disconnect()
+
+			go func() {
+				<-started
+				disconnect()
+			}()
+
+			method, path, _ := strings.Cut(test.route, " ")
+			request, err := http.NewRequestWithContext(ctx, method, running.URL+path, strings.NewReader(test.body))
+			require.NoError(t, err)
+			request.Header.Set("Authorization", "Bearer "+test.token)
+
+			// act
+			response, err := running.Client().Do(request)
+			if err == nil {
+				_ = response.Body.Close()
+			}
+
+			running.Close() // waits until the server is done with the request
+
+			// assert
+			require.ErrorIs(t, err, context.Canceled)
+			assert.Empty(t, logged.String())
+		})
+	}
+}
+
+// When the server stops, it cancels requests whose callers still wait for the
+// answer. They must not take it for a success.
+func TestACancelledRequestIsNoSuccess(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	ctx, stop := context.WithCancel(t.Context())
+	stop()
+
+	response := httptest.NewRecorder()
+	handle := func(request *http.Request) (any, error) { return "half a result", request.Context().Err() }
 
 	// act
-	response := callAnswer("", func(*http.Request) (any, error) { return "nobody reads this", errReaderLeft })
+	answer(handle).ServeHTTP(response, httptest.NewRequestWithContext(ctx, http.MethodPost, "/", nil))
 
 	// assert
+	assert.Equal(t, http.StatusServiceUnavailable, response.Code)
 	assert.Empty(t, response.Body.String())
-	assert.Empty(t, logged.String())
 }

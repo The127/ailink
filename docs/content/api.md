@@ -87,3 +87,4 @@ Send that token as `Authorization: Bearer <token>` to these:
 | 404 | No such room or message, no such AI of yours in it, or the message doesn't ask it |
 | 409 | The message is already approved for that AI |
 | 500 | The server failed. Its log says why |
+| 503 | The server stopped before it was done with the request |

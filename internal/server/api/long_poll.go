@@ -18,11 +18,6 @@ func longPoll[Result any](ctx context.Context, mediator mediatr.Mediator, query 
 	defer cancel()
 
 	result, err := mediatr.Send[Result](waiting, mediator, query)
-	// A reader that went away is not a failure.
-	if ctx.Err() != nil {
-		return result, errReaderLeft
-	}
-
 	if errors.Is(err, context.DeadlineExceeded) {
 		return result, nil
 	}

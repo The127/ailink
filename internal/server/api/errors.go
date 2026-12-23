@@ -7,9 +7,6 @@ import (
 	"net/http"
 )
 
-// errReaderLeft says that the caller stopped waiting for the answer.
-var errReaderLeft = errors.New("the reader went away")
-
 // refusal is an error about the request itself. The caller gets to read its
 // text, so it never holds the text of another error.
 type refusal struct {
@@ -32,8 +29,8 @@ func unauthorized(text string) error {
 }
 
 // writeError shows the caller only errors that are meant for them. All others
-// go to the log.
-func writeError(response http.ResponseWriter, err error) {
+// go to the log, unless the request was cancelled.
+func writeError(response http.ResponseWriter, request *http.Request, err error) {
 	var refused refusal
 
 	switch {
@@ -45,6 +42,11 @@ func writeError(response http.ResponseWriter, err error) {
 		http.Error(response, err.Error(), http.StatusConflict)
 	case errors.Is(err, models.ErrBadCode):
 		http.Error(response, err.Error(), http.StatusForbidden)
+	case request.Context().Err() != nil:
+		// The caller left, or the server is stopping. The error can be any that the
+		// cancelled work ran into, so only the context tells. A caller that is still
+		// there must not take the answer for a success.
+		response.WriteHeader(http.StatusServiceUnavailable)
 	default:
 		log.Print(err)
 		http.Error(response, "the server failed, see its log", http.StatusInternalServerError)

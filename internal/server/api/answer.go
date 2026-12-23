@@ -2,7 +2,6 @@ package api
 
 import (
 	"encoding/json"
-	"errors"
 	"net/http"
 )
 
@@ -14,15 +13,12 @@ type handler func(request *http.Request) (any, error)
 func answer(handle handler) http.Handler {
 	return http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
 		reply, err := handle(request)
-
-		switch {
-		case errors.Is(err, errReaderLeft):
-			// There is nobody to answer, and it is no failure to log.
-		case err != nil:
-			writeError(response, err)
-		default:
-			writeJSON(response, reply)
+		if err != nil {
+			writeError(response, request, err)
+			return
 		}
+
+		writeJSON(response, reply)
 	})
 }
 
