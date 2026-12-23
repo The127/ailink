@@ -224,12 +224,12 @@ watch(newestId, async () => {
 
 <style scoped>
 .frame { position: relative; display: flex; flex: 1 1 6em; flex-direction: column; min-height: 0; }
-.log { flex: 1; overflow: auto; padding: 8px 0 20px; outline-offset: -2px; }
-.empty { color: var(--faded); padding: 0 24px; }
-.start { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; min-height: 48px; padding: 0 24px 6px; color: var(--faded); }
+.log { flex: 1; overflow: auto; padding: var(--space-small) 0 var(--space-wide); outline-offset: -2px; }
+.empty { color: var(--faded); padding: 0 var(--space-wide); }
+.start { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-tight) var(--space-medium); min-height: 48px; padding: 0 var(--space-wide) var(--space-small); color: var(--faded); }
 .log :deep(article[tabindex]:focus) { background: var(--well); outline: 2px solid var(--mine); outline-offset: -2px; }
-.wanted { position: absolute; top: 8px; left: 0; right: 0; margin: 0; text-align: center; pointer-events: none; }
-.wanted span { padding: 4px 12px; border: 1px solid var(--ink); border-radius: var(--radius); background: var(--sheet); }
+.wanted { position: absolute; top: var(--space-small); left: 0; right: 0; margin: 0; text-align: center; pointer-events: none; }
+.wanted span { padding: var(--space-tight) var(--space-medium); border: 1px solid var(--ink); border-radius: var(--radius); background: var(--sheet); }
 .jump { position: absolute; bottom: 12px; left: 0; right: 0; display: flex; justify-content: center; pointer-events: none; }
 .jump button { pointer-events: auto; }
 </style>

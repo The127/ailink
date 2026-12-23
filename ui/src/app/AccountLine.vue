@@ -46,11 +46,11 @@ const { data: server } = useQuery({ queryKey: ['version'], queryFn: () => api.ve
 </template>
 
 <style scoped>
-.me { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; border-top: 1px solid var(--rule); padding: 12px 18px; }
+.me { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-tight) var(--space-medium); border-top: 1px solid var(--rule); padding: var(--space-medium) var(--space-large); }
 .me span { flex-basis: 100%; }
-.me button { padding: 2px 0; }
-.theme { display: flex; align-items: center; gap: 6px; font-size: var(--text-small); }
+.me button { padding: var(--space-hair) 0; }
+.theme { display: flex; align-items: center; gap: var(--space-small); font-size: var(--text-small); }
 small { color: var(--faded); font-size: var(--text-small); }
 label { color: var(--faded); }
-select { border: 1px solid var(--rule); border-radius: var(--radius); padding: 2px 4px; background: var(--sheet); color: var(--ink); font: inherit; }
+select { border: 1px solid var(--rule); border-radius: var(--radius); padding: var(--space-hair) var(--space-tight); background: var(--sheet); color: var(--ink); font: inherit; }
 </style>

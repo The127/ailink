@@ -49,5 +49,5 @@ function removeOnce(agentId: string) {
 </template>
 
 <style scoped>
-.pad { display: grid; margin: 0; padding: 8px 18px; overflow-wrap: anywhere; }
+.pad { display: grid; margin: 0; padding: var(--space-small) var(--space-large); overflow-wrap: anywhere; }
 </style>

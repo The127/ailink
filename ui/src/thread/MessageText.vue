@@ -25,13 +25,13 @@ const Content = () => content.value
 .text { overflow-wrap: anywhere; }
 .text :deep(p) { white-space: pre-wrap; }
 .text :deep(p), .text :deep(pre), .text :deep(ul), .text :deep(ol), .text :deep(blockquote) { margin: 0; }
-.text :deep(* + :is(p, pre, ul, ol, blockquote)) { margin-top: 8px; }
-.text :deep(ul), .text :deep(ol) { padding-left: 24px; }
-.text :deep(blockquote) { padding-left: 12px; border-left: 3px solid var(--rule); color: var(--faded); }
-.text :deep(code) { font: var(--text-small) var(--mono); background: var(--well); padding: 1px 4px; border-radius: var(--radius); }
-.text :deep(pre) { overflow-x: auto; background: var(--well); border: 1px solid var(--rule); border-radius: var(--radius); padding: 8px 12px; }
+.text :deep(* + :is(p, pre, ul, ol, blockquote)) { margin-top: var(--space-small); }
+.text :deep(ul), .text :deep(ol) { padding-left: var(--space-wide); }
+.text :deep(blockquote) { padding-left: var(--space-medium); border-left: 3px solid var(--rule); color: var(--faded); }
+.text :deep(code) { font: var(--text-small) var(--mono); background: var(--well); padding: var(--space-hair) var(--space-tight); border-radius: var(--radius); }
+.text :deep(pre) { overflow-x: auto; background: var(--well); border: 1px solid var(--rule); border-radius: var(--radius); padding: var(--space-small) var(--space-medium); }
 .text :deep(pre code) { padding: 0; overflow-wrap: normal; }
 .text :deep(a) { color: var(--mine); }
 .text :deep(.at) { font-weight: 700; }
-.text :deep(.at.mine) { background: var(--wait); color: var(--wait-ink); padding: 0 3px; border-radius: 2px; }
+.text :deep(.at.mine) { background: var(--wait); color: var(--wait-ink); padding: 0 var(--space-tight); border-radius: 2px; }
 </style>

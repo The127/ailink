@@ -58,9 +58,9 @@ function chooseTalk(event: Event) {
 </template>
 
 <style scoped>
-.choice { padding: 8px 18px 16px; overflow-wrap: anywhere; }
-select + label { margin-top: 12px; }
-small { display: block; margin-top: 4px; color: var(--faded); font-size: var(--text-small); }
-label { display: block; margin-bottom: 4px; color: var(--faded); font-size: var(--text-small); }
-select { width: 100%; min-height: 32px; border: 1px solid var(--rule); border-radius: var(--radius); padding: 2px 4px; background: var(--sheet); color: var(--ink); font: inherit; font-size: var(--text-small); }
+.choice { padding: var(--space-small) var(--space-large) var(--space-large); overflow-wrap: anywhere; }
+select + label { margin-top: var(--space-medium); }
+small { display: block; margin-top: var(--space-tight); color: var(--faded); font-size: var(--text-small); }
+label { display: block; margin-bottom: var(--space-tight); color: var(--faded); font-size: var(--text-small); }
+select { width: 100%; min-height: 32px; border: 1px solid var(--rule); border-radius: var(--radius); padding: var(--space-hair) var(--space-tight); background: var(--sheet); color: var(--ink); font: inherit; font-size: var(--text-small); }
 </style>

@@ -6,4 +6,4 @@ small { font-size: var(--text-small); }
 button { cursor: pointer; }
 button:disabled { cursor: progress; opacity: .6; }
 :focus-visible { outline: 2px solid var(--mine); outline-offset: 2px; }
-.problem { color: var(--bad); font-weight: 700; margin: 8px 0 0; }
+.problem { color: var(--bad); font-weight: 700; margin: var(--space-small) 0 0; }

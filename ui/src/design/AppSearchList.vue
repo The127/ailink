@@ -30,10 +30,10 @@ const found = computed(() => {
 </template>
 
 <style scoped>
-.filter { width: 100%; border: 1px solid var(--ink); border-radius: var(--radius); background: none; padding: 8px 10px; }
-.found { max-height: min(50vh, 360px); overflow: auto; margin-top: 8px; outline: none; }
-.option { padding: 8px 10px; cursor: pointer; overflow-wrap: anywhere; }
+.filter { width: 100%; border: 1px solid var(--ink); border-radius: var(--radius); background: none; padding: var(--space-small) var(--space-medium); }
+.found { max-height: min(50vh, 360px); overflow: auto; margin-top: var(--space-small); outline: none; }
+.option { padding: var(--space-small) var(--space-medium); cursor: pointer; overflow-wrap: anywhere; }
 .option[data-highlighted] { background: var(--well); box-shadow: inset 3px 0 var(--mine); outline: none; }
-small { margin-left: 6px; color: var(--faded); }
-p { margin: 8px 0 0; color: var(--faded); }
+small { margin-left: var(--space-small); color: var(--faded); }
+p { margin: var(--space-small) 0 0; color: var(--faded); }
 </style>

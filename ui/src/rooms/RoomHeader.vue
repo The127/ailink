@@ -33,16 +33,16 @@ function toggle() {
 </template>
 
 <style scoped>
-header { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--rule); padding: 12px 24px; }
+header { display: flex; align-items: center; gap: var(--space-small); border-bottom: 1px solid var(--rule); padding: var(--space-medium) var(--space-wide); }
 .title { flex: 1; min-width: 0; }
 h1 { margin: 0; font-size: var(--text-title); letter-spacing: -.01em; overflow-wrap: anywhere; }
 p:not(.problem) { margin: 0; color: var(--faded); font-size: var(--text-small); }
 .problem { margin: 0; font-size: var(--text-small); overflow-wrap: anywhere; }
 /* The buttons get a line of their own, so that the name keeps the width. */
-.stacked { flex-wrap: wrap; padding: 8px 12px 8px 16px; }
+.stacked { flex-wrap: wrap; padding: var(--space-small) var(--space-medium) var(--space-small) var(--space-large); }
 .stacked .title { flex-basis: 100%; }
 .stacked h1 { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .stacked p:not(.problem) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 /* Tighter, so that all three with their icons fit on one line of a 360px wide phone. */
-.stacked :deep(button) { min-height: 44px; padding-inline: 8px; }
+.stacked :deep(button) { min-height: 44px; padding-inline: var(--space-small); }
 </style>

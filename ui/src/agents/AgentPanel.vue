@@ -33,10 +33,10 @@ function stateOf(agent: Agent) {
 </template>
 
 <style scoped>
-.person { padding: 4px 18px 10px; }
+.person { padding: var(--space-tight) var(--space-large) var(--space-small); }
 .person > b { color: var(--who); }
 ul { list-style: none; margin: 0; padding: 0; }
-li { display: grid; grid-template-columns: 14px 1fr auto; gap: 0 8px; align-items: baseline; padding-top: 3px; }
+li { display: grid; grid-template-columns: 14px 1fr auto; gap: 0 var(--space-small); align-items: baseline; padding-top: var(--space-tight); }
 svg { position: relative; top: 2px; color: var(--who); }
 .gone svg { color: var(--faded); }
 span { font: 500 var(--text-small) var(--mono); overflow-wrap: anywhere; }

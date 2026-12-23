@@ -49,5 +49,5 @@ watch(newestId, readQuestionsAgain)
 </template>
 
 <style scoped>
-.lost { margin: 0; padding: 6px 24px; background: var(--wait); color: var(--wait-ink); font-weight: 700; }
+.lost { margin: 0; padding: var(--space-small) var(--space-wide); background: var(--wait); color: var(--wait-ink); font-weight: 700; }
 </style>

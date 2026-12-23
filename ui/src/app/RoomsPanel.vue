@@ -34,14 +34,14 @@ const closedRooms = computed(() => (props.rooms ?? []).filter((room) => room.clo
 
 <style scoped>
 nav { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
-.brand { padding: 16px 18px 12px; font-weight: 800; font-size: var(--text-title); letter-spacing: -.02em; }
+.brand { padding: var(--space-large) var(--space-large) var(--space-medium); font-weight: 800; font-size: var(--text-title); letter-spacing: -.02em; }
 .brand span { color: var(--mine); }
-.problem { margin: 0; padding: 4px 18px 8px; font-size: var(--text-small); overflow-wrap: anywhere; }
+.problem { margin: 0; padding: var(--space-tight) var(--space-large) var(--space-small); font-size: var(--text-small); overflow-wrap: anywhere; }
 .rooms { flex: 1; overflow: auto; }
-.actions { display: grid; gap: 8px; padding: 8px 18px; }
-.actions a { border: 1px solid var(--rule); border-radius: var(--radius); padding: 6px 14px; min-height: 36px; color: inherit; font-weight: 500; text-align: center; text-decoration: none; }
+.actions { display: grid; gap: var(--space-small); padding: var(--space-small) var(--space-large); }
+.actions a { border: 1px solid var(--rule); border-radius: var(--radius); padding: var(--space-tight) var(--space-large); min-height: 36px; color: inherit; font-weight: 500; text-align: center; text-decoration: none; }
 .actions a[aria-current] { border-color: var(--ink); }
-kbd { margin-left: 6px; color: var(--faded); font: var(--text-small) var(--mono); }
+kbd { margin-left: var(--space-small); color: var(--faded); font: var(--text-small) var(--mono); }
 /* A device without a mouse mostly has no keyboard either. */
 @media (hover: none) { kbd { display: none; } }
 </style>

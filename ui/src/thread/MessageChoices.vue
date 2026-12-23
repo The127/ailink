@@ -70,11 +70,11 @@ onBeforeUnmount(() => {
 <style scoped>
 /* The frame and its first line say whose words the buttons are, so that none
    passes for one of ailink's own. */
-div[data-choices] { width: fit-content; max-width: 100%; margin: 6px 0 0; padding: 4px 8px; border: 1px solid var(--who); border-radius: var(--radius); font-size: var(--text-small); overflow-wrap: anywhere; }
+div[data-choices] { width: fit-content; max-width: 100%; margin: var(--space-small) 0 0; padding: var(--space-tight) var(--space-small); border: 1px solid var(--who); border-radius: var(--radius); font-size: var(--text-small); overflow-wrap: anywhere; }
 p { margin: 0; }
 b { color: var(--who); }
 bdi { font-weight: 500; }
-time { margin-left: 8px; }
-.buttons { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 4px; }
-ul { margin: 2px 0 0; padding-left: 20px; }
+time { margin-left: var(--space-small); }
+.buttons { display: flex; flex-wrap: wrap; gap: var(--space-small); margin: var(--space-small) 0 var(--space-tight); }
+ul { margin: var(--space-hair) 0 0; padding-left: var(--space-wide); }
 </style>

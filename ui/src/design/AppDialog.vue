@@ -21,7 +21,7 @@ onBeforeUnmount(() => dialog.value?.close())
 </template>
 
 <style scoped>
-dialog { border: 1px solid var(--ink); border-radius: 4px; background: var(--sheet); color: var(--ink); padding: 22px 24px; width: min(440px, calc(100vw - 32px)); box-shadow: 8px 8px 0 rgba(0, 0, 0, .18); }
+dialog { border: 1px solid var(--ink); border-radius: 4px; background: var(--sheet); color: var(--ink); padding: var(--space-wide); width: min(440px, calc(100vw - 32px)); box-shadow: 8px 8px 0 rgba(0, 0, 0, .18); }
 dialog::backdrop { background: rgba(10, 12, 18, .45); }
-h2 { margin: 0 0 6px; font-size: var(--text-title); }
+h2 { margin: 0 0 var(--space-small); font-size: var(--text-title); }
 </style>

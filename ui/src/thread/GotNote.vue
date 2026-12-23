@@ -9,5 +9,5 @@ defineProps<{ agent: Agent }>()
 </template>
 
 <style scoped>
-p { width: fit-content; margin: 6px 0 0; color: var(--faded); font-size: var(--text-small); overflow-wrap: anywhere; }
+p { width: fit-content; margin: var(--space-small) 0 0; color: var(--faded); font-size: var(--text-small); overflow-wrap: anywhere; }
 </style>
