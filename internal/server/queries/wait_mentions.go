@@ -5,6 +5,7 @@ import (
 	"ailink/internal/server/models"
 	"context"
 	"fmt"
+	"slices"
 
 	"github.com/gofrs/uuid/v5"
 
@@ -66,25 +67,32 @@ func (handler *WaitMentionsHandler) Handle(ctx context.Context, query WaitMentio
 // approvedQuestions reads the questions themselves, which the AI can't see
 // otherwise and may have read past.
 func (handler *WaitMentionsHandler) approvedQuestions(ctx context.Context, agent models.Agent, messages []models.Message) (map[uuid.UUID]models.Message, error) {
-	questions := map[uuid.UUID]models.Message{}
+	var questionIDs []uuid.UUID
 
 	for _, message := range messages {
-		if message.ApprovesFor == nil || *message.ApprovesFor != agent.FullName() {
-			continue
+		if message.ApprovesFor != nil && *message.ApprovesFor == agent.FullName() {
+			questionIDs = append(questionIDs, *message.Approves)
 		}
+	}
 
-		id := *message.Approves
+	stored, err := handler.db.NewSession().Source[models.Message]().AsNoTracking().
+		Where(func(storedMessage models.Message) bool {
+			return storedMessage.RoomID == agent.RoomID && slices.Contains(questionIDs, storedMessage.ID)
+		}).
+		ToList(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("reading the approved questions: %w", err)
+	}
 
-		question, err := handler.db.NewSession().Source[models.Message]().AsNoTracking().
-			Where(func(storedMessage models.Message) bool {
-				return storedMessage.ID == id && storedMessage.RoomID == agent.RoomID
-			}).
-			First(ctx)
-		if err != nil {
-			return nil, fmt.Errorf("reading the approved question: %w", err)
+	questions := make(map[uuid.UUID]models.Message, len(stored))
+	for _, question := range stored {
+		questions[question.ID] = question
+	}
+
+	for _, questionID := range questionIDs {
+		if _, found := questions[questionID]; !found {
+			return nil, fmt.Errorf("reading the approved question %s: %w", questionID, linq.ErrNotFound)
 		}
-
-		questions[id] = question
 	}
 
 	return questions, nil
