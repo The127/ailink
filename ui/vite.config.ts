@@ -7,6 +7,6 @@ export default defineConfig({
   test: {
     environment: 'happy-dom',
     include: ['src/**/*.test.ts'],
-    coverage: { include: ['src/**/*.{ts,vue}'], reporter: ['text-summary', 'lcov'] },
+    coverage: { include: ['src/**/*.{ts,vue}'], exclude: ['src/api/generated/**'], reporter: ['text-summary', 'lcov'] },
   },
 })

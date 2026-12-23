@@ -14,11 +14,11 @@ const isolated = (folder, forbidden) => ({
 })
 
 export default tseslint.config(
-  { ignores: ['dist/**', 'coverage/**'] },
+  { ignores: ['dist/**', 'coverage/**', 'src/api/generated/**'] },
   ...tseslint.configs.recommended,
   ...pluginVue.configs['flat/essential'],
   { languageOptions: { globals: globals.browser, parserOptions: { parser: tseslint.parser } } },
-  ...features.map((feature) => isolated(feature, ['app', ...features.filter((other) => other !== feature)])),
+  ...features.map((feature) => isolated(feature, ['app', 'api/generated', ...features.filter((other) => other !== feature)])),
   isolated('design', ['app', 'api', ...features]),
   isolated('api', ['app', 'design', ...features]),
   {
