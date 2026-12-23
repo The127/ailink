@@ -44,23 +44,12 @@ func (handler *WaitMessagesHandler) Handle(ctx context.Context, query WaitMessag
 		return WaitMessagesResult{}, err
 	}
 
-	for {
-		changed := handler.hub.Changed()
-
-		messages, err := handler.db.NewSession().Source[models.Message]().AsNoTracking().
-			Where(func(message models.Message) bool {
-				return message.RoomID == query.RoomID && message.Position > position
-			}).
-			OrderBy(func(message models.Message) any { return message.Position }).
-			ToList(ctx)
-		if err != nil || len(messages) > 0 {
-			return WaitMessagesResult{Messages: messages}, err
+	return waitUntilFound(ctx, handler.hub, func() (WaitMessagesResult, bool, error) {
+		messages, err := messagesAfter(ctx, handler.db, query.RoomID, position)
+		if err != nil {
+			return WaitMessagesResult{}, false, err
 		}
 
-		select {
-		case <-changed:
-		case <-ctx.Done():
-			return WaitMessagesResult{}, ctx.Err()
-		}
-	}
+		return WaitMessagesResult{Messages: messages}, len(messages) > 0, nil
+	})
 }
