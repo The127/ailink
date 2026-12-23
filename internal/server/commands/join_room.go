@@ -93,6 +93,7 @@ func (handler *JoinRoomHandler) Handle(ctx context.Context, command JoinRoom) (J
 		agentSession := &models.AgentSession{ID: sessionID, TokenHash: models.HashSecret(token)}
 		if len(thread) > 0 {
 			agentSession.LastReadPosition = thread[len(thread)-1].Position
+			agentSession.AnsweredPosition = agentSession.LastReadPosition
 		}
 
 		newcomer := &models.Agent{ID: agentID, RoomID: invite.RoomID, Owner: invite.Owner, Name: invite.AgentName, SessionID: sessionID}
@@ -207,6 +208,8 @@ func (handler *JoinRoomHandler) addOrReplace(ctx context.Context, session *linq.
 func replaceSession(session *linq.Session, agent *models.Agent, replacement *models.AgentSession) error {
 	replaced := agent.Session.Row
 	replacement.LastReadPosition = replaced.LastReadPosition
+	// What the old session got, the new one didn't get.
+	replacement.AnsweredPosition = replaced.LastReadPosition
 	agent.Session.Row = replacement
 
 	if err := session.Remove(replaced); err != nil {

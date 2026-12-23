@@ -20,9 +20,18 @@ func readAgentWithSession(ctx context.Context, session *linq.Session, wanted lin
 		return nil, models.AgentReadError(err)
 	}
 
+	if _, err := sessionOf(agent); err != nil {
+		return nil, err
+	}
+
+	return agent, nil
+}
+
+// sessionOf is the session that was read with the AI.
+func sessionOf(agent *models.Agent) (*models.AgentSession, error) {
 	if agent.Session.Row == nil {
 		return nil, fmt.Errorf("reading the AI's session: %w", linq.ErrConcurrencyConflict)
 	}
 
-	return agent, nil
+	return agent.Session.Row, nil
 }

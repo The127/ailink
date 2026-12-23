@@ -46,6 +46,26 @@ var _ = Describe("marking as read", func() {
 		Expect(environment.FindAgent(ctx, joined.Token)).To(HaveField("Session.Row.LastReadPosition", newest.Position))
 	})
 
+	It("keeps that the AI answered while it marks", func() {
+		first, err := environment.Post(ctx, roomID, "karo", "@karo/api why?")
+		Expect(err).NotTo(HaveOccurred())
+		second, err := environment.Post(ctx, roomID, "karo", "@karo/api and since when?")
+		Expect(err).NotTo(HaveOccurred())
+
+		Expect(environment.MarkRead(ctx, joined.Agent, first.ID)).To(Succeed())
+		environment.Meanwhile(func() {
+			_, err := environment.SayAs(ctx, joined.Agent, "on it")
+			Expect(err).NotTo(HaveOccurred())
+		})
+
+		Expect(environment.MarkRead(ctx, joined.Agent, second.ID)).To(Succeed())
+
+		Expect(environment.FindAgent(ctx, joined.Token)).To(HaveField("Session.Row", SatisfyAll(
+			HaveField("LastReadPosition", second.Position),
+			HaveField("AnsweredPosition", first.Position),
+		)))
+	})
+
 	When("a new session takes the AI's place", func() {
 		var questionID uuid.UUID
 

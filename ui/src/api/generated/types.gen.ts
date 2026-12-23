@@ -6,6 +6,7 @@ export type ClientOptions = {
 
 export type Agent = {
     connected: boolean;
+    gotMessageIds?: Array<string>;
     id: string;
     name: string;
     owner: string;

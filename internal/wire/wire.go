@@ -116,6 +116,10 @@ type Agent struct {
 	Owner     string    `json:"owner"`
 	Name      string    `json:"name"`
 	Connected bool      `json:"connected"`
+	// GotMessageIDs are the messages that woke the AI's session since the AI last
+	// wrote in the room, the oldest first. For an approved question it is the
+	// question.
+	GotMessageIDs []uuid.UUID `json:"gotMessageIds,omitempty"`
 }
 
 // Invite is a code for one AI session.

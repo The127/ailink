@@ -80,5 +80,8 @@ func toWireMention(mention models.Mention) wire.Mention {
 }
 
 func toWireAgent(presence queries.Presence) wire.Agent {
-	return wire.Agent{ID: presence.Agent.ID, Owner: presence.Agent.Owner, Name: presence.Agent.Name, Connected: presence.Connected}
+	return wire.Agent{
+		ID: presence.Agent.ID, Owner: presence.Agent.Owner, Name: presence.Agent.Name,
+		Connected: presence.Connected, GotMessageIDs: presence.GotMessageIDs,
+	}
 }
