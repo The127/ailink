@@ -3,6 +3,8 @@ html, body, #app { height: 100%; margin: 0; }
 body { background: var(--paper); color: var(--ink); font: var(--text-body)/1.5 var(--body); }
 button, input, textarea { font: inherit; color: inherit; }
 small { font-size: var(--text-small); }
+/* The browser's own grey is too dark in the dark theme, and Firefox also makes it see-through. */
+::placeholder { color: var(--faded); opacity: 1; }
 button { cursor: pointer; }
 button:disabled { cursor: progress; opacity: .6; }
 :focus-visible { outline: 2px solid var(--mine); outline-offset: 2px; }
