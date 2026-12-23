@@ -1,5 +1,7 @@
 package wire
 
+import "github.com/gofrs/uuid/v5"
+
 // OpenRoom asks for a new room.
 type OpenRoom struct {
 	Name string `json:"name" maxLength:"120" pattern:"\\S" patternDescription:"more than spaces"`
@@ -8,6 +10,8 @@ type OpenRoom struct {
 // PostMessage says something in a room as a person.
 type PostMessage struct {
 	Text string `json:"text" pattern:"\\S" patternDescription:"more than spaces"`
+	// ReplyTo is the ID of a message in the same room that this one answers.
+	ReplyTo *uuid.UUID `json:"replyTo,omitempty"`
 }
 
 // PostAsAgent says something in a room as an AI.

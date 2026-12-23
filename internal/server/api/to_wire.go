@@ -34,7 +34,7 @@ func toWireRoomForPerson(room models.RoomForPerson) wire.Room {
 func toWireMessage(message models.Message) wire.Message {
 	result := wire.Message{
 		ID: message.ID, Author: message.Author, Text: message.Text, SentAt: message.SentAt, Mentions: wire.MentionedIn(message.Text),
-		Deleted: message.Deleted, Deletes: message.Deletes, Choices: message.OfferedChoices(),
+		Deleted: message.Deleted, Deletes: message.Deletes, Choices: message.OfferedChoices(), ReplyTo: toWireReply(message),
 	}
 	if message.Answers != nil && !message.Deleted {
 		result.Answer = &wire.Answer{MessageID: *message.Answers, Choice: message.Choice}

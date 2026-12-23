@@ -26,6 +26,9 @@ type WaitMentionsResult struct {
 	// Questions holds, by ID, the questions that approvals in Messages let
 	// through to this AI, and those of the AI that Messages answer.
 	Questions map[uuid.UUID]models.Message
+	// Answered holds, by ID, what Messages and Questions reply to, as far as the
+	// AI may see it.
+	Answered map[uuid.UUID]models.Message
 }
 
 // WaitMentionsHandler handles WaitMentions.
@@ -71,6 +74,15 @@ func (handler *WaitMentionsHandler) Handle(ctx context.Context, query WaitMentio
 
 		visible = models.WithoutApprovalsOfDeleted(agent, visible, questions)
 
-		return WaitMentionsResult{Messages: visible, Questions: questions}, models.Wakes(agent, visible), nil
+		if !models.Wakes(agent, visible) {
+			return WaitMentionsResult{}, false, nil
+		}
+
+		answered, err := models.AnsweredVisibleTo(ctx, handler.db.NewSession(), agent, models.WithQuestions(visible, questions))
+		if err != nil {
+			return WaitMentionsResult{}, false, err
+		}
+
+		return WaitMentionsResult{Messages: visible, Questions: questions, Answered: answered}, true, nil
 	})
 }

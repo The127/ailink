@@ -108,6 +108,23 @@ func (environment *Environment) Post(ctx context.Context, roomID uuid.UUID, auth
 	return result.Message, err
 }
 
+// Reply posts a message that answers another one, and returns it.
+func (environment *Environment) Reply(ctx context.Context, roomID uuid.UUID, author, text string, answeredID uuid.UUID) (models.Message, error) {
+	result, err := mediatr.Send[commands.PostMessageResult](ctx, environment.Mediator,
+		commands.PostMessage{RoomID: roomID, Author: author, Text: text, RepliesTo: &answeredID})
+
+	return result.Message, err
+}
+
+// ReplyAs posts a message that answers another one, by the session that the AI
+// has in agent.
+func (environment *Environment) ReplyAs(ctx context.Context, agent models.Agent, text string, answeredID uuid.UUID) (models.Message, error) {
+	result, err := mediatr.Send[commands.PostAsAgentResult](ctx, environment.Mediator,
+		commands.PostAsAgent{SessionID: agent.SessionID, Text: text, RepliesTo: &answeredID})
+
+	return result.Message, err
+}
+
 // SaveSettings stores whether the owner's AIs answer everyone, in every room.
 func (environment *Environment) SaveSettings(ctx context.Context, owner string, answersEveryone bool) error {
 	_, err := mediatr.Send[commands.SaveSettingsResult](ctx, environment.Mediator, commands.SaveSettings{Owner: owner, AnswersEveryone: answersEveryone})

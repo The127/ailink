@@ -32,6 +32,8 @@ type ReadHistoryResult struct {
 	// nil if they have read everything. It can be older than Messages. Only the
 	// newest part has it.
 	FirstUnreadID *uuid.UUID
+	// Answered holds, by ID, what Messages reply to.
+	Answered map[uuid.UUID]models.Message
 }
 
 // ReadHistoryHandler handles ReadHistory.
@@ -70,6 +72,11 @@ func (handler *ReadHistoryHandler) Handle(ctx context.Context, query ReadHistory
 	result := ReadHistoryResult{Messages: messages}
 	if len(messages) > historyPage {
 		result = ReadHistoryResult{Messages: messages[1:], HasOlder: true}
+	}
+
+	result.Answered, err = models.AnsweredMessages(ctx, handler.db.NewSession(), query.RoomID, result.Messages)
+	if err != nil {
+		return ReadHistoryResult{}, err
 	}
 
 	if query.Before.IsNil() {

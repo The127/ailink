@@ -57,6 +57,9 @@ type Message struct {
 	// Only such an answer has the two.
 	Answers *uuid.UUID
 	Choice  string
+	// RepliesTo is the message that this one answers. Read it with
+	// AnsweredMessages or AnsweredVisibleTo, so that a deletion counts for it too.
+	RepliesTo *uuid.UUID
 }
 
 // What an event says its author did.
@@ -152,17 +155,23 @@ func (message Message) DeletableBy(username string) error {
 		return ErrNotYourMessage
 	}
 
-	if message.Event != nil || message.Approves != nil || message.Deletes != nil || message.Answers != nil {
+	// An answer only goes with its question.
+	if !message.IsWritten() || message.Answers != nil {
 		return ErrNothingWritten
 	}
 
 	return nil
 }
 
+// IsWritten reports whether a person or an AI wrote the message, and not the server.
+func (message Message) IsWritten() bool {
+	return message.Event == nil && message.Approves == nil && message.Deletes == nil
+}
+
 // Delete takes out what was written.
 func (message *Message) Delete() {
 	message.Text, message.WaitsFor, message.LetThroughTo, message.Choices, message.Choice = "", "", "", "", ""
-	message.Deleted = true
+	message.RepliesTo, message.Deleted = nil, true
 }
 
 // IsAI tells by the name: a person's username can't hold a slash.

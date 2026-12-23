@@ -41,7 +41,7 @@ func (apiServer server) joinRoom(ctx context.Context, input *WithBody[wire.JoinR
 		Name:   result.Agent.FullName(),
 		Owner:  result.Agent.Owner,
 		Room:   toWireRoom(result.Room),
-		Recent: withQuestions(toWireList(result.Recent, toWireMessage), result.Questions),
+		Recent: withQuotes(withQuestions(toWireList(result.Recent, toWireMessage), result.Questions), result.Answered),
 
 		FirstMessageID: result.FirstMessageID,
 	}, nil
@@ -61,7 +61,7 @@ func (apiServer server) readMentions(ctx context.Context, input *readMentionsInp
 		return nil, err
 	}
 
-	return withQuestions(toWireList(result.Messages, toWireMessage), result.Questions), nil
+	return withQuotes(withQuestions(toWireList(result.Messages, toWireMessage), result.Questions), result.Answered), nil
 }
 
 // readEarlierMessages doesn't mark anything as read, so the AI still gets what
@@ -75,21 +75,23 @@ func (apiServer server) readEarlierMessages(ctx context.Context, input *readEarl
 	}
 
 	return wire.EarlierMessages{
-		Messages:       withQuestions(toWireList(result.Messages, toWireMessage), result.Questions),
+		Messages:       withQuotes(withQuestions(toWireList(result.Messages, toWireMessage), result.Questions), result.Answered),
 		HasOlder:       result.HasOlder,
 		FirstMessageID: result.FirstMessageID,
 	}, nil
 }
 
 func (apiServer server) postAsAgent(ctx context.Context, input *postAsAgentInput) (wire.Message, error) {
-	command := commands.PostAsAgent{SessionID: input.Agent.SessionID, Text: input.Body.Text, Choices: input.Body.Choices}
+	command := commands.PostAsAgent{
+		SessionID: input.Agent.SessionID, Text: input.Body.Text, Choices: input.Body.Choices, RepliesTo: input.Body.ReplyTo,
+	}
 
 	result, err := mediatr.Send[commands.PostAsAgentResult](ctx, apiServer.config.Mediator, command)
 	if err != nil {
 		return wire.Message{}, err
 	}
 
-	return toWireMessage(result.Message), nil
+	return withQuote(toWireMessage(result.Message), result.Answered), nil
 }
 
 // withQuestions puts each approved question next to its approval, for the AI
@@ -105,7 +107,7 @@ func withQuestions(messages []wire.Message, questions map[uuid.UUID]models.Messa
 		}
 
 		if question, found := questions[message.Approval.MessageID]; found {
-			messages[index].Approval.Question = &wire.Question{From: question.Author, Text: question.Text}
+			messages[index].Approval.Question = &wire.Question{From: question.Author, Text: question.Text, ReplyTo: toWireReply(question)}
 		}
 	}
 

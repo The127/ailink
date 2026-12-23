@@ -79,3 +79,8 @@ func WithoutApprovalsOfDeleted(agent Agent, messages []Message, questions map[uu
 		return !found
 	})
 }
+
+// WithQuestions is the messages and the questions in one list, in no order.
+func WithQuestions(messages []Message, questions map[uuid.UUID]Message) []Message {
+	return slices.AppendSeq(slices.Clone(messages), maps.Values(questions))
+}

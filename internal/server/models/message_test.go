@@ -154,7 +154,8 @@ func TestDeletingTakesOutTheTextAndEverythingMadeFromIt(t *testing.T) {
 	t.Parallel()
 
 	// arrange
-	message := Message{Position: 7, Author: "sam", Text: "@karo/api go", WaitsFor: "karo/api", LetThroughTo: "sam/web"}
+	answeredID := uuid.Must(uuid.NewV7())
+	message := Message{Position: 7, Author: "sam", Text: "@karo/api go", WaitsFor: "karo/api", LetThroughTo: "sam/web", RepliesTo: &answeredID}
 
 	// act
 	message.Delete()
