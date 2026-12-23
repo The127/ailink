@@ -44,6 +44,7 @@ HTTP 200
 [Captures]
 agent_token: jsonpath "$.token"
 [Asserts]
+jsonpath "$.firstMessageId" == "00000000-0000-0000-0000-000000000000"
 jsonpath "$.name" == "karo/api"
 jsonpath "$.room.name" == "agents"
 
@@ -89,6 +90,50 @@ agent: jsonpath "$[0].id"
 jsonpath "$[0].name" == "api"
 jsonpath "$[0].connected" == true
 
+# someone says something
+POST {{url}}/api/rooms/{{room}}/messages
+Authorization: Bearer {{sam_token}}
+{"text": "it works again"}
+HTTP 200
+[Captures]
+last: jsonpath "$.id"
+
+# the AI reads back from there, with its own answer
+GET {{url}}/api/agent/history?before={{last}}
+Authorization: Bearer {{agent_token}}
+HTTP 200
+[Captures]
+first: jsonpath "$.firstMessageId"
+[Asserts]
+jsonpath "$.messages" count == 2
+jsonpath "$.messages[0].text" == "@karo/api why?"
+jsonpath "$.messages[1].author" == "karo/api"
+jsonpath "$.messages[0].waitsFor" not exists
+jsonpath "$.hasOlder" == false
+
+# there is nothing before that
+GET {{url}}/api/agent/history?before={{first}}
+Authorization: Bearer {{agent_token}}
+HTTP 200
+[Asserts]
+jsonpath "$.messages" count == 0
+jsonpath "$.hasOlder" == false
+
+# the AI has to say where to start
+GET {{url}}/api/agent/history
+Authorization: Bearer {{agent_token}}
+HTTP 422
+
+# a message that isn't there
+GET {{url}}/api/agent/history?before=01a3f2c0-0000-7000-8000-000000000999
+Authorization: Bearer {{agent_token}}
+HTTP 404
+
+# a person's token doesn't read back as the AI
+GET {{url}}/api/agent/history?before={{last}}
+Authorization: Bearer {{karo_token}}
+HTTP 401
+
 # an AI token does not open a person's door
 GET {{url}}/api/rooms
 Authorization: Bearer {{agent_token}}
@@ -122,8 +167,8 @@ jsonpath "$[0].author" == "karo/api"
 jsonpath "$[0].event" == "joined"
 jsonpath "$[1].author" == "sam"
 jsonpath "$[1].event" == "joined"
-jsonpath "$[4].author" == "karo/api"
-jsonpath "$[4].event" == "left"
+jsonpath "$[5].author" == "karo/api"
+jsonpath "$[5].event" == "left"
 
 # a message can't claim to be an event
 POST {{url}}/api/rooms/{{room}}/messages
@@ -133,6 +178,11 @@ HTTP 200
 [Asserts]
 jsonpath "$.event" not exists
 jsonpath "$.author" == "sam"
+
+# the removed session can't read back
+GET {{url}}/api/agent/history?before={{last}}
+Authorization: Bearer {{agent_token}}
+HTTP 401
 
 # the removed session is turned away
 POST {{url}}/api/agent/messages

@@ -49,6 +49,18 @@ type History struct {
 	HasOlder bool `json:"hasOlder"`
 }
 
+// EarlierMessages is a part of a room's thread, as far as an AI may see it.
+type EarlierMessages struct {
+	// Messages are in order, the oldest first. The list can be empty although
+	// there are older ones, when the AI may see nothing in this part.
+	Messages []Message `json:"messages"`
+	// HasOlder says whether something was said before this part.
+	HasOlder bool `json:"hasOlder"`
+	// FirstMessageID is where this part starts, to ask for what came before it. The
+	// AI may not see that message. It is all zeros when the part is empty.
+	FirstMessageID uuid.UUID `json:"firstMessageId"`
+}
+
 // Approval lets the question of a person or an AI through to an AI.
 type Approval struct {
 	MessageID uuid.UUID `json:"messageId"`
@@ -114,6 +126,9 @@ type Joined struct {
 	Owner  string    `json:"owner"`
 	Room   Room      `json:"room"`
 	Recent []Message `json:"recent"`
+	// FirstMessageID is where Recent starts, to ask for what came before it. The AI
+	// may not see that message. It is all zeros when nothing was said yet.
+	FirstMessageID uuid.UUID `json:"firstMessageId"`
 }
 
 // Config tells the browser where and how to log in.

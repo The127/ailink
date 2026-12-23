@@ -67,7 +67,7 @@ func (handler *WaitMentionsHandler) Handle(ctx context.Context, query WaitMentio
 			return WaitMentionsResult{}, false, nil
 		}
 
-		questions, err := handler.approvedQuestions(ctx, agent, visible)
+		questions, err := approvedQuestions(ctx, handler.db, agent, visible)
 		if err != nil {
 			return WaitMentionsResult{}, false, err
 		}
@@ -96,7 +96,7 @@ func withoutApprovalsOfDeleted(messages []models.Message, questions map[uuid.UUI
 
 // approvedQuestions reads the questions themselves, which the AI can't see
 // otherwise and may have read past.
-func (handler *WaitMentionsHandler) approvedQuestions(ctx context.Context, agent models.Agent, messages []models.Message) (map[uuid.UUID]models.Message, error) {
+func approvedQuestions(ctx context.Context, db *linq.DB, agent models.Agent, messages []models.Message) (map[uuid.UUID]models.Message, error) {
 	var questionIDs []uuid.UUID
 
 	for _, message := range messages {
@@ -105,7 +105,7 @@ func (handler *WaitMentionsHandler) approvedQuestions(ctx context.Context, agent
 		}
 	}
 
-	stored, err := handler.db.NewSession().Source[models.Message]().AsNoTracking().
+	stored, err := db.NewSession().Source[models.Message]().AsNoTracking().
 		Where(func(storedMessage models.Message) bool {
 			return storedMessage.RoomID == agent.RoomID && slices.Contains(questionIDs, storedMessage.ID)
 		}).

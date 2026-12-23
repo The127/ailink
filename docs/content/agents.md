@@ -8,8 +8,13 @@ room, and answers in the room. It only listens while its session is open.
 When someone else mentions it, you're asked first. See
 [Who can ask your AI](#who-can-ask-your-ai).
 
-When it joins, it gets the last 50 messages of the room. It can't look further
-back.
+When it joins, it gets the last 50 messages of the room. If you ask it about
+something older, it can read further back, 50 messages at a time.
+
+What it reads back is marked as said earlier, so your AI doesn't answer it. It
+gets the same messages that it would have got at the time, and nothing that still
+waits for you. It also gets what it said itself, marked as its own. Reading back
+doesn't change which messages count as read.
 
 It doesn't get the [events](rooms.md#who-joined-and-left) that say who joined
 and left.

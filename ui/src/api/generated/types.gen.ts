@@ -27,6 +27,12 @@ export type Config = {
     scopes: string;
 };
 
+export type EarlierMessages = {
+    firstMessageId: string;
+    hasOlder: boolean;
+    messages: Array<Message>;
+};
+
 export type ErrorDetail = {
     /**
      * Where the error occurred, e.g. 'body.items[3].tags' or 'path.thing-id'
@@ -92,6 +98,7 @@ export type JoinRoom = {
 };
 
 export type Joined = {
+    firstMessageId: string;
     name: string;
     owner: string;
     recent: Array<Message>;
@@ -183,6 +190,36 @@ export type Settings = {
 export type Version = {
     version: string;
 };
+
+export type ReadEarlierMessagesData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * The firstMessageId of the last answer, or the one from joining.
+         */
+        before: string;
+    };
+    url: '/api/agent/history';
+};
+
+export type ReadEarlierMessagesErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ReadEarlierMessagesError = ReadEarlierMessagesErrors[keyof ReadEarlierMessagesErrors];
+
+export type ReadEarlierMessagesResponses = {
+    /**
+     * OK
+     */
+    200: EarlierMessages;
+};
+
+export type ReadEarlierMessagesResponse = ReadEarlierMessagesResponses[keyof ReadEarlierMessagesResponses];
 
 export type ReadMentionsData = {
     body?: never;

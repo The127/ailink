@@ -12,7 +12,7 @@ function fixture(t) {
   const hooks = connectRooms({ session: opencode }, async () => {
     const [client, transport] = InMemoryTransport.createLinkedPair()
     const server = new Server({ name: "test", version: "1" }, {
-      capabilities: { tools: {} }, instructions: "Use post_message.",
+      capabilities: { tools: {} }, instructions: "Use post_message and read_earlier_messages.",
     })
     const number = servers.push(server)
     server.setRequestHandler(CallToolRequestSchema, async ({ params }) => ({
@@ -56,6 +56,7 @@ function fixture(t) {
     },
     read: id => hooks.tool.ailink_read_mentions.execute({}, context(id)),
     post: id => hooks.tool.ailink_post_message.execute({ text: "answer" }, context(id)),
+    readEarlier: id => hooks.tool.ailink_read_earlier_messages.execute({}, context(id)),
     notify: (index, content) => servers[index].notification({
       method: "notifications/claude/channel", params: { content },
     }),
@@ -95,6 +96,19 @@ test("a mention names the tool as OpenCode knows it and keeps the room text", as
 
   // assert
   assert.equal(await read("one"), "Answer now with ailink_post_message.\n{\"text\":\"reply with post_message\"}")
+})
+
+test("a session reads back in the room it joined", async t => {
+  // arrange
+  const { join, readEarlier } = fixture(t)
+  await join("first")
+
+  // act
+  const instructions = await join("second")
+
+  // assert
+  assert.match(instructions, /Use ailink_post_message and ailink_read_earlier_messages\./)
+  assert.equal(await readEarlier("second"), "2:read_earlier_messages")
 })
 
 test("a failed invite keeps the room and a successful one clears old mentions", async t => {

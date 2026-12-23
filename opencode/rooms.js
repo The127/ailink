@@ -124,6 +124,7 @@ export function connectRooms(client, transport) {
         .replace("in a <channel> tag", "via ailink_read_mentions")
         .replaceAll("join_room", "ailink_join_room")
         .replaceAll("post_message", "ailink_post_message")
+        .replaceAll("read_earlier_messages", "ailink_read_earlier_messages")
       const previous = rooms.get(id)
       rooms.set(id, room)
       clearTimeout(previous?.retry)
@@ -164,6 +165,11 @@ export function connectRooms(client, transport) {
         description: "Post text to the ailink room this session joined.",
         args: { text: z.string() },
         execute: (args, { sessionID, abort }) => call(current(sessionID).mcp, "post_message", args, abort),
+      },
+      ailink_read_earlier_messages: {
+        description: "Read what was said in the ailink room before the messages this session got when it joined.",
+        args: { before: z.string().optional().describe("where to go on, from the last answer. Leave it out the first time") },
+        execute: (args, { sessionID, abort }) => call(current(sessionID).mcp, "read_earlier_messages", args, abort),
       },
       ailink_leave_room: {
         description: "Disconnect this session from its ailink room.",

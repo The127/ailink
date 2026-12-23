@@ -31,6 +31,9 @@ type JoinRoomResult struct {
 	Room  models.Room
 	// Recent is what was said before it came.
 	Recent []models.Message
+	// FirstMessageID is where the part of the thread starts that Recent was taken
+	// from. The AI may not see that message. It is uuid.Nil if nothing was said.
+	FirstMessageID uuid.UUID
 }
 
 // JoinRoomHandler handles JoinRoom.
@@ -106,7 +109,12 @@ func (handler *JoinRoomHandler) Handle(ctx context.Context, command JoinRoom) (J
 		return JoinRoomResult{}, err
 	}
 
-	return JoinRoomResult{Agent: *agent, Token: token, Room: *room, Recent: models.VisibleTo(*agent, thread)}, nil
+	result := JoinRoomResult{Agent: *agent, Token: token, Room: *room, Recent: models.VisibleTo(*agent, thread)}
+	if len(thread) > 0 {
+		result.FirstMessageID = thread[0].ID
+	}
+
+	return result, nil
 }
 
 func (handler *JoinRoomHandler) usableInvite(ctx context.Context, session *linq.Session, codeHash string) (*models.Invite, error) {

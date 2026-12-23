@@ -50,6 +50,22 @@ Authorization: Bearer {{apiToken}}
 {"agent": "api"}
 HTTP 401
 
+# sam says something after it
+POST {{url}}/api/rooms/{{room}}/messages
+Authorization: Bearer {{sam_token}}
+{"text": "the build is red"}
+HTTP 200
+[Captures]
+later: jsonpath "$.id"
+
+# karo's AI doesn't get the question by reading back
+GET {{url}}/api/agent/history?before={{later}}
+Authorization: Bearer {{apiToken}}
+HTTP 200
+[Asserts]
+jsonpath "$.messages" count == 0
+body not contains "what does the log say"
+
 # someone else can't approve for karo
 POST {{url}}/api/rooms/{{room}}/messages/{{question}}/approvals
 Authorization: Bearer {{sam_token}}
@@ -118,8 +134,25 @@ GET {{url}}/api/agent/messages
 Authorization: Bearer {{apiToken}}
 HTTP 200
 [Asserts]
-jsonpath "$[0].approval.question.from" == "sam/web"
-jsonpath "$[0].approval.question.text" == "@karo/api what does the log say?"
+jsonpath "$[0].text" == "the build is red"
+jsonpath "$[1].approval.question.from" == "sam/web"
+jsonpath "$[1].approval.question.text" == "@karo/api what does the log say?"
+
+# someone says something else
+POST {{url}}/api/rooms/{{room}}/messages
+Authorization: Bearer {{karo_token}}
+{"text": "thanks"}
+HTTP 200
+[Captures]
+afterApproval: jsonpath "$.id"
+
+# reading back now brings the question with its approval
+GET {{url}}/api/agent/history?before={{afterApproval}}
+Authorization: Bearer {{apiToken}}
+HTTP 200
+[Asserts]
+jsonpath "$.messages" count == 2
+jsonpath "$.messages[1].approval.question.text" == "@karo/api what does the log say?"
 
 # sam types the sentence of an approval
 POST {{url}}/api/rooms/{{room}}/messages
@@ -136,9 +169,11 @@ GET {{url}}/api/agent/messages
 Authorization: Bearer {{webToken}}
 HTTP 200
 [Asserts]
-jsonpath "$" count == 1
-jsonpath "$[0].author" == "sam"
-jsonpath "$[0].approval" not exists
+jsonpath "$" count == 3
+jsonpath "$[0].text" == "the build is red"
+jsonpath "$[1].text" == "thanks"
+jsonpath "$[2].author" == "sam"
+jsonpath "$[2].approval" not exists
 
 # a message can't claim to be an approval
 POST {{url}}/api/rooms/{{room}}/messages
