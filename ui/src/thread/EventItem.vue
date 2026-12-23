@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { Message } from '../api'
-import { personColour } from '../design'
+import { authorColour } from './authorColour'
 
 const props = defineProps<{ message: Message; me: string }>()
 
@@ -9,7 +9,7 @@ const time = computed(() => new Date(props.message.sentAt).toLocaleTimeString('e
 </script>
 
 <template>
-  <p data-event :style="{ '--who': personColour(message.author, me) }">
+  <p data-event :style="{ '--who': authorColour(message.author, me) }">
     <b>{{ message.author }}</b> {{ message.event }}
     <time :datetime="message.sentAt">{{ time }}</time>
   </p>
