@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { BotPlusIcon } from '@lucide/vue'
 import { computed, ref, toRef } from 'vue'
 import type { Agent } from '../api'
-import { AppButton, AppPanelHeading, useAddress } from '../design'
+import { AppButton, AppIcon, AppPanelHeading, useAddress } from '../design'
 import AgentPanel from './AgentPanel.vue'
 import InviteDialog from './InviteDialog.vue'
 import { useRemoveAgent } from './useAgents'
@@ -35,7 +36,7 @@ function removeOnce(agentId: string) {
   <p v-if="loadProblem" class="problem pad" role="status">The AIs can't be loaded: {{ loadProblem }}. Trying again.</p>
   <AgentPanel v-if="agents" :agents="agents" :me="me" :removing="removing" @remove="removeOnce" @reconnect="reconnect" />
   <p v-if="problem" class="problem pad" role="alert">{{ problem }}</p>
-  <div class="pad"><AppButton @click="open('invite')">Invite your AI</AppButton></div>
+  <div class="pad"><AppButton @click="open('invite')"><AppIcon :icon="BotPlusIcon" />Invite your AI</AppButton></div>
   <InviteDialog
     v-if="dialog === 'invite' || reconnected"
     :room-id="roomId"

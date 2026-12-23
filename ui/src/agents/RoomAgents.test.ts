@@ -37,6 +37,12 @@ describe('removing an AI', () => {
   })
 })
 
+it('has an icon on "Invite your AI"', () => {
+  const invite = panelWith(vi.fn()).findAll('button').find((button) => button.text() === 'Invite your AI')
+
+  expect(invite?.find('svg').exists()).toBe(true)
+})
+
 describe('the list of AIs', () => {
   it("doesn't claim that there are none while they can't be loaded", async () => {
     const panel = panelWith(vi.fn())

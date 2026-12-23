@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { Trash2Icon } from '@lucide/vue'
 import { computed } from 'vue'
 import { agentFullName, isAgentName, ownerOf, type Agent, type Message } from '../api'
-import { AppAgentIcon, AppButton } from '../design'
+import { AppAgentIcon, AppButton, AppIcon } from '../design'
 import ApprovalNote from './ApprovalNote.vue'
 import { authorColour } from './authorColour'
 import MessageText from './MessageText.vue'
@@ -27,7 +28,7 @@ const waitsFor = computed(() => {
   <article :style="{ '--who': authorColour(message.author, me) }">
     <div class="who">
       <b>{{ message.author }}<AppAgentIcon v-if="isAgentName(message.author)" class="mark" /><i v-else class="mark" /></b>
-      <AppButton v-if="deletable" look="link" class="delete" :aria-label="`Delete this message by ${message.author}`" @click="$emit('delete')">Delete</AppButton>
+      <AppButton v-if="deletable" look="link" class="delete" :aria-label="`Delete this message by ${message.author}`" @click="$emit('delete')"><AppIcon :icon="Trash2Icon" />Delete</AppButton>
       <SentAt :time="message.sentAt" />
     </div>
     <p v-if="message.deleted" class="deleted">This message was deleted.</p>

@@ -8,6 +8,10 @@ const composerWith = (post: (roomId: string, text: string) => Promise<Message>) 
   mount(MessageComposer, { props: { roomId: 'r1', agents: [] }, global: withApi({ post }) })
 
 describe('MessageComposer', () => {
+  it('has an icon on "Send"', () => {
+    expect(composerWith(vi.fn()).get('button[type="submit"]').find('svg').exists()).toBe(true)
+  })
+
   it('sends on Enter and empties the box', async () => {
     const post = vi.fn(() => Promise.resolve({ id: '1', author: 'karo', text: 'hello', sentAt: '' }))
     const composer = composerWith(post)
