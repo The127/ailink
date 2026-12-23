@@ -23,9 +23,17 @@ type agentConfiguration struct{}
 
 func (agentConfiguration) Configure(builder *linq.EntityBuilder[Agent]) {
 	builder.HasIndex(func(agent Agent) any { return AgentKey{RoomID: agent.RoomID, Owner: agent.Owner, Name: agent.Name} }).IsUnique()
-	builder.HasIndex(func(agent Agent) any { return agent.TokenHash }).IsUnique()
+	builder.HasIndex(func(agent Agent) any { return agent.SessionID }).IsUnique()
 	// A save that read the AI before someone removed or replaced it must fail.
 	builder.Property(func(agent Agent) any { return agent.Version }).IsVersion()
+}
+
+type agentSessionConfiguration struct{}
+
+func (agentSessionConfiguration) Configure(builder *linq.EntityBuilder[AgentSession]) {
+	builder.HasIndex(func(agentSession AgentSession) any { return agentSession.TokenHash }).IsUnique()
+	// A session must not be replaced with a read position that is out of date.
+	builder.Property(func(agentSession AgentSession) any { return agentSession.Version }).IsVersion()
 }
 
 type inviteConfiguration struct{}
@@ -45,6 +53,10 @@ func ConfigureModel(db *linq.DB) error {
 	}
 
 	if err := db.Apply(agentConfiguration{}); err != nil {
+		return err
+	}
+
+	if err := db.Apply(agentSessionConfiguration{}); err != nil {
 		return err
 	}
 

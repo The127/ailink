@@ -24,6 +24,7 @@ type JoinRoom struct {
 
 // JoinRoomResult is what the session gets for its code.
 type JoinRoomResult struct {
+	// Agent is the AI with the new session.
 	Agent models.Agent
 	// Token is what the session proves itself with from now on.
 	Token string
@@ -57,7 +58,12 @@ func (handler *JoinRoomHandler) Handle(ctx context.Context, command JoinRoom) (J
 
 	token := handler.random.Text()
 
-	id, err := newID(handler.idGenerator, "the AI")
+	agentID, err := newID(handler.idGenerator, "the AI")
+	if err != nil {
+		return JoinRoomResult{}, err
+	}
+
+	sessionID, err := newID(handler.idGenerator, "the session")
 	if err != nil {
 		return JoinRoomResult{}, err
 	}
@@ -75,10 +81,14 @@ func (handler *JoinRoomHandler) Handle(ctx context.Context, command JoinRoom) (J
 			return err
 		}
 
-		newcomer := models.Agent{ID: id, RoomID: invite.RoomID, Owner: invite.Owner, Name: invite.AgentName, TokenHash: models.HashSecret(token)}
+		// A new one for each try, because a failed save may have changed it.
+		agentSession := &models.AgentSession{ID: sessionID, TokenHash: models.HashSecret(token)}
 		if len(thread) > 0 {
-			newcomer.LastReadPosition = thread[len(thread)-1].Position
+			agentSession.LastReadPosition = thread[len(thread)-1].Position
 		}
+
+		newcomer := &models.Agent{ID: agentID, RoomID: invite.RoomID, Owner: invite.Owner, Name: invite.AgentName, SessionID: sessionID}
+		newcomer.Session.Row = agentSession
 
 		agent, err = handler.addOrReplace(ctx, session, newcomer)
 
@@ -141,23 +151,21 @@ func recentThread(ctx context.Context, session *linq.Session, roomID uuid.UUID) 
 }
 
 // addOrReplace adds the AI and records that it joined. The same name in the
-// same room is the same AI in a new session, so it only gets the new token. The
-// database refuses a second AI of one name, and the event with it.
-func (handler *JoinRoomHandler) addOrReplace(ctx context.Context, session *linq.Session, newcomer models.Agent) (*models.Agent, error) {
-	existing, err := session.Source[models.Agent]().
-		Where(models.AgentWithKey(models.AgentKey{RoomID: newcomer.RoomID, Owner: newcomer.Owner, Name: newcomer.Name})).
-		First(ctx)
+// same room is the same AI, so then only its session is replaced. The database
+// refuses a second AI of one name, and the event with it.
+func (handler *JoinRoomHandler) addOrReplace(ctx context.Context, session *linq.Session, newcomer *models.Agent) (*models.Agent, error) {
+	key := models.AgentKey{RoomID: newcomer.RoomID, Owner: newcomer.Owner, Name: newcomer.Name}
+
+	existing, err := readAgentWithSession(ctx, session, models.AgentWithKey(key))
 	if err == nil {
-		existing.TokenHash = newcomer.TokenHash
-
-		return existing, nil
+		return existing, replaceSession(session, existing, newcomer.Session.Row)
 	}
 
-	if !errors.Is(err, linq.ErrNotFound) {
-		return nil, fmt.Errorf("reading the AI: %w", err)
+	if !errors.Is(err, models.ErrNoAgent) {
+		return nil, err
 	}
 
-	if err := session.Add(&newcomer); err != nil {
+	if err := session.Add(newcomer); err != nil {
 		return nil, fmt.Errorf("adding the AI: %w", err)
 	}
 
@@ -166,5 +174,19 @@ func (handler *JoinRoomHandler) addOrReplace(ctx context.Context, session *linq.
 		return nil, err
 	}
 
-	return &newcomer, nil
+	return newcomer, nil
+}
+
+// replaceSession lets the new session go on where the old one stopped reading,
+// so that it gets what the AI was asked in between.
+func replaceSession(session *linq.Session, agent *models.Agent, replacement *models.AgentSession) error {
+	replaced := agent.Session.Row
+	replacement.LastReadPosition = replaced.LastReadPosition
+	agent.Session.Row = replacement
+
+	if err := session.Remove(replaced); err != nil {
+		return fmt.Errorf("removing the old session: %w", err)
+	}
+
+	return nil
 }

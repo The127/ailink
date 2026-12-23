@@ -33,21 +33,23 @@ func NewRemoveAgentHandler(db *linq.DB, clock clock.Service, idGenerator uuid.Ge
 	return &RemoveAgentHandler{db: db, clock: clock, idGenerator: idGenerator}
 }
 
-// Handle removes the AI and records that it left, in one save. The AI has a
+// Handle removes the AI with its session and records that it left, in one save. The AI has a
 // version, so of two callers only one records it.
 func (handler *RemoveAgentHandler) Handle(ctx context.Context, command RemoveAgent) (RemoveAgentResult, error) {
 	err := saveWithRetry(ctx, handler.db, "removing the AI", func(session *linq.Session) error {
-		agent, err := session.Source[models.Agent]().
-			Where(func(storedAgent models.Agent) bool {
-				return storedAgent.ID == command.AgentID && storedAgent.RoomID == command.RoomID && storedAgent.Owner == command.Owner
-			}).
-			First(ctx)
+		agent, err := readAgentWithSession(ctx, session, linq.NewPredicate(func(storedAgent models.Agent) bool {
+			return storedAgent.ID == command.AgentID && storedAgent.RoomID == command.RoomID && storedAgent.Owner == command.Owner
+		}))
 		if err != nil {
-			return models.AgentReadError(err)
+			return err
 		}
 
 		if err := session.Remove(agent); err != nil {
 			return fmt.Errorf("removing the AI: %w", err)
+		}
+
+		if err := session.Remove(agent.Session.Row); err != nil {
+			return fmt.Errorf("removing the session: %w", err)
 		}
 
 		return addEvent(session, handler.idGenerator, agent.RoomID, agent.FullName(), models.Left, handler.clock.Now().UTC())

@@ -13,8 +13,8 @@ import (
 
 // PostAsAgent appends a message by an AI to its room.
 type PostAsAgent struct {
-	Agent models.Agent
-	Text  string
+	SessionID uuid.UUID
+	Text      string
 }
 
 // PostAsAgentResult is the stored message.
@@ -34,8 +34,9 @@ func NewPostAsAgentHandler(db *linq.DB, clock clock.Service, idGenerator uuid.Ge
 	return &PostAsAgentHandler{db: db, clock: clock, idGenerator: idGenerator}
 }
 
-// Handle stores the message. It also counts it on the AI's row, so that the
-// save fails if the AI was removed or replaced since it was read.
+// Handle stores the message, but only if the session still speaks for the AI. The
+// save raises the AI's version, so it fails if the AI was removed or got a new
+// session since it was read.
 func (handler *PostAsAgentHandler) Handle(ctx context.Context, command PostAsAgent) (PostAsAgentResult, error) {
 	var message *models.Message
 
@@ -46,13 +47,16 @@ func (handler *PostAsAgentHandler) Handle(ctx context.Context, command PostAsAge
 
 	err = saveWithRetry(ctx, handler.db, "storing the message", func(session *linq.Session) error {
 		agent, err := session.Source[models.Agent]().
-			Where(models.AgentWithTokenHash(command.Agent.TokenHash)).
+			Where(models.AgentWithSession(command.SessionID)).
 			First(ctx)
 		if err != nil {
 			return models.AgentReadError(err)
 		}
 
-		agent.PostCount++
+		if err := session.RaiseVersion(agent); err != nil {
+			return fmt.Errorf("raising the version of the AI: %w", err)
+		}
+
 		message = &models.Message{ID: id, RoomID: agent.RoomID, Author: agent.FullName(), Text: command.Text, SentAt: handler.clock.Now().UTC()}
 
 		if err := session.Add(message); err != nil {

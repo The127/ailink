@@ -11,6 +11,9 @@ import (
 	"github.com/gofrs/uuid/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/The127/golinq/dialect/sqlite"
+	"github.com/The127/golinq/migrate"
 )
 
 func TestADatabaseWithNumbersKeepsItsDataWithUUIDs(t *testing.T) {
@@ -38,7 +41,7 @@ func TestADatabaseWithNumbersKeepsItsDataWithUUIDs(t *testing.T) {
 	require.NoError(t, err)
 	messages, err := session.Source[models.Message]().AsNoTracking().OrderBy(func(storedMessage models.Message) any { return storedMessage.Position }).ToList(t.Context())
 	require.NoError(t, err)
-	agents, err := session.Source[models.Agent]().AsNoTracking().ToList(t.Context())
+	agents, err := session.Source[models.Agent]().AsNoTracking().Include(func(storedAgent models.Agent) any { return storedAgent.Session }).ToList(t.Context())
 	require.NoError(t, err)
 	invites, err := session.Source[models.Invite]().AsNoTracking().ToList(t.Context())
 	require.NoError(t, err)
@@ -75,8 +78,9 @@ func TestADatabaseWithNumbersKeepsItsDataWithUUIDs(t *testing.T) {
 	assert.Nil(t, messages[0].Approves)
 
 	assert.Equal(t, login.ID, agents[0].RoomID)
-	assert.Equal(t, 4, agents[0].LastReadPosition, "the AI has read as far as before")
-	assert.Equal(t, "token-hash", agents[0].TokenHash)
+	require.NotNil(t, agents[0].Session.Row, "the AI keeps its session")
+	assert.Equal(t, 4, agents[0].Session.Row.LastReadPosition, "it has read as far as before")
+	assert.Equal(t, "token-hash", agents[0].Session.Row.TokenHash, "its token still works")
 	assert.Equal(t, upload.ID, invites[0].RoomID)
 
 	for index, want := range []struct {
@@ -94,6 +98,45 @@ func TestADatabaseWithNumbersKeepsItsDataWithUUIDs(t *testing.T) {
 		assert.Empty(t, event.Text)
 		assert.Equal(t, byte(7), event.ID.Version())
 	}
+}
+
+func TestAISessionsSurviveTheWayBackAndForthAgain(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	path := filepath.Join(t.TempDir(), "ailink.db")
+	before, err := os.ReadFile("testdata/before_uuids.sql")
+	require.NoError(t, err)
+	connection, err := sql.Open("sqlite", "file:"+path+"?_pragma=foreign_keys(1)")
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = connection.Close() })
+	connection.SetMaxOpenConns(1)
+	_, err = connection.ExecContext(t.Context(), string(before))
+	require.NoError(t, err)
+
+	migrator := migrate.NewMigrator(connection, sqlite.Dialect{}, migrate.Registered())
+	require.NoError(t, migrator.Update(t.Context(), "20261223122809_add_agent_sessions"))
+
+	// act
+	err = migrator.Update(t.Context(), "20261222213710_add_events")
+
+	// assert
+	require.NoError(t, err)
+
+	var (
+		tokenHash        string
+		lastReadPosition int
+	)
+
+	require.NoError(t, connection.QueryRowContext(t.Context(), "SELECT token_hash, last_read_position FROM agents").Scan(&tokenHash, &lastReadPosition))
+	assert.Equal(t, "token-hash", tokenHash)
+	assert.Equal(t, 4, lastReadPosition)
+
+	require.NoError(t, migrator.Update(t.Context(), "20261223122809_add_agent_sessions"))
+	require.NoError(t, connection.QueryRowContext(t.Context(),
+		"SELECT s.token_hash, s.last_read_position FROM agents a JOIN agent_sessions s ON s.id = a.session_id").Scan(&tokenHash, &lastReadPosition))
+	assert.Equal(t, "token-hash", tokenHash)
+	assert.Equal(t, 4, lastReadPosition)
 }
 
 // split tells the events from what was said.

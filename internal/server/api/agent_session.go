@@ -44,12 +44,12 @@ func (apiServer server) readMentions(request requestWith[noBody]) ([]wire.Messag
 	}
 
 	// Asking for what comes after a message says that it was read.
-	command := commands.MarkRead{Agent: agent, MessageID: afterID}
+	command := commands.MarkRead{SessionID: agent.SessionID, MessageID: afterID}
 	if _, err := mediatr.Send[commands.MarkReadResult](request.Context(), apiServer.config.Mediator, command); err != nil {
 		return nil, err
 	}
 
-	query := queries.WaitMentions{Agent: agent}
+	query := queries.WaitMentions{SessionID: agent.SessionID}
 
 	result, err := longPoll[queries.WaitMentionsResult](request.Context(), apiServer.config.Mediator, query)
 	if err != nil {
@@ -70,7 +70,7 @@ func (apiServer server) postAsAgent(request requestWith[wire.PostMessage]) (wire
 		return wire.Message{}, err
 	}
 
-	command := commands.PostAsAgent{Agent: agent, Text: text}
+	command := commands.PostAsAgent{SessionID: agent.SessionID, Text: text}
 
 	result, err := mediatr.Send[commands.PostAsAgentResult](request.Context(), apiServer.config.Mediator, command)
 	if err != nil {

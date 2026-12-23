@@ -12,9 +12,10 @@ import (
 	"github.com/The127/golinq/linq"
 )
 
-// WaitMentions waits until a person mentions the AI in something it has not read.
+// WaitMentions waits until a person mentions the AI in something that its
+// session has not read.
 type WaitMentions struct {
-	Agent models.Agent
+	SessionID uuid.UUID
 }
 
 // WaitMentionsResult holds everything unread that the AI may see.
@@ -36,19 +37,19 @@ func NewWaitMentionsHandler(db *linq.DB, hub *hub.Hub) *WaitMentionsHandler {
 	return &WaitMentionsHandler{db: db, hub: hub}
 }
 
-// Handle waits, and counts the AI as connected while it does.
+// Handle waits, and counts the session as connected while it does.
 func (handler *WaitMentionsHandler) Handle(ctx context.Context, query WaitMentions) (WaitMentionsResult, error) {
-	handler.hub.Heard(query.Agent.ID)
-	defer handler.hub.Heard(query.Agent.ID)
+	handler.hub.Heard(query.SessionID)
+	defer handler.hub.Heard(query.SessionID)
 
 	return waitUntilFound(ctx, handler.hub, func() (WaitMentionsResult, bool, error) {
-		// Read every round, because the AI may be removed or replaced while waiting.
-		agent, err := findAgent(ctx, handler.db, query.Agent.TokenHash)
+		// Read every round, because the session may be removed or replaced while waiting.
+		agent, err := findAgent(ctx, handler.db, models.AgentWithSession(query.SessionID))
 		if err != nil {
 			return WaitMentionsResult{}, false, err
 		}
 
-		unread, err := messagesAfter(ctx, handler.db, agent.RoomID, agent.LastReadPosition)
+		unread, err := messagesAfter(ctx, handler.db, agent.RoomID, agent.Session.Row.LastReadPosition)
 		if err != nil {
 			return WaitMentionsResult{}, false, err
 		}

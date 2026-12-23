@@ -6,6 +6,8 @@ import (
 	"ailink/internal/server/commands"
 	"ailink/internal/server/models"
 	"ailink/internal/server/queries"
+	"context"
+	"time"
 
 	"github.com/gofrs/uuid/v5"
 
@@ -29,21 +31,38 @@ var _ = Describe("listing the AIs of a room", func() {
 		Expect(err).NotTo(HaveOccurred())
 	})
 
-	It("says which are listening", func() {
-		list := func() []queries.Presence {
-			result, err := mediatr.Send[queries.ListAgentsResult](ctx, environment.Mediator, queries.ListAgents{RoomID: roomID})
-			Expect(err).NotTo(HaveOccurred())
+	list := func() []queries.Presence {
+		GinkgoHelper()
 
-			return result.Agents
-		}
+		result, err := mediatr.Send[queries.ListAgentsResult](ctx, environment.Mediator, queries.ListAgents{RoomID: roomID})
+		Expect(err).NotTo(HaveOccurred())
+
+		return result.Agents
+	}
+	// listen waits for mentions that don't come.
+	listen := func(joined commands.JoinRoomResult) error {
+		_, err := environment.WaitForMentions(ctx, 20*time.Millisecond, joined.Agent)
+		return err
+	}
+
+	It("says which are listening", func() {
 		before := list()
 
-		environment.Hub.Heard(joined.Agent.ID)
+		Expect(listen(joined)).To(MatchError(context.DeadlineExceeded))
 
 		after := list()
 
 		Expect(before).To(HaveExactElements(HaveField("Connected", false)))
 		Expect(after).To(HaveExactElements(HaveField("Connected", true)))
+	})
+
+	It("doesn't count a session that was replaced as listening", func() {
+		_, err := environment.Join(ctx, roomID, "karo", "api")
+		Expect(err).NotTo(HaveOccurred())
+
+		Expect(listen(joined)).To(MatchError(models.ErrNoAgent))
+
+		Expect(list()).To(HaveExactElements(HaveField("Connected", false)))
 	})
 
 	It("refuses a room that isn't there", func() {

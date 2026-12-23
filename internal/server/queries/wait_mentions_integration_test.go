@@ -80,4 +80,15 @@ var _ = Describe("waiting for mentions", func() {
 
 		Expect(err).To(MatchError(models.ErrNoAgent))
 	})
+
+	It("tells a session at once that a new one took its place", func() {
+		shortly(func() {
+			_, err := environment.Join(ctx, roomID, "karo", "api")
+			Expect(err).NotTo(HaveOccurred())
+		})
+
+		_, err := environment.WaitForMentions(ctx, 2*time.Second, joined.Agent)
+
+		Expect(err).To(MatchError(models.ErrNoAgent))
+	})
 })

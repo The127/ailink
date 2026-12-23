@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestAnAIStopsCountingAsConnected(t *testing.T) {
+func TestASessionStopsCountingAsConnected(t *testing.T) {
 	t.Parallel()
 
 	// arrange
@@ -47,4 +47,21 @@ func TestAnnounceWakesEveryoneWhoTookTheChannelBefore(t *testing.T) {
 	// assert
 	<-first
 	<-second
+}
+
+func TestASessionThatStoppedListeningIsForgotten(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	now := time.Date(2026, 12, 22, 12, 0, 0, 0, time.UTC)
+	mockClock, setTime := clock.NewMockClock(now)
+	hub := New(mockClock)
+	hub.Heard(uuid.Must(uuid.NewV4()))
+	setTime(now.Add(connectedFor))
+
+	// act
+	hub.Heard(uuid.Must(uuid.NewV4()))
+
+	// assert
+	assert.Len(t, hub.lastHeard, 1)
 }
