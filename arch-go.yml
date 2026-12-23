@@ -53,7 +53,6 @@ dependenciesRules:
     shouldOnlyDependsOn:
       internal:
         - '^ailink/internal/server/models$'
-        - '^ailink/internal/server/hub$'
 
   - package: '^ailink/internal/server/queries$'
     shouldOnlyDependsOn:
