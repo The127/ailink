@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, toRef } from 'vue'
+import { computed, ref, toRef, useTemplateRef, watch } from 'vue'
 import { agentFullName, type Agent } from '../api'
 import { AppButton, AppDialog, AppDialogActions, AppLabel } from '../design'
 import AgentSetup from './AgentSetup.vue'
@@ -25,6 +25,10 @@ const title = computed(() => {
   return code.value ? 'Tell your AI' : 'Invite your AI'
 })
 const arrived = computed(() => `${fullName.value} ${props.reconnect ? 'is listening again' : 'has joined'}.`)
+
+// The form had the focus and is gone now. On the code, a screen reader reads it out.
+const sayToAgent = useTemplateRef('sayToAgent')
+watch(sayToAgent, (element) => element?.focus())
 
 function submit() {
   if (busy.value) return
@@ -55,7 +59,7 @@ if (props.atOnce) submit()
     <template v-else>
       <p v-if="reconnect">Paste this into your restarted session. It takes the old session's place. The code works once, for 10 minutes.</p>
       <p v-else>Paste this into the session that should join. The code works once, for 10 minutes.</p>
-      <p class="say">Join ailink with the code <strong>{{ code }}</strong></p>
+      <p ref="sayToAgent" class="say" tabindex="-1">Join ailink with the code <strong>{{ code }}</strong></p>
       <p role="status">{{ joined ? arrived : wasThere ? '' : `Waiting for ${fullName} to join.` }}</p>
       <AgentSetup />
       <AppDialogActions><AppButton look="quiet" @click="emit('close')">Close</AppButton></AppDialogActions>

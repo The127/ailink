@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, useTemplateRef } from 'vue'
+import { onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
 
 defineProps<{ title: string }>()
 const emit = defineEmits<{ close: [] }>()
@@ -7,6 +7,8 @@ const dialog = useTemplateRef('dialog')
 
 // showModal keeps the focus inside and closes on Escape.
 onMounted(() => dialog.value?.showModal())
+// Only close gives the focus back to what had it before. Removing an open dialog drops it.
+onBeforeUnmount(() => dialog.value?.close())
 </script>
 
 <template>
