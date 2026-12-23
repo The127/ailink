@@ -8,6 +8,7 @@ import { FindRoomDialog, NewRoomDialog, useRooms, whenOpened } from '../rooms'
 import { RoomThread, useQuestions } from '../thread'
 import RoomsPanel from './RoomsPanel.vue'
 import { useFindShortcut } from './useFindShortcut'
+import { useTabTitle } from './useTabTitle'
 
 const props = defineProps<{ me: string; logout: () => Promise<void> }>()
 
@@ -23,6 +24,7 @@ const { shown: drawer, open: openDrawer, close: closeDrawer } = useAddress('draw
 
 const currentId = computed(() => (route.params.roomId as string | undefined) || undefined)
 const current = computed(() => rooms.value?.find((room) => room.id === currentId.value))
+useTabTitle(() => current.value?.name)
 // The panel lists the room's AIs, and the message box suggests their names.
 const agentsQuery = useAgents(toRef(() => current.value?.id))
 const agents = agentsQuery.data

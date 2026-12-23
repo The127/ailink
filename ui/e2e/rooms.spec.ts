@@ -10,11 +10,13 @@ test('log in, open a room and write in it', async ({ page }) => {
   await page.getByLabel('Password').fill('admin')
   await page.getByRole('button', { name: 'Sign In', exact: true }).click()
   await expect(page.getByText('Signed in as admin')).toBeVisible()
+  await expect(page).toHaveTitle('ailink')
 
   await page.getByRole('button', { name: 'New room' }).click()
   await page.getByLabel("What's the problem?").fill('Login fails after the token change')
   await page.getByRole('button', { name: 'Open room' }).click()
   await expect(page.getByRole('heading', { name: 'Login fails after the token change' })).toBeVisible()
+  await expect(page).toHaveTitle('Login fails after the token change · ailink')
 
   const message = page.getByLabel('Message')
   await message.fill('Nobody stays logged in. @admin/api can you look?')
