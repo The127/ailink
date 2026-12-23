@@ -29,13 +29,13 @@ func authenticateUser(verifier Verifier) middleware {
 		return http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
 			token, found := bearerToken(request)
 			if !found {
-				writeError(response, unauthorized("log in first"))
+				writeError(response, request, unauthorized("log in first"))
 				return
 			}
 
 			username, err := verifier.Username(request.Context(), token)
 			if err != nil {
-				writeError(response, unauthorized("log in first"))
+				writeError(response, request, unauthorized("log in first"))
 				return
 			}
 
@@ -61,18 +61,18 @@ func authenticateAgent(mediator mediatr.Mediator) middleware {
 		return http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
 			token, found := bearerToken(request)
 			if !found {
-				writeError(response, unauthorized("join with an invite code first"))
+				writeError(response, request, unauthorized("join with an invite code first"))
 				return
 			}
 
 			result, err := mediatr.Send[queries.FindAgentResult](request.Context(), mediator, queries.FindAgent{Token: token})
 			if errors.Is(err, models.ErrNoAgent) {
-				writeError(response, unauthorized("join with an invite code first"))
+				writeError(response, request, unauthorized("join with an invite code first"))
 				return
 			}
 
 			if err != nil {
-				writeError(response, err)
+				writeError(response, request, err)
 				return
 			}
 
