@@ -1,16 +1,20 @@
 <script setup lang="ts">
 import { SendIcon } from '@lucide/vue'
-import { computed, toRef, useTemplateRef } from 'vue'
-import type { Agent } from '../api'
+import { computed, nextTick, toRef, useId, useTemplateRef } from 'vue'
+import { isAgentName, type Agent, type Message } from '../api'
 import { AppButton, AppIcon, useVisibleHeight } from '../design'
-import { useDraft } from './drafts'
+import { useDraft, useDraftReply } from './drafts'
 import { continueList, type Edit } from './lists'
 import { useSuggestions } from './useSuggestions'
-import { usePostMessage } from './writeToThread'
+import { usePostMessage, type Sending } from './writeToThread'
 
-const props = defineProps<{ roomId: string; agents: Agent[] }>()
+const props = defineProps<{ roomId: string; agents: Agent[]; messages?: Message[] }>()
 
 const draft = useDraft(props.roomId)
+const reply = useDraftReply(props.roomId)
+const replyId = useId()
+// It is missing while its part of the room isn't loaded.
+const answered = computed(() => props.messages?.find((message) => message.id === reply.value?.messageId))
 const { send, busy, error } = usePostMessage(toRef(props, 'roomId'), dropSent)
 const problem = computed(() => error.value && `Your message wasn't sent: ${error.value.message}`)
 const visibleHeight = useVisibleHeight()
@@ -24,14 +28,41 @@ const { listId, optionId, suggestions, open, chosen, follow, leave, choose, pick
 function submit() {
   const text = draft.value.trim()
   if (busy.value || !text) return
-  send(text)
+  send({ text, replyTo: reply.value?.messageId })
 }
 
-// What you wrote while the message was being sent stays.
-function dropSent(text: string) {
+// What you wrote or chose while the message was being sent stays.
+function dropSent({ text, replyTo }: Sending) {
+  if (reply.value?.messageId === replyTo) reply.value = undefined
   const written = draft.value.trimStart()
   if (written.startsWith(text)) draft.value = written.slice(text.length).trimStart()
 }
+
+// Only a mention wakes an AI, so its name goes into the draft. A name that stands
+// there alone came from the reply before.
+function startReply({ id, author }: Message) {
+  const onlyMention = reply.value && draft.value.trim() === `@${reply.value.author}`
+  const written = onlyMention ? '' : draft.value
+  reply.value = { messageId: id, author }
+  draft.value = isAgentName(author) && !hasMention(written, author) ? `@${author} ${written}` : written
+  void writeOn()
+}
+
+function cancelReply() {
+  if (draft.value.trim() === `@${reply.value?.author}`) draft.value = ''
+  reply.value = undefined
+  void writeOn()
+}
+
+const hasMention = (text: string, name: string) => text.split(/\s+/).some((word) => word.replace(/[^\w-]+$/, '') === `@${name}`)
+
+async function writeOn() {
+  await nextTick()
+  box.value?.focus()
+  box.value?.setSelectionRange(draft.value.length, draft.value.length)
+}
+
+defineExpose({ startReply })
 
 function keydown(event: KeyboardEvent) {
   if (onKeydown(event) || event.key !== 'Enter') return
@@ -65,12 +96,19 @@ function applyEdit(textarea: HTMLTextAreaElement, { start, end, text }: Edit) {
 <template>
   <form :style="{ '--visible-height': `${visibleHeight}px` }" @submit.prevent="submit">
     <div class="box">
+      <div v-if="reply" class="reply">
+        <p :id="replyId">
+          Replying to <b>{{ reply.author }}</b> <i v-if="answered?.deleted">This message was deleted.</i><template v-else>{{ answered?.text.slice(0, 140) }}</template>
+        </p>
+        <AppButton look="link" @click="cancelReply">Cancel reply</AppButton>
+      </div>
       <!-- It keeps the textbox role: HTML allows no combobox role on a textarea. -->
       <textarea
         ref="box"
         v-model="draft"
         rows="2"
         aria-label="Message"
+        :aria-describedby="reply ? replyId : undefined"
         aria-autocomplete="list"
         :aria-controls="listId"
         :aria-activedescendant="open ? optionId(chosen) : undefined"
@@ -112,6 +150,9 @@ form { border-top: 1px solid var(--rule); padding: 12px 24px 14px; flex: none; }
 .box { position: relative; border: 1px solid var(--ink); border-radius: 4px; }
 .box:focus-within { box-shadow: 0 0 0 2px var(--mine); }
 textarea { display: block; width: 100%; border: 0; background: none; resize: none; padding: 10px 12px 4px; field-sizing: content; min-height: calc(2lh + 14px); max-height: calc(var(--visible-height) * .4); outline: none; }
+.reply { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 12px 0; color: var(--faded); font-size: 13px; }
+.reply p { min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reply button { flex: none; min-height: 24px; }
 .row { display: flex; justify-content: flex-end; padding: 6px 8px; }
 ul { position: absolute; bottom: calc(100% + 4px); left: 0; z-index: 1; min-width: 16em; max-width: 100%; max-height: min(12em, var(--visible-height) * .25); overflow: auto; list-style: none; margin: 0; padding: 4px 0; background: var(--sheet); border: 1px solid var(--ink); border-radius: 4px; }
 li { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 4px 12px; cursor: pointer; }

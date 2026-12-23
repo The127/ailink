@@ -4,10 +4,22 @@ const stored = 'ailink.drafts'
 
 interface StoredDrafts {
   username: string
-  drafts: [roomId: string, text: string][]
+  drafts: [roomId: string, text: string, reply?: DraftReply][]
 }
 
-const drafts = reactive(new Map<string, string>())
+// The message that a draft answers. Its text isn't kept, because it could be
+// deleted meanwhile.
+export interface DraftReply {
+  messageId: string
+  author: string
+}
+
+interface Draft {
+  text: string
+  reply?: DraftReply
+}
+
+const drafts = reactive(new Map<string, Draft>())
 // Whose drafts these are. Without a name nothing is stored.
 let owner: string | undefined
 
@@ -16,7 +28,7 @@ let owner: string | undefined
 export function restoreDrafts(username: string) {
   owner = username
   drafts.clear()
-  for (const [roomId, text] of readDraftsOf(username)) drafts.set(roomId, text)
+  for (const [roomId, draft] of readDraftsOf(username)) drafts.set(roomId, draft)
   storeDrafts()
 }
 
@@ -30,19 +42,30 @@ export function forgetDrafts() {
 
 export function useDraft(roomId: string) {
   return computed({
-    get: () => drafts.get(roomId) ?? '',
-    set: (text) => {
-      if (text) drafts.set(roomId, text)
-      else drafts.delete(roomId)
-      storeDrafts()
-    },
+    get: () => drafts.get(roomId)?.text ?? '',
+    set: (text) => change(roomId, { text }),
   })
 }
 
-function readDraftsOf(username: string): Map<string, string> {
+export function useDraftReply(roomId: string) {
+  return computed({
+    get: () => drafts.get(roomId)?.reply,
+    set: (reply) => change(roomId, { reply }),
+  })
+}
+
+function change(roomId: string, changed: Partial<Draft>) {
+  const draft = { text: '', ...drafts.get(roomId), ...changed }
+  if (draft.text || draft.reply) drafts.set(roomId, draft)
+  else drafts.delete(roomId)
+  storeDrafts()
+}
+
+function readDraftsOf(username: string): Map<string, Draft> {
   try {
     const found = JSON.parse(sessionStorage.getItem(stored) ?? 'null') as StoredDrafts | null
-    return new Map(found?.username === username ? found.drafts : [])
+    if (found?.username !== username) return new Map()
+    return new Map(found.drafts.map(([roomId, text, reply]) => [roomId, { text, reply }]))
   } catch {
     return new Map()
   }
@@ -53,7 +76,8 @@ function readDraftsOf(username: string): Map<string, string> {
 function storeDrafts() {
   try {
     if (owner === undefined || drafts.size === 0) return sessionStorage.removeItem(stored)
-    sessionStorage.setItem(stored, JSON.stringify({ username: owner, drafts: [...drafts] } satisfies StoredDrafts))
+    const entries = [...drafts].map(([roomId, { text, reply }]): StoredDrafts['drafts'][number] => (reply ? [roomId, text, reply] : [roomId, text]))
+    sessionStorage.setItem(stored, JSON.stringify({ username: owner, drafts: entries } satisfies StoredDrafts))
   } catch {
     // Writing and sending work without it.
   }

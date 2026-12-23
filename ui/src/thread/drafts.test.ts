@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { forgetDrafts, restoreDrafts, useDraft } from './drafts'
+import { forgetDrafts, restoreDrafts, useDraft, useDraftReply } from './drafts'
 
 describe('drafts', () => {
   beforeEach(() => {
@@ -53,6 +53,27 @@ describe('drafts', () => {
     restoreDrafts('karo')
 
     expect(useDraft('r1').value).toBe('')
+  })
+
+  it('keep which message they answer, also without a text, until neither is left', () => {
+    const reply = { messageId: '7', author: 'sam' }
+    useDraftReply('r1').value = reply
+
+    restoreDrafts('karo')
+
+    expect(useDraftReply('r1').value).toEqual(reply)
+    expect(useDraftReply('r2').value).toBeUndefined()
+    useDraftReply('r1').value = undefined
+    expect(sessionStorage).toHaveLength(0)
+  })
+
+  it('come back from before replies were stored', () => {
+    sessionStorage.setItem('ailink.drafts', '{"username":"karo","drafts":[["r1","hello"]]}')
+
+    restoreDrafts('karo')
+
+    expect(useDraft('r1').value).toBe('hello')
+    expect(useDraftReply('r1').value).toBeUndefined()
   })
 
   it('last until the page is left when the storage refuses', () => {

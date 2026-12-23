@@ -38,7 +38,7 @@ describe('deleting a message', () => {
     return {
       page, router, click,
       ask: async () => {
-        await page.get('article button').trigger('click')
+        await page.get('article button[aria-label^="Delete"]').trigger('click')
         await flushPromises()
       },
       tell: async (news: Message[]) => {

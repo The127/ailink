@@ -5,7 +5,7 @@ import MessageItem from './MessageItem.vue'
 import NewMessagesLine from './NewMessagesLine.vue'
 
 defineProps<{ lines: Message[]; approvalsByQuestion: Map<string, Message[]>; answersByQuestion: Map<string, Message>; me: string; agents: Agent[]; firstUnreadId?: string }>()
-defineEmits<{ delete: [messageId: string] }>()
+defineEmits<{ reply: [message: Message]; showMessage: [messageId: string]; delete: [messageId: string] }>()
 </script>
 
 <template>
@@ -15,11 +15,14 @@ defineEmits<{ delete: [messageId: string] }>()
       <EventItem v-if="message.event" :message="message" :me="me" />
       <MessageItem
         v-else
+        :data-message="message.id"
         :message="message"
         :approvals="approvalsByQuestion.get(message.id)"
         :answer="answersByQuestion.get(message.id)"
         :me="me"
         :agents="agents"
+        @reply="$emit('reply', message)"
+        @show-message="$emit('showMessage', $event)"
         @delete="$emit('delete', message.id)"
       />
     </template>

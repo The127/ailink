@@ -28,7 +28,7 @@ describe('MessageComposer', () => {
     await composer.get('textarea').trigger('keydown', { key: 'Enter' })
     await flushPromises()
 
-    expect(post).toHaveBeenCalledWith('r1', 'hello')
+    expect(post).toHaveBeenCalledWith('r1', 'hello', undefined)
     expect(composer.get('textarea').element.value).toBe('')
   })
 
@@ -129,6 +129,107 @@ describe('MessageComposer', () => {
     expect(post).toHaveBeenCalledOnce()
   })
 
+  describe('as a reply', () => {
+    const say = (id: string, author: string, more: Partial<Message> = {}): Message => ({ id, author, text: `text of ${id}`, sentAt: '', ...more })
+    const reply = async (composer: ReturnType<typeof composerWith>, message: Message) => {
+      composer.vm.startReply(message)
+      await flushPromises()
+    }
+    const text = (composer: ReturnType<typeof composerWith>) => composer.get('textarea').element.value
+    const cancel = (composer: ReturnType<typeof composerWith>) => composer.findAll('button').find((button) => button.text() === 'Cancel reply')!.trigger('click')
+
+    it('says which message it answers, sends that, and forgets it', async () => {
+      const post = vi.fn(() => Promise.resolve(sent))
+      const composer = composerWith(post)
+      await composer.setProps({ messages: [say('7', 'sam')] })
+      await composer.get('textarea').setValue('because')
+
+      await reply(composer, say('7', 'sam'))
+      const describedBy = composer.get('textarea').attributes('aria-describedby')
+      expect(composer.get(`[id="${describedBy}"]`).text()).toBe('Replying to sam text of 7')
+      expect(text(composer)).toBe('because')
+      await composer.get('form').trigger('submit')
+      await flushPromises()
+
+      expect(post).toHaveBeenCalledWith('r1', 'because', '7')
+      expect(composer.text()).not.toContain('Replying to')
+    })
+
+    it('can be cancelled without losing the draft', async () => {
+      const post = vi.fn(() => Promise.resolve(sent))
+      const composer = composerWith(post)
+      await composer.get('textarea').setValue('because')
+      await reply(composer, say('7', 'sam'))
+
+      await cancel(composer)
+      expect(text(composer)).toBe('because')
+      await composer.get('form').trigger('submit')
+
+      expect(post).toHaveBeenCalledWith('r1', 'because', undefined)
+    })
+
+    it('stays with the draft of its room', async () => {
+      const show = roomsWith(vi.fn())
+      const composer = show('r1')
+      await reply(composer, say('7', 'sam'))
+      composer.unmount()
+
+      expect(show('r2').text()).not.toContain('Replying to')
+      expect(show('r1').text()).toContain('Replying to sam')
+    })
+
+    it.each([
+      ['because', '@karo/api because'],
+      ['ask @karo/api, please', 'ask @karo/api, please'],
+      ['ask @karo/api-2', '@karo/api ask @karo/api-2'],
+    ])("puts an AI's name into the draft %j once", async (written, expected) => {
+      const composer = composerWith(vi.fn())
+      await composer.get('textarea').setValue(written)
+
+      await reply(composer, say('7', 'karo/api'))
+
+      expect(text(composer)).toBe(expected)
+    })
+
+    it('takes the name out again when nothing else was written', async () => {
+      const composer = composerWith(vi.fn())
+
+      await reply(composer, say('7', 'karo/api'))
+      await reply(composer, say('8', 'sam/web'))
+      expect(text(composer)).toBe('@sam/web ')
+      await cancel(composer)
+
+      expect(text(composer)).toBe('')
+    })
+
+    it('says so when the message is deleted meanwhile, and can still be sent', async () => {
+      const post = vi.fn(() => Promise.resolve(sent))
+      const composer = composerWith(post)
+      await composer.get('textarea').setValue('because')
+      await reply(composer, say('7', 'sam'))
+
+      await composer.setProps({ messages: [say('7', 'sam', { text: '', deleted: true })] })
+      expect(composer.text()).toContain('Replying to sam This message was deleted.')
+      await composer.get('form').trigger('submit')
+
+      expect(post).toHaveBeenCalledWith('r1', 'because', '7')
+    })
+
+    it('keeps another reply that was started while the message was being sent', async () => {
+      let answer: (message: Message) => void = () => {}
+      const composer = composerWith(() => new Promise((resolve) => (answer = resolve)))
+      await composer.get('textarea').setValue('because')
+      await reply(composer, say('7', 'sam'))
+      await composer.get('form').trigger('submit')
+
+      await reply(composer, say('8', 'lea'))
+      answer(sent)
+      await flushPromises()
+
+      expect(composer.text()).toContain('Replying to lea')
+    })
+  })
+
   describe('in a list', () => {
     const shiftEnter = { key: 'Enter', shiftKey: true }
 
@@ -152,7 +253,7 @@ describe('MessageComposer', () => {
       await composer.get('form').trigger('submit')
 
       expect(pressed).toEqual({ value: '1. milk\n2. ', caret: 11, leftToBrowser: false })
-      expect(post).toHaveBeenCalledWith('r1', '1. milk\n2.')
+      expect(post).toHaveBeenCalledWith('r1', '1. milk\n2.', undefined)
     })
 
     it('ends the list on Shift+Enter in an empty item', async () => {
@@ -168,7 +269,7 @@ describe('MessageComposer', () => {
 
       await pressIn(composerWith(post), '- milk', { key: 'Enter' })
 
-      expect(post).toHaveBeenCalledWith('r1', '- milk')
+      expect(post).toHaveBeenCalledWith('r1', '- milk', undefined)
     })
 
     it.each([

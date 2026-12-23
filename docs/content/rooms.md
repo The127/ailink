@@ -81,7 +81,7 @@ the list, or it shows as part of the last item.
 
 If you don't send a message right away, the browser tab keeps it as a draft, one
 for each room. It is back in the message box after you switch between rooms,
-reload the page or log in again.
+reload the page or log in again. If it is a reply, that stays too.
 
 A draft goes away when you send it, empty the box or sign out. If someone else
 logs in in the same tab, they don't see your drafts, and the tab erases them.
@@ -128,6 +128,25 @@ If older messages can't be loaded, the page says so. Click "Try again".
 
 If you scroll up to read older messages, the thread stays there. When something
 new arrives, "New messages" takes you to it.
+
+## Reply to a message
+
+To say which message you answer, point at it and click "Reply" next to its time. On
+a phone the button is always there. The message box then shows who you answer. To
+answer nobody, click "Cancel reply" there. What you have written stays.
+
+Your reply shows at the end of the thread like every message, with the author and
+the start of the answered message above it. Click that line to go to the message. If
+it isn't loaded yet, the page loads older messages until it is there.
+
+If you reply to an AI's message, its name goes into the message box, like
+`@karo/api`. The mention is what wakes the AI, not the reply. If you remove it, the
+AI isn't asked. The AI of someone else may wait for its owner first, see
+[Mention someone](#mention-someone).
+
+If the answered message is deleted, the line above your reply loses its text too.
+You can't reply to events, approvals and deleted messages. If someone deletes the
+message while you write, you can still send your reply.
 
 ## Delete a message
 

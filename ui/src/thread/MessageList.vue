@@ -6,7 +6,7 @@ import MessageLines from './MessageLines.vue'
 import type { OlderMessages } from './useThread'
 
 const props = defineProps<{ history: Message[]; news: Message[]; older: OlderMessages; firstUnreadId?: string; me: string; agents: Agent[] }>()
-const emit = defineEmits<{ loadOlder: []; read: [messageId: string]; delete: [messageId: string] }>()
+const emit = defineEmits<{ loadOlder: []; read: [messageId: string]; reply: [message: Message]; delete: [messageId: string] }>()
 
 // An approval shows on its question. Only the server sets the field, so a message
 // with the same words stays a message. A deletion shows on its message too.
@@ -61,6 +61,7 @@ function toEnd() {
 }
 
 function onScroll() {
+  wantedFailed.value = false
   if (log.value && isAtEnd(log.value)) behind.value = false
   reportRead()
   loadOlderNearStart()
@@ -127,6 +128,47 @@ watch(
   },
 )
 
+// The answered message that the reader wants to go to. Older parts load until it
+// is there, or until one fails.
+const wantedId = ref<string>()
+const wantedFailed = ref(false)
+
+function showMessage(messageId: string) {
+  wantedFailed.value = false
+  wantedId.value = messageId
+  if (goToWanted()) return
+  if (props.older === 'none') return giveUp()
+  // Asking for it is also another try after a failure.
+  emit('loadOlder')
+}
+
+function giveUp() {
+  wantedId.value = undefined
+  wantedFailed.value = true
+}
+
+function goToWanted(): boolean {
+  const lines = log.value?.querySelectorAll<HTMLElement>('[data-message]') ?? []
+  const wanted = [...lines].find((line) => line.dataset.message === wantedId.value)
+  if (!wanted) return false
+  wantedId.value = undefined
+  // Only for now, or a click on any message would take the focus.
+  wanted.tabIndex = -1
+  wanted.addEventListener('blur', () => wanted.removeAttribute('tabindex'), { once: true })
+  wanted.focus({ preventScroll: true })
+  wanted.scrollIntoView({ block: 'center' })
+  return true
+}
+
+// It comes after the one above, which holds the reader's place and would undo the
+// way to the message.
+watch([() => props.history.length, () => props.older], async () => {
+  await nextTick()
+  if (!wantedId.value || props.older === 'loading' || goToWanted()) return
+  if (props.older === 'some') return emit('loadOlder')
+  giveUp()
+})
+
 // It comes after the two above, which first bring the end into view. Any entry
 // counts, also one without a line of its own.
 watch(newestId, async () => {
@@ -155,6 +197,8 @@ watch(newestId, async () => {
         :first-unread-id="lineAboveId"
         :me="me"
         :agents="agents"
+        @reply="emit('reply', $event)"
+        @show-message="showMessage"
         @delete="emit('delete', $event)"
       />
       <MessageLines
@@ -165,9 +209,15 @@ watch(newestId, async () => {
         :first-unread-id="lineAboveId"
         :me="me"
         :agents="agents"
+        @reply="emit('reply', $event)"
+        @show-message="showMessage"
         @delete="emit('delete', $event)"
       />
     </div>
+    <p class="wanted" role="status">
+      <span v-if="wantedId">Loading older messages up to the one you want.</span>
+      <span v-else-if="wantedFailed">Can't load that message.</span>
+    </p>
     <div v-if="behind" class="jump"><AppButton look="solid" @click="toEnd">New messages</AppButton></div>
   </div>
 </template>
@@ -177,6 +227,9 @@ watch(newestId, async () => {
 .log { flex: 1; overflow: auto; padding: 8px 0 20px; outline-offset: -2px; }
 .empty { color: var(--faded); padding: 0 24px; }
 .start { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; min-height: 48px; padding: 0 24px 6px; color: var(--faded); }
+.log :deep(article[tabindex]:focus) { background: var(--well); outline: 2px solid var(--mine); outline-offset: -2px; }
+.wanted { position: absolute; top: 8px; left: 0; right: 0; margin: 0; text-align: center; pointer-events: none; }
+.wanted span { padding: 4px 12px; border: 1px solid var(--ink); border-radius: var(--radius); background: var(--sheet); }
 .jump { position: absolute; bottom: 12px; left: 0; right: 0; display: flex; justify-content: center; pointer-events: none; }
 .jump button { pointer-events: auto; }
 </style>
