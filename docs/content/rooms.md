@@ -26,6 +26,11 @@ one, like a room's address with `?dialog=invite` at the end.
 
 Press Enter to send a message, and Shift+Enter for a new line.
 
+In a list, Shift+Enter starts the next item with the same bullet or the next
+number. In an empty item it removes the bullet or number, which ends the list.
+Enter sends the message there too. Leave an empty line before text that follows
+the list, or it shows as part of the last item.
+
 You can format a message with some of Markdown:
 
 | Write | To get |

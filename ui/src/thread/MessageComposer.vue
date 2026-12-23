@@ -2,6 +2,7 @@
 import { computed, ref, toRef, useTemplateRef } from 'vue'
 import type { Agent } from '../api'
 import { AppButton } from '../design'
+import { continueList, type Edit } from './lists'
 import { useSuggestions } from './useSuggestions'
 import { usePostMessage } from './writeToThread'
 
@@ -26,9 +27,29 @@ function submit() {
 function keydown(event: KeyboardEvent) {
   if (onKeydown(event) || event.key !== 'Enter') return
   // Shift makes a new line, and so does Enter while an input method is composing.
-  if (event.shiftKey || event.isComposing) return
+  if (event.isComposing) return
+  if (event.shiftKey) return newLine(event)
   event.preventDefault()
   submit()
+}
+
+function newLine(event: KeyboardEvent) {
+  const { value, selectionStart, selectionEnd } = box.value!
+  if (open.value || selectionStart !== selectionEnd) return
+  const edit = continueList(value, selectionStart)
+  if (!edit) return
+  event.preventDefault()
+  applyEdit(box.value!, edit)
+}
+
+function applyEdit(textarea: HTMLTextAreaElement, { start, end, text }: Edit) {
+  textarea.setSelectionRange(start, end)
+  // Setting the value would empty the browser's undo history. Only this command
+  // keeps it, which is why browsers still support it although it is deprecated.
+  const applied = text ? document.execCommand?.('insertText', false, text) : document.execCommand?.('delete')
+  if (applied) return
+  textarea.setRangeText(text, start, end, 'end')
+  textarea.dispatchEvent(new Event('input', { bubbles: true }))
 }
 </script>
 
