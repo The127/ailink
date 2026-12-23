@@ -33,5 +33,5 @@ const Content = () => content.value
 .text :deep(pre code) { padding: 0; overflow-wrap: normal; }
 .text :deep(a) { color: var(--mine); }
 .text :deep(.at) { font-weight: 700; }
-.text :deep(.at.mine) { background: var(--wait); color: var(--wait-ink); padding: 0 var(--space-tight); border-radius: 2px; }
+.text :deep(.at.mine) { background: var(--wait); color: var(--wait-ink); padding: 0 var(--space-tight); border-radius: var(--radius); }
 </style>

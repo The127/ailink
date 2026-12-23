@@ -33,7 +33,7 @@ onBeforeUnmount(() => drawer.value?.close())
 <style scoped>
 dialog { margin: 0; border: 0; padding: 0; width: min(320px, 86vw); height: 100dvh; max-height: none; background: var(--paper); color: var(--ink); transition: translate .18s ease-out; }
 dialog.right { margin-left: auto; }
-dialog::backdrop { background: rgba(10, 12, 18, .45); }
+dialog::backdrop { background: var(--shade); }
 .content { display: flex; flex-direction: column; height: 100%; overflow: auto; }
 .close { display: flex; justify-content: flex-end; padding: var(--space-tight) var(--space-medium) 0; }
 .close button { min-width: 44px; min-height: 44px; }

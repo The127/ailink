@@ -22,6 +22,8 @@
   --code-removed: light-dark(#b3261e, #ff8a80);
   --wait: #ffd643;
   --wait-ink: #1d1600;
+  --shade: rgba(10, 12, 18, .45);
+  --shadow: rgba(0, 0, 0, .18);
   --body: "Atkinson Hyperlegible Next", ui-sans-serif, system-ui, sans-serif;
   --mono: "Atkinson Hyperlegible Mono", ui-monospace, Menlo, monospace;
   --text-small: 13px;
@@ -36,6 +38,7 @@
   --space-large: 16px;
   --space-wide: 24px;
   --radius: 3px;
+  --radius-home: 10px;
 }
 :root[data-theme="light"] { color-scheme: light; }
 :root[data-theme="dark"] { color-scheme: dark; }
