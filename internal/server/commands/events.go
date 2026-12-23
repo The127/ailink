@@ -3,6 +3,7 @@ package commands
 import (
 	"ailink/internal/server/models"
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/gofrs/uuid/v5"
@@ -17,6 +18,20 @@ func newEvent(idGenerator uuid.Generator, roomID uuid.UUID, author, event string
 	}
 
 	return &models.Message{ID: id, RoomID: roomID, Author: author, SentAt: occurredAt, Event: &event}, nil
+}
+
+// addEvent makes the event part of the session's next save.
+func addEvent(session *linq.Session, idGenerator uuid.Generator, roomID uuid.UUID, author, event string, occurredAt time.Time) error {
+	message, err := newEvent(idGenerator, roomID, author, event, occurredAt)
+	if err != nil {
+		return err
+	}
+
+	if err := session.Add(message); err != nil {
+		return fmt.Errorf("storing the event: %w", err)
+	}
+
+	return nil
 }
 
 // insertAsPerson stores a person's message, and before it, if it is their first
@@ -36,7 +51,7 @@ func insertAsPerson(ctx context.Context, db *linq.DB, idGenerator uuid.Generator
 				return models.PersonJoin{RoomID: storedMessage.RoomID, JoiningPerson: storedMessage.JoiningPerson}
 			})
 		if err != nil {
-			return err
+			return fmt.Errorf("storing the event: %w", err)
 		}
 
 		return insert(ctx, transaction, message)

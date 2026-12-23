@@ -85,11 +85,11 @@ func (handler *JoinRoomHandler) Handle(ctx context.Context, command JoinRoom) (J
 		return err
 	}
 
-	err = saveWithRetry(ctx, handler.db, join)
+	err = saveWithRetry(ctx, handler.db, "adding the AI", join)
 	// Another session added the AI after this one found none. It used up its
 	// own code to do so, so this ends.
 	for errors.Is(err, linq.ErrUniqueViolation) && ctx.Err() == nil {
-		err = saveWithRetry(ctx, handler.db, join)
+		err = saveWithRetry(ctx, handler.db, "adding the AI", join)
 	}
 
 	if err != nil {
@@ -157,14 +157,14 @@ func (handler *JoinRoomHandler) addOrReplace(ctx context.Context, session *linq.
 		return nil, fmt.Errorf("reading the AI: %w", err)
 	}
 
-	joined, err := newEvent(handler.idGenerator, newcomer.RoomID, newcomer.FullName(), models.Joined, handler.clock.Now().UTC())
+	if err := session.Add(&newcomer); err != nil {
+		return nil, fmt.Errorf("adding the AI: %w", err)
+	}
+
+	err = addEvent(session, handler.idGenerator, newcomer.RoomID, newcomer.FullName(), models.Joined, handler.clock.Now().UTC())
 	if err != nil {
 		return nil, err
 	}
 
-	if err := session.Add(&newcomer); err != nil {
-		return nil, err
-	}
-
-	return &newcomer, session.Add(joined)
+	return &newcomer, nil
 }

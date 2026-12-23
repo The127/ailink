@@ -4,6 +4,7 @@ import (
 	"ailink/internal/server/models"
 	"context"
 	"errors"
+	"fmt"
 
 	"github.com/gofrs/uuid/v5"
 
@@ -24,15 +25,24 @@ func positionOf(ctx context.Context, db *linq.DB, roomID, messageID uuid.UUID) (
 		return 0, models.ErrNoMessage
 	}
 
-	return message.Position, err
+	if err != nil {
+		return 0, fmt.Errorf("reading the message: %w", err)
+	}
+
+	return message.Position, nil
 }
 
 // messagesAfter is what the thread holds after a position, the oldest first.
 func messagesAfter(ctx context.Context, db *linq.DB, roomID uuid.UUID, position int) ([]models.Message, error) {
-	return db.NewSession().Source[models.Message]().AsNoTracking().
+	messages, err := db.NewSession().Source[models.Message]().AsNoTracking().
 		Where(func(storedMessage models.Message) bool {
 			return storedMessage.RoomID == roomID && storedMessage.Position > position
 		}).
 		OrderBy(func(storedMessage models.Message) any { return storedMessage.Position }).
 		ToList(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("reading the thread: %w", err)
+	}
+
+	return messages, nil
 }

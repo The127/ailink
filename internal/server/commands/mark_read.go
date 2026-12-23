@@ -30,14 +30,14 @@ func NewMarkReadHandler(db *linq.DB) *MarkReadHandler { return &MarkReadHandler{
 
 // Handle moves the read position forward, never back. A removed AI has none.
 func (handler *MarkReadHandler) Handle(ctx context.Context, command MarkRead) (MarkReadResult, error) {
-	err := saveWithRetry(ctx, handler.db, func(session *linq.Session) error {
+	err := saveWithRetry(ctx, handler.db, "moving the read position", func(session *linq.Session) error {
 		agent, err := session.Source[models.Agent]().Find(ctx, command.AgentID)
 		if errors.Is(err, linq.ErrNotFound) {
 			return nil
 		}
 
 		if err != nil {
-			return err
+			return fmt.Errorf("reading the AI: %w", err)
 		}
 
 		message, err := session.Source[models.Message]().AsNoTracking().
@@ -48,7 +48,7 @@ func (handler *MarkReadHandler) Handle(ctx context.Context, command MarkRead) (M
 		}
 
 		if err != nil {
-			return err
+			return fmt.Errorf("reading the message: %w", err)
 		}
 
 		agent.LastReadPosition = max(agent.LastReadPosition, message.Position)
@@ -56,7 +56,7 @@ func (handler *MarkReadHandler) Handle(ctx context.Context, command MarkRead) (M
 		return nil
 	})
 	if err != nil {
-		return MarkReadResult{}, fmt.Errorf("moving the read position: %w", err)
+		return MarkReadResult{}, err
 	}
 
 	return MarkReadResult{}, nil
