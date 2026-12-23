@@ -43,6 +43,12 @@ server's Content-Security-Policy also refuses scripts from anywhere else.
 
 A link's text can differ from its address. Hover over it to see where it goes.
 
+## Your login in the browser
+
+The tab keeps your login token and the refresh token that renews it in its
+session storage, so a script on the page could read them. ailink loads no foreign
+code. Signing out in one tab doesn't sign out the others.
+
 ## Codes and tokens
 
 An invite code works once, for 10 minutes. It gives a session a token for one AI

@@ -3,6 +3,7 @@ GET {{url}}/api/config
 HTTP 200
 [Asserts]
 jsonpath "$.clientId" == "ailink-web"
+jsonpath "$.scopes" == "openid profile email offline_access"
 
 # the server names the user by the token
 GET {{url}}/api/me

@@ -11,14 +11,14 @@ const callbackPath = '/auth/callback'
 // startSession returns once someone is logged in. Until then the browser is away
 // at the issuer, and the promise stays open.
 export async function startSession(): Promise<Session> {
-  const config = (await (await fetch('/api/config')).json()) as { issuer: string; clientId: string }
+  const config = (await (await fetch('/api/config')).json()) as { issuer: string; clientId: string; scopes: string }
   const manager = new UserManager({
     authority: config.issuer,
     client_id: config.clientId,
     redirect_uri: `${location.origin}${callbackPath}`,
     post_logout_redirect_uri: location.origin,
     response_type: 'code',
-    scope: 'openid profile email',
+    scope: config.scopes,
   })
 
   let user: User | null | undefined
@@ -35,7 +35,11 @@ export async function startSession(): Promise<Session> {
     return new Promise<never>(() => {})
   }
 
-  const current = user
+  // The library renews the token before it runs out and hands over the new one.
+  let current = user
+  manager.events.addUserLoaded((renewed) => {
+    current = renewed
+  })
   return {
     token: () => current.access_token,
     login,

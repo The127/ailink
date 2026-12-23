@@ -63,7 +63,7 @@ func bearerToken(r *http.Request) (string, bool) {
 }
 
 func (s server) getConfig(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, map[string]string{"issuer": s.config.Issuer, "clientId": s.config.ClientID})
+	writeJSON(w, map[string]string{"issuer": s.config.Issuer, "clientId": s.config.ClientID, "scopes": s.config.Scopes})
 }
 
 func (s server) getMe(w http.ResponseWriter, _ *http.Request, username string) {

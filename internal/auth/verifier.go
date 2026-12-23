@@ -3,7 +3,6 @@ package auth
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"regexp"
 
@@ -14,39 +13,39 @@ import (
 // or an @, which would break mentions.
 var usernamePattern = regexp.MustCompile(`^[\w.-]+$`)
 
-// Verifier checks access tokens of one issuer for one client.
+// Verifier checks access tokens of one issuer for one audience. They have to be
+// JWTs, so they can be checked like ID tokens.
 type Verifier struct {
-	tokens *oidc.IDTokenVerifier
+	tokens        *oidc.IDTokenVerifier
+	usernameClaim string
 }
 
 // NewVerifier reads the issuer's keys from its discovery document.
-func NewVerifier(ctx context.Context, issuer, clientID string) (*Verifier, error) {
+func NewVerifier(ctx context.Context, issuer, audience, usernameClaim string) (*Verifier, error) {
 	provider, err := oidc.NewProvider(ctx, issuer)
 	if err != nil {
 		return nil, fmt.Errorf("reaching the issuer %s: %w", issuer, err)
 	}
 
-	return &Verifier{tokens: provider.Verifier(&oidc.Config{ClientID: clientID})}, nil
+	return &Verifier{tokens: provider.Verifier(&oidc.Config{ClientID: audience}), usernameClaim: usernameClaim}, nil
 }
 
-// Username returns who the token belongs to. Keyline signs access tokens as
-// JWTs, so they are checked like ID tokens.
+// Username returns who the token belongs to.
 func (v *Verifier) Username(ctx context.Context, token string) (string, error) {
 	verified, err := v.tokens.Verify(ctx, token)
 	if err != nil {
 		return "", err
 	}
 
-	var claims struct {
-		PreferredUsername string `json:"preferred_username"`
-	}
+	var claims map[string]any
 	if err := verified.Claims(&claims); err != nil {
 		return "", err
 	}
 
-	if !usernamePattern.MatchString(claims.PreferredUsername) {
-		return "", errors.New("the token has no usable username")
+	username, _ := claims[v.usernameClaim].(string)
+	if !usernamePattern.MatchString(username) {
+		return "", fmt.Errorf("the claim %q holds no usable username", v.usernameClaim)
 	}
 
-	return claims.PreferredUsername, nil
+	return username, nil
 }

@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test'
 
-// Needs the local Keyline from dev/, and a built app and server.
+// Needs `just dev-up`, and a built app and server.
 export default defineConfig({
   testDir: 'e2e',
   use: { baseURL: 'http://localhost:8765', channel: 'chrome', viewport: { width: 1280, height: 800 } },

@@ -36,6 +36,12 @@ type Database struct {
 type OIDC struct {
 	Issuer   string `koanf:"issuer"`
 	ClientID string `koanf:"client_id"`
+	// Audience is what an access token has to be issued for. It is the client ID
+	// if unset.
+	Audience      string `koanf:"audience"`
+	UsernameClaim string `koanf:"username_claim"`
+	// Scopes is what the browser asks for, with spaces between them.
+	Scopes string `koanf:"scopes"`
 }
 
 // UI holds where the built browser app is.
@@ -46,8 +52,12 @@ type UI struct {
 var defaults = Config{
 	ListenAddress: "127.0.0.1:8765",
 	Database:      Database{Path: "ailink.db"},
-	OIDC:          OIDC{ClientID: "ailink-web"},
-	UI:            UI{Dir: "ui/dist"},
+	OIDC: OIDC{
+		ClientID: "ailink-web", UsernameClaim: "preferred_username",
+		// offline_access is how the standard asks for a refresh token.
+		Scopes: "openid profile email offline_access",
+	},
+	UI: UI{Dir: "ui/dist"},
 }
 
 // Load reads the settings from environ, in the form os.Environ returns. An
@@ -57,6 +67,10 @@ func Load(environ []string) (Config, error) {
 	config, mistakes, err := read(environ)
 	if err != nil {
 		return Config{}, err
+	}
+
+	if config.OIDC.Audience == "" {
+		config.OIDC.Audience = config.OIDC.ClientID
 	}
 
 	mistakes = append(mistakes, validate(config)...)

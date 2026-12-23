@@ -13,7 +13,7 @@ nav = [
   { "Running ailink" = [
     { "Run the server" = "run.md" },
     { "Configuration" = "config.md" },
-    { "Login with Keyline" = "keyline.md" },
+    { "Set up the login" = "login.md" },
     { "Running under systemd" = "systemd.md" },
     { "Releases" = "releases.md" },
   ] },

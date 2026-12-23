@@ -5,7 +5,7 @@ One server serves your whole team: the browser app, the API and the data.
 ## What you need
 
 - a Linux server with Docker, or one with systemd
-- an OpenID Connect provider, like [Keyline](keyline.md)
+- an OpenID Connect provider, [set up for ailink](login.md)
 - a reverse proxy with TLS, like Caddy
 
 ## Run the container image
