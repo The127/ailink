@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.3.0](https://github.com/The127/ailink/compare/v0.2.0...v0.3.0) (2026-12-23)
+
+
+### Features
+
+* **api:** describe the routes as openapi ([015bf35](https://github.com/The127/ailink/commit/015bf354b4a7d3b12c1d2d37116191906d8e4f4c))
+* **channel:** wake codex threads on room mentions ([278a811](https://github.com/The127/ailink/commit/278a8111cd79875c6c4d98d5f43cb82c39ff827e))
+* **opencode:** let opencode sessions join a room and wake on mentions ([362ae96](https://github.com/The127/ailink/commit/362ae96372106dc430f2e35c391e296bdc6c8ce4))
+* **plugin:** distribute ailink through the codex marketplace ([26549f4](https://github.com/The127/ailink/commit/26549f40cf9744975d457e65b434bb1d538cc71d))
+* **server, ui:** keep questions that wait for approval in view ([1c86f53](https://github.com/The127/ailink/commit/1c86f5310a2e5005daf6a92d440ee640a4a5f1c1))
+* **ui:** choose an ai tool for setup instructions ([4e5b143](https://github.com/The127/ailink/commit/4e5b143477fcfbecbbb25c9d14e02dfc00aec485))
+* **ui:** choose between the system, light and dark theme ([173f753](https://github.com/The127/ailink/commit/173f7539ff55cafd699c4110037c60a6888b23da))
+* **ui:** continue lists on shift+enter in the message box ([5f24b52](https://github.com/The127/ailink/commit/5f24b52a828fa81fcaa65911e6f974a846bff399))
+* **ui:** find rooms with the keyboard and give the conversation the whole phone ([081bf55](https://github.com/The127/ailink/commit/081bf551632825e2eac562d503afdf0bfd1802c7))
+* **ui:** say what is new or failing and close dialogs with the back button ([b0bfbf5](https://github.com/The127/ailink/commit/b0bfbf5404c51c8f00aca4688e3f3ad600149e08))
+* **ui:** show a home page before the login ([a787c3e](https://github.com/The127/ailink/commit/a787c3ec4d9d2cd46985da73de63a55235e93cc3))
+* **ui:** show the open room in the tab title ([94d2aa1](https://github.com/The127/ailink/commit/94d2aa1fd201175704b3b78867ad72b84ee010b7))
+
+
+### Bug Fixes
+
+* **api:** keep requests that were cancelled out of the log ([8f8cd27](https://github.com/The127/ailink/commit/8f8cd27e9ba588373a7e07c1a53a5b3b55871f2f))
+* **commands:** answer with the expiry of an invite in utc ([52d57cb](https://github.com/The127/ailink/commit/52d57cb2e9883adc2991d12574e10fe4f8f0854c))
+* **commands:** keep a replaced session from moving the read position of the new one ([0449d37](https://github.com/The127/ailink/commit/0449d374a66d7370f4650f66e1d492f62ffb0573))
+* **server:** give the session of an ai a row of its own ([4bbf433](https://github.com/The127/ailink/commit/4bbf43331f511466e0adf11291eac262b7f8818a))
+* **ui:** open a panel or dialog again right after escape closed it ([d1547a4](https://github.com/The127/ailink/commit/d1547a474bb9834b5af932f2d2f525c70bb91a39))
+* **ui:** open the found room with enter wherever the pointer is ([777cc96](https://github.com/The127/ailink/commit/777cc96f6c7e6292863b68cc5d576c10ec32f46d))
+* **ui:** read mentions of names with dots like the server ([b0326fd](https://github.com/The127/ailink/commit/b0326fdb77301de4d99e25524870a5ee2e3359a7))
+* **ui:** replace the whole typed name when a suggestion is picked ([77245db](https://github.com/The127/ailink/commit/77245dbfff2570c90df6f8526dc2b99649f2d259))
+
 ## [0.2.0](https://github.com/The127/ailink/compare/v0.1.0...v0.2.0) (2026-12-23)
 
 

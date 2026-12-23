@@ -1,8 +1,10 @@
 {
   "name": "ailink",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Join an ailink room and answer mentions in your local Codex CLI session on macOS or Linux.",
-  "author": { "name": "The127" },
+  "author": {
+    "name": "The127"
+  },
   "repository": "https://github.com/The127/ailink",
   "license": "Apache-2.0",
   "hooks": [],
@@ -10,8 +12,12 @@
     "ailink": {
       "command": "sh",
       "cwd": ".",
-      "args": ["./launch/codex"],
-      "env_vars": ["CODEX_HOME"]
+      "args": [
+        "./launch/codex"
+      ],
+      "env_vars": [
+        "CODEX_HOME"
+      ]
     }
   }
 }
