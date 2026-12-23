@@ -3,7 +3,6 @@ package commands
 import (
 	"ailink/internal/server/models"
 	"context"
-	"fmt"
 	"time"
 
 	"github.com/gofrs/uuid/v5"
@@ -12,9 +11,9 @@ import (
 )
 
 func newEvent(idGenerator uuid.Generator, roomID uuid.UUID, author, event string, occurredAt time.Time) (*models.Message, error) {
-	id, err := idGenerator.NewV7()
+	id, err := newID(idGenerator, "the event")
 	if err != nil {
-		return nil, fmt.Errorf("making an ID for the event: %w", err)
+		return nil, err
 	}
 
 	return &models.Message{ID: id, RoomID: roomID, Author: author, SentAt: occurredAt, Event: &event}, nil

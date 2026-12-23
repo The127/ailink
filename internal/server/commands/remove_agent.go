@@ -24,14 +24,14 @@ type RemoveAgentResult struct{}
 
 // RemoveAgentHandler handles RemoveAgent.
 type RemoveAgentHandler struct {
-	db    *linq.DB
-	clock clock.Service
-	ids   uuid.Generator
+	db          *linq.DB
+	clock       clock.Service
+	idGenerator uuid.Generator
 }
 
 // NewRemoveAgentHandler returns the handler.
 func NewRemoveAgentHandler(db *linq.DB, clock clock.Service, idGenerator uuid.Generator) *RemoveAgentHandler {
-	return &RemoveAgentHandler{db: db, clock: clock, ids: idGenerator}
+	return &RemoveAgentHandler{db: db, clock: clock, idGenerator: idGenerator}
 }
 
 // Handle removes the AI and records that it left, in one save. The AI has a
@@ -51,7 +51,7 @@ func (handler *RemoveAgentHandler) Handle(ctx context.Context, command RemoveAge
 			return fmt.Errorf("reading the AI: %w", err)
 		}
 
-		left, err := newEvent(handler.ids, agent.RoomID, agent.FullName(), models.Left, handler.clock.Now().UTC())
+		left, err := newEvent(handler.idGenerator, agent.RoomID, agent.FullName(), models.Left, handler.clock.Now().UTC())
 		if err != nil {
 			return err
 		}

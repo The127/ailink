@@ -24,21 +24,21 @@ type OpenRoomResult struct {
 
 // OpenRoomHandler handles OpenRoom.
 type OpenRoomHandler struct {
-	db    *linq.DB
-	clock clock.Service
-	ids   uuid.Generator
+	db          *linq.DB
+	clock       clock.Service
+	idGenerator uuid.Generator
 }
 
 // NewOpenRoomHandler returns the handler.
 func NewOpenRoomHandler(db *linq.DB, clock clock.Service, idGenerator uuid.Generator) *OpenRoomHandler {
-	return &OpenRoomHandler{db: db, clock: clock, ids: idGenerator}
+	return &OpenRoomHandler{db: db, clock: clock, idGenerator: idGenerator}
 }
 
 // Handle creates the room.
 func (handler *OpenRoomHandler) Handle(ctx context.Context, command OpenRoom) (OpenRoomResult, error) {
-	id, err := handler.ids.NewV7()
+	id, err := newID(handler.idGenerator, "the room")
 	if err != nil {
-		return OpenRoomResult{}, fmt.Errorf("making an ID for the room: %w", err)
+		return OpenRoomResult{}, err
 	}
 
 	room := &models.Room{ID: id, Name: command.Name, OpenedBy: command.OpenedBy, OpenedAt: handler.clock.Now().UTC()}
