@@ -27,6 +27,10 @@ export type Config = {
     scopes: string;
 };
 
+export type IgnoreQuestion = {
+    agent: string;
+};
+
 export type Invite = {
     code: string;
     expiresAt: string;
@@ -57,7 +61,17 @@ export type Message = {
     author: string;
     event?: 'joined' | 'left';
     id: Uuid;
+    mentions?: Array<string>;
     sentAt: string;
+    text: string;
+};
+
+export type OpenQuestion = {
+    agent: string;
+    askedAt: string;
+    from: string;
+    messageId: Uuid;
+    roomId: Uuid;
     text: string;
 };
 
@@ -212,6 +226,31 @@ export type GetMeResponses = {
 };
 
 export type GetMeResponse = GetMeResponses[keyof GetMeResponses];
+
+export type ListOpenQuestionsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/questions';
+};
+
+export type ListOpenQuestionsErrors = {
+    /**
+     * Why the request was refused, in one line
+     */
+    default: string;
+};
+
+export type ListOpenQuestionsError = ListOpenQuestionsErrors[keyof ListOpenQuestionsErrors];
+
+export type ListOpenQuestionsResponses = {
+    /**
+     * OK
+     */
+    200: Array<OpenQuestion>;
+};
+
+export type ListOpenQuestionsResponse = ListOpenQuestionsResponses[keyof ListOpenQuestionsResponses];
 
 export type ListRoomsData = {
     body?: never;
@@ -429,3 +468,29 @@ export type ApproveQuestionResponses = {
 };
 
 export type ApproveQuestionResponse = ApproveQuestionResponses[keyof ApproveQuestionResponses];
+
+export type IgnoreQuestionData = {
+    body: IgnoreQuestion;
+    path: {
+        room: Uuid;
+        message: Uuid;
+    };
+    query?: never;
+    url: '/api/rooms/{room}/messages/{message}/ignored';
+};
+
+export type IgnoreQuestionErrors = {
+    /**
+     * Why the request was refused, in one line
+     */
+    default: string;
+};
+
+export type IgnoreQuestionError = IgnoreQuestionErrors[keyof IgnoreQuestionErrors];
+
+export type IgnoreQuestionResponses = {
+    /**
+     * OK
+     */
+    200: unknown;
+};

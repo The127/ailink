@@ -38,30 +38,11 @@ func NewApproveQuestionHandler(db *linq.DB, clock clock.Service, idGenerator uui
 }
 
 // Handle writes the approval into the thread as the owner's message, which wakes
-// the AI. Messages never change, so what is checked here stays true. The
-// database refuses a second approval.
+// the AI. The database refuses a second approval.
 func (handler *ApproveQuestionHandler) Handle(ctx context.Context, command ApproveQuestion) (ApproveQuestionResult, error) {
-	agent, err := handler.db.NewSession().Source[models.Agent]().AsNoTracking().
-		Where(models.AgentWithKey(models.AgentKey{RoomID: command.RoomID, Owner: command.Owner, Name: command.AgentName})).
-		First(ctx)
+	question, name, err := readQuestion(ctx, handler.db, questionTo(command))
 	if err != nil {
-		return ApproveQuestionResult{}, models.AgentReadError(err)
-	}
-
-	question, err := handler.db.NewSession().Source[models.Message]().AsNoTracking().
-		Where(models.MessageInRoom(command.RoomID, command.MessageID)).
-		First(ctx)
-	if errors.Is(err, linq.ErrNotFound) {
-		return ApproveQuestionResult{}, models.ErrNoQuestion
-	}
-
-	if err != nil {
-		return ApproveQuestionResult{}, fmt.Errorf("reading the question: %w", err)
-	}
-
-	name := agent.FullName()
-	if !question.Asks(name) {
-		return ApproveQuestionResult{}, models.ErrNoQuestion
+		return ApproveQuestionResult{}, err
 	}
 
 	id, err := newID(handler.idGenerator, "the approval")

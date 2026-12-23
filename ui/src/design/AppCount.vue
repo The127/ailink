@@ -1,0 +1,11 @@
+<script setup lang="ts">
+defineProps<{ count: number; label: string }>()
+</script>
+
+<template>
+  <span v-if="count > 0" class="count" role="img" :aria-label="`${count} ${label}`" :title="`${count} ${label}`">{{ count }}</span>
+</template>
+
+<style scoped>
+.count { flex: none; background: var(--wait); color: var(--wait-ink); border-radius: 2px; padding: 0 6px; font: 700 12px/18px var(--mono); }
+</style>

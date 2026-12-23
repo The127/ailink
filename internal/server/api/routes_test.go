@@ -37,6 +37,8 @@ var (
 		"GET " + roomPath + "/messages",
 		"POST " + roomPath + "/messages",
 		"POST " + messagePath + "/approvals",
+		"POST " + messagePath + "/ignored",
+		"GET /api/questions",
 		"POST " + roomPath + "/invites",
 		"GET " + roomPath + "/agents",
 		"DELETE " + agentPath,

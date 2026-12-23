@@ -41,29 +41,30 @@ function safeAddress(address: string): string | undefined {
   }
 }
 
-// An @ at the start of a piece of text only counts if nothing but space comes
-// before it, which is how the server decides who a message wakes.
-function highlight(text: string, me: string, startsAfterSpace: boolean): VNodeChild[] {
-  // The stand-in keeps an @ at the start from counting.
-  const pieces = splitMentions(startsAfterSpace ? text : `.${text}`, me)
-  if (!startsAfterSpace) pieces[0] = { text: pieces[0].text.slice(1) }
-  return pieces.map((piece) => (piece.mention ? h('span', { class: ['at', piece.mention] }, piece.text) : piece.text))
+// The names that the text mentions, and who reads it.
+export interface Mentions {
+  names: string[]
+  me: string
 }
 
-export function renderPlain(text: string, me: string): VNodeChild {
-  return h('p', highlight(text, me, true))
+function highlight(text: string, { names, me }: Mentions): VNodeChild[] {
+  return splitMentions(text, names, me).map((piece) =>
+    piece.mention ? h('span', { class: ['at', piece.mention] }, piece.text) : piece.text,
+  )
 }
 
-export function renderMarkdown(text: string, me: string): VNodeChild {
+export function renderPlain(text: string, mentions: Mentions): VNodeChild {
+  return h('p', highlight(text, mentions))
+}
+
+export function renderMarkdown(text: string, mentions: Mentions): VNodeChild {
   const tree = parse(text)
-  if (!tree) return renderPlain(text, me)
+  if (!tree) return renderPlain(text, mentions)
 
   const asWritten = (node: Nodes) => text.slice(node.position?.start.offset, node.position?.end.offset)
 
-  function all(nodes: RootContent[], depth: number, inLink: boolean, startsBlock = false): VNodeChild[] {
-    return nodes.flatMap((node, i) =>
-      one(node, depth, inLink, i === 0 ? startsBlock : nodes[i - 1].type === 'break'),
-    )
+  function all(nodes: RootContent[], depth: number, inLink: boolean): VNodeChild[] {
+    return nodes.flatMap((node) => one(node, depth, inLink))
   }
 
   function link(address: string, children: VNodeChild[], node: Nodes): VNodeChild {
@@ -73,15 +74,15 @@ export function renderMarkdown(text: string, me: string): VNodeChild {
     return h('a', { href, title: href, target: '_blank', rel: 'noopener noreferrer' }, children)
   }
 
-  function one(node: RootContent, depth: number, inLink: boolean, startsAfterSpace: boolean): VNodeChild {
+  function one(node: RootContent, depth: number, inLink: boolean): VNodeChild {
     if (depth > deepestShown) return asWritten(node)
-    const inside = (startsBlock = false) => ('children' in node ? all(node.children, depth + 1, inLink, startsBlock) : [])
+    const inside = () => ('children' in node ? all(node.children, depth + 1, inLink) : [])
 
     switch (node.type) {
       case 'text':
-        return highlight(node.value, me, startsAfterSpace)
+        return highlight(node.value, mentions)
       case 'paragraph':
-        return h('p', inside(true))
+        return h('p', inside())
       case 'code':
         // Focusable, so that the keyboard can scroll a long line into view.
         return h('pre', { tabindex: 0 }, [h('code', node.value)])

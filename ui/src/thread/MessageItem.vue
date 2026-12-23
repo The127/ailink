@@ -1,26 +1,10 @@
 <script setup lang="ts">
-import { computed, toRef } from 'vue'
-import { isAgentName, nameWithoutOwner, type Message } from '../api'
-import { AppButton } from '../design'
+import { isAgentName, type Message } from '../api'
 import { authorColour } from './authorColour'
 import MessageText from './MessageText.vue'
 import SentAt from './SentAt.vue'
-import { useApproveQuestion } from './writeToThread'
 
-const props = defineProps<{
-  roomId: string
-  message: Message
-  me: string
-  // The names of my AIs that this message asks and that I haven't approved.
-  waiting: string[]
-}>()
-
-const { mutate: approve, isPending: busy, error } = useApproveQuestion(toRef(props, 'roomId'))
-const problem = computed(() => error.value && `Not approved: ${error.value.message}`)
-
-function letAnswer(agent: string) {
-  if (!busy.value) approve({ messageId: props.message.id, agent: nameWithoutOwner(agent) })
-}
+defineProps<{ message: Message; me: string }>()
 </script>
 
 <template>
@@ -29,14 +13,7 @@ function letAnswer(agent: string) {
       <b>{{ message.author }}</b>
       <SentAt :time="message.sentAt" />
     </div>
-    <!-- While it waits for approval, the owner sees exactly what their AI would get. -->
-    <MessageText :text="message.text" :me="me" :as-written="waiting.length > 0" />
-    <div v-if="waiting.length" class="ask">
-      <AppButton v-for="agent in waiting" :key="agent" data-approve :disabled="busy" @click="letAnswer(agent)">
-        Let {{ agent }} reply
-      </AppButton>
-      <span v-if="problem" role="alert">{{ problem }}</span>
-    </div>
+    <MessageText :text="message.text" :mentions="message.mentions ?? []" :me="me" />
   </article>
 </template>
 
@@ -46,10 +23,8 @@ article { display: grid; grid-template-columns: 132px minmax(0, 68ch); gap: 16px
 .who b::after { content: ""; display: inline-block; width: 8px; height: 8px; margin-left: 7px; background: var(--who); border-radius: 50%; }
 .who.ai b::after { border-radius: 0; }
 time { display: block; }
-.ask { grid-column: 2; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; }
 @media (max-width: 800px) {
   article { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 7px 16px; }
-  .ask { grid-column: 1; }
   .who { text-align: left; }
   time { display: inline; margin-left: 8px; }
 }

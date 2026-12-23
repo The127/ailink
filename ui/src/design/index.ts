@@ -1,4 +1,5 @@
 export { default as AppButton } from './AppButton.vue'
+export { default as AppCount } from './AppCount.vue'
 export { default as AppDialog } from './AppDialog.vue'
 export { default as AppDialogActions } from './AppDialogActions.vue'
 export { default as AppDrawer } from './AppDrawer.vue'

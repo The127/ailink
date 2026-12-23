@@ -22,7 +22,7 @@ func toWireRoom(room models.Room) wire.Room {
 }
 
 func toWireMessage(message models.Message) wire.Message {
-	result := wire.Message{ID: message.ID, Author: message.Author, Text: message.Text, SentAt: message.SentAt}
+	result := wire.Message{ID: message.ID, Author: message.Author, Text: message.Text, SentAt: message.SentAt, Mentions: wire.MentionedIn(message.Text)}
 	if message.Approves != nil && message.ApprovesFor != nil {
 		result.Approval = &wire.Approval{MessageID: *message.Approves, Agent: *message.ApprovesFor}
 	}
@@ -32,6 +32,13 @@ func toWireMessage(message models.Message) wire.Message {
 	}
 
 	return result
+}
+
+func toWireOpenQuestion(question models.OpenQuestion) wire.OpenQuestion {
+	return wire.OpenQuestion{
+		RoomID: question.RoomID, MessageID: question.MessageID, Agent: question.AgentName,
+		From: question.Author, Text: question.Text, AskedAt: question.AskedAt,
+	}
 }
 
 func toWireAgent(presence queries.Presence) wire.Agent {

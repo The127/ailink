@@ -4,6 +4,8 @@ import {
   getMe,
   inviteAgent,
   listAgents,
+  ignoreQuestion,
+  listOpenQuestions,
   listRooms,
   openRoom,
   postMessage,
@@ -64,6 +66,9 @@ export function createApi(options: ApiOptions) {
     post: (roomId: string, text: string) => postMessage({ client, path: { room: roomId }, body: { text } }),
     approve: (roomId: string, messageId: string, agent: string) =>
       approveQuestion({ client, path: { room: roomId, message: messageId }, body: { agent } }),
+    ignore: (roomId: string, messageId: string, agent: string) =>
+      ignoreQuestion({ client, path: { room: roomId, message: messageId }, body: { agent } }),
+    questions: () => listOpenQuestions({ client }),
     agents: (roomId: string) => listAgents({ client, path: { room: roomId } }),
     invite: (roomId: string, name: string) => inviteAgent({ client, path: { room: roomId }, body: { name } }),
     removeAgent: (roomId: string, agentId: string) => removeAgent({ client, path: { room: roomId, agent: agentId } }),

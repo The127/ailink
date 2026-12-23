@@ -56,7 +56,48 @@ Authorization: Bearer {{sam_token}}
 {"agent": "api"}
 HTTP 404
 
-# karo approves
+# it waits for karo
+GET {{url}}/api/questions
+Authorization: Bearer {{karo_token}}
+HTTP 200
+[Asserts]
+jsonpath "$[?(@.messageId == '{{question}}')].roomId" == "{{room}}"
+jsonpath "$[?(@.messageId == '{{question}}')].agent" == "api"
+jsonpath "$[?(@.messageId == '{{question}}')].from" == "sam/web"
+jsonpath "$[?(@.messageId == '{{question}}')].text" == "@karo/api what does the log say?"
+
+# and not for sam
+GET {{url}}/api/questions
+Authorization: Bearer {{sam_token}}
+HTTP 200
+[Asserts]
+jsonpath "$" count == 0
+
+# an AI can't ask what waits
+GET {{url}}/api/questions
+Authorization: Bearer {{apiToken}}
+HTTP 401
+
+# someone else can't ignore it for karo
+POST {{url}}/api/rooms/{{room}}/messages/{{question}}/ignored
+Authorization: Bearer {{sam_token}}
+{"agent": "api"}
+HTTP 404
+
+# karo ignores it
+POST {{url}}/api/rooms/{{room}}/messages/{{question}}/ignored
+Authorization: Bearer {{karo_token}}
+{"agent": "api"}
+HTTP 200
+
+# it doesn't wait anymore
+GET {{url}}/api/questions
+Authorization: Bearer {{karo_token}}
+HTTP 200
+[Asserts]
+jsonpath "$" count == 0
+
+# karo approves it after all
 POST {{url}}/api/rooms/{{room}}/messages/{{question}}/approvals
 Authorization: Bearer {{karo_token}}
 {"agent": "api"}

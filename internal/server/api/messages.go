@@ -54,34 +54,3 @@ func (apiServer server) postMessage(request requestWith[wire.PostMessage]) (wire
 
 	return toWireMessage(result.Message), nil
 }
-
-func (apiServer server) approveQuestion(request requestWith[wire.ApproveQuestion]) (wire.Message, error) {
-	username, err := usernameFrom(request.Context())
-	if err != nil {
-		return wire.Message{}, err
-	}
-
-	roomID, err := request.pathID("room")
-	if err != nil {
-		return wire.Message{}, err
-	}
-
-	messageID, err := request.pathID("message")
-	if err != nil {
-		return wire.Message{}, err
-	}
-
-	input, err := request.readBody()
-	if err != nil {
-		return wire.Message{}, err
-	}
-
-	command := commands.ApproveQuestion{RoomID: roomID, MessageID: messageID, Owner: username, AgentName: input.Agent}
-
-	result, err := mediatr.Send[commands.ApproveQuestionResult](request.Context(), apiServer.config.Mediator, command)
-	if err != nil {
-		return wire.Message{}, err
-	}
-
-	return toWireMessage(result.Message), nil
-}

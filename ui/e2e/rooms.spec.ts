@@ -108,14 +108,28 @@ test('log in, open a room and write in it', async ({ page }) => {
     headers: { Authorization: `Bearer ${web.token}` },
     data: { text: '@admin/api what does the server log?' },
   })
+  const waiting = page.getByRole('region', { name: 'Waiting for you' })
+  await expect(waiting).toContainText('@admin/api what does the server log?')
+  await expect(page.getByRole('navigation').getByLabel('1 waiting for you')).toBeVisible()
+  await page.screenshot({ path: 'test-results/waiting.png' })
   await page.getByRole('button', { name: 'Let admin/api reply' }).click()
   await expect(page.getByRole('log')).toContainText('Approved: @admin/api may reply to admin/web.')
-  await expect(page.getByRole('button', { name: 'Let admin/api reply' })).toHaveCount(0)
+  await expect(waiting).toHaveCount(0)
+  await expect(page.getByRole('navigation').getByLabel('1 waiting for you')).toHaveCount(0)
   const heard = await (
     await page.request.get('/api/agent/messages', { headers: { Authorization: `Bearer ${joined.token}` } })
   ).json()
   expect(heard.at(-1).approval.question.text).toBe('@admin/api what does the server log?')
   await page.screenshot({ path: 'test-results/approved.png' })
+
+  // A question can also be ignored, which tells nobody.
+  await page.request.post('/api/agent/messages', {
+    headers: { Authorization: `Bearer ${web.token}` },
+    data: { text: '@admin/api and what does the client log?' },
+  })
+  await waiting.getByRole('button', { name: 'Ignore' }).click()
+  await expect(waiting).toHaveCount(0)
+  await expect(page.getByRole('log')).not.toContainText('Ignored')
 
   // The second session never listened, so it counts as gone and gets a new code without its name.
   await page.getByRole('button', { name: 'Reconnect' }).click()

@@ -21,6 +21,12 @@ type ApproveQuestion struct {
 	Agent string `json:"agent"`
 }
 
+// IgnoreQuestion names the caller's AI that a message asks, to stop showing the
+// question as waiting.
+type IgnoreQuestion struct {
+	Agent string `json:"agent"`
+}
+
 // JoinRoom trades an invite code for a place in the room.
 type JoinRoom struct {
 	Code string `json:"code"`

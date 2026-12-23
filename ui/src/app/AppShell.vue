@@ -3,9 +3,9 @@ import { computed, toRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { RoomAgents, useAgents } from '../agents'
 import { useLoadProblem } from '../api'
-import { AppButton, AppDrawer, useAddress, useNarrowScreen } from '../design'
+import { AppButton, AppCount, AppDrawer, useAddress, useNarrowScreen } from '../design'
 import { FindRoomDialog, NewRoomDialog, useRooms, whenOpened } from '../rooms'
-import { RoomThread } from '../thread'
+import { RoomThread, useQuestions } from '../thread'
 import RoomsPanel from './RoomsPanel.vue'
 import { useFindShortcut } from './useFindShortcut'
 
@@ -28,10 +28,20 @@ const agentsQuery = useAgents(toRef(() => current.value?.id))
 const agents = agentsQuery.data
 const agentsProblem = useLoadProblem(agentsQuery)
 
+const questions = useQuestions().data
+// How many questions wait in each room.
+const waiting = computed(() => {
+  const counts = new Map<string, number>()
+  for (const { roomId } of questions.value ?? []) counts.set(roomId, (counts.get(roomId) ?? 0) + 1)
+  return counts
+})
+const waitingElsewhere = computed(() => (questions.value ?? []).filter(({ roomId }) => roomId !== currentId.value).length)
+
 const roomsPanel = computed(() => ({
   ...props,
   rooms: rooms.value,
   problem: roomsProblem.value,
+  waiting: waiting.value,
   currentId: currentId.value,
   replace: drawer.value !== undefined,
 }))
@@ -69,11 +79,13 @@ function show(roomId: string) {
             <p>{{ whenOpened(current) }}</p>
           </div>
           <template v-if="narrow">
-            <AppButton look="quiet" @click="openDrawer('rooms')">Rooms</AppButton>
+            <AppButton look="quiet" @click="openDrawer('rooms')">
+              Rooms <AppCount :count="waitingElsewhere" label="waiting for you in other rooms" />
+            </AppButton>
             <AppButton look="quiet" @click="openDrawer('agents')">AIs</AppButton>
           </template>
         </header>
-        <RoomThread :room-id="current.id" :me="me" :agents="agents ?? []" />
+        <RoomThread :room-id="current.id" :me="me" :agents="agents ?? []" :questions="questions ?? []" />
       </template>
       <p v-else-if="rooms" class="nothing">
         {{ currentId ? "There's no such room." : rooms.length ? 'Pick a room.' : 'No rooms yet. Open one for the problem at hand.' }}

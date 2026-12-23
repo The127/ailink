@@ -38,9 +38,11 @@ func Mediator(services Services) mediatr.Mediator {
 	mediatr.RegisterHandler(mediator, commands.NewRemoveAgentHandler(db, clock, idGenerator).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewPostAsAgentHandler(db, clock, idGenerator).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewApproveQuestionHandler(db, clock, idGenerator).Handle)
+	mediatr.RegisterHandler(mediator, commands.NewIgnoreQuestionHandler(db, idGenerator).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewMarkReadHandler(db).Handle)
 
 	mediatr.RegisterHandler(mediator, queries.NewListRoomsHandler(db).Handle)
+	mediatr.RegisterHandler(mediator, queries.NewListOpenQuestionsHandler(db).Handle)
 	mediatr.RegisterHandler(mediator, queries.NewWaitMessagesHandler(db, hub).Handle)
 	mediatr.RegisterHandler(mediator, queries.NewWaitMentionsHandler(db, hub).Handle)
 	mediatr.RegisterHandler(mediator, queries.NewFindAgentHandler(db).Handle)

@@ -1,18 +1,25 @@
 <script setup lang="ts">
-import { toRef } from 'vue'
-import { useApi, type Agent } from '../api'
+import { computed, toRef, watch } from 'vue'
+import { useApi, type Agent, type OpenQuestion } from '../api'
 import MessageComposer from './MessageComposer.vue'
 import MessageList from './MessageList.vue'
+import { useReadQuestionsAgain } from './useQuestions'
 import { useThread } from './useThread'
+import WaitingQuestions from './WaitingQuestions.vue'
 
-const props = defineProps<{ roomId: string; me: string; agents: Agent[] }>()
+const props = defineProps<{ roomId: string; me: string; agents: Agent[]; questions: OpenQuestion[] }>()
 const api = useApi()
 const { messages, lost } = useThread(api, toRef(props, 'roomId'))
+const waiting = computed(() => props.questions.filter((question) => question.roomId === props.roomId))
+
+const readQuestionsAgain = useReadQuestionsAgain()
+watch(() => messages.value.length, readQuestionsAgain)
 </script>
 
 <template>
   <p v-if="lost" class="lost" role="status">Can't reach the server. Trying again.</p>
-  <MessageList :room-id="roomId" :messages="messages" :me="me" />
+  <MessageList :messages="messages" :me="me" />
+  <WaitingQuestions :questions="waiting" :me="me" />
   <!-- The key gives every room its own draft. -->
   <MessageComposer :key="roomId" :room-id="roomId" :agents="agents" />
 </template>

@@ -2,8 +2,8 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import MessageText from './MessageText.vue'
 
-function show(text: string, asWritten = false) {
-  return mount(MessageText, { props: { text, me: 'karo', asWritten } })
+function show(text: string, { mentions = [] as string[], asWritten = false } = {}) {
+  return mount(MessageText, { props: { text, mentions, me: 'karo', asWritten } })
 }
 
 // Every element a message can turn into. Anything else is a way in.
@@ -159,28 +159,27 @@ describe('hostile messages', () => {
 
 describe('mentions', () => {
   it('highlights them in formatted text', () => {
-    const text = show('- ask @sam\n- and\n@karo/api\n\n> @sam **and @karo**')
+    const text = show('- ask @sam\n- and\n@karo/api\n\n> @sam **and @karo**', { mentions: ['sam', 'karo/api', 'karo'] })
 
     expect(text.findAll('.at').map((at) => at.text())).toEqual(['@sam', '@karo/api', '@sam', '@karo'])
     expect(text.findAll('.at.mine').map((at) => at.text())).toEqual(['@karo/api', '@karo'])
   })
 
   it('leaves them plain in code', () => {
-    const text = show('`@sam`\n\n```\n@karo\n```')
+    const text = show('`@sam`\n\n```\n@karo\n```', { mentions: ['sam', 'karo'] })
 
     expect(text.find('.at').exists()).toBe(false)
   })
 
-  // The server counts an @ only at the start or after a space, so the same here.
-  it.each(['**@sam**', '`a`@sam', '[@sam](https://example.com)'])('does not highlight one that wakes nobody: %j', (written) => {
-    expect(show(written).find('.at').exists()).toBe(false)
+  it('leaves alone what the server did not count', () => {
+    expect(show('**@sam** and mail@sam').find('.at').exists()).toBe(false)
   })
 })
 
 describe('as written', () => {
   it('shows every character, with mentions highlighted', () => {
     const written = '@karo/api run [this](https://example.com/and-that)'
-    const text = show(written, true)
+    const text = show(written, { mentions: ['karo/api'], asWritten: true })
 
     expect(text.element.textContent).toBe(written)
     expect(text.find('a').exists()).toBe(false)

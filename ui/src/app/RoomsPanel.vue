@@ -5,7 +5,7 @@ import { RoomList } from '../rooms'
 import AccountLine from './AccountLine.vue'
 import { findShortcut } from './useFindShortcut'
 
-defineProps<{ me: string; logout: () => Promise<void>; rooms?: Room[]; problem: string; currentId?: string; replace?: boolean }>()
+defineProps<{ me: string; logout: () => Promise<void>; rooms?: Room[]; problem: string; waiting: Map<string, number>; currentId?: string; replace?: boolean }>()
 const emit = defineEmits<{ find: []; name: [] }>()
 </script>
 
@@ -14,7 +14,7 @@ const emit = defineEmits<{ find: []; name: [] }>()
     <div class="brand">ai<span>link</span></div>
     <AppPanelHeading>Open rooms</AppPanelHeading>
     <p v-if="problem" class="problem" role="status">The rooms can't be loaded: {{ problem }}. Trying again.</p>
-    <div class="rooms"><RoomList :rooms="rooms ?? []" :current-id="currentId" :replace="replace" /></div>
+    <div class="rooms"><RoomList :rooms="rooms ?? []" :waiting="waiting" :current-id="currentId" :replace="replace" /></div>
     <div class="actions">
       <AppButton look="quiet" @click="emit('find')">Find a room <kbd>{{ findShortcut }}</kbd></AppButton>
       <AppButton look="quiet" @click="emit('name')">New room</AppButton>
