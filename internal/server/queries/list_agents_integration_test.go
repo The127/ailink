@@ -3,6 +3,7 @@
 package queries_test
 
 import (
+	"ailink/internal/server/commands"
 	"ailink/internal/server/models"
 	"ailink/internal/server/queries"
 
@@ -14,12 +15,21 @@ import (
 )
 
 var _ = Describe("listing the AIs of a room", func() {
-	It("says which are listening", func() {
-		roomID, err := environment.Room(ctx, "login")
-		Expect(err).NotTo(HaveOccurred())
-		joined, err := environment.Join(ctx, roomID, "karo", "api")
-		Expect(err).NotTo(HaveOccurred())
+	var (
+		roomID uuid.UUID
+		joined commands.JoinRoomResult
+	)
 
+	BeforeEach(func() {
+		var err error
+
+		roomID, err = environment.Room(ctx, "login")
+		Expect(err).NotTo(HaveOccurred())
+		joined, err = environment.Join(ctx, roomID, "karo", "api")
+		Expect(err).NotTo(HaveOccurred())
+	})
+
+	It("says which are listening", func() {
 		list := func() []queries.Presence {
 			result, err := mediatr.Send[queries.ListAgentsResult](ctx, environment.Mediator, queries.ListAgents{RoomID: roomID})
 			Expect(err).NotTo(HaveOccurred())
