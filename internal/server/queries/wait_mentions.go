@@ -40,36 +40,27 @@ func (handler *WaitMentionsHandler) Handle(ctx context.Context, query WaitMentio
 	handler.hub.Heard(query.Agent.ID)
 	defer handler.hub.Heard(query.Agent.ID)
 
-	for {
-		changed := handler.hub.Changed()
+	return waitUntilFound(ctx, handler.hub, func() (WaitMentionsResult, bool, error) {
 		// Read every round, because the AI may be removed or replaced while waiting.
 		agent, err := findAgent(ctx, handler.db, query.Agent.TokenHash)
 		if err != nil {
-			return WaitMentionsResult{}, err
+			return WaitMentionsResult{}, false, err
 		}
 
-		unread, err := handler.db.NewSession().Source[models.Message]().AsNoTracking().
-			Where(func(message models.Message) bool {
-				return message.RoomID == agent.RoomID && message.Position > agent.LastReadPosition
-			}).
-			OrderBy(func(message models.Message) any { return message.Position }).
-			ToList(ctx)
+		unread, err := messagesAfter(ctx, handler.db, agent.RoomID, agent.LastReadPosition)
 		if err != nil {
-			return WaitMentionsResult{}, err
+			return WaitMentionsResult{}, false, err
 		}
 
-		if unread = models.VisibleTo(agent, unread); models.Wakes(agent, unread) {
-			questions, err := handler.approvedQuestions(ctx, agent, unread)
-
-			return WaitMentionsResult{Messages: unread, Questions: questions}, err
+		visible := models.VisibleTo(agent, unread)
+		if !models.Wakes(agent, visible) {
+			return WaitMentionsResult{}, false, nil
 		}
 
-		select {
-		case <-changed:
-		case <-ctx.Done():
-			return WaitMentionsResult{}, ctx.Err()
-		}
-	}
+		questions, err := handler.approvedQuestions(ctx, agent, visible)
+
+		return WaitMentionsResult{Messages: visible, Questions: questions}, true, err
+	})
 }
 
 // approvedQuestions reads the questions themselves, which the AI can't see
