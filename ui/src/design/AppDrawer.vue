@@ -1,13 +1,18 @@
 <script setup lang="ts">
-import { onMounted, useTemplateRef } from 'vue'
+import { onMounted, ref, useTemplateRef } from 'vue'
 import AppButton from './AppButton.vue'
 
 defineProps<{ label: string; side: 'left' | 'right' }>()
 const emit = defineEmits<{ close: [] }>()
 const drawer = useTemplateRef('drawer')
 
+// What opens last is on top, so a dialog inside has to wait for the drawer.
+const opened = ref(false)
 // showModal keeps the focus inside and closes on Escape.
-onMounted(() => drawer.value?.showModal())
+onMounted(() => {
+  drawer.value?.showModal()
+  opened.value = true
+})
 </script>
 
 <template>
@@ -16,7 +21,7 @@ onMounted(() => drawer.value?.showModal())
   <dialog ref="drawer" :class="side" :aria-label="label" @close.self="emit('close')" @click.self="emit('close')">
     <div class="content">
       <div class="close"><AppButton look="link" @click="emit('close')">Close</AppButton></div>
-      <slot />
+      <slot v-if="opened" />
     </div>
   </dialog>
 </template>

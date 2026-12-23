@@ -6,7 +6,7 @@ import InviteDialog from './InviteDialog.vue'
 
 const answered = () => Promise.resolve({ code: 'ABCD-EFGH', expiresAt: '' })
 
-function dialogWith(invite: Api['invite'], props: { agents: Agent[]; reconnect?: string } = { agents: [] }) {
+function dialogWith(invite: Api['invite'], props: { agents: Agent[]; reconnect?: string; atOnce?: boolean } = { agents: [] }) {
   return mount(InviteDialog, { props: { roomId: 'r1', me: 'karo', ...props }, global: withApi({ invite }), attachTo: document.body })
 }
 
@@ -31,7 +31,7 @@ describe('InviteDialog', () => {
   it('gets a code to reconnect an AI without asking for its name', async () => {
     const invite = vi.fn(answered)
     const gone = { id: '1', owner: 'karo', name: 'api', connected: false }
-    const dialog = dialogWith(invite, { agents: [gone], reconnect: 'api' })
+    const dialog = dialogWith(invite, { agents: [gone], reconnect: 'api', atOnce: true })
     await flushPromises()
 
     expect(invite).toHaveBeenCalledExactlyOnceWith('r1', 'api')
@@ -42,6 +42,19 @@ describe('InviteDialog', () => {
     await dialog.setProps({ agents: [{ ...gone, connected: true }] })
 
     expect(dialog.text()).toContain('karo/api is listening again')
+    dialog.unmount()
+  })
+
+  it('waits for a click when a link opened it', async () => {
+    const invite = vi.fn(answered)
+
+    const dialog = dialogWith(invite, { agents: [], reconnect: 'api' })
+    await flushPromises()
+    expect(invite).not.toHaveBeenCalled()
+
+    await dialog.get('form').trigger('submit')
+    await flushPromises()
+    expect(dialog.text()).toContain('ABCD-EFGH')
     dialog.unmount()
   })
 
