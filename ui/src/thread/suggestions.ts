@@ -25,8 +25,10 @@ export function suggestionsFor(agents: Agent[], typed: string): Suggestion[] {
 }
 
 // Puts the whole name where the mention is, and the caret after its space.
-export function insertName(text: string, start: number, name: string): { text: string; caret: number } {
-  const rest = text.slice(start + 1).replace(/^[\w/-]*/, '')
+export function insertName(text: string, mention: { start: number; typed: string }, name: string): { text: string; caret: number } {
+  const { start, typed } = mention
+  // After the caret, a dot only belongs to the name if the name goes on after it.
+  const rest = text.slice(start + 1 + typed.length).replace(/^[\w/-]*(?:\.+[\w/-]+)*/, '')
   const space = rest.startsWith(' ') ? '' : ' '
   return { text: `${text.slice(0, start)}@${name}${space}${rest}`, caret: start + name.length + 2 }
 }

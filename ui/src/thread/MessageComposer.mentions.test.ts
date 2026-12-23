@@ -87,6 +87,16 @@ describe('MessageComposer suggestions', () => {
     expect(box.element.selectionStart).toBe('@karo/api '.length)
   })
 
+  it.each(['@karo.k/a| please', '@ka|ro.k/a please', '@karo.| please'])('replaces a name with a dot in %j', async (text) => {
+    const { wrapper, box, type, press } = composer()
+    await wrapper.setProps({ agents: [{ id: '4', owner: 'karo.k', name: 'api', connected: true }] })
+
+    await type(text)
+    await press('Enter')
+
+    expect(box.element.value).toBe('@karo.k/api please')
+  })
+
   it('picks with the mouse', async () => {
     const { wrapper, box, type, options } = composer()
 
