@@ -1,0 +1,304 @@
+package api
+
+import (
+	"ailink/internal/server/commands"
+	"ailink/internal/server/models"
+	"ailink/internal/server/queries"
+	"context"
+	"errors"
+	"log"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"strings"
+	"testing"
+	"testing/synctest"
+
+	"github.com/The127/mediatr"
+	"github.com/gofrs/uuid/v5"
+	"github.com/stretchr/testify/assert"
+)
+
+const (
+	roomPath    = "/api/rooms/01a3f2c0-0000-7000-8000-000000000001"
+	messagePath = roomPath + "/messages/01a3f2c0-0000-7000-8000-000000000002"
+	agentPath   = roomPath + "/agents/01a3f2c0-0000-7000-8000-000000000003"
+
+	userToken  = "good"
+	agentToken = "agent"
+)
+
+// userRoutes and agentRoutes name every route that needs a login.
+var (
+	userRoutes = []string{
+		"GET /api/me",
+		"GET /api/rooms",
+		"POST /api/rooms",
+		"GET " + roomPath + "/messages",
+		"POST " + roomPath + "/messages",
+		"POST " + messagePath + "/approvals",
+		"POST " + roomPath + "/invites",
+		"GET " + roomPath + "/agents",
+		"DELETE " + agentPath,
+	}
+	agentRoutes = []string{
+		"GET /api/agent/messages",
+		"POST /api/agent/messages",
+	}
+)
+
+// mediatorAnswering knows the AI with agentToken, and answers every Request with
+// the result and the error.
+func mediatorAnswering[Request, Result any](result Result, err error) mediatr.Mediator {
+	mediator := mediatr.NewMediator()
+	mediatr.RegisterHandler(mediator, func(_ context.Context, query queries.FindAgent) (queries.FindAgentResult, error) {
+		if query.Token != agentToken {
+			return queries.FindAgentResult{}, models.ErrNoAgent
+		}
+
+		return queries.FindAgentResult{Agent: models.Agent{Owner: "karo", Name: "api"}}, nil
+	})
+	mediatr.RegisterHandler(mediator, func(context.Context, commands.MarkRead) (commands.MarkReadResult, error) {
+		return commands.MarkReadResult{}, nil
+	})
+	mediatr.RegisterHandler(mediator, func(context.Context, Request) (Result, error) { return result, err })
+
+	return mediator
+}
+
+func send(mediator mediatr.Mediator, route, token, body string) *httptest.ResponseRecorder {
+	method, path, _ := strings.Cut(route, " ")
+	request := httptest.NewRequest(method, path, strings.NewReader(body))
+
+	if token != "" {
+		request.Header.Set("Authorization", "Bearer "+token)
+	}
+
+	response := httptest.NewRecorder()
+	Handler(Config{Verifier: fakeVerifier{}, Mediator: mediator, Issuer: "https://auth.example.com", ClientID: "web", Scopes: "openid"}).
+		ServeHTTP(response, request)
+
+	return response
+}
+
+func TestARouteThatNeedsALoginRefusesEveryoneElse(t *testing.T) {
+	t.Parallel()
+
+	for _, group := range []struct {
+		routes      []string
+		wrongTokens []string
+		wantBody    string
+	}{
+		{routes: userRoutes, wrongTokens: []string{"", "bad", agentToken}, wantBody: "log in first\n"},
+		{routes: agentRoutes, wrongTokens: []string{"", "bad", userToken}, wantBody: "join with an invite code first\n"},
+	} {
+		for _, route := range group.routes {
+			for _, token := range group.wrongTokens {
+				t.Run(route+" with token "+token, func(t *testing.T) {
+					t.Parallel()
+
+					// arrange: nothing but the login is registered, so a request that gets through fails with a 500
+					mediator := mediatorAnswering[struct{}](struct{}{}, nil)
+
+					// act
+					response := send(mediator, route, token, `{}`)
+
+					// assert
+					assert.Equal(t, http.StatusUnauthorized, response.Code)
+					assert.Equal(t, group.wantBody, response.Body.String())
+				})
+			}
+		}
+	}
+}
+
+func TestTheFirstMistakeInARequestIsReported(t *testing.T) {
+	t.Parallel()
+
+	const (
+		badRoom   = "/api/rooms/x"
+		noJSON    = "send JSON of up to 64 KiB\n"
+		noRoomID  = "the room in the path is not an ID\n"
+		noText    = "write something\n"
+		noAfterID = "the after parameter is not an ID\n"
+		noName    = "give the room a name of up to 120 characters\n"
+		noAIName  = "name it with up to 20 small letters, digits and hyphens\n"
+	)
+
+	tooLong := `{"name":"` + strings.Repeat("x", 64<<10) + `"}`
+
+	for _, test := range []struct{ route, token, body, want string }{
+		{"POST /api/rooms", userToken, `hello`, noJSON},
+		{"POST /api/rooms", userToken, tooLong, noJSON},
+		{"POST /api/rooms", userToken, `{"name":" "}`, noName},
+		{"POST /api/rooms", userToken, `{"name":"` + strings.Repeat("ü", 121) + `"}`, noName},
+		{"GET " + badRoom + "/messages?after=1", userToken, ``, noRoomID},
+		{"GET " + roomPath + "/messages?after=1", userToken, ``, noAfterID},
+		{"POST " + badRoom + "/messages", userToken, `hello`, noRoomID},
+		{"POST " + roomPath + "/messages", userToken, `hello`, noJSON},
+		{"POST " + roomPath + "/messages", userToken, `{"text":" \n "}`, noText},
+		{"POST " + badRoom + "/messages/x/approvals", userToken, `hello`, noRoomID},
+		{"POST " + roomPath + "/messages/x/approvals", userToken, `hello`, "the message in the path is not an ID\n"},
+		{"POST " + messagePath + "/approvals", userToken, `hello`, noJSON},
+		{"POST " + badRoom + "/invites", userToken, `hello`, noRoomID},
+		{"POST " + roomPath + "/invites", userToken, `hello`, noJSON},
+		{"POST " + roomPath + "/invites", userToken, `{"name":"a/b"}`, noAIName},
+		{"GET " + badRoom + "/agents", userToken, ``, noRoomID},
+		{"DELETE " + badRoom + "/agents/x", userToken, ``, noRoomID},
+		{"DELETE " + roomPath + "/agents/x", userToken, ``, "the agent in the path is not an ID\n"},
+		{"POST /api/join", "", `hello`, noJSON},
+		{"GET /api/agent/messages?after=1", agentToken, ``, noAfterID},
+		{"POST /api/agent/messages", agentToken, `hello`, noJSON},
+		{"POST /api/agent/messages", agentToken, `{"text":""}`, noText},
+	} {
+		// arrange
+		mediator := mediatorAnswering[struct{}](struct{}{}, nil)
+
+		// act
+		response := send(mediator, test.route, test.token, test.body)
+
+		// assert
+		assert.Equal(t, http.StatusBadRequest, response.Code, test.route)
+		assert.Equal(t, test.want, response.Body.String(), test.route)
+		assert.Equal(t, "text/plain; charset=utf-8", response.Header().Get("Content-Type"), test.route)
+	}
+}
+
+func TestAnAnswerIsJSONThatNobodyKeeps(t *testing.T) {
+	t.Parallel()
+
+	for _, test := range []struct {
+		route, token string
+		mediator     mediatr.Mediator
+		want         string
+	}{
+		{"GET /api/config", "", nil, `{"clientId":"web","issuer":"https://auth.example.com","scopes":"openid"}`},
+		{"GET /api/me", userToken, nil, `{"username":"karo"}`},
+		{"GET /api/rooms", userToken, mediatorAnswering[queries.ListRooms](queries.ListRoomsResult{}, nil), `[]`},
+		{"GET " + roomPath + "/agents", userToken, mediatorAnswering[queries.ListAgents](queries.ListAgentsResult{}, nil), `[]`},
+		{"GET " + roomPath + "/messages", userToken, mediatorAnswering[queries.WaitMessages](queries.WaitMessagesResult{}, nil), `[]`},
+		{"GET /api/agent/messages", agentToken, mediatorAnswering[queries.WaitMentions](queries.WaitMentionsResult{}, nil), `[]`},
+		{"DELETE " + agentPath, userToken, mediatorAnswering[commands.RemoveAgent](commands.RemoveAgentResult{}, nil), `{}`},
+	} {
+		// act
+		response := send(test.mediator, test.route, test.token, ``)
+
+		// assert
+		assert.Equal(t, http.StatusOK, response.Code, test.route)
+		assert.Equal(t, test.want+"\n", response.Body.String(), test.route)
+		assert.Equal(t, "application/json", response.Header().Get("Content-Type"), test.route)
+		assert.Equal(t, "no-store", response.Header().Get("Cache-Control"), test.route)
+	}
+}
+
+func TestTheNamesInABodyMayBeWrittenInAnyCase(t *testing.T) {
+	t.Parallel()
+
+	for _, name := range []string{"name", "Name", "NAME"} {
+		// arrange
+		mediator := mediatorAnswering[commands.OpenRoom](commands.OpenRoomResult{}, nil)
+
+		// act
+		response := send(mediator, "POST /api/rooms", userToken, `{"`+name+`":"login fails"}`)
+
+		// assert
+		assert.Equal(t, http.StatusOK, response.Code, name)
+	}
+}
+
+func TestARefusedCommandSaysWhy(t *testing.T) {
+	t.Parallel()
+
+	for refusal, wantStatus := range map[error]int{
+		models.ErrNoRoom:     http.StatusNotFound,
+		models.ErrNoMessage:  http.StatusNotFound,
+		models.ErrNoAgent:    http.StatusNotFound,
+		models.ErrNoQuestion: http.StatusNotFound,
+		models.ErrApproved:   http.StatusConflict,
+		models.ErrBadCode:    http.StatusForbidden,
+	} {
+		// arrange
+		mediator := mediatorAnswering[commands.OpenRoom](commands.OpenRoomResult{}, refusal)
+
+		// act
+		response := send(mediator, "POST /api/rooms", userToken, `{"name":"x"}`)
+
+		// assert
+		assert.Equal(t, wantStatus, response.Code)
+		assert.Equal(t, refusal.Error()+"\n", response.Body.String())
+	}
+}
+
+// It can't run in parallel, because it reads the log.
+func TestAnInternalErrorIsLoggedAndNotShown(t *testing.T) {
+	// arrange
+	var logged strings.Builder
+
+	log.SetOutput(&logged)
+	defer log.SetOutput(os.Stderr)
+
+	mediator := mediatorAnswering[commands.OpenRoom](commands.OpenRoomResult{}, errors.New("the password is hunter2"))
+
+	// act
+	response := send(mediator, "POST /api/rooms", userToken, `{"name":"x"}`)
+
+	// assert
+	assert.Equal(t, http.StatusInternalServerError, response.Code)
+	assert.Equal(t, "the server failed, see its log\n", response.Body.String())
+	assert.Contains(t, logged.String(), "the password is hunter2")
+}
+
+func TestAWaitThatRunsOutAnswersWithNothing(t *testing.T) {
+	t.Parallel()
+
+	waitForever := func(ctx context.Context) error {
+		<-ctx.Done()
+		return ctx.Err()
+	}
+
+	for route, token := range map[string]string{
+		"GET " + roomPath + "/messages": userToken,
+		"GET /api/agent/messages":       agentToken,
+	} {
+		synctest.Test(t, func(t *testing.T) {
+			// arrange
+			mediator := mediatr.NewMediator()
+			mediatr.RegisterHandler(mediator, func(context.Context, queries.FindAgent) (queries.FindAgentResult, error) {
+				return queries.FindAgentResult{}, nil
+			})
+			mediatr.RegisterHandler(mediator, func(context.Context, commands.MarkRead) (commands.MarkReadResult, error) {
+				return commands.MarkReadResult{}, nil
+			})
+			mediatr.RegisterHandler(mediator, func(ctx context.Context, _ queries.WaitMessages) (queries.WaitMessagesResult, error) {
+				return queries.WaitMessagesResult{}, waitForever(ctx)
+			})
+			mediatr.RegisterHandler(mediator, func(ctx context.Context, _ queries.WaitMentions) (queries.WaitMentionsResult, error) {
+				return queries.WaitMentionsResult{}, waitForever(ctx)
+			})
+
+			// act
+			response := send(mediator, route, token, ``)
+
+			// assert
+			assert.Equal(t, http.StatusOK, response.Code)
+			assert.Equal(t, "[]\n", response.Body.String())
+		})
+	}
+}
+
+func TestAnApprovedQuestionStandsNextToItsApproval(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	questionID, fullName := uuid.Must(uuid.FromString("01a3f2c0-0000-7000-8000-000000000004")), "karo/api"
+	mediator := mediatorAnswering[queries.WaitMentions](queries.WaitMentionsResult{
+		Messages:  []models.Message{{Author: "karo", Approves: &questionID, ApprovesFor: &fullName}},
+		Questions: map[uuid.UUID]models.Message{questionID: {Author: "sam/web", Text: "why?"}},
+	}, nil)
+
+	// act
+	response := send(mediator, "GET /api/agent/messages", agentToken, ``)
+
+	// assert
+	assert.Contains(t, response.Body.String(), `"question":{"from":"sam/web","text":"why?"}`)
+}
