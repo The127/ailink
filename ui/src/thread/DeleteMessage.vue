@@ -43,7 +43,7 @@ function deleteOnce() {
 </template>
 
 <style scoped>
-.written { margin: 0; font-size: 13px; }
+.written { margin: 0; font-size: var(--text-small); }
 .text { max-height: 6em; margin: 0; padding-left: 10px; overflow: auto; border-left: 2px solid var(--rule); overflow-wrap: anywhere; white-space: pre-wrap; }
 .outside { margin: 0; padding: 6px 24px; }
 </style>

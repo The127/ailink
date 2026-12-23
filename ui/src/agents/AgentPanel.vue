@@ -39,6 +39,6 @@ ul { list-style: none; margin: 0; padding: 0; }
 li { display: grid; grid-template-columns: 14px 1fr auto; gap: 0 8px; align-items: baseline; padding-top: 3px; }
 svg { position: relative; top: 2px; color: var(--who); }
 .gone svg { color: var(--faded); }
-span { font: 500 13px var(--mono); overflow-wrap: anywhere; }
+span { font: 500 var(--text-small) var(--mono); overflow-wrap: anywhere; }
 small { grid-column: 2 / -1; color: var(--faded); }
 </style>

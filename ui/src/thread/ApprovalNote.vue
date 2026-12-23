@@ -15,7 +15,7 @@ defineProps<{ approval: Message; me: string }>()
 
 <style scoped>
 /* Framed in the owner's colour, which no Markdown in a message can do. */
-p { width: fit-content; margin: 6px 0 0; padding: 1px 8px; border: 1px solid var(--who); background: color-mix(in srgb, var(--who) 12%, transparent); border-radius: var(--radius); font-size: 13px; overflow-wrap: anywhere; }
+p { width: fit-content; margin: 6px 0 0; padding: 1px 8px; border: 1px solid var(--who); background: color-mix(in srgb, var(--who) 12%, transparent); border-radius: var(--radius); font-size: var(--text-small); overflow-wrap: anywhere; }
 b { color: var(--who); }
 time { margin-left: 8px; }
 </style>

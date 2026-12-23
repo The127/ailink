@@ -42,7 +42,7 @@ function answer(answer: Answer) {
 <style scoped>
 li { padding: 10px 24px; }
 li + li { border-top: 1px solid var(--rule); }
-.who { margin: 0 0 4px; font-size: 13px; overflow-wrap: anywhere; }
+.who { margin: 0 0 4px; font-size: var(--text-small); overflow-wrap: anywhere; }
 .answers { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
 @media (max-width: 800px) { li { padding: 10px 16px; } }
 </style>

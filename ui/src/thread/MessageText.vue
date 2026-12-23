@@ -28,7 +28,7 @@ const Content = () => content.value
 .text :deep(* + :is(p, pre, ul, ol, blockquote)) { margin-top: 8px; }
 .text :deep(ul), .text :deep(ol) { padding-left: 24px; }
 .text :deep(blockquote) { padding-left: 12px; border-left: 3px solid var(--rule); color: var(--faded); }
-.text :deep(code) { font: 13px var(--mono); background: var(--well); padding: 1px 4px; border-radius: var(--radius); }
+.text :deep(code) { font: var(--text-small) var(--mono); background: var(--well); padding: 1px 4px; border-radius: var(--radius); }
 .text :deep(pre) { overflow-x: auto; background: var(--well); border: 1px solid var(--rule); border-radius: var(--radius); padding: 8px 12px; }
 .text :deep(pre code) { padding: 0; overflow-wrap: normal; }
 .text :deep(a) { color: var(--mine); }

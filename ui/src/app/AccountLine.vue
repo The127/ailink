@@ -48,9 +48,9 @@ const { data: server } = useQuery({ queryKey: ['version'], queryFn: () => api.ve
 <style scoped>
 .me { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; border-top: 1px solid var(--rule); padding: 12px 18px; }
 .me span { flex-basis: 100%; }
-.me button { padding: 2px 0; font-size: 13px; }
-.theme { display: flex; align-items: center; gap: 6px; font-size: 13px; }
-small { color: var(--faded); font-size: 12px; }
+.me button { padding: 2px 0; }
+.theme { display: flex; align-items: center; gap: 6px; font-size: var(--text-small); }
+small { color: var(--faded); font-size: var(--text-small); }
 label { color: var(--faded); }
 select { border: 1px solid var(--rule); border-radius: var(--radius); padding: 2px 4px; background: var(--sheet); color: var(--ink); font: inherit; }
 </style>

@@ -150,14 +150,14 @@ form { border-top: 1px solid var(--rule); padding: 12px 24px 14px; flex: none; }
 .box { position: relative; border: 1px solid var(--ink); border-radius: 4px; }
 .box:focus-within { box-shadow: 0 0 0 2px var(--mine); }
 textarea { display: block; width: 100%; border: 0; background: none; resize: none; padding: 10px 12px 4px; field-sizing: content; min-height: calc(2lh + 14px); max-height: calc(var(--visible-height) * .4); outline: none; }
-.reply { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 12px 0; color: var(--faded); font-size: 13px; }
+.reply { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 12px 0; color: var(--faded); font-size: var(--text-small); }
 .reply p { min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .reply button { flex: none; min-height: 24px; }
 .row { display: flex; justify-content: flex-end; padding: 6px 8px; }
 ul { position: absolute; bottom: calc(100% + 4px); left: 0; z-index: 1; min-width: 16em; max-width: 100%; max-height: min(12em, var(--visible-height) * .25); overflow: auto; list-style: none; margin: 0; padding: 4px 0; background: var(--sheet); border: 1px solid var(--ink); border-radius: 4px; }
 li { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 4px 12px; cursor: pointer; }
 li[aria-selected="true"] { background: var(--well); box-shadow: inset 3px 0 var(--mine); }
-li span { font: 500 13px var(--mono); overflow-wrap: anywhere; }
+li span { font: 500 var(--text-small) var(--mono); overflow-wrap: anywhere; }
 li small { color: var(--faded); }
 .unseen { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 </style>

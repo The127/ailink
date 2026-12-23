@@ -24,6 +24,11 @@
   --wait-ink: #1d1600;
   --body: "Atkinson Hyperlegible Next", ui-sans-serif, system-ui, sans-serif;
   --mono: "Atkinson Hyperlegible Mono", ui-monospace, Menlo, monospace;
+  --text-small: 13px;
+  --text-body: 15px;
+  --text-title: 18px;
+  --text-large: 22px;
+  --text-headline: clamp(38px, 6.4vw, 76px);
   --radius: 3px;
 }
 :root[data-theme="light"] { color-scheme: light; }

@@ -17,5 +17,5 @@ button { background: none; }
 /* Round and light, unlike ailink's own buttons, because an AI wrote what is on it. */
 .choice { max-width: 100%; min-height: 36px; padding: 6px 14px; overflow: clip; border: 1px solid var(--faded); border-radius: 18px; font-weight: 500; text-align: left; overflow-wrap: anywhere; }
 .choice:hover { background: var(--well); }
-.link { border: 0; padding: 0; color: var(--faded); text-decoration: underline; font-size: 12px; }
+.link { border: 0; padding: 0; color: var(--faded); text-decoration: underline; font-size: var(--text-small); }
 </style>
