@@ -1,5 +1,6 @@
 import {
   approveQuestion,
+  closeRoom,
   getConfig,
   getMe,
   inviteAgent,
@@ -11,6 +12,7 @@ import {
   postMessage,
   readMessages,
   removeAgent,
+  reopenRoom,
 } from './generated'
 import { createClient } from './generated/client'
 
@@ -61,6 +63,8 @@ export function createApi(options: ApiOptions) {
     me: () => getMe({ client }),
     rooms: () => listRooms({ client }),
     openRoom: (name: string) => openRoom({ client, body: { name } }),
+    closeRoom: (roomId: string) => closeRoom({ client, path: { room: roomId } }),
+    reopenRoom: (roomId: string) => reopenRoom({ client, path: { room: roomId } }),
     messages: (roomId: string, after: string, signal: AbortSignal) =>
       readMessages({ client, path: { room: roomId }, query: { after: after || undefined }, signal }),
     post: (roomId: string, text: string) => postMessage({ client, path: { room: roomId }, body: { text } }),

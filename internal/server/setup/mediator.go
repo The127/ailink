@@ -32,6 +32,8 @@ func Mediator(services Services) mediatr.Mediator {
 	idGenerator := uuid.NewGenWithOptions(uuid.WithEpochFunc(clock.Now), uuid.WithRandomReader(random.Reader()))
 
 	mediatr.RegisterHandler(mediator, commands.NewOpenRoomHandler(db, clock, idGenerator).Handle)
+	mediatr.RegisterHandler(mediator, commands.NewCloseRoomHandler(db, clock).Handle)
+	mediatr.RegisterHandler(mediator, commands.NewReopenRoomHandler(db).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewPostMessageHandler(db, clock, idGenerator).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewInviteAgentHandler(db, clock, random, idGenerator).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewJoinRoomHandler(db, clock, random, idGenerator).Handle)

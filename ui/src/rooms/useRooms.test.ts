@@ -3,12 +3,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent } from 'vue'
 import type { Api, Room } from '../api'
 import { withApi } from '../api/withApi'
-import { useOpenRoom, useRooms } from './useRooms'
+import { useCloseRoom, useOpenRoom, useRooms } from './useRooms'
 
 const room = (id: string): Room => ({ id, name: id, openedBy: 'karo', openedAt: '' })
 
 function used(api: Partial<Api>) {
-  const user = defineComponent({ setup: () => ({ list: useRooms(), opening: useOpenRoom() }), template: '<i />' })
+  const user = defineComponent({ setup: () => ({ list: useRooms(), opening: useOpenRoom(), closing: useCloseRoom() }), template: '<i />' })
   return mount(user, { global: withApi(api) }).vm
 }
 
@@ -49,5 +49,23 @@ describe('useRooms', () => {
     await flushPromises()
 
     expect(listed).toEqual([room('login')])
+  })
+
+  it('shows the room as closed in the list when closing it is done', async () => {
+    let stored = room('login')
+    const { list, closing } = used({
+      rooms: () => Promise.resolve([stored]),
+      closeRoom: () => {
+        stored = { ...stored, closedBy: 'sam', closedAt: '2026-12-23T12:00:00Z' }
+        return Promise.resolve(stored)
+      },
+    })
+    await flushPromises()
+
+    let listed: Room[] | undefined
+    closing.mutate({ roomId: 'login', closed: true }, { onSuccess: () => (listed = list.data.value) })
+    await flushPromises()
+
+    expect(listed).toEqual([{ ...room('login'), closedBy: 'sam', closedAt: '2026-12-23T12:00:00Z' }])
   })
 })

@@ -70,6 +70,18 @@ func (environment *Environment) Room(ctx context.Context, name string) (uuid.UUI
 	return result.Room.ID, err
 }
 
+// CloseRoom closes the room on behalf of the person closer.
+func (environment *Environment) CloseRoom(ctx context.Context, roomID uuid.UUID, closer string) (models.Room, error) {
+	result, err := mediatr.Send[commands.CloseRoomResult](ctx, environment.Mediator, commands.CloseRoom{RoomID: roomID, ClosedBy: closer})
+	return result.Room, err
+}
+
+// ReopenRoom opens the closed room again.
+func (environment *Environment) ReopenRoom(ctx context.Context, roomID uuid.UUID) (models.Room, error) {
+	result, err := mediatr.Send[commands.ReopenRoomResult](ctx, environment.Mediator, commands.ReopenRoom{RoomID: roomID})
+	return result.Room, err
+}
+
 // Say posts a message.
 func (environment *Environment) Say(ctx context.Context, roomID uuid.UUID, author, text string) error {
 	_, err := mediatr.Send[commands.PostMessageResult](ctx, environment.Mediator, commands.PostMessage{RoomID: roomID, Author: author, Text: text})

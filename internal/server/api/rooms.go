@@ -46,3 +46,38 @@ func (apiServer server) openRoom(request requestWith[wire.OpenRoom]) (wire.Room,
 
 	return toWireRoom(result.Room), nil
 }
+
+func (apiServer server) closeRoom(request requestWith[noBody]) (wire.Room, error) {
+	username, err := usernameFrom(request.Context())
+	if err != nil {
+		return wire.Room{}, err
+	}
+
+	roomID, err := request.pathID("room")
+	if err != nil {
+		return wire.Room{}, err
+	}
+
+	command := commands.CloseRoom{RoomID: roomID, ClosedBy: username}
+
+	result, err := mediatr.Send[commands.CloseRoomResult](request.Context(), apiServer.config.Mediator, command)
+	if err != nil {
+		return wire.Room{}, err
+	}
+
+	return toWireRoom(result.Room), nil
+}
+
+func (apiServer server) reopenRoom(request requestWith[noBody]) (wire.Room, error) {
+	roomID, err := request.pathID("room")
+	if err != nil {
+		return wire.Room{}, err
+	}
+
+	result, err := mediatr.Send[commands.ReopenRoomResult](request.Context(), apiServer.config.Mediator, commands.ReopenRoom{RoomID: roomID})
+	if err != nil {
+		return wire.Room{}, err
+	}
+
+	return toWireRoom(result.Room), nil
+}

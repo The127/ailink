@@ -1,0 +1,35 @@
+import { mount } from '@vue/test-utils'
+import { describe, expect, it } from 'vitest'
+import type { Room } from '../api'
+import RoomsPanel from './RoomsPanel.vue'
+
+const openRoom: Room = { id: '1', name: 'login fails', openedBy: 'karo', openedAt: '2026-12-22T12:00:00Z' }
+const closedRoom: Room = { ...openRoom, id: '2', name: 'slow build', closedBy: 'sam', closedAt: '2026-12-23T12:00:00Z' }
+
+function panelWith(rooms: Room[], waiting = new Map<string, number>()) {
+  return mount(RoomsPanel, {
+    props: { me: 'karo', logout: () => Promise.resolve(), problem: '', rooms, waiting },
+    global: { stubs: { AccountLine: true, RouterLink: { template: '<a><slot /></a>' } } },
+  })
+}
+
+describe('RoomsPanel', () => {
+  it('keeps closed rooms out of the open ones, in a list that is folded at first', () => {
+    const panel = panelWith([closedRoom, openRoom])
+    const closedRooms = panel.get('details')
+
+    expect(panel.findAll('li').map((item) => item.get('b').text())).toEqual(['login fails', 'slow build'])
+    expect(closedRooms.findAll('li').map((item) => item.get('b').text())).toEqual(['slow build'])
+    expect(closedRooms.attributes('open')).toBeUndefined()
+  })
+
+  it('has no list of closed rooms when there are none', () => {
+    expect(panelWith([openRoom]).find('details').exists()).toBe(false)
+  })
+
+  it('shows on the folded list how many questions wait in closed rooms', () => {
+    const panel = panelWith([openRoom, closedRoom, { ...closedRoom, id: '3' }], new Map([['1', 1], ['2', 2], ['3', 3]]))
+
+    expect(panel.get('summary [role="img"]').attributes('aria-label')).toBe('5 waiting for you in closed rooms')
+  })
+})

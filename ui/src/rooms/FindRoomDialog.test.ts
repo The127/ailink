@@ -39,6 +39,15 @@ describe('FindRoomDialog', () => {
     expect(dialog.emitted('picked')).toEqual([['1']])
   })
 
+  it('finds closed rooms too and marks them', async () => {
+    const closedRoom = { id: '3', name: 'Login is slow', openedBy: 'karo', openedAt: '', closedBy: 'sam', closedAt: '2026-12-23T12:00:00Z' }
+    const { dialog, names } = await dialogWith('login')
+
+    await dialog.setProps({ rooms: [...rooms, closedRoom] })
+
+    expect(names()).toEqual(['Login fails', 'Login page is empty', 'Login is slow Closed'])
+  })
+
   it('says when no room fits', async () => {
     const { dialog, names } = await dialogWith('zebra')
 

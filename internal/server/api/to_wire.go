@@ -18,7 +18,10 @@ func toWireList[Item, WireItem any](items []Item, toWireItem func(Item) WireItem
 }
 
 func toWireRoom(room models.Room) wire.Room {
-	return wire.Room{ID: room.ID, Name: room.Name, OpenedBy: room.OpenedBy, OpenedAt: room.OpenedAt}
+	return wire.Room{
+		ID: room.ID, Name: room.Name, OpenedBy: room.OpenedBy, OpenedAt: room.OpenedAt,
+		ClosedBy: room.ClosedBy, ClosedAt: room.ClosedAt,
+	}
 }
 
 func toWireMessage(message models.Message) wire.Message {

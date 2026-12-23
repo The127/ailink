@@ -85,7 +85,7 @@ test('log in, open a room and write in it', async ({ page }) => {
   const joined = await (await page.request.post('/api/join', { data: { code } })).json()
   void page.request.get('/api/agent/messages', { headers: { Authorization: `Bearer ${joined.token}` } }).catch(() => {})
   await expect(page.getByText('admin/api has joined.')).toBeVisible()
-  await page.getByRole('button', { name: 'Close' }).click()
+  await page.getByRole('button', { name: 'Close', exact: true }).click()
 
   // A second session asks the first one, which hears nothing until its owner approves.
   await page.getByRole('button', { name: 'Invite your AI' }).click()
@@ -93,7 +93,7 @@ test('log in, open a room and write in it', async ({ page }) => {
   await page.getByRole('button', { name: 'Get the code' }).click()
   const webCode = await page.locator('dialog strong').innerText()
   const web = await (await page.request.post('/api/join', { data: { code: webCode } })).json()
-  await page.getByRole('button', { name: 'Close' }).click()
+  await page.getByRole('button', { name: 'Close', exact: true }).click()
 
   // Typing @ offers the room's AIs, to pick with the keyboard or the mouse.
   const names = page.getByRole('listbox', { name: 'AIs in this room' })
@@ -147,7 +147,7 @@ test('log in, open a room and write in it', async ({ page }) => {
   void page.request.get('/api/agent/messages', { headers: { Authorization: `Bearer ${again.token}` } }).catch(() => {})
   await expect(page.getByText('admin/web is listening again.')).toBeVisible()
   await page.screenshot({ path: 'test-results/reconnected.png' })
-  await page.getByRole('button', { name: 'Close' }).click()
+  await page.getByRole('button', { name: 'Close', exact: true }).click()
 
   await page.getByRole('button', { name: 'Remove' }).first().click()
   await expect(page.getByRole('button', { name: 'Remove' })).toHaveCount(1)
@@ -156,6 +156,19 @@ test('log in, open a room and write in it', async ({ page }) => {
   const events = page.locator('[data-event]')
   await expect(events).toContainText(['admin joined', 'admin/api joined', 'admin/web joined', /admin\/(api|web) left/])
   await page.screenshot({ path: 'test-results/events.png' })
+
+  // A closed room leaves the open ones but stays on screen, and it can be opened again.
+  const openRoom = page.getByRole('navigation').getByRole('link', { name: 'Login fails after the token change' })
+  await page.getByRole('button', { name: 'Close room' }).click()
+  await expect(page.getByText(/^Closed by admin, /)).toBeVisible()
+  await expect(page.getByRole('log')).toContainText('Nobody stays logged in.')
+  await expect(openRoom).toBeHidden()
+  await page.getByText('Closed rooms').press('Enter')
+  await expect(openRoom).toBeVisible()
+  await page.screenshot({ path: 'test-results/closed.png' })
+  await page.getByRole('button', { name: 'Reopen room' }).click()
+  await expect(page.getByText('Closed rooms')).toHaveCount(0)
+  await expect(openRoom).toBeVisible()
 
   await page.getByRole('button', { name: 'Sign out' }).click()
   await page.getByRole('button', { name: 'Log in' }).click()

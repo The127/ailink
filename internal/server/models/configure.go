@@ -2,6 +2,13 @@ package models
 
 import "github.com/The127/golinq/linq"
 
+type roomConfiguration struct{}
+
+func (roomConfiguration) Configure(builder *linq.EntityBuilder[Room]) {
+	// Of two people who close or open the room at once, the second must see what the first did.
+	builder.Property(func(room Room) any { return room.Version }).IsVersion()
+}
+
 type messageConfiguration struct{}
 
 func (messageConfiguration) Configure(builder *linq.EntityBuilder[Message]) {
@@ -54,7 +61,9 @@ func (inviteConfiguration) Configure(builder *linq.EntityBuilder[Invite]) {
 
 // ConfigureModel tells golinq what the database holds.
 func ConfigureModel(db *linq.DB) error {
-	db.Entity[Room]()
+	if err := db.Apply(roomConfiguration{}); err != nil {
+		return err
+	}
 
 	if err := db.Apply(messageConfiguration{}); err != nil {
 		return err

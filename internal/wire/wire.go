@@ -13,6 +13,9 @@ type Room struct {
 	Name     string    `json:"name"`
 	OpenedBy string    `json:"openedBy"`
 	OpenedAt time.Time `json:"openedAt"`
+	// ClosedBy and ClosedAt are only set while the room is closed.
+	ClosedBy *string    `json:"closedBy,omitempty"`
+	ClosedAt *time.Time `json:"closedAt,omitempty"`
 }
 
 // Message is one entry in a room's thread.

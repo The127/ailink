@@ -89,6 +89,8 @@ export type Question = {
 };
 
 export type Room = {
+    closedAt?: null | string;
+    closedBy?: null | string;
     id: Uuid;
     name: string;
     openedAt: string;
@@ -354,6 +356,60 @@ export type RemoveAgentResponses = {
      */
     200: unknown;
 };
+
+export type ReopenRoomData = {
+    body?: never;
+    path: {
+        room: Uuid;
+    };
+    query?: never;
+    url: '/api/rooms/{room}/closed';
+};
+
+export type ReopenRoomErrors = {
+    /**
+     * Why the request was refused, in one line
+     */
+    default: string;
+};
+
+export type ReopenRoomError = ReopenRoomErrors[keyof ReopenRoomErrors];
+
+export type ReopenRoomResponses = {
+    /**
+     * OK
+     */
+    200: Room;
+};
+
+export type ReopenRoomResponse = ReopenRoomResponses[keyof ReopenRoomResponses];
+
+export type CloseRoomData = {
+    body?: never;
+    path: {
+        room: Uuid;
+    };
+    query?: never;
+    url: '/api/rooms/{room}/closed';
+};
+
+export type CloseRoomErrors = {
+    /**
+     * Why the request was refused, in one line
+     */
+    default: string;
+};
+
+export type CloseRoomError = CloseRoomErrors[keyof CloseRoomErrors];
+
+export type CloseRoomResponses = {
+    /**
+     * OK
+     */
+    200: Room;
+};
+
+export type CloseRoomResponse = CloseRoomResponses[keyof CloseRoomResponses];
 
 export type InviteAgentData = {
     body: InviteAgent;
