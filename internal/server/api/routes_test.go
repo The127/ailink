@@ -38,6 +38,7 @@ var (
 		"POST " + roomPath + "/closed",
 		"DELETE " + roomPath + "/closed",
 		"GET " + roomPath + "/messages",
+		"GET " + roomPath + "/history",
 		"POST " + roomPath + "/messages",
 		"POST " + messagePath + "/approvals",
 		"POST " + messagePath + "/ignored",
@@ -147,6 +148,8 @@ func TestTheFirstMistakeInARequestIsReported(t *testing.T) {
 		{"DELETE " + badRoom + "/closed", userToken, ``, noRoomID},
 		{"GET " + badRoom + "/messages?after=1", userToken, ``, noRoomID},
 		{"GET " + roomPath + "/messages?after=1", userToken, ``, noAfterID},
+		{"GET " + badRoom + "/history?before=1", userToken, ``, noRoomID},
+		{"GET " + roomPath + "/history?before=1", userToken, ``, "the before parameter is not an ID\n"},
 		{"POST " + badRoom + "/messages", userToken, `hello`, noRoomID},
 		{"POST " + roomPath + "/messages", userToken, `hello`, noJSON},
 		{"POST " + roomPath + "/messages", userToken, `{"text":" \n "}`, noText},
@@ -202,6 +205,7 @@ func TestAnAnswerIsJSONThatNobodyKeeps(t *testing.T) {
 		{"GET /api/settings", userToken, mediatorAnswering[queries.ReadSettings](queries.ReadSettingsResult{AnswersEveryone: true}, nil), `{"otherPeople":"answer-everyone"}`},
 		{"GET " + roomPath + "/settings", userToken, mediatorAnswering[queries.ReadRoomSettings](queries.ReadRoomSettingsResult{}, nil), `{}`},
 		{"GET " + roomPath + "/settings", userToken, mediatorAnswering[queries.ReadRoomSettings](queries.ReadRoomSettingsResult{AnswersEveryone: new(bool)}, nil), `{"otherPeople":"ask-first"}`},
+		{"GET " + roomPath + "/history", userToken, mediatorAnswering[queries.ReadHistory](queries.ReadHistoryResult{}, nil), `{"messages":[],"hasOlder":false}`},
 		{"GET /api/agent/messages", agentToken, mediatorAnswering[queries.WaitMentions](queries.WaitMentionsResult{}, nil), `[]`},
 		{"DELETE " + agentPath, userToken, mediatorAnswering[commands.RemoveAgent](commands.RemoveAgentResult{}, nil), `{}`},
 	} {
@@ -227,14 +231,19 @@ func TestOnlyTheAuthorIsToldThatAMessageWaits(t *testing.T) {
 
 	// act: the user is karo
 	own := send(mediatorAnswering[queries.WaitMessages](queries.WaitMessagesResult{Messages: thread("karo")}, nil), "GET "+roomPath+"/messages", userToken, ``)
+	ownHistory := send(mediatorAnswering[queries.ReadHistory](queries.ReadHistoryResult{Messages: thread("karo")}, nil), "GET "+roomPath+"/history", userToken, ``)
+	othersHistory := send(mediatorAnswering[queries.ReadHistory](queries.ReadHistoryResult{Messages: thread("sam")}, nil), "GET "+roomPath+"/history", userToken, ``)
 	posted := send(mediatorAnswering[commands.PostMessage](commands.PostMessageResult{Message: thread("karo")[0]}, nil), "POST "+roomPath+"/messages", userToken, `{"text":"x"}`)
 	others := send(mediatorAnswering[queries.WaitMessages](queries.WaitMessagesResult{Messages: thread("sam")}, nil), "GET "+roomPath+"/messages", userToken, ``)
 	toAgent := send(mediatorAnswering[queries.WaitMentions](queries.WaitMentionsResult{Messages: thread("karo")}, nil), "GET /api/agent/messages", agentToken, ``)
 
 	// assert
 	assert.Contains(t, own.Body.String(), waits)
+	assert.Contains(t, ownHistory.Body.String(), waits)
 	assert.Contains(t, posted.Body.String(), waits)
 	assert.NotContains(t, others.Body.String(), "waitsFor")
+	assert.Contains(t, othersHistory.Body.String(), "@lea/cli why?")
+	assert.NotContains(t, othersHistory.Body.String(), "waitsFor")
 	assert.NotContains(t, toAgent.Body.String(), "waitsFor")
 }
 

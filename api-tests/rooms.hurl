@@ -84,6 +84,50 @@ jsonpath "$[0].event" == "joined"
 jsonpath "$[0].author" == "sam"
 jsonpath "$[1].text" == "hi"
 
+# the newest part of the thread
+GET {{url}}/api/rooms/{{room}}/history
+Authorization: Bearer {{karo_token}}
+HTTP 200
+[Captures]
+newest: jsonpath "$.messages[1].id"
+oldest: jsonpath "$.messages[0].id"
+[Asserts]
+jsonpath "$.messages" count == 2
+jsonpath "$.messages[1].text" == "hi"
+jsonpath "$.hasOlder" == false
+
+# the part before a message
+GET {{url}}/api/rooms/{{room}}/history?before={{newest}}
+Authorization: Bearer {{karo_token}}
+HTTP 200
+[Asserts]
+jsonpath "$.messages" count == 1
+jsonpath "$.messages[0].id" == "{{oldest}}"
+jsonpath "$.hasOlder" == false
+
+# there is nothing before the oldest message
+GET {{url}}/api/rooms/{{room}}/history?before={{oldest}}
+Authorization: Bearer {{karo_token}}
+HTTP 200
+[Asserts]
+jsonpath "$.messages" count == 0
+jsonpath "$.hasOlder" == false
+
+# the part before something that is no ID is refused
+GET {{url}}/api/rooms/{{room}}/history?before=1
+Authorization: Bearer {{karo_token}}
+HTTP 400
+
+# the part before a message that isn't in the room
+GET {{url}}/api/rooms/{{room}}/history?before=01a3f2c0-0000-7000-8000-000000000999
+Authorization: Bearer {{karo_token}}
+HTTP 404
+
+# the history of a room that isn't there
+GET {{url}}/api/rooms/01a3f2c0-0000-7000-8000-000000000999/history
+Authorization: Bearer {{karo_token}}
+HTTP 404
+
 # a blank room name is refused
 POST {{url}}/api/rooms
 Authorization: Bearer {{karo_token}}

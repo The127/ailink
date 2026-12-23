@@ -84,6 +84,18 @@ describe('api', () => {
     expect(new URL(request().url).search).toBe(query)
   })
 
+  it.each([
+    ['', ''],
+    ['m1', '?before=m1'],
+  ])('asks for the messages before "%s"', async (before, query) => {
+    const { send, request } = fakeServer(200, '{"messages":[],"hasOlder":false}')
+
+    await createApi({ token: () => 'a', onLoggedOut: () => {}, send }).history('r1', before, new AbortController().signal)
+
+    expect(new URL(request().url).pathname).toBe('/api/rooms/r1/history')
+    expect(new URL(request().url).search).toBe(query)
+  })
+
   it('stops waiting for messages when it is told to', async () => {
     const send = vi.fn<typeof fetch>(
       (request) =>

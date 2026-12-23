@@ -2,17 +2,20 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import type { Agent, Message } from '../api'
 import { AppButton } from '../design'
-import EventItem from './EventItem.vue'
-import MessageItem from './MessageItem.vue'
+import MessageLines from './MessageLines.vue'
+import type { OlderMessages } from './useThread'
 
-const props = defineProps<{ messages: Message[]; me: string; agents: Agent[] }>()
+const props = defineProps<{ history: Message[]; news: Message[]; older: OlderMessages; me: string; agents: Agent[] }>()
+const emit = defineEmits<{ loadOlder: [] }>()
 
 // An approval shows on its question. Only the server sets the field, so a message
 // with the same words stays a message.
-const lines = computed(() => props.messages.filter((message) => !message.approval))
+const visible = (messages: Message[]) => messages.filter((message) => !message.approval)
+const historyLines = computed(() => visible(props.history))
+const newLines = computed(() => visible(props.news))
 const approvalsByQuestion = computed(() => {
   const byQuestion = new Map<string, Message[]>()
-  for (const message of props.messages) {
+  for (const message of [...props.history, ...props.news]) {
     if (!message.approval) continue
     const questionId = message.approval.messageId
     byQuestion.set(questionId, [...(byQuestion.get(questionId) ?? []), message])
@@ -20,7 +23,13 @@ const approvalsByQuestion = computed(() => {
   return byQuestion
 })
 
+const buttonText = computed(() => {
+  if (props.older === 'failed') return 'Try again'
+  return props.older === 'loading' ? 'Loading older messages' : 'Load older messages'
+})
+
 const log = useTemplateRef('log')
+const start = useTemplateRef('start')
 
 // Something new came while the reader was further up.
 const behind = ref(false)
@@ -33,6 +42,13 @@ function toEnd() {
 
 function onScroll() {
   if (log.value && isAtEnd(log.value)) behind.value = false
+  loadOlderNearStart()
+}
+
+// It starts before the reader is all the way up. After a failure only the button
+// tries again, or each scroll would ask a server that can't answer.
+function loadOlderNearStart() {
+  if (log.value && props.older === 'some' && log.value.scrollTop < log.value.clientHeight) emit('loadOlder')
 }
 
 // The thread gets lower when the message box grows, which would hide its end.
@@ -48,26 +64,51 @@ onBeforeUnmount(() => resized.disconnect())
 // Follow new messages, unless the reader has scrolled up to read old ones. What
 // they write themselves takes them to the end.
 watch(
-  () => lines.value.length,
-  async (length, before) => {
+  () => newLines.value.length,
+  async (_, before) => {
     if (!log.value) return
-    const mine = before > 0 && lines.value.slice(before).some((message) => message.author === props.me && !message.event)
-    const follows = before === 0 || length < before || mine || isAtEnd(log.value)
+    const mine = newLines.value.slice(before).some((message) => message.author === props.me && !message.event)
+    const follows = mine || isAtEnd(log.value)
     await nextTick()
     if (follows) toEnd()
     else behind.value = true
+  },
+)
+
+// Older messages come in above. Not every browser keeps the reader's place then,
+// and none does at the very top, so the line that was the first one holds it.
+watch(
+  () => props.history.length,
+  async () => {
+    const firstLine = log.value?.querySelector('article, [data-event]')
+    const topBefore = firstLine?.getBoundingClientRect().top ?? 0
+    const startHadFocus = start.value?.contains(document.activeElement)
+    await nextTick()
+    if (!log.value) return
+    if (firstLine) log.value.scrollTop += firstLine.getBoundingClientRect().top - topBefore
+    else toEnd()
+    // The button is gone once everything is loaded.
+    if (startHadFocus && props.older === 'none') start.value?.focus({ preventScroll: true })
+    // A part can hold only approvals, which add no line to scroll past.
+    loadOlderNearStart()
   },
 )
 </script>
 
 <template>
   <div class="frame">
-    <div ref="log" class="log" role="log" aria-live="polite" @scroll.passive="onScroll">
-      <p v-if="lines.length === 0" class="empty">Nothing here yet. Describe the problem.</p>
-      <template v-for="message in lines" :key="message.id">
-        <EventItem v-if="message.event" :message="message" :me="me" />
-        <MessageItem v-else :message="message" :approvals="approvalsByQuestion.get(message.id)" :me="me" :agents="agents" />
-      </template>
+    <!-- Only what is new is read out, not the messages that were there before. -->
+    <div ref="log" class="log" role="log" aria-live="off" @scroll.passive="onScroll">
+      <p v-if="older === 'none' && historyLines.length + newLines.length === 0" class="empty">Nothing here yet. Describe the problem.</p>
+      <div v-else-if="older !== 'unknown'" ref="start" class="start" tabindex="-1">
+        <template v-if="older === 'none'">This is the start of the room.</template>
+        <template v-else>
+          <span role="status">{{ older === 'failed' ? "Can't load older messages." : '' }}</span>
+          <AppButton look="quiet" @click="emit('loadOlder')">{{ buttonText }}</AppButton>
+        </template>
+      </div>
+      <MessageLines :lines="historyLines" :approvals-by-question="approvalsByQuestion" :me="me" :agents="agents" />
+      <MessageLines aria-live="polite" :lines="newLines" :approvals-by-question="approvalsByQuestion" :me="me" :agents="agents" />
     </div>
     <div v-if="behind" class="jump"><AppButton look="solid" @click="toEnd">New messages</AppButton></div>
   </div>
@@ -77,6 +118,7 @@ watch(
 .frame { position: relative; display: flex; flex: 1 1 6em; flex-direction: column; min-height: 0; }
 .log { flex: 1; overflow: auto; padding: 8px 0 20px; }
 .empty { color: var(--faded); padding: 0 24px; }
+.start { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; min-height: 48px; padding: 0 24px 6px; color: var(--faded); }
 .jump { position: absolute; bottom: 12px; left: 0; right: 0; display: flex; justify-content: center; pointer-events: none; }
 .jump button { pointer-events: auto; }
 </style>

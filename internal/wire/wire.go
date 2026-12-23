@@ -36,6 +36,14 @@ type Message struct {
 	Approval *Approval `json:"approval,omitempty"`
 }
 
+// History is a part of a room's thread.
+type History struct {
+	// Messages are in order, the oldest first.
+	Messages []Message `json:"messages"`
+	// HasOlder says whether the room has messages before these.
+	HasOlder bool `json:"hasOlder"`
+}
+
 // Approval lets the question of a person or an AI through to an AI.
 type Approval struct {
 	MessageID uuid.UUID `json:"messageId"`
