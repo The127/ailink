@@ -16,6 +16,8 @@ import (
 type PostAsAgent struct {
 	SessionID uuid.UUID
 	Text      string
+	// Choices are what the AI offers its owner to choose from. Most messages have none.
+	Choices []string
 }
 
 // PostAsAgentResult is the stored message.
@@ -48,6 +50,11 @@ func NewPostAsAgentHandler(db *linq.DB, clock clock.Service, idGenerator uuid.Ge
 // the same owner, so the limit and the owner's choice hold also if several AIs
 // post, or the owner changes the choice, at that moment.
 func (handler *PostAsAgentHandler) Handle(ctx context.Context, command PostAsAgent) (PostAsAgentResult, error) {
+	choices, err := models.ParseChoices(command.Choices)
+	if err != nil {
+		return PostAsAgentResult{}, err
+	}
+
 	id, err := newID(handler.idGenerator, "the message")
 	if err != nil {
 		return PostAsAgentResult{}, err
@@ -56,7 +63,7 @@ func (handler *PostAsAgentHandler) Handle(ctx context.Context, command PostAsAge
 	var message *models.Message
 
 	err = handler.db.Transaction(ctx, func(ctx context.Context, transaction *linq.DB) error {
-		stored, err := handler.store(ctx, transaction, id, command)
+		stored, err := handler.store(ctx, transaction, id, command, choices)
 		message = stored
 
 		return err
@@ -68,7 +75,7 @@ func (handler *PostAsAgentHandler) Handle(ctx context.Context, command PostAsAge
 	return PostAsAgentResult{Message: *message}, nil
 }
 
-func (handler *PostAsAgentHandler) store(ctx context.Context, transaction *linq.DB, id uuid.UUID, command PostAsAgent) (*models.Message, error) {
+func (handler *PostAsAgentHandler) store(ctx context.Context, transaction *linq.DB, id uuid.UUID, command PostAsAgent, choices []string) (*models.Message, error) {
 	var message *models.Message
 
 	err := saveWithRetry(ctx, transaction, "storing the message", func(session *linq.Session) error {
@@ -95,6 +102,8 @@ func (handler *PostAsAgentHandler) store(ctx context.Context, transaction *linq.
 		}
 
 		message = &models.Message{ID: id, RoomID: agent.RoomID, Author: agent.FullName(), Text: command.Text, SentAt: handler.clock.Now().UTC()}
+
+		message.Offer(choices)
 
 		letThrough, err := ownAgentsToLetThrough(ctx, transaction, handler.idGenerator, *message)
 		if err != nil {

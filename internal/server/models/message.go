@@ -44,12 +44,19 @@ type Message struct {
 	Event *string
 	// JoiningPerson is only set on the event that a person joined.
 	JoiningPerson *string
-	// Deleted says that someone deleted what was written here. Text, WaitsFor and
-	// LetThroughTo are empty then. The rest stays, because readers count on Position.
+	// Deleted says that someone deleted what was written here. Text, WaitsFor,
+	// LetThroughTo, Choices and Choice are empty then. The rest stays, because readers
+	// count on Position.
 	Deleted bool
 	// Deletes is the message that this entry says was deleted. Readers only ask
 	// for what is new, so they learn of a deletion from an entry of its own.
 	Deletes *uuid.UUID
+	// Choices is what an AI offers its owner to choose from, one in each line.
+	Choices string
+	// Answers is the question of an AI in which Author, its owner, picked Choice.
+	// Only such an answer has the two.
+	Answers *uuid.UUID
+	Choice  string
 }
 
 // What an event says its author did.
@@ -145,7 +152,7 @@ func (message Message) DeletableBy(username string) error {
 		return ErrNotYourMessage
 	}
 
-	if message.Event != nil || message.Approves != nil || message.Deletes != nil {
+	if message.Event != nil || message.Approves != nil || message.Deletes != nil || message.Answers != nil {
 		return ErrNothingWritten
 	}
 
@@ -154,7 +161,8 @@ func (message Message) DeletableBy(username string) error {
 
 // Delete takes out what was written.
 func (message *Message) Delete() {
-	message.Text, message.WaitsFor, message.LetThroughTo, message.Deleted = "", "", "", true
+	message.Text, message.WaitsFor, message.LetThroughTo, message.Choices, message.Choice = "", "", "", "", ""
+	message.Deleted = true
 }
 
 // IsAI tells by the name: a person's username can't hold a slash.

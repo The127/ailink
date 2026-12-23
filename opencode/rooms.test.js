@@ -20,7 +20,7 @@ function fixture(t) {
     const number = servers.push(server)
     server.setRequestHandler(CallToolRequestSchema, async ({ params }) => ({
       isError: params.arguments.code === "expired",
-      content: [{ type: "text", text: number + ":" + params.name }],
+      content: [{ type: "text", text: number + ":" + params.name + (params.arguments.choices ? " " + JSON.stringify(params.arguments.choices) : "") }],
     }))
     await server.connect(transport)
     return client
@@ -65,6 +65,7 @@ function fixture(t) {
     },
     read: id => run(hooks.tool.ailink_read_mentions, {}, id),
     post: id => run(hooks.tool.ailink_post_message, { text: "answer" }, id),
+    ask: (id, choices) => run(hooks.tool.ailink_post_message, { text: "Which way?", choices }, id),
     readEarlier: id => run(hooks.tool.ailink_read_earlier_messages, {}, id),
     notify: (index, content) => servers[index].notification({
       method: "notifications/claude/channel", params: { content },
@@ -118,6 +119,19 @@ test("a session reads back in the room it joined", async t => {
   // assert
   assert.match(instructions, /Use ailink_post_message and ailink_read_earlier_messages\./)
   assert.equal(await readEarlier("second"), "2:read_earlier_messages")
+})
+
+test("a question reaches the room with its choices", async t => {
+  // arrange
+  const { join, ask } = fixture(t)
+  await join("one")
+  const choices = ["Retry", "Give up"]
+
+  // act
+  const sent = await ask("one", choices)
+
+  // assert
+  assert.equal(sent, "1:post_message " + JSON.stringify(choices))
 })
 
 test("a failed invite keeps the room and a successful one clears old mentions", async t => {

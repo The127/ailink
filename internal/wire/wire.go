@@ -46,6 +46,10 @@ type Message struct {
 	// Deletes is only set on the entry that says that a message was deleted. It
 	// names that message, and has no Text.
 	Deletes *uuid.UUID `json:"deletes,omitempty"`
+	// Choices are what the AI that wrote the message offers its owner to choose from.
+	Choices []string `json:"choices,omitempty"`
+	// Answer is set on the message by which an owner picks one of the choices.
+	Answer *Answer `json:"answer,omitempty"`
 }
 
 // History is a part of a room's thread.
@@ -77,6 +81,15 @@ type Approval struct {
 	Agent     string    `json:"agent"`
 	// Question is only filled for the AI that may now answer it.
 	Question *Question `json:"question,omitempty"`
+}
+
+// Answer is the choice of an AI's owner.
+type Answer struct {
+	MessageID uuid.UUID `json:"messageId"`
+	Choice    string    `json:"choice"`
+	// Question is what the AI asked. Only that AI gets it here, because a new
+	// session of it may not know the question.
+	Question string `json:"question,omitempty"`
 }
 
 // Question is what another person or AI asked.

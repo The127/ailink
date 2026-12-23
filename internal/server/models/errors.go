@@ -17,6 +17,14 @@ var (
 	ErrNoQuestion = errors.New("that message doesn't wait for your approval")
 	// ErrApproved says that the question was approved before.
 	ErrApproved = errors.New("that question is already approved")
+	// ErrNoChoices says that a message offers nothing to choose from, or no longer.
+	ErrNoChoices = errors.New("that message has nothing to choose from")
+	// ErrNotOffered says that the message has choices, but not that one.
+	ErrNotOffered = errors.New("that isn't one of the choices")
+	// ErrNotYourAI says that the AI that asked belongs to someone else.
+	ErrNotYourAI = errors.New("only the owner of the AI that asked can choose")
+	// ErrAnswered says that someone chose before.
+	ErrAnswered = errors.New("that question is already answered")
 	// ErrDeleted says that the message was deleted before.
 	ErrDeleted = errors.New("that message is already deleted")
 	// ErrNotErased says that the message is deleted, but that the write-ahead log of

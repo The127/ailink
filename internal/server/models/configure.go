@@ -25,6 +25,8 @@ func (messageConfiguration) Configure(builder *linq.EntityBuilder[Message]) {
 	}).IsUnique().WithError(ErrApproved)
 	// A message is deleted once.
 	builder.HasIndex(func(message Message) any { return message.Deletes }).IsUnique().WithError(ErrDeleted)
+	// A question has one answer.
+	builder.HasIndex(func(message Message) any { return message.Answers }).IsUnique().WithError(ErrAnswered)
 	// The database records once that a person joined a room. It is NULL on
 	// everything else, so that nothing else collides.
 	builder.HasIndex(func(message Message) any {

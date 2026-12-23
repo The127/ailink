@@ -227,6 +227,16 @@ var _ = Describe("an AI mentioning another AI of its owner", func() {
 			Expect(letThroughTo(api, "@karo/hetzner one more")).To(BeEmpty())
 		})
 
+		It("doesn't go on because the owner clicked a choice", func() {
+			useUpTheLimit()
+
+			question, err := environment.Ask(ctx, api, "May we go on?", "Yes", "No")
+			Expect(err).NotTo(HaveOccurred())
+			Expect(environment.Answer(ctx, question, "karo", "Yes")).To(Succeed())
+
+			Expect(letThroughTo(api, "@karo/hetzner one more")).To(BeEmpty())
+		})
+
 		It("doesn't go on because of anything else", func() {
 			otherRoomID, err := environment.Room(ctx, "upload")
 			Expect(err).NotTo(HaveOccurred())

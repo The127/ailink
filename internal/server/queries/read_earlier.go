@@ -29,7 +29,7 @@ type ReadEarlier struct {
 type ReadEarlierResult struct {
 	Messages []models.Message
 	// Questions holds, by ID, the questions that approvals in Messages let
-	// through to this AI.
+	// through to this AI, and those of the AI that Messages answer.
 	Questions map[uuid.UUID]models.Message
 	// HasOlder says whether something was said before this part.
 	HasOlder bool
@@ -88,7 +88,7 @@ func (handler *ReadEarlierHandler) Handle(ctx context.Context, query ReadEarlier
 	}
 
 	return ReadEarlierResult{
-		Messages: models.WithoutApprovalsOfDeleted(conversation, questions), Questions: questions,
+		Messages: models.WithoutApprovalsOfDeleted(agent, conversation, questions), Questions: questions,
 		HasOlder: hasOlder, FirstMessageID: said[0].ID,
 	}, nil
 }

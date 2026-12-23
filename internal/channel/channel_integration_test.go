@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/The127/mediatr"
+	"github.com/gofrs/uuid/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -65,6 +66,44 @@ func TestASessionJoinsWithACodeAndIsWokenAndAnswers(t *testing.T) {
 	require.NoError(t, err)
 	require.NotEmpty(t, result.Messages)
 	assert.Equal(t, "karo/api", result.Messages[len(result.Messages)-1].Author)
+}
+
+func TestASessionAsksWithChoicesAndGetsTheAnswer(t *testing.T) {
+	// arrange
+	ctx := testContext(t)
+	environment, err := integrationtest.New(ctx, t.TempDir())
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = environment.Close() })
+
+	server := httptest.NewServer(api.Handler(api.Config{Mediator: environment.Mediator}))
+	t.Cleanup(server.Close)
+
+	roomID, err := environment.Room(ctx, "login fails")
+	require.NoError(t, err)
+	code, err := environment.Invite(ctx, roomID, "karo", "api")
+	require.NoError(t, err)
+
+	session := startSession(ctx, t, server.URL)
+	session.callTool("join_room", map[string]string{"code": code})
+
+	// act
+	refused := session.callTool("post_message", map[string]any{"text": "Which way?", "choices": []string{"Retry"}})
+	session.callTool("post_message", map[string]any{"text": "Which way?", "choices": []string{"Retry", "Give up"}})
+
+	history, err := environment.ReadHistory(ctx, roomID, uuid.Nil)
+	require.NoError(t, err)
+
+	question := history.Messages[len(history.Messages)-1]
+	require.NoError(t, environment.Answer(ctx, question, "karo", "Give up"))
+
+	told := session.receive()
+
+	// assert
+	assert.Contains(t, refused, "offer 2 to 6 of them")
+	assert.Equal(t, []string{"Retry", "Give up"}, question.OfferedChoices())
+	assert.Contains(t, told, "answered_question")
+	assert.Contains(t, told, "Which way?")
+	assert.Contains(t, told, "@karo/api Give up")
 }
 
 // loggedIn takes the login token for the username.

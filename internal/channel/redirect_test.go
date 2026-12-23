@@ -1,6 +1,7 @@
 package channel
 
 import (
+	"ailink/internal/wire"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -22,7 +23,7 @@ func TestTheTokenDoesNotFollowARedirect(t *testing.T) {
 	defer server.Close()
 
 	// act
-	err := roomClient{baseURL: server.URL, token: "secret"}.post(t.Context(), "hi")
+	err := roomClient{baseURL: server.URL, token: "secret"}.post(t.Context(), wire.PostAsAgent{})
 
 	// assert
 	require.Error(t, err)

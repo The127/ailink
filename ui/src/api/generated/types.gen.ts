@@ -12,6 +12,16 @@ export type Agent = {
     owner: string;
 };
 
+export type Answer = {
+    choice: string;
+    messageId: string;
+    question?: string;
+};
+
+export type AnswerQuestion = {
+    choice: string;
+};
+
 export type Approval = {
     agent: string;
     messageId: string;
@@ -120,8 +130,10 @@ export type Mention = {
 };
 
 export type Message = {
+    answer?: Answer;
     approval?: Approval;
     author: string;
+    choices?: Array<string>;
     deleted?: boolean;
     deletes?: string;
     event?: 'joined' | 'left';
@@ -148,6 +160,11 @@ export type OpenRoom = {
 
 export type OwnerSettings = {
     autoModeWarningHidden: boolean;
+};
+
+export type PostAsAgent = {
+    choices?: Array<string>;
+    text: string;
 };
 
 export type PostMessage = {
@@ -262,7 +279,7 @@ export type ReadMentionsResponses = {
 export type ReadMentionsResponse = ReadMentionsResponses[keyof ReadMentionsResponses];
 
 export type PostAsAgentData = {
-    body: PostMessage;
+    body: PostAsAgent;
     path?: never;
     query?: never;
     url: '/api/agent/messages';
@@ -745,6 +762,34 @@ export type DeleteMessageResponses = {
 };
 
 export type DeleteMessageResponse = DeleteMessageResponses[keyof DeleteMessageResponses];
+
+export type AnswerQuestionData = {
+    body: AnswerQuestion;
+    path: {
+        room: string;
+        message: string;
+    };
+    query?: never;
+    url: '/api/rooms/{room}/messages/{message}/answers';
+};
+
+export type AnswerQuestionErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type AnswerQuestionError = AnswerQuestionErrors[keyof AnswerQuestionErrors];
+
+export type AnswerQuestionResponses = {
+    /**
+     * OK
+     */
+    200: Message;
+};
+
+export type AnswerQuestionResponse = AnswerQuestionResponses[keyof AnswerQuestionResponses];
 
 export type ApproveQuestionData = {
     body: ApproveQuestion;

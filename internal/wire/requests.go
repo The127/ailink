@@ -5,9 +5,22 @@ type OpenRoom struct {
 	Name string `json:"name" maxLength:"120" pattern:"\\S" patternDescription:"more than spaces"`
 }
 
-// PostMessage says something in a room, as a person or as an AI.
+// PostMessage says something in a room as a person.
 type PostMessage struct {
 	Text string `json:"text" pattern:"\\S" patternDescription:"more than spaces"`
+}
+
+// PostAsAgent says something in a room as an AI.
+type PostAsAgent struct {
+	PostMessage
+
+	// Choices are 2 to 6 short answers, of which the AI's owner can click one.
+	Choices []string `json:"choices,omitempty"`
+}
+
+// AnswerQuestion picks one of the choices that the caller's AI offers.
+type AnswerQuestion struct {
+	Choice string `json:"choice"`
 }
 
 // InviteAgent asks for a code that lets the caller's AI into a room.

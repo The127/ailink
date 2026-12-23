@@ -293,6 +293,18 @@ var _ = Describe("deleting a message", func() {
 			Entry("when it is longer than a page of the file", false, strings.Repeat("long ", 5000), false),
 		)
 
+		It("is gone with the choices and the answer", func() {
+			question, err := environment.Ask(ctx, web.Agent, "which password?", secret, "another one")
+			Expect(err).NotTo(HaveOccurred())
+			Expect(environment.Answer(ctx, question, "sam", secret)).To(Succeed())
+			Expect(fmt.Sprintf("%+v", thread(roomID))).To(ContainSubstring("@sam/web "+secret), "otherwise this proves nothing")
+
+			Expect(environment.Delete(ctx, question, "sam")).To(Succeed())
+
+			expectInNoFile(secret)
+			Expect(everythingRead()).NotTo(ContainSubstring(secret))
+		})
+
 		It("is gone from the files also when the caller leaves right after the save", func() {
 			written := post("sam", secret)
 			leaving, leave := context.WithCancel(ctx)

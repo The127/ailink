@@ -92,6 +92,25 @@ func TestAnApprovedQuestionIsNotTheUsersText(t *testing.T) {
 	}
 }
 
+func TestAChoiceComesWithTheQuestionItAnswers(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	answer := func(question string) wire.Message {
+		return wire.Message{Author: "karo", Text: "@karo/api Retry", Answer: &wire.Answer{Choice: "Retry", Question: question}}
+	}
+
+	// act
+	_, own := written(t, notificationText([]wire.Message{answer("Which way?")}, karoAPI))
+	_, ofAnotherAI := written(t, notificationText([]wire.Message{answer("")}, wire.Joined{Name: "sam/web", Owner: "sam"}))
+
+	// assert
+	assert.Equal(t, []entry{{
+		From: "karo", FromYourUser: true, Text: "@karo/api Retry", AnsweredQuestion: &answeredQuestion{Question: "Which way?", Choice: "Retry"},
+	}}, own.ToAnswer)
+	assert.Equal(t, []entry{{From: "karo", Text: "@karo/api Retry"}}, ofAnotherAI.Context)
+}
+
 func TestWhatIsReadBackIsNotSomethingToAnswer(t *testing.T) {
 	t.Parallel()
 

@@ -41,15 +41,27 @@ func NewDeleteMessageHandler(db *linq.DB, clock clock.Service, idGenerator uuid.
 // a second one for the message, so of two callers only one tells the room, and
 // both succeed.
 //
-// It erases the files after every call, so a caller can try again if that failed.
+// An answer to a deleted question goes with it, because it holds a choice that the
+// AI wrote.
+//
+// It deletes the answer and erases the files after every call, so a caller can try
+// again if that failed.
 func (handler *DeleteMessageHandler) Handle(ctx context.Context, command DeleteMessage) (DeleteMessageResult, error) {
 	err := handler.deleteText(ctx, command)
 	if err != nil && !errors.Is(err, models.ErrDeleted) {
 		return DeleteMessageResult{}, err
 	}
 
-	// The text is out of the thread now, so a caller who leaves must not stop this.
-	if err := handler.eraseDeleted(context.WithoutCancel(ctx)); err != nil {
+	// The text is out of the thread now, so a caller who leaves must not stop the rest.
+	ctx = context.WithoutCancel(ctx)
+
+	// The question has no choices anymore, so no answer can come after this. One that
+	// came during the save above is found too.
+	if err := handler.deleteAnswer(ctx, command.MessageID); err != nil {
+		return DeleteMessageResult{}, err
+	}
+
+	if err := handler.eraseDeleted(ctx); err != nil {
 		return DeleteMessageResult{}, fmt.Errorf("%w: %w", models.ErrNotErased, err)
 	}
 
@@ -91,4 +103,21 @@ func (handler *DeleteMessageHandler) deleteText(ctx context.Context, command Del
 	}
 
 	return nil
+}
+
+func (handler *DeleteMessageHandler) deleteAnswer(ctx context.Context, questionID uuid.UUID) error {
+	return saveWithRetry(ctx, handler.db, "deleting the answer", func(session *linq.Session) error {
+		answer, err := session.Source[models.Message]().Where(models.AnswerTo(questionID)).First(ctx)
+		if errors.Is(err, linq.ErrNotFound) {
+			return nil
+		}
+
+		if err != nil {
+			return fmt.Errorf("reading the answer: %w", err)
+		}
+
+		answer.Delete()
+
+		return nil
+	})
 }

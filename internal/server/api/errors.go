@@ -19,16 +19,20 @@ func toStatusError(ctx context.Context, err error) error {
 	switch {
 	case errors.As(err, &known):
 		return known
-	case errors.Is(err, models.ErrNoRoom), errors.Is(err, models.ErrNoMessage), errors.Is(err, models.ErrNoAgent), errors.Is(err, models.ErrNoQuestion):
+	case errors.Is(err, models.ErrNoRoom), errors.Is(err, models.ErrNoMessage), errors.Is(err, models.ErrNoAgent), errors.Is(err, models.ErrNoQuestion),
+		errors.Is(err, models.ErrNoChoices):
 		return huma.Error404NotFound(err.Error())
 	case errors.Is(err, models.ErrOwnerAway):
 		// The programs of AIs stop asking after a 401, also the old ones, which don't
 		// know the header. After any other status they ask again every 2 seconds.
 		return huma.ErrorWithHeaders(huma.Error401Unauthorized(err.Error()), http.Header{wire.RefusalHeader: {wire.OwnerAway}})
-	case errors.Is(err, models.ErrApproved):
+	case errors.Is(err, models.ErrApproved), errors.Is(err, models.ErrAnswered):
 		return huma.Error409Conflict(err.Error())
-	case errors.Is(err, models.ErrBadCode), errors.Is(err, models.ErrNotYourMessage), errors.Is(err, models.ErrNothingWritten):
+	case errors.Is(err, models.ErrBadCode), errors.Is(err, models.ErrNotYourMessage), errors.Is(err, models.ErrNothingWritten),
+		errors.Is(err, models.ErrNotYourAI):
 		return huma.Error403Forbidden(err.Error())
+	case errors.Is(err, models.ErrBadChoices), errors.Is(err, models.ErrNotOffered):
+		return huma.Error422UnprocessableEntity(err.Error())
 	case errors.Is(err, models.ErrNotErased):
 		log.Print(err)
 		return huma.Error500InternalServerError(models.ErrNotErased.Error())

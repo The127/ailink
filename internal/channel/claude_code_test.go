@@ -71,13 +71,13 @@ func (claude claudeCode) receive() string {
 	return string(line)
 }
 
-func (claude claudeCode) callTool(name string, arguments map[string]string) string {
+func (claude claudeCode) callTool(name string, arguments any) string {
 	claude.callToolWithoutWaiting(2, name, arguments)
 
 	return claude.receive()
 }
 
-func (claude claudeCode) callToolWithoutWaiting(id int, name string, arguments map[string]string) {
+func (claude claudeCode) callToolWithoutWaiting(id int, name string, arguments any) {
 	params, err := json.Marshal(map[string]any{"name": name, "arguments": arguments})
 	if err != nil {
 		claude.t.Fatal(err)

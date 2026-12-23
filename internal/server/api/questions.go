@@ -15,6 +15,12 @@ type approveQuestionInput struct {
 	WithBody[wire.ApproveQuestion]
 }
 
+type answerQuestionInput struct {
+	AsUser
+	OfMessage
+	WithBody[wire.AnswerQuestion]
+}
+
 type ignoreQuestionInput struct {
 	AsUser
 	OfMessage
@@ -36,6 +42,17 @@ func (apiServer server) approveQuestion(ctx context.Context, input *approveQuest
 	command := commands.ApproveQuestion{RoomID: input.RoomID, MessageID: input.MessageID, Owner: input.Username, AgentName: input.Body.Agent}
 
 	result, err := mediatr.Send[commands.ApproveQuestionResult](ctx, apiServer.config.Mediator, command)
+	if err != nil {
+		return wire.Message{}, err
+	}
+
+	return toWireMessage(result.Message), nil
+}
+
+func (apiServer server) answerQuestion(ctx context.Context, input *answerQuestionInput) (wire.Message, error) {
+	command := commands.AnswerQuestion{RoomID: input.RoomID, MessageID: input.MessageID, Owner: input.Username, Choice: input.Body.Choice}
+
+	result, err := mediatr.Send[commands.AnswerQuestionResult](ctx, apiServer.config.Mediator, command)
 	if err != nil {
 		return wire.Message{}, err
 	}

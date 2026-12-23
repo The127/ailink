@@ -25,7 +25,7 @@ type readEarlierMessagesInput struct {
 
 type postAsAgentInput struct {
 	AsAgent
-	WithBody[wire.PostMessage]
+	WithBody[wire.PostAsAgent]
 }
 
 func (apiServer server) joinRoom(ctx context.Context, input *WithBody[wire.JoinRoom]) (wire.Joined, error) {
@@ -82,7 +82,7 @@ func (apiServer server) readEarlierMessages(ctx context.Context, input *readEarl
 }
 
 func (apiServer server) postAsAgent(ctx context.Context, input *postAsAgentInput) (wire.Message, error) {
-	command := commands.PostAsAgent{SessionID: input.Agent.SessionID, Text: input.Body.Text}
+	command := commands.PostAsAgent{SessionID: input.Agent.SessionID, Text: input.Body.Text, Choices: input.Body.Choices}
 
 	result, err := mediatr.Send[commands.PostAsAgentResult](ctx, apiServer.config.Mediator, command)
 	if err != nil {
@@ -93,9 +93,13 @@ func (apiServer server) postAsAgent(ctx context.Context, input *postAsAgentInput
 }
 
 // withQuestions puts each approved question next to its approval, for the AI
-// that may now answer it.
+// that may now answer it, and each question of the AI next to its answer.
 func withQuestions(messages []wire.Message, questions map[uuid.UUID]models.Message) []wire.Message {
 	for index, message := range messages {
+		if message.Answer != nil {
+			messages[index].Answer.Question = questions[message.Answer.MessageID].Text
+		}
+
 		if message.Approval == nil {
 			continue
 		}
