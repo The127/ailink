@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, provide, toRef, watch } from 'vue'
+import { computed, provide, toRef, useTemplateRef, watch } from 'vue'
 import { useApi, type Agent, type OpenQuestion } from '../api'
 import { useAddress } from '../design'
 import DeleteMessage from './DeleteMessage.vue'
@@ -20,6 +20,8 @@ const waiting = computed(() => props.questions.filter((question) => question.roo
 const { open } = useAddress('dialog')
 const askToDelete = (messageId: string) => open(`delete:${messageId}`)
 
+const composer = useTemplateRef('composer')
+
 const readQuestionsAgain = useReadQuestionsAgain()
 watch(newestId, readQuestionsAgain)
 </script>
@@ -37,12 +39,13 @@ watch(newestId, readQuestionsAgain)
     :agents="agents"
     @load-older="loadOlder"
     @read="emit('read', $event)"
+    @reply="composer?.startReply($event)"
     @delete="askToDelete"
   />
   <DeleteMessage :key="roomId" :room-id="roomId" :messages="[...history, ...news]" :me="me" />
   <WaitingQuestions :questions="waiting" :me="me" />
   <!-- The key gives every room its own draft. -->
-  <MessageComposer :key="roomId" :room-id="roomId" :agents="agents" />
+  <MessageComposer :key="roomId" ref="composer" :room-id="roomId" :agents="agents" :messages="[...history, ...news]" />
 </template>
 
 <style scoped>

@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { Trash2Icon } from '@lucide/vue'
+import { ReplyIcon, Trash2Icon } from '@lucide/vue'
 import { computed, useId } from 'vue'
 import { agentFullName, isAgentName, ownerOf, type Agent, type Message } from '../api'
 import { AppAgentIcon, AppButton, AppIcon } from '../design'
+import AnsweredMessage from './AnsweredMessage.vue'
 import ApprovalNote from './ApprovalNote.vue'
 import { authorColour } from './authorColour'
 import GotNote from './GotNote.vue'
@@ -13,7 +14,7 @@ import SentAt from './SentAt.vue'
 import WaitingNote from './WaitingNote.vue'
 
 const props = defineProps<{ message: Message; approvals?: Message[]; answer?: Message; me: string; agents: Agent[] }>()
-defineEmits<{ delete: [] }>()
+defineEmits<{ reply: []; showMessage: [messageId: string]; delete: [] }>()
 
 const textId = useId()
 
@@ -37,11 +38,13 @@ const gotBy = computed(() => props.agents.filter((agent) => agent.gotMessageIds?
   <article :style="{ '--who': authorColour(message.author, me) }">
     <div class="who">
       <b>{{ message.author }}<AppAgentIcon v-if="isAgentName(message.author)" class="mark" /><i v-else class="mark" /></b>
-      <AppButton v-if="deletable" look="link" class="delete" :aria-label="`Delete this message by ${message.author}`" @click="$emit('delete')"><AppIcon :icon="Trash2Icon" />Delete</AppButton>
+      <AppButton v-if="!message.deleted" look="link" class="action" :aria-label="`Reply to this message by ${message.author}`" @click="$emit('reply')"><AppIcon :icon="ReplyIcon" />Reply</AppButton>
+      <AppButton v-if="deletable" look="link" class="action" :aria-label="`Delete this message by ${message.author}`" @click="$emit('delete')"><AppIcon :icon="Trash2Icon" />Delete</AppButton>
       <SentAt :time="message.sentAt" />
     </div>
     <p v-if="message.deleted" class="deleted">This message was deleted.</p>
     <div v-else>
+      <AnsweredMessage v-if="message.replyTo" :reply="message.replyTo" :me="me" @show="$emit('showMessage', message.replyTo.messageId)" />
       <!-- A choice is what an AI wrote, so it shows as it is. -->
       <MessageText :id="textId" :text="message.text" :mentions="message.mentions ?? []" :me="me" :as-written="Boolean(message.answer)" />
       <MessageChoices v-if="message.choices" :question="message" :text-id="textId" :answer="answer" :me="me" :agents="agents" />
@@ -54,24 +57,24 @@ const gotBy = computed(() => props.agents.filter((agent) => agent.gotMessageIds?
 </template>
 
 <style scoped>
-article { display: grid; grid-template-columns: 132px minmax(0, 68ch); gap: 16px; padding: 7px 24px; }
+article { display: grid; grid-template-columns: 164px minmax(0, 68ch); gap: 16px; padding: 7px 24px; }
 .who { text-align: right; color: var(--who); overflow-wrap: anywhere; }
 .mark { margin-left: 7px; }
 i { display: inline-block; width: 8px; height: 8px; background: var(--who); border-radius: 50%; }
 .who b { display: block; }
-.delete { margin-right: 8px; }
+.action { margin-right: 8px; }
 .deleted { margin: 0; color: var(--faded); font-style: italic; }
 @media (hover: none) {
-  .delete { min-height: 24px; }
+  .action { min-height: 24px; }
 }
 /* With a mouse it shows on the message under it. A keyboard finds it too. */
 @media (hover: hover) {
-  .delete:not(:focus-visible) { opacity: 0; }
-  article:hover .delete { opacity: 1; }
+  .action:not(:focus-visible) { opacity: 0; }
+  article:hover .action { opacity: 1; }
 }
 @media (max-width: 800px) {
   article { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 7px 16px; }
   .who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
-  .delete { order: 1; margin: 0; padding: 0 8px; }
+  .action { order: 1; margin: 0; padding: 0 8px; }
 }
 </style>

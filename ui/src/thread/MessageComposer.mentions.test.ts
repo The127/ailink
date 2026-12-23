@@ -122,7 +122,7 @@ describe('MessageComposer suggestions', () => {
     expect(options()).toEqual([])
     await press('Enter')
 
-    expect(post).toHaveBeenCalledWith('r1', 'thanks @karo')
+    expect(post).toHaveBeenCalledWith('r1', 'thanks @karo', undefined)
   })
 
   it('stays closed for the mention you pressed Escape on, not for the next', async () => {

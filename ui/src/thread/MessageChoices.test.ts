@@ -108,6 +108,6 @@ describe('the choices of a question', () => {
     const line = list.findAll('article')[1]
 
     expect(line.text()).toContain('@karo/api Retry **it**')
-    expect(line.find('button').exists()).toBe(false)
+    expect(line.findAll('button').map((button) => button.text())).toEqual(['Reply'])
   })
 })

@@ -130,6 +130,33 @@ describe('a deletion', () => {
     expect(thread.newestId.value).toBe('5')
   })
 
+  it('takes the text out of a quote of the choice when its question is deleted', async () => {
+    const question = { ...message('1', 'Which way?'), choices: ['a', 'b'] }
+    const answer = { ...message('2', '@karo/api a'), answer: { messageId: '1', choice: 'a' } }
+    const reply: Message = { ...message('3', 'on it'), replyTo: { messageId: '2', author: 'lea', text: '@karo/api a' } }
+    const deletion = { ...message('4', ''), deletes: '1' }
+    const thread = open({ history: emptyRoom, messages: fakeReads([question, answer, reply], [deletion]) })
+
+    await vi.waitFor(() => expect(thread.news.value).toHaveLength(4))
+
+    expect(thread.news.value[2].replyTo).toEqual({ messageId: '2', author: 'lea', deleted: true })
+  })
+
+  it('takes the text out of the quotes of the message too, and out of no others', async () => {
+    const answering = (id: string, messageId: string, text: string): Message => ({ ...message(id, 'answer'), replyTo: { messageId, author: 'lea', text } })
+    const api = {
+      history: fakeReads({ hasOlder: true, messages: [answering('5', '1', secret), answering('6', '2', 'kept')] }),
+      messages: fakeReads([deletion('7', '1')]),
+    }
+
+    const thread = open(api)
+    await flushPromises()
+
+    expect(held(thread)).not.toContain(secret)
+    expect(thread.history.value[0].replyTo).toEqual({ messageId: '1', author: 'lea', deleted: true })
+    expect(thread.history.value[1]).toEqual(answering('6', '2', 'kept'))
+  })
+
   it('counts also for an older part that was read before it and arrives after it', async () => {
     let arrive: (part: History) => void = () => {}
     const parts = [Promise.resolve(history(true, '7')), new Promise<History>((resolve) => (arrive = resolve))]

@@ -25,13 +25,21 @@ export function useThread(api: Pick<Api, 'history' | 'messages'>, roomId: Ref<st
   // A part of the history that was asked for before a deletion can arrive after
   // it, so every part is checked again for each one. A choice goes with its question.
   function forgetDeleted() {
-    const deletedIds = new Set([...history.value, ...news.value].flatMap((message) => message.deletes ?? []))
+    const loaded = [...history.value, ...news.value]
+    const deletedIds = new Set(loaded.flatMap((message) => (message.deleted ? message.id : (message.deletes ?? []))))
+    for (const { id, answer } of loaded) if (answer && deletedIds.has(answer.messageId)) deletedIds.add(id)
     const withoutText = (message: Message): Message =>
-      (deletedIds.has(message.id) || deletedIds.has(message.answer?.messageId ?? '')) && !message.deleted
+      deletedIds.has(message.id) && !message.deleted
         ? { id: message.id, author: message.author, sentAt: message.sentAt, text: '', deleted: true }
         : message
-    history.value = history.value.map(withoutText)
-    news.value = news.value.map(withoutText)
+    const withoutQuote = (message: Message): Message => {
+      const reply = message.replyTo
+      return reply && deletedIds.has(reply.messageId) && !reply.deleted
+        ? { ...message, replyTo: { messageId: reply.messageId, author: reply.author, deleted: true } }
+        : message
+    }
+    history.value = history.value.map(withoutText).map(withoutQuote)
+    news.value = news.value.map(withoutText).map(withoutQuote)
   }
 
   async function addHistory(room: string, signal: AbortSignal) {

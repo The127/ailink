@@ -2,16 +2,22 @@ import { useIsMutating, useMutation } from '@tanstack/vue-query'
 import { computed, inject, type InjectionKey, type Ref } from 'vue'
 import { useApi } from '../api'
 
+export interface Sending {
+  text: string
+  // The ID of the message that this one answers.
+  replyTo?: string
+}
+
 // The message shows up through useThread, so there is nothing to read again.
 // Both busy and onSent hold for the room, also when you left it while a message
 // was being sent.
-export function usePostMessage(roomId: Ref<string>, onSent: (text: string) => void) {
+export function usePostMessage(roomId: Ref<string>, onSent: (sent: Sending) => void) {
   const api = useApi()
   const mutationKey = computed(() => ['post', roomId.value])
   const { mutate: send, error } = useMutation({
     mutationKey,
-    mutationFn: (text: string) => api.post(roomId.value, text),
-    onSuccess: (_, text) => onSent(text),
+    mutationFn: ({ text, replyTo }: Sending) => api.post(roomId.value, text, replyTo),
+    onSuccess: (_, sent) => onSent(sent),
   })
   const sending = useIsMutating({ mutationKey })
   return { send, error, busy: computed(() => sending.value > 0) }

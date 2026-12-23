@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { Agent, Message } from '../api'
 import type { OlderMessages } from './useThread'
 import MessageList from './MessageList.vue'
@@ -104,7 +104,7 @@ describe('a deleted message', () => {
     const { list } = thread([
       say('karo'), say('karo/api'), say('sam'), say('sam/karo'), say('karoline'), { ...deleted, author: 'karo/old' }, say('karo/cli', { event: 'joined' }),
     ])
-    const buttons = list.findAll('article button')
+    const buttons = list.findAll('article button[aria-label^="Delete"]')
 
     expect(buttons.map((button) => button.attributes('aria-label'))).toEqual(['Delete this message by karo', 'Delete this message by karo/api'])
     await buttons[1].trigger('click')
@@ -351,7 +351,7 @@ describe('older messages', () => {
     const { list } = longThread(five, 'none')
 
     expect(list.text()).toContain('This is the start of the room.')
-    expect(list.find('button').exists()).toBe(false)
+    expect(list.get('[role="log"]').findAll('button').filter((button) => !button.element.closest('article'))).toHaveLength(0)
   })
 
   it('are not read out, but new ones are', async () => {
@@ -482,5 +482,101 @@ describe('what I have read', () => {
     turnTab('visible')
 
     expect(belowLine(list)).toContain('5')
+  })
+})
+
+describe('replies', () => {
+  const say = (id: string, more: Partial<Message> = {}): Message => ({ id, author: 'sam', text: id, sentAt: '2026-12-22T12:00:00Z', ...more })
+  const answering = (messageId: string, more = {}) => say('9', { replyTo: { messageId, author: 'lea', text: 'why **now**?', ...more } })
+  const status = (list: ReturnType<typeof thread>['list']) => list.findAll('[role="status"]').map((found) => found.text()).join('')
+
+  // It has to be in the page to take the focus.
+  function open(history: Message[], older: OlderMessages = 'some') {
+    const list = mount(MessageList, { props: { history, news: [], older, me: 'karo', agents: [] }, attachTo: document.body })
+    onTestFinished(() => list.unmount())
+    // Made up, so that the reader is not near the start, which loads older messages too.
+    const log = list.get('[role="log"]').element
+    Object.defineProperties(log, { scrollHeight: { value: 1000 }, clientHeight: { value: 200 } })
+    log.scrollTop = 500
+    const load = async (props: Partial<{ history: Message[]; older: OlderMessages }>) => {
+      await list.setProps(props)
+      await flushPromises()
+    }
+    return { list, load, asked: () => list.emitted('loadOlder')?.length ?? 0, focused: () => (document.activeElement as HTMLElement).dataset.message }
+  }
+
+  it('can be started from every message, but not from events and deleted ones', async () => {
+    const { list } = open([say('1'), say('2', { event: 'joined' }), say('3', { deleted: true, text: '' }), say('4', { author: 'sam/web' })])
+    const buttons = list.findAll('button[aria-label^="Reply"]')
+    expect(buttons.map((button) => button.attributes('aria-label'))).toEqual(['Reply to this message by sam', 'Reply to this message by sam/web'])
+
+    await buttons[1].trigger('click')
+
+    expect(list.emitted('reply')).toEqual([[expect.objectContaining({ id: '4' })]])
+  })
+
+  it('show the author and the start of the answered message as plain text', () => {
+    const { list } = open([answering('1')])
+
+    expect(list.get('[data-answered]').text()).toBe('Replies to lea why **now**?')
+    expect(list.find('[data-answered] strong').exists()).toBe(false)
+  })
+
+  it('say that the answered message was deleted', () => {
+    const { list } = open([answering('1', { text: undefined, deleted: true })])
+
+    expect(list.get('[data-answered]').text()).toBe('Replies to lea This message was deleted.')
+  })
+
+  it('lead to a message that is loaded, with the focus', async () => {
+    const { list, asked, focused } = open([say('1'), answering('1')])
+
+    await list.get('[data-answered]').trigger('click')
+
+    expect(focused()).toBe('1')
+    expect(asked()).toBe(0)
+    list.get<HTMLElement>('[role="log"]').element.focus()
+    expect(list.get('[data-message="1"]').attributes('tabindex')).toBeUndefined()
+  })
+
+  it('load older parts until the message is there, and no more', async () => {
+    const { list, load, asked, focused } = open([answering('1')])
+
+    await list.get('[data-answered]').trigger('click')
+    expect(status(list)).toContain('Loading older messages')
+    await load({ older: 'loading' })
+    expect(asked()).toBe(1)
+    await load({ older: 'some', history: [say('5'), answering('1')] })
+    expect(asked()).toBe(2)
+    await load({ older: 'loading' })
+    await load({ older: 'some', history: [say('1'), say('5'), answering('1')] })
+
+    expect(focused()).toBe('1')
+    expect(asked()).toBe(2)
+    expect(status(list)).toBe('')
+  })
+
+  it.each(['failed', 'none'] as const)('stop looking and say so when the older part is %s', async (outcome) => {
+    const { list, load, asked } = open([answering('1')])
+    await list.get('[data-answered]').trigger('click')
+    await load({ older: 'loading' })
+
+    await load({ older: outcome })
+
+    expect(asked()).toBe(1)
+    expect(status(list)).toContain("Can't load that message.")
+    await list.get('[role="log"]').trigger('scroll')
+    expect(status(list)).not.toContain("Can't load that message.")
+  })
+
+  it('look again after a failure when they are clicked again', async () => {
+    const { list, load, asked, focused } = open([answering('1')], 'failed')
+
+    await list.get('[data-answered]').trigger('click')
+    await load({ older: 'loading' })
+    await load({ older: 'none', history: [say('1'), answering('1')] })
+
+    expect(asked()).toBe(1)
+    expect(focused()).toBe('1')
   })
 })
