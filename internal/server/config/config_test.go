@@ -25,6 +25,7 @@ func TestDefaultsApplyWithOnlyTheIssuer(t *testing.T) {
 			Issuer: "https://auth.example.com/oidc/x", ClientID: "ailink-web", Audience: "ailink-web",
 			UsernameClaim: "preferred_username", Scopes: "openid profile email offline_access",
 		},
+		Agents: config.Agents{DaysWithoutOwner: 30},
 	}, loaded)
 }
 
@@ -36,6 +37,7 @@ func TestVariablesOverrideDefaults(t *testing.T) {
 		issuer, "AILINK__LISTEN_ADDRESS=:9000", "AILINK__DATABASE__PATH=/data/a.db",
 		"AILINK__OIDC__CLIENT_ID=web", "AILINK__UI__DIR=/srv/ui",
 		"AILINK__OIDC__AUDIENCE=api", "AILINK__OIDC__USERNAME_CLAIM=name", "AILINK__OIDC__SCOPES=openid api",
+		"AILINK__AGENTS__DAYS_WITHOUT_OWNER=7",
 	})
 
 	// assert
@@ -47,19 +49,24 @@ func TestVariablesOverrideDefaults(t *testing.T) {
 	assert.Equal(t, "name", loaded.OIDC.UsernameClaim)
 	assert.Equal(t, "openid api", loaded.OIDC.Scopes)
 	assert.Equal(t, "/srv/ui", loaded.UI.Dir)
+	assert.Equal(t, 7, loaded.Agents.DaysWithoutOwner)
 }
 
 func TestEveryMistakeIsReportedAtOnce(t *testing.T) {
 	t.Parallel()
 
 	// act
-	_, err := config.Load([]string{"AILINK__LISTEN_ADDRESS=nonsense", "AILINK__LISEN=:1", "AILINK__OIDC__ISSUER=auth.example.com"})
+	_, err := config.Load([]string{
+		"AILINK__LISTEN_ADDRESS=nonsense", "AILINK__LISEN=:1", "AILINK__OIDC__ISSUER=auth.example.com",
+		"AILINK__AGENTS__DAYS_WITHOUT_OWNER=never",
+	})
 
 	// assert
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "AILINK__LISTEN_ADDRESS: ")
 	assert.Contains(t, err.Error(), "AILINK__LISEN: unknown setting")
 	assert.Contains(t, err.Error(), "AILINK__OIDC__ISSUER: ")
+	assert.Contains(t, err.Error(), "AILINK__AGENTS__DAYS_WITHOUT_OWNER: ")
 }
 
 func TestTheIssuerMustBeSet(t *testing.T) {
@@ -70,4 +77,23 @@ func TestTheIssuerMustBeSet(t *testing.T) {
 
 	// assert
 	require.ErrorContains(t, err, "AILINK__OIDC__ISSUER: must be set")
+}
+
+func TestTheDaysWithoutAnOwnerMustMakeSense(t *testing.T) {
+	t.Parallel()
+
+	for value, allowed := range map[string]bool{
+		"1": true, "3650": true, "": true,
+		"0": false, "-1": false, "3651": false, "1.5": false, "30d": false, " 30": false, "99999999999999999999": false,
+	} {
+		// act
+		_, err := config.Load([]string{issuer, "AILINK__AGENTS__DAYS_WITHOUT_OWNER=" + value})
+
+		// assert
+		if allowed {
+			require.NoError(t, err, value)
+		} else {
+			require.ErrorContains(t, err, "AILINK__AGENTS__DAYS_WITHOUT_OWNER: invalid value", value)
+		}
+	}
 }

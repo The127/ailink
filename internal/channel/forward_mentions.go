@@ -12,8 +12,8 @@ import (
 
 const retryDelay = 2 * time.Second
 
-// forwardMentions passes on what mentions the session, until it is removed or
-// joins another room.
+// forwardMentions passes on what mentions the session, until it is removed,
+// loses its access or joins another room.
 func (roomSession *session) forwardMentions(ctx context.Context, client roomClient, joined wire.Joined) {
 	lastSeen := uuid.Nil
 
@@ -22,7 +22,10 @@ func (roomSession *session) forwardMentions(ctx context.Context, client roomClie
 
 		switch {
 		case errors.Is(err, errRemoved):
-			roomSession.tellRemoved(ctx)
+			roomSession.tellLeft(ctx, removedText)
+			return
+		case errors.Is(err, errOwnerAway):
+			roomSession.tellLeft(ctx, ownerAwayText)
 			return
 		case ctx.Err() != nil:
 			return
@@ -54,9 +57,10 @@ func (roomSession *session) forwardNewMentions(ctx context.Context, client roomC
 	return messages[len(messages)-1].ID, nil
 }
 
-func (roomSession *session) tellRemoved(ctx context.Context) {
-	if err := roomSession.notify(ctx, removedText); err != nil {
-		log.Printf("telling the session that it was removed: %v", err)
+// tellLeft tells the session why it isn't in the room anymore.
+func (roomSession *session) tellLeft(ctx context.Context, reason string) {
+	if err := roomSession.notify(ctx, reason); err != nil {
+		log.Printf("telling the session that it left the room: %v", err)
 	}
 }
 

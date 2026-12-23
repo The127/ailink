@@ -73,9 +73,15 @@ func mediatorAnswering[Request, Result any](result Result, err error) mediatr.Me
 	mediatr.RegisterHandler(mediator, func(context.Context, commands.MarkRead) (commands.MarkReadResult, error) {
 		return commands.MarkReadResult{}, nil
 	})
+	mediatr.RegisterHandler(mediator, recordNothing)
 	mediatr.RegisterHandler(mediator, func(context.Context, Request) (Result, error) { return result, err })
 
 	return mediator
+}
+
+// recordNothing lets people in whose use of ailink doesn't matter to the test.
+func recordNothing(context.Context, commands.RecordOwnerUse) (commands.RecordOwnerUseResult, error) {
+	return commands.RecordOwnerUseResult{}, nil
 }
 
 func send(mediator mediatr.Mediator, route, token, body string) *httptest.ResponseRecorder {
@@ -198,8 +204,8 @@ func TestAnAnswerIsJSONThatNobodyKeeps(t *testing.T) {
 		want         string
 	}{
 		{"GET /api/config", "", nil, `{"clientId":"web","issuer":"https://auth.example.com","scopes":"openid"}`},
-		{"GET /api/me", userToken, nil, `{"username":"karo"}`},
-		{"GET /api/version", userToken, nil, `{"version":"0.4.0"}`},
+		{"GET /api/me", userToken, mediatorAnswering[struct{}](struct{}{}, nil), `{"username":"karo"}`},
+		{"GET /api/version", userToken, mediatorAnswering[struct{}](struct{}{}, nil), `{"version":"0.4.0"}`},
 		{"GET /api/rooms", userToken, mediatorAnswering[queries.ListRooms](queries.ListRoomsResult{}, nil), `[]`},
 		{"GET " + roomPath + "/agents", userToken, mediatorAnswering[queries.ListAgents](queries.ListAgentsResult{}, nil), `[]`},
 		{"GET " + roomPath + "/messages", userToken, mediatorAnswering[queries.WaitMessages](queries.WaitMessagesResult{}, nil), `[]`},
@@ -288,6 +294,7 @@ func TestSettingsAreSavedForWhoeverIsLoggedIn(t *testing.T) {
 	)
 
 	mediator := mediatr.NewMediator()
+	mediatr.RegisterHandler(mediator, recordNothing)
 	mediatr.RegisterHandler(mediator, func(_ context.Context, command commands.SaveSettings) (commands.SaveSettingsResult, error) {
 		saved = command
 		return commands.SaveSettingsResult{}, nil
@@ -387,6 +394,7 @@ func TestAWaitThatRunsOutAnswersWithNothing(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			// arrange
 			mediator := mediatr.NewMediator()
+			mediatr.RegisterHandler(mediator, recordNothing)
 			mediatr.RegisterHandler(mediator, func(context.Context, queries.FindAgent) (queries.FindAgentResult, error) {
 				return queries.FindAgentResult{}, nil
 			})
@@ -425,4 +433,107 @@ func TestAnApprovedQuestionStandsNextToItsApproval(t *testing.T) {
 
 	// assert
 	assert.Contains(t, response.Body.String(), `"question":{"from":"sam/web","text":"why?"}`)
+}
+
+func TestOnlyARequestWithTheOwnersLoginCountsAsUse(t *testing.T) {
+	t.Parallel()
+
+	for _, test := range []struct {
+		routes []string
+		token  string
+		want   []string
+	}{
+		{userRoutes, userToken, []string{"karo"}},
+		{userRoutes, "bad", nil},
+		{userRoutes, agentToken, nil},
+		{agentRoutes, agentToken, nil},
+		{agentRoutes, userToken, nil},
+		{[]string{"GET /api/config", "POST /api/join"}, userToken, nil},
+	} {
+		for _, route := range test.routes {
+			// arrange
+			var recorded []string
+
+			mediator := mediatr.NewMediator()
+			mediatr.RegisterHandler(mediator, func(_ context.Context, command commands.RecordOwnerUse) (commands.RecordOwnerUseResult, error) {
+				recorded = append(recorded, command.Owner)
+				// Ends the request, because no other handler is there.
+				return commands.RecordOwnerUseResult{}, models.ErrNoRoom
+			})
+			mediatr.RegisterHandler(mediator, func(_ context.Context, query queries.FindAgent) (queries.FindAgentResult, error) {
+				if query.Token != agentToken {
+					return queries.FindAgentResult{}, models.ErrNoAgent
+				}
+
+				return queries.FindAgentResult{Agent: models.Agent{Owner: "karo", Name: "api"}}, nil
+			})
+			mediatr.RegisterHandler(mediator, func(context.Context, commands.MarkRead) (commands.MarkReadResult, error) {
+				return commands.MarkReadResult{}, models.ErrNoRoom
+			})
+
+			// act: the body stops the routes that need no use to be recorded
+			send(mediator, route, test.token, `hello`)
+
+			// assert
+			assert.Equal(t, test.want, recorded, "%s with the token %q", route, test.token)
+		}
+	}
+}
+
+func TestARequestWhoseUseCannotBeRecordedFails(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	invited := false
+	mediator := mediatr.NewMediator()
+	mediatr.RegisterHandler(mediator, func(context.Context, commands.RecordOwnerUse) (commands.RecordOwnerUseResult, error) {
+		return commands.RecordOwnerUseResult{}, errors.New("the disk is full")
+	})
+	mediatr.RegisterHandler(mediator, func(context.Context, commands.InviteAgent) (commands.InviteAgentResult, error) {
+		invited = true
+		return commands.InviteAgentResult{}, nil
+	})
+
+	// act
+	response := send(mediator, "POST "+roomPath+"/invites", userToken, `{"name":"api"}`)
+
+	// assert
+	assert.Equal(t, http.StatusInternalServerError, response.Code)
+	assert.False(t, invited)
+}
+
+func TestAnAIWhoseOwnerIsAwayIsToldWhyOnEveryRoute(t *testing.T) {
+	t.Parallel()
+
+	for _, route := range agentRoutes {
+		// arrange: a mediator without other handlers fails on anything that gets through
+		mediator := mediatr.NewMediator()
+		mediatr.RegisterHandler(mediator, func(context.Context, queries.FindAgent) (queries.FindAgentResult, error) {
+			return queries.FindAgentResult{}, models.ErrOwnerAway
+		})
+
+		// act
+		response := send(mediator, route, agentToken, `{"text":"x"}`)
+
+		// assert
+		assert.Equal(t, http.StatusUnauthorized, response.Code, route)
+		assert.Equal(t, "owner-away", response.Header().Get("Ailink-Refusal"), route)
+		assert.Equal(t, models.ErrOwnerAway.Error()+"\n", response.Body.String(), route)
+	}
+}
+
+func TestAnAIThatLosesItsAccessDuringARequestIsToldWhy(t *testing.T) {
+	t.Parallel()
+
+	for route, mediator := range map[string]mediatr.Mediator{
+		"GET /api/agent/messages":  mediatorAnswering[queries.WaitMentions](queries.WaitMentionsResult{}, models.ErrOwnerAway),
+		"POST /api/agent/messages": mediatorAnswering[commands.PostAsAgent](commands.PostAsAgentResult{}, models.ErrOwnerAway),
+	} {
+		// act
+		response := send(mediator, route, agentToken, `{"text":"x"}`)
+
+		// assert
+		assert.Equal(t, http.StatusUnauthorized, response.Code, route)
+		assert.Equal(t, "owner-away", response.Header().Get("Ailink-Refusal"), route)
+	}
 }

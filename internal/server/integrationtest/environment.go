@@ -27,6 +27,10 @@ import (
 // Start is when the clock of every environment starts.
 var Start = time.Date(2026, 12, 22, 12, 0, 0, 0, time.UTC)
 
+// OwnerLimit is how long an owner can stay away in every environment before their
+// AIs lose access.
+const OwnerLimit = 30 * 24 * time.Hour
+
 // Environment is a fresh ailink without HTTP. Its methods send one command or
 // query each and return the error, so that a spec can expect a refusal and
 // AtOnce can collect them.
@@ -48,7 +52,7 @@ func New(ctx context.Context, directory string) (*Environment, error) {
 
 	clockService, setTime := clock.NewMockClock(Start)
 	environment := &Environment{DB: database, Clock: clockService, SetTime: setTime, Hub: hub.New(clockService), Close: closeDatabase}
-	environment.Mediator = setup.Mediator(setup.Services{DB: database, Clock: clockService, Random: random.NewCryptoRandom(), Hub: environment.Hub})
+	environment.Mediator = setup.Mediator(setup.Services{DB: database, Clock: clockService, Random: random.NewCryptoRandom(), Hub: environment.Hub, OwnerLimit: OwnerLimit})
 
 	return environment, nil
 }
@@ -133,9 +137,21 @@ func (environment *Environment) SayAs(ctx context.Context, agent models.Agent, t
 	return result.Message, err
 }
 
-// Invite returns a code for owner/name.
+// UseBrowser records that the person sent a request with their own login.
+func (environment *Environment) UseBrowser(ctx context.Context, person string) error {
+	_, err := mediatr.Send[commands.RecordOwnerUseResult](ctx, environment.Mediator, commands.RecordOwnerUse{Owner: person})
+	return err
+}
+
+// Invite returns a code for owner/name. The owner uses the browser for it, like
+// every owner does.
 func (environment *Environment) Invite(ctx context.Context, roomID uuid.UUID, owner, name string) (string, error) {
+	if err := environment.UseBrowser(ctx, owner); err != nil {
+		return "", err
+	}
+
 	result, err := mediatr.Send[commands.InviteAgentResult](ctx, environment.Mediator, commands.InviteAgent{RoomID: roomID, Owner: owner, Name: name})
+
 	return result.Code, err
 }
 

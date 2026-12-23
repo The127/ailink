@@ -4,6 +4,7 @@ import (
 	"ailink/internal/server/models"
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/gofrs/uuid/v5"
 
@@ -27,14 +28,18 @@ type PostAsAgentHandler struct {
 	db          *linq.DB
 	clock       clock.Service
 	idGenerator uuid.Generator
+	ownerLimit  time.Duration
 }
 
-// NewPostAsAgentHandler returns the handler.
-func NewPostAsAgentHandler(db *linq.DB, clock clock.Service, idGenerator uuid.Generator) *PostAsAgentHandler {
-	return &PostAsAgentHandler{db: db, clock: clock, idGenerator: idGenerator}
+// NewPostAsAgentHandler returns the handler. ownerLimit is how long an owner can
+// stay away before their AIs lose access.
+func NewPostAsAgentHandler(db *linq.DB, clock clock.Service, idGenerator uuid.Generator, ownerLimit time.Duration) *PostAsAgentHandler {
+	return &PostAsAgentHandler{db: db, clock: clock, idGenerator: idGenerator, ownerLimit: ownerLimit}
 }
 
-// Handle stores the message, but only if the session still speaks for the AI. The
+// Handle stores the message, but only if the session still speaks for the AI and
+// has access. The token was checked before the text arrived, and a slow sender
+// could take days for the text. The
 // save raises the AI's version, so it fails if the AI was removed or got a new
 // session since it was read.
 func (handler *PostAsAgentHandler) Handle(ctx context.Context, command PostAsAgent) (PostAsAgentResult, error) {
@@ -46,11 +51,14 @@ func (handler *PostAsAgentHandler) Handle(ctx context.Context, command PostAsAge
 	}
 
 	err = saveWithRetry(ctx, handler.db, "storing the message", func(session *linq.Session) error {
+		wanted := models.AgentWithSession(command.SessionID)
+
 		agent, err := session.Source[models.Agent]().
-			Where(models.AgentWithSession(command.SessionID)).
+			Where(wanted).
+			Where(models.AgentHasAccess(handler.db, models.OwnerAwaySince(handler.clock.Now(), handler.ownerLimit))).
 			First(ctx)
 		if err != nil {
-			return models.AgentReadError(err)
+			return models.AgentAccessError(ctx, handler.db, wanted, err)
 		}
 
 		if err := session.RaiseVersion(agent); err != nil {

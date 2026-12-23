@@ -1,6 +1,7 @@
 package api
 
 import (
+	"ailink/internal/server/commands"
 	"ailink/internal/server/models"
 	"ailink/internal/server/queries"
 	"context"
@@ -23,8 +24,10 @@ var (
 	errNoAgent = errors.New("the route needs an AI, but authenticateAgent did not run")
 )
 
-// authenticateUser lets only people through who send a valid JWT access token.
-func authenticateUser(api huma.API, verifier Verifier) humaMiddleware {
+// authenticateUser lets only people through who send a valid JWT access token. It
+// records that they use ailink, which keeps their AIs' access. If that fails, the
+// request does too, so that nobody invites an AI without a stored use.
+func authenticateUser(api huma.API, verifier Verifier, mediator mediatr.Mediator) humaMiddleware {
 	return func(ctx huma.Context, next func(huma.Context)) {
 		token, found := bearerToken(ctx)
 		if !found {
@@ -35,6 +38,12 @@ func authenticateUser(api huma.API, verifier Verifier) humaMiddleware {
 		username, err := verifier.Username(ctx.Context(), token)
 		if err != nil {
 			writeRefusal(api, ctx, unauthorized("log in first"))
+			return
+		}
+
+		_, err = mediatr.Send[commands.RecordOwnerUseResult](ctx.Context(), mediator, commands.RecordOwnerUse{Owner: username})
+		if err != nil {
+			writeRefusal(api, ctx, err)
 			return
 		}
 

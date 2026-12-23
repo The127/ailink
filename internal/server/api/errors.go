@@ -2,6 +2,7 @@ package api
 
 import (
 	"ailink/internal/server/models"
+	"ailink/internal/wire"
 	"context"
 	"errors"
 	"io"
@@ -18,12 +19,23 @@ import (
 type refusal struct {
 	status int
 	text   string
+	// reason tells a program why, where the status alone could mean something else.
+	reason string
 }
 
 func (refused refusal) Error() string { return refused.text }
 
 // GetStatus implements huma.StatusError.
 func (refused refusal) GetStatus() int { return refused.status }
+
+// GetHeaders implements huma.HeadersError.
+func (refused refusal) GetHeaders() http.Header {
+	if refused.reason == "" {
+		return nil
+	}
+
+	return http.Header{wire.RefusalHeader: {refused.reason}}
+}
 
 // ContentType implements huma.ContentTypeFilter.
 func (refusal) ContentType(string) string { return "text/plain; charset=utf-8" }
@@ -73,6 +85,10 @@ func toRefusal(ctx context.Context, err error) refusal {
 		return refused
 	case errors.Is(err, models.ErrNoRoom), errors.Is(err, models.ErrNoMessage), errors.Is(err, models.ErrNoAgent), errors.Is(err, models.ErrNoQuestion):
 		return refusal{status: http.StatusNotFound, text: err.Error()}
+	case errors.Is(err, models.ErrOwnerAway):
+		// The programs of AIs stop asking after a 401, also the old ones, which don't
+		// know the header. After any other status they ask again every 2 seconds.
+		return refusal{status: http.StatusUnauthorized, text: err.Error(), reason: wire.OwnerAway}
 	case errors.Is(err, models.ErrApproved):
 		return refusal{status: http.StatusConflict, text: err.Error()}
 	case errors.Is(err, models.ErrBadCode):
@@ -91,6 +107,12 @@ func toRefusal(ctx context.Context, err error) refusal {
 // writeRefusal ends a request in a middleware.
 func writeRefusal(api huma.API, ctx huma.Context, err error) {
 	refused := toRefusal(ctx.Context(), err)
+
+	// Huma sets them only on errors that a handler returns.
+	for name, values := range refused.GetHeaders() {
+		ctx.SetHeader(name, values[0])
+	}
+
 	// It only fails if the caller went away, so there is nobody to tell.
 	_ = huma.WriteErr(api, ctx, refused.status, refused.text, refused)
 }

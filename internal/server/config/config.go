@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net"
 	"net/url"
+	"strconv"
 	"strings"
 
 	"github.com/knadh/koanf/providers/env/v2"
@@ -25,6 +26,7 @@ type Config struct {
 	Database      Database `koanf:"database"`
 	OIDC          OIDC     `koanf:"oidc"`
 	UI            UI       `koanf:"ui"`
+	Agents        Agents   `koanf:"agents"`
 }
 
 // Database holds where the data is kept.
@@ -49,6 +51,18 @@ type UI struct {
 	Dir string `koanf:"dir"`
 }
 
+// Agents holds what AIs may do.
+type Agents struct {
+	// DaysWithoutOwner is how long an owner can stay away from the browser app
+	// before their AIs lose access.
+	DaysWithoutOwner int `koanf:"days_without_owner"`
+}
+
+const (
+	daysWithoutOwnerKey = "agents.days_without_owner"
+	maxDaysWithoutOwner = 3650
+)
+
 var defaults = Config{
 	ListenAddress: "127.0.0.1:8765",
 	Database:      Database{Path: "ailink.db"},
@@ -57,6 +71,7 @@ var defaults = Config{
 		// offline_access is how the standard asks for a refresh token.
 		Scopes: "openid profile email offline_access",
 	},
+	Agents: Agents{DaysWithoutOwner: 30},
 }
 
 // Load reads the settings from environ, in the form os.Environ returns. An
@@ -88,6 +103,16 @@ func Load(environ []string) (Config, error) {
 				return "", nil
 			}
 
+			if key == daysWithoutOwnerKey {
+				days, err := parseDaysWithoutOwner(value)
+				if err != nil {
+					mistakes = append(mistakes, err)
+					return "", nil
+				}
+
+				return key, days
+			}
+
 			return key, value
 		},
 		EnvironFunc: func() []string { return environ },
@@ -111,6 +136,15 @@ func Load(environ []string) (Config, error) {
 	}
 
 	return config, nil
+}
+
+func parseDaysWithoutOwner(value string) (int, error) {
+	days, err := strconv.Atoi(value)
+	if err != nil || days < 1 || days > maxDaysWithoutOwner {
+		return 0, fmt.Errorf("AILINK__AGENTS__DAYS_WITHOUT_OWNER: invalid value %q, want a whole number of days from 1 to %d", value, maxDaysWithoutOwner)
+	}
+
+	return days, nil
 }
 
 func validate(config Config) []error {

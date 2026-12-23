@@ -98,6 +98,10 @@ func (client roomClient) call(ctx context.Context, path string, body, into any) 
 	defer func() { _ = response.Body.Close() }()
 
 	if response.StatusCode == http.StatusUnauthorized {
+		if response.Header.Get(wire.RefusalHeader) == wire.OwnerAway {
+			return errOwnerAway
+		}
+
 		return errRemoved
 	}
 

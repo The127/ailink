@@ -69,7 +69,7 @@ func (apiServer server) addRoutes(router chi.Router) huma.API {
 	// The invite code is the proof here, so there is no authentication.
 	handle(anyone, "joinRoom", "POST /api/join", apiServer.joinRoom, refuseOldPrograms(anyone, apiServer.config.OldestProgram))
 
-	users := authenticatedBy(anyone, userCaller, authenticateUser(anyone, apiServer.config.Verifier))
+	users := authenticatedBy(anyone, userCaller, authenticateUser(anyone, apiServer.config.Verifier, apiServer.config.Mediator))
 	handle(users, "getMe", "GET /api/me", apiServer.getMe)
 	handle(users, "getVersion", "GET /api/version", apiServer.getVersion)
 	handle(users, "listRooms", "GET /api/rooms", apiServer.listRooms)

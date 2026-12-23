@@ -37,6 +37,18 @@ var _ = Describe("waiting for mentions", func() {
 		Expect(err).To(MatchError(context.DeadlineExceeded))
 	})
 
+	It("gets nothing anymore when the owner's time runs out while it waits", func() {
+		shortly(func() {
+			environment.SetTime(integrationtest.Start.Add(integrationtest.OwnerLimit + 24*time.Hour))
+			Expect(environment.Say(ctx, roomID, "karo", "@karo/api why?")).To(Succeed())
+		})
+
+		result, err := environment.WaitForMentions(ctx, time.Second, joined.Agent)
+
+		Expect(err).To(MatchError(models.ErrOwnerAway))
+		Expect(result.Messages).To(BeEmpty())
+	})
+
 	It("wakes on a person's mention and returns all it has not read", func() {
 		Expect(environment.SaveSettings(ctx, "karo", true)).To(Succeed())
 		Expect(environment.Say(ctx, roomID, "sam", "the build is red")).To(Succeed())

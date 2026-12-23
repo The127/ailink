@@ -68,6 +68,12 @@ func (ownerRoomSettingsConfiguration) Configure(builder *linq.EntityBuilder[Owne
 	}).IsUnique()
 }
 
+type ownerConfiguration struct{}
+
+func (ownerConfiguration) Configure(builder *linq.EntityBuilder[Owner]) {
+	builder.HasKey(func(owner Owner) any { return owner.Name })
+}
+
 type inviteConfiguration struct{}
 
 func (inviteConfiguration) Configure(builder *linq.EntityBuilder[Invite]) {
@@ -103,6 +109,10 @@ func ConfigureModel(db *linq.DB) error {
 	}
 
 	if err := db.Apply(ownerRoomSettingsConfiguration{}); err != nil {
+		return err
+	}
+
+	if err := db.Apply(ownerConfiguration{}); err != nil {
 		return err
 	}
 

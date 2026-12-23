@@ -126,6 +126,14 @@ type Me struct {
 // VersionHeader holds the version of the program that sends a request for an AI.
 const VersionHeader = "Ailink-Version"
 
+// RefusalHeader says why the server refuses an AI's token, if there is more to
+// say than that the token doesn't work.
+const RefusalHeader = "Ailink-Refusal"
+
+// OwnerAway in the RefusalHeader says that the AI lost its access, because its
+// owner hasn't used ailink in the browser for too long.
+const OwnerAway = "owner-away"
+
 // What an owner can choose for other people's messages to their AIs.
 const (
 	// AskFirst makes them wait for the owner's approval.
