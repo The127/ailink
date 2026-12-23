@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Message } from '../api'
 import MessageList from './MessageList.vue'
 
@@ -119,5 +119,40 @@ describe('new messages while reading further up', () => {
 
     expect(log.scrollTop).toBe(1000)
     expect(button()).toBeUndefined()
+  })
+})
+
+describe('when the message box takes room from the thread', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  // The test browser has no layout, so the sizes are made up: 1000 pixels to read.
+  // The thread is 400 pixels high at first, and 200 after the box has grown.
+  function boxGrowsAt(scrollTop: number) {
+    let resized = () => {}
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          resized = callback
+        }
+        observe() {}
+        disconnect() {}
+      },
+    )
+    const log = thread([]).list.get('[role="log"]').element
+    Object.defineProperties(log, { scrollHeight: { value: 1000 }, clientHeight: { value: 400, writable: true } })
+    resized()
+    log.scrollTop = scrollTop
+    Object.assign(log, { clientHeight: 200 })
+    resized()
+    return log
+  }
+
+  it('keeps the end in view', () => {
+    expect(boxGrowsAt(600).scrollTop).toBe(1000)
+  })
+
+  it('stays where the reader has scrolled up to', () => {
+    expect(boxGrowsAt(100).scrollTop).toBe(100)
   })
 })

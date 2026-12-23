@@ -111,6 +111,25 @@ test('log in, open a room and write in it', async ({ page }) => {
   await expect(names).toBeHidden()
   await message.fill('')
 
+  // The box grows with the text, up to a part of the window, and the end of the thread stays in view.
+  const heightOf = async (text: string) => {
+    await message.fill(text)
+    return (await message.boundingBox())!.height
+  }
+  const linesOf = (count: number) => Array.from({ length: count }, (_, line) => `Line ${line + 1}`).join('\n')
+  const hiddenBelow = () => log.evaluate((thread) => thread.scrollHeight - thread.scrollTop - thread.clientHeight)
+  const twoLines = await heightOf('')
+  expect(await heightOf(linesOf(10))).toBeGreaterThan(twoLines * 3)
+  expect(await message.evaluate((box) => box.scrollHeight - box.clientHeight)).toBe(0)
+  await expect.poll(hiddenBelow).toBeLessThan(2)
+  await page.screenshot({ path: 'test-results/long-message.png' })
+  expect(await heightOf(linesOf(60))).toBeCloseTo(800 * 0.4, 0)
+  await expect.poll(hiddenBelow).toBeLessThan(2)
+  expect(await heightOf(linesOf(10))).toBeLessThan(800 * 0.4)
+  await message.press('Enter')
+  await expect(message).toHaveValue('')
+  expect((await message.boundingBox())!.height).toBe(twoLines)
+
   await page.request.post('/api/agent/messages', {
     headers: { Authorization: `Bearer ${web.token}` },
     data: { text: '@admin/api what does the server log?' },

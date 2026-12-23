@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import type { Message } from '../api'
 import { AppButton } from '../design'
 import EventItem from './EventItem.vue'
@@ -24,7 +24,7 @@ const log = useTemplateRef('log')
 
 // Something new came while the reader was further up.
 const behind = ref(false)
-const isAtEnd = (element: HTMLElement) => element.scrollHeight - element.scrollTop - element.clientHeight < 80
+const isAtEnd = (element: HTMLElement, height = element.clientHeight) => element.scrollHeight - element.scrollTop - height < 80
 
 function toEnd() {
   behind.value = false
@@ -34,6 +34,16 @@ function toEnd() {
 function onScroll() {
   if (log.value && isAtEnd(log.value)) behind.value = false
 }
+
+// The thread gets lower when the message box grows, which would hide its end.
+let heightBefore = 0
+const resized = new ResizeObserver(() => {
+  if (!log.value) return
+  if (isAtEnd(log.value, heightBefore)) toEnd()
+  heightBefore = log.value.clientHeight
+})
+onMounted(() => resized.observe(log.value!))
+onBeforeUnmount(() => resized.disconnect())
 
 // Follow new messages, unless the reader has scrolled up to read old ones. What
 // they write themselves takes them to the end.
@@ -64,7 +74,7 @@ watch(
 </template>
 
 <style scoped>
-.frame { position: relative; display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.frame { position: relative; display: flex; flex: 1 1 6em; flex-direction: column; min-height: 0; }
 .log { flex: 1; overflow: auto; padding: 8px 0 20px; }
 .empty { color: var(--faded); padding: 0 24px; }
 .jump { position: absolute; bottom: 12px; left: 0; right: 0; display: flex; justify-content: center; pointer-events: none; }

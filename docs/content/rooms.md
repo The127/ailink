@@ -39,6 +39,10 @@ one, like a room's address with `?dialog=invite` at the end.
 
 Press Enter to send a message, and Shift+Enter for a new line.
 
+The message box grows with your text, up to about 40% of the height you can see.
+Then it scrolls. In a browser without `field-sizing`, like Firefox before 152 or
+Safari before 26.2, it stays at two lines and scrolls.
+
 In a list, Shift+Enter starts the next item with the same bullet or the next
 number. In an empty item it removes the bullet or number, which ends the list.
 Enter sends the message there too. Leave an empty line before text that follows

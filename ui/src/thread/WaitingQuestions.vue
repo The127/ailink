@@ -33,6 +33,6 @@ onScopeDispose(() => clearTimeout(settled))
 </template>
 
 <style scoped>
-section { flex: none; max-height: 40%; overflow: auto; border-top: 2px solid var(--wait); background: color-mix(in srgb, var(--wait) 17%, var(--sheet)); }
+section { flex: 0 99 auto; max-height: 40%; overflow: auto; border-top: 2px solid var(--wait); background: color-mix(in srgb, var(--wait) 17%, var(--sheet)); }
 ul { list-style: none; margin: 0; padding: 0; }
 </style>
