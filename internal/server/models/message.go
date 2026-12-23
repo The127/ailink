@@ -39,6 +39,12 @@ type Message struct {
 	Event *string
 	// JoiningPerson is only set on the event that a person joined.
 	JoiningPerson *string
+	// Deleted says that someone deleted what was written here. Text and WaitsFor
+	// are empty then. The rest stays, because readers count on Position.
+	Deleted bool
+	// Deletes is the message that this entry says was deleted. Readers only ask
+	// for what is new, so they learn of a deletion from an entry of its own.
+	Deletes *uuid.UUID
 }
 
 // What an event says its author did.
@@ -98,6 +104,24 @@ func (message Message) MentionsOfOthersAIs() map[string][]string {
 	return namesByOwner
 }
 
+// DeletableBy returns why the person may not delete the message, or nil if they
+// may: they or one of their AIs wrote it. It goes by the author's name, so an AI
+// that left the room counts too.
+func (message Message) DeletableBy(username string) error {
+	if writer, _, _ := strings.Cut(message.Author, "/"); writer != username {
+		return ErrNotYourMessage
+	}
+
+	if message.Event != nil || message.Approves != nil || message.Deletes != nil {
+		return ErrNothingWritten
+	}
+
+	return nil
+}
+
+// Delete takes out what was written.
+func (message *Message) Delete() { message.Text, message.WaitsFor, message.Deleted = "", "", true }
+
 // IsAI tells by the name: a person's username can't hold a slash.
 func IsAI(author string) bool { return strings.Contains(author, "/") }
 
@@ -107,11 +131,12 @@ func (message Message) ApprovesForAnother(name string) bool {
 	return message.ApprovesFor != nil && *message.ApprovesFor != name
 }
 
-// VisibleTo drops events, which nobody said, the AI's own messages, approvals
-// for other AIs and what waits for its owner's approval.
+// VisibleTo drops events and deletions, which nobody said, what was deleted, the
+// AI's own messages, approvals for other AIs and what waits for its owner's
+// approval.
 func VisibleTo(agent Agent, thread []Message) []Message {
 	return slices.DeleteFunc(slices.Clone(thread), func(message Message) bool {
-		return message.Event != nil || message.Author == agent.FullName() ||
+		return message.Event != nil || message.Deleted || message.Deletes != nil || message.Author == agent.FullName() ||
 			message.ApprovesForAnother(agent.FullName()) || message.Asks(agent.FullName())
 	})
 }

@@ -71,6 +71,8 @@ export type Mention = {
 export type Message = {
     approval?: Approval;
     author: string;
+    deleted?: boolean;
+    deletes?: string;
     event?: 'joined' | 'left';
     id: string;
     mentions?: Array<string>;
@@ -590,6 +592,32 @@ export type PostMessageResponses = {
 };
 
 export type PostMessageResponse = PostMessageResponses[keyof PostMessageResponses];
+
+export type DeleteMessageData = {
+    body?: never;
+    path: {
+        room: string;
+        message: string;
+    };
+    query?: never;
+    url: '/api/rooms/{room}/messages/{message}';
+};
+
+export type DeleteMessageErrors = {
+    /**
+     * Why the request was refused, in one line
+     */
+    default: string;
+};
+
+export type DeleteMessageError = DeleteMessageErrors[keyof DeleteMessageErrors];
+
+export type DeleteMessageResponses = {
+    /**
+     * Nothing that a caller needs
+     */
+    200: unknown;
+};
 
 export type ApproveQuestionData = {
     body: ApproveQuestion;

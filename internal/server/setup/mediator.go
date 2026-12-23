@@ -5,6 +5,7 @@ import (
 	"ailink/internal/server/commands"
 	"ailink/internal/server/hub"
 	"ailink/internal/server/queries"
+	"context"
 	"time"
 
 	"github.com/gofrs/uuid/v5"
@@ -23,6 +24,8 @@ type Services struct {
 	Hub    *hub.Hub
 	// OwnerLimit is how long an owner can stay away before their AIs lose access.
 	OwnerLimit time.Duration
+	// EraseDeleted removes from the files what the database still keeps of deleted rows.
+	EraseDeleted func(ctx context.Context) error
 }
 
 // Mediator registers every command and query handler.
@@ -44,6 +47,7 @@ func Mediator(services Services) mediatr.Mediator {
 	mediatr.RegisterHandler(mediator, commands.NewPostAsAgentHandler(db, clock, idGenerator, services.OwnerLimit).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewApproveQuestionHandler(db, clock, idGenerator).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewIgnoreQuestionHandler(db, idGenerator).Handle)
+	mediatr.RegisterHandler(mediator, commands.NewDeleteMessageHandler(db, clock, idGenerator, services.EraseDeleted).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewMarkReadHandler(db).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewRecordOwnerUseHandler(db, clock, services.OwnerLimit).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewSaveSettingsHandler(db, idGenerator).Handle)

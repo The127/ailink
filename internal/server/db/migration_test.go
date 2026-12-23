@@ -31,11 +31,11 @@ func TestADatabaseWithNumbersKeepsItsDataWithUUIDs(t *testing.T) {
 	require.NoError(t, connection.Close())
 
 	// act
-	database, closeDatabase, err := db.Open(t.Context(), path)
+	database, err := db.Open(t.Context(), path)
 
 	// assert
 	require.NoError(t, err)
-	t.Cleanup(func() { _ = closeDatabase() })
+	t.Cleanup(func() { _ = database.Close() })
 
 	session := database.NewSession()
 	rooms, err := session.Source[models.Room]().AsNoTracking().OrderByDescending(func(room models.Room) any { return room.ID }).ToList(t.Context())
@@ -208,13 +208,13 @@ func TestWhatWasSaidBeforeOwnersWereAskedDoesNotWait(t *testing.T) {
 
 	require.NoError(t, connection.Close())
 
-	database, closeDatabase, err := db.Open(t.Context(), path)
+	database, err := db.Open(t.Context(), path)
 
 	// assert
 	require.NoError(t, errForth)
 	require.NoError(t, errBack)
 	require.NoError(t, err)
-	t.Cleanup(func() { _ = closeDatabase() })
+	t.Cleanup(func() { _ = database.Close() })
 
 	messages, err := database.NewSession().Source[models.Message]().AsNoTracking().ToList(t.Context())
 	require.NoError(t, err)
@@ -260,13 +260,13 @@ func TestTheTimeOfOwnersStartsWithTheMigration(t *testing.T) {
 	require.NoError(t, connection.Close())
 
 	earliest := time.Now().Unix()
-	database, closeDatabase, err := db.Open(t.Context(), path)
+	database, err := db.Open(t.Context(), path)
 
 	// assert
 	require.NoError(t, errForth)
 	require.NoError(t, errBack)
 	require.NoError(t, err)
-	t.Cleanup(func() { _ = closeDatabase() })
+	t.Cleanup(func() { _ = database.Close() })
 
 	owners, err := database.Source[models.Owner]().ToList(t.Context())
 	require.NoError(t, err)
@@ -282,7 +282,7 @@ func TestTheTimeOfOwnersStartsWithTheMigration(t *testing.T) {
 	assert.Contains(t, names, "lea")
 
 	awaySince := models.OwnerAwaySince(time.Now(), 24*time.Hour)
-	withAccess, err := database.Source[models.Agent]().Where(models.AgentHasAccess(database, awaySince)).CountRows(t.Context())
+	withAccess, err := database.Source[models.Agent]().Where(models.AgentHasAccess(database.DB, awaySince)).CountRows(t.Context())
 	require.NoError(t, err)
 	assert.EqualValues(t, 1, withAccess, "the AI keeps its access after the update")
 }

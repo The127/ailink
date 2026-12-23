@@ -32,6 +32,35 @@ describe('a message that waits', () => {
   })
 })
 
+describe('a deleted message', () => {
+  const sentAt = '2026-12-22T12:00:00Z'
+  const deleted: Message = { id: '1', author: 'sam/web', text: '', sentAt, deleted: true }
+
+  it('shows who wrote it, when, and that it was deleted, and nothing else', () => {
+    const approval: Message = { id: '2', author: 'karo', text: '', sentAt, approval: { messageId: '1', agent: 'karo/api' } }
+    const deletion: Message = { id: '3', author: 'sam', text: '', sentAt, deletes: '1' }
+
+    const { list } = thread([deleted, approval, deletion], 'none', 'sam')
+
+    expect(list.findAll('article')).toHaveLength(1)
+    expect(list.get('article').text()).toMatch(/^sam\/web\s*\d\d:\d\d\s*This message was deleted\.$/)
+    expect(list.find('[data-approval]').exists()).toBe(false)
+  })
+
+  it('offers to delete my messages and those of my AIs, and no others', async () => {
+    const say = (author: string, more: Partial<Message> = {}): Message => ({ id: author, author, text: 'hi', sentAt, ...more })
+    const { list } = thread([
+      say('karo'), say('karo/api'), say('sam'), say('sam/karo'), say('karoline'), { ...deleted, author: 'karo/old' }, say('karo/cli', { event: 'joined' }),
+    ])
+    const buttons = list.findAll('article button')
+
+    expect(buttons.map((button) => button.attributes('aria-label'))).toEqual(['Delete this message by karo', 'Delete this message by karo/api'])
+    await buttons[1].trigger('click')
+
+    expect(list.emitted('delete')).toEqual([['karo/api']])
+  })
+})
+
 describe('who joined and left', () => {
   const joined: Message = { id: '1', author: 'karo/api', text: '', sentAt: '2026-12-22T12:00:00Z', event: 'joined' }
 

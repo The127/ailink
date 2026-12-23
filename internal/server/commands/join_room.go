@@ -133,7 +133,7 @@ func (handler *JoinRoomHandler) usableInvite(ctx context.Context, session *linq.
 func recentThread(ctx context.Context, session *linq.Session, roomID uuid.UUID) ([]models.Message, error) {
 	newestFirst, err := session.Source[models.Message]().
 		Where(func(storedMessage models.Message) bool {
-			return storedMessage.RoomID == roomID && storedMessage.Event == nil
+			return storedMessage.RoomID == roomID && storedMessage.Event == nil && !storedMessage.Deleted && storedMessage.Deletes == nil
 		}).
 		OrderByDescending(func(storedMessage models.Message) any { return storedMessage.Position }).
 		Take(recentMessages).

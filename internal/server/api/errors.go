@@ -91,8 +91,11 @@ func toRefusal(ctx context.Context, err error) refusal {
 		return refusal{status: http.StatusUnauthorized, text: err.Error(), reason: wire.OwnerAway}
 	case errors.Is(err, models.ErrApproved):
 		return refusal{status: http.StatusConflict, text: err.Error()}
-	case errors.Is(err, models.ErrBadCode):
+	case errors.Is(err, models.ErrBadCode), errors.Is(err, models.ErrNotYourMessage), errors.Is(err, models.ErrNothingWritten):
 		return refusal{status: http.StatusForbidden, text: err.Error()}
+	case errors.Is(err, models.ErrNotErased):
+		log.Print(err)
+		return refusal{status: http.StatusInternalServerError, text: models.ErrNotErased.Error()}
 	case ctx.Err() != nil:
 		// The caller left, or the server is stopping. The error can be any that the
 		// cancelled work ran into, so only the context tells. A caller that is still

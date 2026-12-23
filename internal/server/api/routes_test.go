@@ -40,6 +40,7 @@ var (
 		"GET " + roomPath + "/messages",
 		"GET " + roomPath + "/history",
 		"POST " + roomPath + "/messages",
+		"DELETE " + messagePath,
 		"POST " + messagePath + "/approvals",
 		"POST " + messagePath + "/ignored",
 		"GET /api/questions",
@@ -160,6 +161,8 @@ func TestTheFirstMistakeInARequestIsReported(t *testing.T) {
 		{"POST " + badRoom + "/messages", userToken, `hello`, noRoomID},
 		{"POST " + roomPath + "/messages", userToken, `hello`, noJSON},
 		{"POST " + roomPath + "/messages", userToken, `{"text":" \n "}`, noText},
+		{"DELETE " + badRoom + "/messages/x", userToken, ``, noRoomID},
+		{"DELETE " + roomPath + "/messages/x", userToken, ``, "the message in the path is not an ID\n"},
 		{"POST " + badRoom + "/messages/x/approvals", userToken, `hello`, noRoomID},
 		{"POST " + roomPath + "/messages/x/approvals", userToken, `hello`, "the message in the path is not an ID\n"},
 		{"POST " + messagePath + "/approvals", userToken, `hello`, noJSON},
@@ -216,6 +219,7 @@ func TestAnAnswerIsJSONThatNobodyKeeps(t *testing.T) {
 		{"GET " + roomPath + "/history", userToken, mediatorAnswering[queries.ReadHistory](queries.ReadHistoryResult{}, nil), `{"messages":[],"hasOlder":false}`},
 		{"GET /api/mentions", userToken, mediatorAnswering[queries.ListMentions](queries.ListMentionsResult{Mentions: []models.Mention{{Author: "sam", RoomName: "login", Text: "@karo the password is hunter2"}}}, nil), `{"lastMessageId":"00000000-0000-0000-0000-000000000000","mentions":[{"roomId":"00000000-0000-0000-0000-000000000000","roomName":"login","messageId":"00000000-0000-0000-0000-000000000000","author":"sam"}]}`},
 		{"GET /api/agent/messages", agentToken, mediatorAnswering[queries.WaitMentions](queries.WaitMentionsResult{}, nil), `[]`},
+		{"DELETE " + messagePath, userToken, mediatorAnswering[commands.DeleteMessage](commands.DeleteMessageResult{}, nil), `{}`},
 		{"DELETE " + agentPath, userToken, mediatorAnswering[commands.RemoveAgent](commands.RemoveAgentResult{}, nil), `{}`},
 	} {
 		// act
@@ -322,6 +326,30 @@ func TestSettingsAreSavedForWhoeverIsLoggedIn(t *testing.T) {
 	assert.Equal(t, inRoom.RoomID, cleared.RoomID)
 }
 
+func TestWhoeverIsLoggedInDeletesWhatThePathNames(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	var got commands.DeleteMessage
+
+	mediator := mediatr.NewMediator()
+	mediatr.RegisterHandler(mediator, recordNothing)
+	mediatr.RegisterHandler(mediator, func(_ context.Context, command commands.DeleteMessage) (commands.DeleteMessageResult, error) {
+		got = command
+		return commands.DeleteMessageResult{}, nil
+	})
+
+	// act: the user is karo, whatever the body says
+	response := send(mediator, "DELETE "+messagePath, userToken, `{"deletedBy":"sam","DeletedBy":"sam"}`)
+
+	// assert
+	assert.Equal(t, http.StatusOK, response.Code)
+	assert.Equal(t, commands.DeleteMessage{
+		RoomID:    uuid.Must(uuid.FromString("01a3f2c0-0000-7000-8000-000000000001")),
+		MessageID: uuid.Must(uuid.FromString("01a3f2c0-0000-7000-8000-000000000002")), DeletedBy: "karo",
+	}, got)
+}
+
 func TestTheNamesInABodyMayBeWrittenInAnyCase(t *testing.T) {
 	t.Parallel()
 
@@ -341,12 +369,15 @@ func TestARefusedCommandSaysWhy(t *testing.T) {
 	t.Parallel()
 
 	for refusal, wantStatus := range map[error]int{
-		models.ErrNoRoom:     http.StatusNotFound,
-		models.ErrNoMessage:  http.StatusNotFound,
-		models.ErrNoAgent:    http.StatusNotFound,
-		models.ErrNoQuestion: http.StatusNotFound,
-		models.ErrApproved:   http.StatusConflict,
-		models.ErrBadCode:    http.StatusForbidden,
+		models.ErrNoRoom:         http.StatusNotFound,
+		models.ErrNoMessage:      http.StatusNotFound,
+		models.ErrNoAgent:        http.StatusNotFound,
+		models.ErrNoQuestion:     http.StatusNotFound,
+		models.ErrApproved:       http.StatusConflict,
+		models.ErrBadCode:        http.StatusForbidden,
+		models.ErrNotYourMessage: http.StatusForbidden,
+		models.ErrNothingWritten: http.StatusForbidden,
+		models.ErrNotErased:      http.StatusInternalServerError,
 	} {
 		// arrange
 		mediator := mediatorAnswering[commands.OpenRoom](commands.OpenRoomResult{}, refusal)

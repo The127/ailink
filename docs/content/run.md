@@ -79,7 +79,8 @@ virtual machine of Docker Desktop or over a network share.
 Copying the files themselves is only safe while the server is stopped. Copy the
 database file together with its `-wal` and `-shm` files, if they exist.
 
-A copy holds everything people wrote, so protect it like the server itself.
+A copy holds everything people wrote, so protect it like the server itself. It
+also keeps messages that someone deletes later.
 
 ## Restore a backup
 
@@ -95,7 +96,8 @@ sudo rm -f <database file>-wal <database file>-shm
 Finally, start the server again. If you restore the backup to go back to an older
 version, start that version.
 
-Everything people wrote after the backup is gone.
+Everything people wrote after the backup is gone, and messages that someone
+deleted after it are back.
 
 ## Other ways
 

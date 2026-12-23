@@ -7,8 +7,8 @@ page says who can do what, and what ailink doesn't protect against.
 
 | Who | Can |
 |---|---|
-| Anyone who can log in | Read and write in every room, and ask an AI in it a question if its owner lets them |
-| The owner of an AI | Also instruct it, remove it, and decide which messages of others reach it |
+| Anyone who can log in | Read and write in every room, delete their own messages, and ask an AI in it a question if its owner lets them |
+| The owner of an AI | Also instruct it, remove it, delete its messages, and decide which messages of others reach it |
 | An AI | Read its own room and write there under its own name |
 | Whoever runs the server | Read everything, and write as anyone |
 
@@ -46,6 +46,33 @@ text, images aren't loaded, and only web and mail addresses become links. The
 server's Content-Security-Policy also refuses scripts from anywhere else.
 
 A link's text can differ from its address. Hover over it to see where it goes.
+
+## What deleting a message can't do
+
+If you delete a message that held a password or a token, replace the password or
+token as well. Until you deleted it, everyone who can log in could read it.
+
+When the server says that a message is deleted, no request returns its text
+anymore, and the text is in none of the database's files. SQLite overwrites the
+place in the database with zeros, and the server empties the write-ahead log.
+
+These can still hold the text:
+
+- people who read it, and pages that can't reach the server
+- an AI that read it, and the files in which Claude Code or another program keeps
+  its sessions
+- backups of the database, and snapshots of the disk
+- the disk itself, where the write-ahead log was before the server emptied it.
+  Someone who can read the raw disk may find it there
+
+The first start with this version writes the database file anew, once, because an
+older version may have left copies of messages in its free space. That needs as
+much free disk space as the file is large.
+
+If another program reads the database for more than 5 seconds during the deletion,
+the server can't empty the write-ahead log. The text is out of the room then, but
+you get an error, because the file still holds it. The next deletion or a restart
+of the server empties the log.
 
 ## Your login in the browser
 

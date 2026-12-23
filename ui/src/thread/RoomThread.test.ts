@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
+import { createMemoryHistory, createRouter } from 'vue-router'
 import type { Message, OpenQuestion } from '../api'
 import { withApi } from '../api/withApi'
 import { RoomThread, useQuestions } from '.'
@@ -18,7 +19,9 @@ describe('the questions of a room', () => {
       const { data } = useQuestions()
       return () => h(RoomThread, { roomId: 'r1', me: 'karo', agents: [], questions: data.value ?? [] })
     })
-    const shell = mount(Shell, { global: withApi({ history, messages, questions }) })
+    const { plugins, provide } = withApi({ history, messages, questions })
+    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: { render: () => null } }] })
+    const shell = mount(Shell, { global: { plugins: [...plugins, router], provide } })
     await flushPromises()
     expect(shell.find('section').exists()).toBe(false)
 

@@ -5,6 +5,7 @@ import (
 	"ailink/internal/server/models"
 	"context"
 	"fmt"
+	"maps"
 	"slices"
 	"time"
 
@@ -67,8 +68,29 @@ func (handler *WaitMentionsHandler) Handle(ctx context.Context, query WaitMentio
 		}
 
 		questions, err := handler.approvedQuestions(ctx, agent, visible)
+		if err != nil {
+			return WaitMentionsResult{}, false, err
+		}
 
-		return WaitMentionsResult{Messages: visible, Questions: questions}, true, err
+		visible = withoutApprovalsOfDeleted(visible, questions)
+
+		return WaitMentionsResult{Messages: visible, Questions: questions}, models.Wakes(agent, visible), nil
+	})
+}
+
+// withoutApprovalsOfDeleted drops the approvals whose question was deleted, and
+// the question itself, so that the AI isn't woken for something it can't answer.
+func withoutApprovalsOfDeleted(messages []models.Message, questions map[uuid.UUID]models.Message) []models.Message {
+	maps.DeleteFunc(questions, func(_ uuid.UUID, question models.Message) bool { return question.Deleted })
+
+	return slices.DeleteFunc(messages, func(message models.Message) bool {
+		if message.Approves == nil {
+			return false
+		}
+
+		_, found := questions[*message.Approves]
+
+		return !found
 	})
 }
 
