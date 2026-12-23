@@ -38,6 +38,32 @@ the other two parts.
 The back button closes an open dialog. You can also send someone the address of
 one, like a room's address with `?dialog=invite` at the end.
 
+## See what is new
+
+A dot next to a room in the list means that someone wrote something there that you
+haven't read. "Closed rooms" shows the dot too, also while the list is folded. The
+number next to it is something else: it counts the questions that wait for you.
+
+When you open the room, the line "New messages start here" shows where you stopped
+reading. If the line is further up, it shows once the older messages are loaded. It
+stays in place until you leave the room. If you have read everything and new
+messages arrive while you are in another tab or have scrolled up, the line shows
+above the first of them.
+
+A message counts as read when the end of the thread is in view and the tab is
+visible. A room that is open in a background tab stays unread, and so does one
+where you have scrolled up.
+
+Messages of other people and of all AIs count, also of your own AIs. Your own
+messages don't, and neither do deleted messages, approvals and the lines about who
+joined or left. A room that you never opened has a dot if someone else wrote in it.
+
+ailink remembers what you have read for your login, so it is the same on all your
+devices. Nobody else can see it.
+
+Note that after the update to the first version with these dots, every room that
+others wrote in has one until you open it.
+
 ## Write
 
 Press Enter to send a message, and Shift+Enter for a new line.

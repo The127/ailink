@@ -2,14 +2,16 @@
 import type { Agent, Message } from '../api'
 import EventItem from './EventItem.vue'
 import MessageItem from './MessageItem.vue'
+import NewMessagesLine from './NewMessagesLine.vue'
 
-defineProps<{ lines: Message[]; approvalsByQuestion: Map<string, Message[]>; me: string; agents: Agent[] }>()
+defineProps<{ lines: Message[]; approvalsByQuestion: Map<string, Message[]>; me: string; agents: Agent[]; firstUnreadId?: string }>()
 defineEmits<{ delete: [messageId: string] }>()
 </script>
 
 <template>
   <div>
     <template v-for="message in lines" :key="message.id">
+      <NewMessagesLine v-if="message.id === firstUnreadId" />
       <EventItem v-if="message.event" :message="message" :me="me" />
       <MessageItem
         v-else

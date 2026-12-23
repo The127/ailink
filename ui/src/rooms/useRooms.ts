@@ -9,6 +9,12 @@ export function useRooms() {
   return useQuery({ queryKey: roomsKey, queryFn: () => api.rooms(), refetchInterval: 5000 })
 }
 
+// Reads the list again now, for when something in it was read.
+export function useReadRoomsAgain() {
+  const queries = useQueryClient()
+  return () => queries.invalidateQueries({ queryKey: roomsKey })
+}
+
 // It is done once the list holds the new room, so that the room can be shown.
 export function useOpenRoom() {
   const api = useApi()

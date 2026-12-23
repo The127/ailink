@@ -14,6 +14,7 @@ import {
   listMentions,
   listOpenQuestions,
   listRooms,
+  markRoomRead,
   openRoom,
   postMessage,
   readHistory,
@@ -95,6 +96,7 @@ export function createApi(options: ApiOptions) {
       readMessages({ client, path: { room: roomId }, query: { after: after || undefined }, signal }),
     post: (roomId: string, text: string) => postMessage({ client, path: { room: roomId }, body: { text } }),
     deleteMessage: (roomId: string, messageId: string) => deleteMessage({ client, path: { room: roomId, message: messageId } }),
+    markRead: (roomId: string, messageId: string) => markRoomRead({ client, path: { room: roomId, message: messageId } }),
     approve: (roomId: string, messageId: string, agent: string) =>
       approveQuestion({ client, path: { room: roomId, message: messageId }, body: { agent } }),
     ignore: (roomId: string, messageId: string, agent: string) =>

@@ -16,6 +16,9 @@ export function useThread(api: Pick<Api, 'history' | 'messages'>, roomId: Ref<st
   const news = ref<Message[]>([])
   const older = ref<OlderMessages>('unknown')
   const lost = ref(false)
+  // The oldest message of others that I hadn't read when the room was opened. It
+  // may not be loaded yet.
+  const firstUnreadId = ref<string>()
   const newestId = computed(() => (news.value.at(-1) ?? history.value.at(-1))?.id ?? '')
   let reading = new AbortController()
 
@@ -32,10 +35,12 @@ export function useThread(api: Pick<Api, 'history' | 'messages'>, roomId: Ref<st
   }
 
   async function addHistory(room: string, signal: AbortSignal) {
-    const { messages, hasOlder } = await api.history(room, history.value[0]?.id ?? '', signal)
+    const opening = older.value === 'unknown'
+    const { messages, hasOlder, firstUnreadId: unreadId } = await api.history(room, history.value[0]?.id ?? '', signal)
     if (signal.aborted) return
     history.value = [...messages, ...history.value]
     forgetDeleted()
+    if (opening) firstUnreadId.value = unreadId
     older.value = hasOlder ? 'some' : 'none'
   }
 
@@ -80,11 +85,12 @@ export function useThread(api: Pick<Api, 'history' | 'messages'>, roomId: Ref<st
       news.value = []
       older.value = 'unknown'
       lost.value = false
+      firstUnreadId.value = undefined
       void read(room, reading.signal)
     },
     { immediate: true },
   )
   onScopeDispose(() => reading.abort())
 
-  return { history, news, newestId, older, lost, loadOlder }
+  return { history, news, newestId, older, lost, firstUnreadId, loadOlder }
 }

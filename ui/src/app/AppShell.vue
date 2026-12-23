@@ -5,7 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { RoomAgents, useAgents } from '../agents'
 import { useLoadProblem } from '../api'
 import { AppButton, AppCount, AppDrawer, AppIcon, useAddress, useNarrowScreen } from '../design'
-import { FindRoomDialog, NewRoomDialog, RoomHeader, useRooms } from '../rooms'
+import { FindRoomDialog, NewRoomDialog, RoomHeader, useReadPosition, useRooms } from '../rooms'
 import { RoomChoice, SettingsPage } from '../settings'
 import { RoomThread, useQuestions } from '../thread'
 import RoomsPanel from './RoomsPanel.vue'
@@ -17,6 +17,7 @@ const props = defineProps<{ me: string; logout: () => Promise<void> }>()
 
 const roomsQuery = useRooms()
 const rooms = roomsQuery.data
+const readUpTo = useReadPosition()
 const roomsProblem = useLoadProblem(roomsQuery)
 const route = useRoute()
 const router = useRouter()
@@ -95,7 +96,7 @@ function show(roomId: string) {
             <AppButton look="quiet" @click="openDrawer('agents')"><AppIcon :icon="BotIcon" />AIs</AppButton>
           </template>
         </RoomHeader>
-        <RoomThread :room-id="current.id" :me="me" :agents="agents ?? []" :questions="questions ?? []" />
+        <RoomThread :room-id="current.id" :me="me" :agents="agents ?? []" :questions="questions ?? []" @read="readUpTo(current.id, $event)" />
       </template>
       <p v-else-if="rooms" class="nothing">
         {{ currentId ? "There's no such room." : rooms.length ? 'Pick a room.' : 'No rooms yet. Open one for the problem at hand.' }}
