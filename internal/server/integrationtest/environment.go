@@ -106,7 +106,7 @@ func (environment *Environment) Remove(ctx context.Context, agent models.Agent, 
 
 // MarkRead notes that the AI has read up to the message.
 func (environment *Environment) MarkRead(ctx context.Context, agent models.Agent, messageID uuid.UUID) error {
-	_, err := mediatr.Send[commands.MarkReadResult](ctx, environment.Mediator, commands.MarkRead{AgentID: agent.ID, MessageID: messageID})
+	_, err := mediatr.Send[commands.MarkReadResult](ctx, environment.Mediator, commands.MarkRead{Agent: agent, MessageID: messageID})
 	return err
 }
 

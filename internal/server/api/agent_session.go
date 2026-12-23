@@ -44,7 +44,7 @@ func (apiServer server) readMentions(request requestWith[noBody]) ([]wire.Messag
 	}
 
 	// Asking for what comes after a message says that it was read.
-	command := commands.MarkRead{AgentID: agent.ID, MessageID: afterID}
+	command := commands.MarkRead{Agent: agent, MessageID: afterID}
 	if _, err := mediatr.Send[commands.MarkReadResult](request.Context(), apiServer.config.Mediator, command); err != nil {
 		return nil, err
 	}
