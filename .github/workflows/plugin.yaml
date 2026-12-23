@@ -1,7 +1,8 @@
 name: Plugin
 
-# The runners of macOS can take long to get, so this runs only when something
-# it tests changes. The CI workflow runs the same tests on Linux every time.
+# macOS runs on our own runner, because GitHub's can take long to get. This runs
+# only when something it tests changes. The CI workflow runs the same tests on
+# Linux every time.
 on:
   push:
     branches:
@@ -37,7 +38,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        # ailink-macos is a virtual machine that keeps its files between jobs.
+        os: [ubuntu-latest, ailink-macos, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
