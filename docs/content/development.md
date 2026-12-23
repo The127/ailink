@@ -100,7 +100,9 @@ generator. Its settings are in `ui/openapi-ts.config.ts`, and
 | `ui/src` | One folder for each feature, plus `design`, `api` and `app` |
 
 `arch-go.yml` says which packages may import which, and `ui/eslint.config.js`
-does the same for the app's folders.
+does the same for the app's folders. The app's text sizes, spaces and colours are
+in the
+[design rules](https://github.com/The127/ailink/blob/main/ui/src/design/README.md).
 
 ## Deploy your own build
 

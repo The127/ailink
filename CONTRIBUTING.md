@@ -12,6 +12,13 @@
 `main` takes only pull requests. They need the `ci` check to pass, and they are
 rebase-merged, so every commit lands on `main` as it is.
 
+## Design
+
+If you change how the browser app looks, follow the
+[design rules](ui/src/design/README.md). They say which text sizes, spaces and
+colours there are and which button to use. `just lint` refuses colours and text
+sizes that aren't among them.
+
 ## Accessibility
 
 `just test-e2e` checks the pages with [axe](https://github.com/dequelabs/axe-core)
