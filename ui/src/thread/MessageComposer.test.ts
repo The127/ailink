@@ -1,13 +1,21 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Message } from '../api'
 import { withApi } from '../api/withApi'
+import { restoreDrafts } from './drafts'
 import MessageComposer from './MessageComposer.vue'
 
 const composerWith = (post: (roomId: string, text: string) => Promise<Message>) =>
   mount(MessageComposer, { props: { roomId: 'r1', agents: [] }, global: withApi({ post }) })
 
+const sent: Message = { id: '1', author: 'karo', text: '', sentAt: '' }
+
 describe('MessageComposer', () => {
+  beforeEach(() => {
+    sessionStorage.clear()
+    restoreDrafts('karo')
+  })
+
   it('has an icon on "Send"', () => {
     expect(composerWith(vi.fn()).get('button[type="submit"]').find('svg').exists()).toBe(true)
   })
@@ -42,6 +50,81 @@ describe('MessageComposer', () => {
     await composer.get('textarea').setValue('hello')
     await composer.get('textarea').trigger('keydown', { key: 'Enter' })
     await composer.get('textarea').trigger('keydown', { key: 'Enter' })
+
+    expect(post).toHaveBeenCalledOnce()
+  })
+
+  // Mounts the box anew with the same requests, like after a switch between rooms.
+  function roomsWith(post: (roomId: string, text: string) => Promise<Message>) {
+    const global = withApi({ post })
+    return (roomId: string) => mount(MessageComposer, { props: { roomId, agents: [] }, global })
+  }
+
+  it('shows the draft of a room again when you come back to it', async () => {
+    const show = roomsWith(vi.fn())
+    const first = show('r1')
+    await first.get('textarea').setValue('half a thought')
+    first.unmount()
+
+    const other = show('r2')
+    expect(other.get('textarea').element.value).toBe('')
+    other.unmount()
+
+    expect(show('r1').get('textarea').element.value).toBe('half a thought')
+  })
+
+  it('keeps the draft for the next page load when sending fails', async () => {
+    const composer = composerWith(() => Promise.reject(new Error('the login is over')))
+    await composer.get('textarea').setValue('hello')
+    await composer.get('form').trigger('submit')
+    await flushPromises()
+    composer.unmount()
+
+    restoreDrafts('karo')
+
+    expect(composerWith(vi.fn()).get('textarea').element.value).toBe('hello')
+  })
+
+  it.each([
+    ['only what you added', 'hello\nand more', 'and more'],
+    ['all of a text you changed', 'help', 'help'],
+  ])('keeps %s while the message was being sent', async (_, typed, kept) => {
+    let answer: (message: Message) => void = () => {}
+    const composer = composerWith(() => new Promise((resolve) => (answer = resolve)))
+    await composer.get('textarea').setValue('hello')
+    await composer.get('form').trigger('submit')
+
+    await composer.get('textarea').setValue(typed)
+    answer(sent)
+    await flushPromises()
+
+    expect(composer.get('textarea').element.value).toBe(kept)
+  })
+
+  it('drops the draft of a message that was sent after you left the room', async () => {
+    let answer: (message: Message) => void = () => {}
+    const show = roomsWith(() => new Promise((resolve) => (answer = resolve)))
+    const composer = show('r1')
+    await composer.get('textarea').setValue('hello')
+    await composer.get('form').trigger('submit')
+    composer.unmount()
+
+    answer(sent)
+    await flushPromises()
+
+    expect(show('r1').get('textarea').element.value).toBe('')
+    expect(sessionStorage).toHaveLength(0)
+  })
+
+  it("doesn't send a message again when you come back while it is being sent", async () => {
+    const post = vi.fn(() => new Promise<never>(() => {}))
+    const show = roomsWith(post)
+    const composer = show('r1')
+    await composer.get('textarea').setValue('hello')
+    await composer.get('form').trigger('submit')
+    composer.unmount()
+
+    await show('r1').get('form').trigger('submit')
 
     expect(post).toHaveBeenCalledOnce()
   })

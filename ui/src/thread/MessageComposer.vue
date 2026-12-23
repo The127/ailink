@@ -1,16 +1,17 @@
 <script setup lang="ts">
 import { SendIcon } from '@lucide/vue'
-import { computed, ref, toRef, useTemplateRef } from 'vue'
+import { computed, toRef, useTemplateRef } from 'vue'
 import type { Agent } from '../api'
 import { AppButton, AppIcon, useVisibleHeight } from '../design'
+import { useDraft } from './drafts'
 import { continueList, type Edit } from './lists'
 import { useSuggestions } from './useSuggestions'
 import { usePostMessage } from './writeToThread'
 
 const props = defineProps<{ roomId: string; agents: Agent[] }>()
 
-const draft = ref('')
-const { mutate: send, isPending: busy, error } = usePostMessage(toRef(props, 'roomId'))
+const draft = useDraft(props.roomId)
+const { send, busy, error } = usePostMessage(toRef(props, 'roomId'), dropSent)
 const problem = computed(() => error.value && `Your message wasn't sent: ${error.value.message}`)
 const visibleHeight = useVisibleHeight()
 const box = useTemplateRef<HTMLTextAreaElement>('box')
@@ -23,7 +24,13 @@ const { listId, optionId, suggestions, open, chosen, follow, leave, choose, pick
 function submit() {
   const text = draft.value.trim()
   if (busy.value || !text) return
-  send(text, { onSuccess: () => (draft.value = '') })
+  send(text)
+}
+
+// What you wrote while the message was being sent stays.
+function dropSent(text: string) {
+  const written = draft.value.trimStart()
+  if (written.startsWith(text)) draft.value = written.slice(text.length).trimStart()
 }
 
 function keydown(event: KeyboardEvent) {

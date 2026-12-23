@@ -9,6 +9,7 @@ import { VueQueryPlugin } from '@tanstack/vue-query'
 import { createApp } from 'vue'
 import { apiKey, createApi, createQueryClient } from '../api'
 import { HomePage } from '../home'
+import { restoreDrafts } from '../thread'
 import AppShell from './AppShell.vue'
 import { restoreNotifications } from './notifications'
 import { appRouter } from './router'
@@ -22,6 +23,7 @@ async function start() {
   const api = createApi({ token: session.token, onLoggedOut: () => void session.login() })
   // The server names you, because it knows which claim holds the username.
   const { username } = await api.me()
+  restoreDrafts(username)
   createApp(AppShell, { me: username, logout: session.logout })
     .provide(apiKey, api)
     .use(VueQueryPlugin, { queryClient: createQueryClient() })

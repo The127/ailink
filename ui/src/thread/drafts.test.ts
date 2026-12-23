@@ -1,0 +1,70 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { forgetDrafts, restoreDrafts, useDraft } from './drafts'
+
+describe('drafts', () => {
+  beforeEach(() => {
+    sessionStorage.clear()
+    restoreDrafts('karo')
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('come back to the same person after the page was left, each in its room', () => {
+    useDraft('r1').value = 'the first room'
+    useDraft('r2').value = 'the second room'
+
+    restoreDrafts('karo')
+
+    expect(useDraft('r1').value).toBe('the first room')
+    expect(useDraft('r2').value).toBe('the second room')
+  })
+
+  it('are hidden from someone else who logs in, and erased', () => {
+    useDraft('r1').value = 'only for karo'
+
+    restoreDrafts('sam')
+
+    expect(useDraft('r1').value).toBe('')
+    expect(sessionStorage).toHaveLength(0)
+    restoreDrafts('karo')
+    expect(useDraft('r1').value).toBe('')
+  })
+
+  it('leave nothing in the browser when the box is emptied', () => {
+    useDraft('r1').value = 'never mind'
+
+    useDraft('r1').value = ''
+
+    expect(sessionStorage).toHaveLength(0)
+  })
+
+  it('are gone after signing out, and what is typed then is not stored', () => {
+    useDraft('r1').value = 'before'
+
+    forgetDrafts()
+    expect(useDraft('r1').value).toBe('')
+    useDraft('r1').value = 'after'
+
+    expect(sessionStorage).toHaveLength(0)
+  })
+
+  it.each(['no json', 'null', '{"username":"karo"}', '{"username":"karo","drafts":[1]}'])('start empty when the browser holds %j', (broken) => {
+    sessionStorage.setItem('ailink.drafts', broken)
+
+    restoreDrafts('karo')
+
+    expect(useDraft('r1').value).toBe('')
+  })
+
+  it('last until the page is left when the storage refuses', () => {
+    const refuse = () => {
+      throw new DOMException('refused', 'QuotaExceededError')
+    }
+    vi.stubGlobal('sessionStorage', { getItem: refuse, setItem: refuse, removeItem: refuse })
+
+    restoreDrafts('karo')
+    useDraft('r1').value = 'still here'
+
+    expect(useDraft('r1').value).toBe('still here')
+    expect(forgetDrafts).not.toThrow()
+  })
+})

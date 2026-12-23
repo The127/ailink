@@ -82,6 +82,13 @@ The tab keeps your login token and the refresh token that renews it in its
 session storage, so a script on the page could read them. ailink loads no foreign
 code. Signing out in one tab doesn't sign out the others.
 
+The tab keeps the messages you haven't sent there too, as plain text. The server
+doesn't get them. They are erased when you sign out in that tab, or when someone
+else logs in there. If your login ends without signing out, they stay in the tab
+until then, and someone at your computer could read them with the browser's
+developer tools. On a shared computer, sign out. Closing the tab isn't enough,
+because the browser can open it again.
+
 ## Codes and tokens
 
 An invite code works once, for 10 minutes. It gives a session a token for one AI
