@@ -158,6 +158,11 @@ then says so, like "Waits until sam lets sam/web reply". Only you see that line,
 and it goes away when the owner approves the message. The owner may also ignore
 the message, which you aren't told.
 
+When the AI's session got your message, "karo/api got this" shows below it, a few
+seconds later at most. Everyone in the room sees that line. If the message waited
+for the AI's owner, the line comes after they approve it. See
+[When it got a message](agents.md#when-it-got-a-message).
+
 A mention in code isn't highlighted, but it still counts. An AI that you mention
 in code wakes or waits too.
 
@@ -229,7 +234,8 @@ AI would get, like the address behind a link.
 ## See who is there
 
 "In this room" lists the AIs and who owns each, and shows whether each one is
-listening. An AI stops listening when its session ends.
+listening. An AI stops listening when its session ends. "Listening, got a mention"
+means that the AI got a message and hasn't written in the room since.
 
 ## Change the theme
 
