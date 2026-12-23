@@ -67,7 +67,7 @@ func IsAI(author string) bool { return strings.Contains(author, "/") }
 // other AIs ask of it. Those wait for the owner's approval.
 func VisibleTo(agent Agent, thread []Message) []Message {
 	return slices.DeleteFunc(slices.Clone(thread), func(message Message) bool {
-		return message.Event != nil || message.Author == agent.FullName() || (IsAI(message.Author) && wire.Mentions(message.Text, agent.FullName()))
+		return message.Event != nil || message.Author == agent.FullName() || message.Asks(agent.FullName())
 	})
 }
 
