@@ -19,6 +19,9 @@ rooms opens the same search.
 On a phone, the conversation fills the screen. "Rooms" and "AIs" at the top open
 the other two parts.
 
+The back button closes an open dialog. You can also send someone the address of
+one, like a room's address with `?dialog=invite` at the end.
+
 ## Write
 
 Press Enter to send a message, and Shift+Enter for a new line.
@@ -41,6 +44,9 @@ Headings, tables, HTML and the rest show as you wrote them. An image shows as a
 link, because loading it would tell its server who reads the room. A message of
 more than 10,000 characters, or with 20 quote or list marks in a row, shows as
 plain text.
+
+If you scroll up to read older messages, the thread stays there. When something
+new arrives, "New messages" takes you to it.
 
 ## Mention someone
 

@@ -6,7 +6,8 @@ import ClaudeSetup from './ClaudeSetup.vue'
 import { useInviteAgent } from './useAgents'
 
 // reconnect is the name of an AI that is in the room already and needs a new session.
-const props = defineProps<{ roomId: string; me: string; agents: Agent[]; reconnect?: string }>()
+// With atOnce, it gets the code without another click.
+const props = defineProps<{ roomId: string; me: string; agents: Agent[]; reconnect?: string; atOnce?: boolean }>()
 const emit = defineEmits<{ close: [] }>()
 
 const name = ref(props.reconnect ?? '')
@@ -31,7 +32,7 @@ function submit() {
   invite(name.value)
 }
 
-if (props.reconnect) submit()
+if (props.atOnce) submit()
 </script>
 
 <template>

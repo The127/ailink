@@ -2,13 +2,14 @@
 import type { Room } from '../api'
 import { whenOpened } from './whenOpened'
 
-defineProps<{ rooms: Room[]; currentId?: string }>()
+// With replace, the back button skips the address the list was opened from.
+defineProps<{ rooms: Room[]; currentId?: string; replace?: boolean }>()
 </script>
 
 <template>
   <ul>
     <li v-for="room in rooms" :key="room.id">
-      <RouterLink :to="`/rooms/${room.id}`" :aria-current="room.id === currentId ? 'page' : undefined">
+      <RouterLink :to="`/rooms/${room.id}`" :replace="replace" :aria-current="room.id === currentId ? 'page' : undefined">
         <b>{{ room.name }}</b>
         <small>{{ whenOpened(room) }}</small>
       </RouterLink>

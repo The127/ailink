@@ -30,7 +30,7 @@ export async function startSession(): Promise<Session> {
     user = await manager.getUser()
   }
 
-  const login = () => manager.signinRedirect({ state: location.pathname })
+  const login = () => manager.signinRedirect({ state: location.pathname + location.search })
   if (!user || user.expired) {
     await login()
     return new Promise<never>(() => {})

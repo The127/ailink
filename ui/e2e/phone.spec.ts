@@ -45,6 +45,23 @@ test('on a phone the conversation fills the screen, and the panels open over it'
   await page.getByRole('button', { name: 'AIs' }).click()
   await page.mouse.click(10, 400)
   await expect(agents).toBeHidden()
+
+  // The back button closes what is open, one at a time, and stays in the room.
+  await page.getByRole('button', { name: 'AIs' }).click()
+  await agents.getByRole('button', { name: 'Invite your AI' }).click()
+  await expect(page.getByLabel('Name')).toBeVisible()
+  await page.goBack()
+  await expect(page.getByLabel('Name')).toBeHidden()
+  await expect(agents).toBeVisible()
+  await page.goBack()
+  await expect(agents).toBeHidden()
+  await expect(page.getByRole('heading', { name: 'The second problem on a phone' })).toBeVisible()
+
+  // A link to a dialog opens it on top of the drawer that it belongs to.
+  await page.goto(`${page.url()}?dialog=invite`)
+  await page.getByLabel('Name').fill('api')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   expect(errors).toEqual([])
 })

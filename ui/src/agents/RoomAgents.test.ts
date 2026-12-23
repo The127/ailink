@@ -1,13 +1,17 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import type { Api } from '../api'
+import { createMemoryHistory, createRouter } from 'vue-router'
 import { withApi } from '../api/withApi'
 import RoomAgents from './RoomAgents.vue'
 
 const agents = [{ id: '1', owner: 'karo', name: 'api', connected: true }]
 
-const panelWith = (removeAgent: Api['removeAgent']) =>
-  mount(RoomAgents, { props: { roomId: 'r1', me: 'karo', agents }, global: withApi({ removeAgent }) })
+function panelWith(removeAgent: Api['removeAgent']) {
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: { render: () => null } }] })
+  const { plugins, provide } = withApi({ removeAgent })
+  return mount(RoomAgents, { props: { roomId: 'r1', me: 'karo', agents }, global: { plugins: [...plugins, router], provide } })
+}
 
 describe('removing an AI', () => {
   it('asks the server once when Remove is clicked twice', async () => {
@@ -30,5 +34,16 @@ describe('removing an AI', () => {
 
     expect(panel.get('[role="alert"]').text()).toBe("The AI wasn't removed: the server is down")
     expect(panel.get<HTMLButtonElement>('[data-remove]').element.disabled).toBe(false)
+  })
+})
+
+describe('the list of AIs', () => {
+  it("doesn't claim that there are none while they can't be loaded", async () => {
+    const panel = panelWith(vi.fn())
+
+    await panel.setProps({ agents: undefined, loadProblem: 'the server is down' })
+
+    expect(panel.get('[role="status"]').text()).toBe("The AIs can't be loaded: the server is down. Trying again.")
+    expect(panel.text()).not.toContain('No AI here')
   })
 })
