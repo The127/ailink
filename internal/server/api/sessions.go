@@ -17,7 +17,7 @@ import (
 // agents.go.
 
 func (apiServer server) joinRoom(response http.ResponseWriter, request *http.Request) {
-	var input struct{ Code string }
+	var input wire.JoinRoom
 	if !readJSON(response, request, &input) {
 		return
 	}

@@ -44,11 +44,11 @@ type roomClient struct {
 
 func join(ctx context.Context, baseURL, code string) (wire.Joined, error) {
 	var joined wire.Joined
-	return joined, roomClient{baseURL: baseURL}.call(ctx, "/api/join", map[string]string{"code": code}, &joined)
+	return joined, roomClient{baseURL: baseURL}.call(ctx, "/api/join", wire.JoinRoom{Code: code}, &joined)
 }
 
 func (client roomClient) post(ctx context.Context, text string) error {
-	return client.call(ctx, "/api/agent/messages", map[string]string{"text": text}, &wire.Message{})
+	return client.call(ctx, "/api/agent/messages", wire.PostMessage{Text: text}, &wire.Message{})
 }
 
 // mentions returns no messages when the server's wait ran out.

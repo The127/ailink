@@ -53,7 +53,7 @@ func readJSON(response http.ResponseWriter, request *http.Request, into any) boo
 }
 
 func readText(response http.ResponseWriter, request *http.Request) (string, bool) {
-	var input struct{ Text string }
+	var input wire.PostMessage
 	if !readJSON(response, request, &input) {
 		return "", false
 	}

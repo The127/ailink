@@ -3,6 +3,7 @@ package api
 import (
 	"ailink/internal/server/models"
 	"ailink/internal/server/queries"
+	"ailink/internal/wire"
 	"errors"
 	"net/http"
 	"strings"
@@ -63,9 +64,9 @@ func bearerToken(request *http.Request) (string, bool) {
 }
 
 func (apiServer server) getConfig(response http.ResponseWriter, _ *http.Request) {
-	writeJSON(response, map[string]string{"issuer": apiServer.config.Issuer, "clientId": apiServer.config.ClientID, "scopes": apiServer.config.Scopes})
+	writeJSON(response, wire.Config{ClientID: apiServer.config.ClientID, Issuer: apiServer.config.Issuer, Scopes: apiServer.config.Scopes})
 }
 
 func (apiServer server) getMe(response http.ResponseWriter, _ *http.Request, username string) {
-	writeJSON(response, map[string]string{"username": username})
+	writeJSON(response, wire.Me{Username: username})
 }
