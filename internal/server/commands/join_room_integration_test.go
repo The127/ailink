@@ -7,6 +7,7 @@ import (
 	"ailink/internal/server/integrationtest"
 	"ailink/internal/server/models"
 	"context"
+	"slices"
 	"strconv"
 	"time"
 
@@ -227,6 +228,64 @@ var _ = Describe("joining a room", func() {
 		Expect(err).NotTo(HaveOccurred())
 		Expect(again.Recent).To(BeEmpty())
 		Expect(again.Questions).To(BeEmpty())
+	})
+
+	It("shows a reconnected AI what it said itself, and reading back goes on before that", func() {
+		first, err := environment.Join(ctx, roomID, "karo", "api")
+		Expect(err).NotTo(HaveOccurred())
+
+		// The 50 messages on joining start in the middle of what the AI said.
+		for number := range 40 {
+			Expect(environment.Say(ctx, roomID, "sam", "question "+strconv.Itoa(number))).To(Succeed())
+			_, err := environment.SayAs(ctx, first.Agent, "answer "+strconv.Itoa(number))
+			Expect(err).NotTo(HaveOccurred())
+		}
+
+		deleted, err := environment.SayAs(ctx, first.Agent, "secret")
+		Expect(err).NotTo(HaveOccurred())
+		Expect(environment.Delete(ctx, deleted, "karo")).To(Succeed())
+		_, err = environment.SayAs(ctx, first.Agent, "@sam/web is it yours?")
+		Expect(err).NotTo(HaveOccurred())
+
+		again, err := environment.Join(ctx, roomID, "karo", "api")
+		Expect(err).NotTo(HaveOccurred())
+		web, err := environment.Join(ctx, roomID, "sam", "web")
+		Expect(err).NotTo(HaveOccurred())
+		earlier, err := environment.ReadEarlier(ctx, again.Agent, again.FirstMessageID)
+		Expect(err).NotTo(HaveOccurred())
+
+		var want, got []string
+		for number := range 40 {
+			want = append(want, "question "+strconv.Itoa(number), "answer "+strconv.Itoa(number))
+		}
+
+		want = append(want, "@sam/web is it yours?")
+
+		for _, message := range slices.Concat(earlier.Messages, again.Recent) {
+			got = append(got, message.Text)
+		}
+
+		Expect(again.Recent).To(HaveLen(50))
+		Expect(got).To(Equal(want))
+		Expect(earlier.HasOlder).To(BeFalse())
+		Expect(web.Recent).NotTo(ContainElement(HaveField("Text", "@sam/web is it yours?")))
+	})
+
+	It("doesn't bring a reconnected AI its own messages as something new", func() {
+		first, err := environment.Join(ctx, roomID, "karo", "api")
+		Expect(err).NotTo(HaveOccurred())
+		_, err = environment.SayAs(ctx, first.Agent, "a unit is wrong")
+		Expect(err).NotTo(HaveOccurred())
+
+		again, err := environment.Join(ctx, roomID, "karo", "api")
+		Expect(err).NotTo(HaveOccurred())
+		_, err = environment.WaitForMentions(ctx, 50*time.Millisecond, again.Agent)
+		Expect(err).To(MatchError(context.DeadlineExceeded))
+		Expect(environment.Say(ctx, roomID, "karo", "@karo/api and now?")).To(Succeed())
+		woken, err := environment.WaitForMentions(ctx, time.Second, again.Agent)
+
+		Expect(err).NotTo(HaveOccurred())
+		Expect(woken.Messages).To(HaveExactElements(HaveField("Text", "@karo/api and now?")))
 	})
 
 	It("tells where to read back from, also when that message waits for the owner", func() {
