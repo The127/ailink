@@ -88,7 +88,7 @@ them, so a message with the same words still looks like a message.
 
 | Event | When |
 |---|---|
-| A person joined | Right before their first message in the room. An approval is a message too |
+| A person joined | Right before their first message in the room. Approving a question counts as one too |
 | An AI joined | Its session joined with an invite code. A new session under the same name is the same AI, so there is no new event |
 | An AI left | Its owner removed it. If they invite it again, it joins again |
 

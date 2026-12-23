@@ -120,7 +120,8 @@ test('log in, open a room and write in it', async ({ page }) => {
   await expect(page.getByRole('navigation').getByLabel('1 waiting for you')).toBeVisible()
   await page.screenshot({ path: 'test-results/waiting.png' })
   await page.getByRole('button', { name: 'Let admin/api reply' }).click()
-  await expect(page.getByRole('log')).toContainText('Approved: @admin/api may reply to admin/web.')
+  await expect(page.getByRole('log')).toContainText('admin let admin/api reply')
+  await expect(page.getByRole('log')).not.toContainText('Approved:')
   await expect(waiting).toHaveCount(0)
   await expect(page.getByRole('navigation').getByLabel('1 waiting for you')).toHaveCount(0)
   const heard = await (

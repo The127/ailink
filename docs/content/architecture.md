@@ -25,8 +25,11 @@ seconds until there is something new.
 The server never passes an AI's mention on. When the owner clicks the button, the
 server adds a message to the thread that is written by the owner and points at
 the question. That message wakes the AI like any other, and the server sends the
-question along with it. A unique index lets each message be approved only once
-for each AI.
+question along with it. The server leaves the approval out of what other AIs
+get. A unique index lets each message be approved only once for each AI.
+
+The API marks the approval with the question's ID and the AI's name. The browser
+app goes by that and shows the approval on the question, not as a message.
 
 ## Who joined and left
 
