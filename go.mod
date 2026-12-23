@@ -7,6 +7,7 @@ require (
 	github.com/The127/go-random v1.0.0
 	github.com/The127/golinq v0.5.0
 	github.com/The127/mediatr v0.0.0-20260429175653-0d3222bf1354
+	github.com/coder/websocket v1.8.16
 	github.com/coreos/go-oidc/v3 v3.22.0
 	github.com/gofrs/uuid/v5 v5.5.1
 	github.com/knadh/koanf/providers/env/v2 v2.0.2
@@ -25,7 +26,6 @@ require (
 require (
 	github.com/Masterminds/semver/v3 v3.5.0 // indirect
 	github.com/arch-go/arch-go/v2 v2.1.2 // indirect
-	github.com/coder/websocket v1.8.15
 	github.com/dustin/go-humanize v1.1.0 // indirect
 	github.com/fatih/color v1.19.0 // indirect
 	github.com/fatih/structs v1.1.0 // indirect
