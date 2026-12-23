@@ -24,12 +24,12 @@ func TestAGroupRunsItsMiddlewaresInOrderAndLeavesItsParentAlone(t *testing.T) {
 		}
 	}
 	mux := http.NewServeMux()
-	parent := routeGroup{mux: mux}.with(note("first"))
+	parent := routeGroup{mux: mux, operations: new([]operation)}.with(note("first"))
 	child := parent.with(note("second"))
-	nothing := func(*http.Request) (any, error) { return struct{}{}, nil }
+	nothing := func(requestWith[noBody]) (struct{}, error) { return struct{}{}, nil }
 
-	parent.handle("GET /parent", nothing)
-	child.handle("GET /child", nothing)
+	parent.handle("parent", "GET /parent", nothing)
+	child.handle("child", "GET /child", nothing)
 
 	// act
 	mux.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/child", nil))

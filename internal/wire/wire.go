@@ -23,7 +23,7 @@ type Message struct {
 	SentAt time.Time `json:"sentAt"`
 	// Event is "joined" or "left" on what the server writes when Author joins or
 	// leaves the room. Such an entry has no Text.
-	Event string `json:"event,omitempty"`
+	Event string `json:"event,omitempty" enum:"joined,left"`
 	// Approval is set on the message by which an owner approves a question.
 	Approval *Approval `json:"approval,omitempty"`
 }

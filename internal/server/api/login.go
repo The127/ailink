@@ -2,17 +2,16 @@ package api
 
 import (
 	"ailink/internal/wire"
-	"net/http"
 )
 
-func (apiServer server) getConfig(*http.Request) (any, error) {
+func (apiServer server) getConfig(requestWith[noBody]) (wire.Config, error) {
 	return wire.Config{ClientID: apiServer.config.ClientID, Issuer: apiServer.config.Issuer, Scopes: apiServer.config.Scopes}, nil
 }
 
-func (apiServer server) getMe(request *http.Request) (any, error) {
+func (apiServer server) getMe(request requestWith[noBody]) (wire.Me, error) {
 	username, err := usernameFrom(request.Context())
 	if err != nil {
-		return nil, err
+		return wire.Me{}, err
 	}
 
 	return wire.Me{Username: username}, nil

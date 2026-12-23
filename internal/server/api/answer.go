@@ -6,6 +6,9 @@ import (
 	"net/http"
 )
 
+// handler returns what to answer, or an error.
+type handler func(request *http.Request) (any, error)
+
 // answer turns a handler into one that net/http can call. It writes what the
 // handler returns, either the answer as JSON or the error.
 func answer(handle handler) http.Handler {

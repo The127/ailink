@@ -9,8 +9,14 @@ import (
 	"github.com/gofrs/uuid/v5"
 )
 
+// requestWith is a request whose body is a Body, one of the requests in the
+// wire package.
+type requestWith[Body any] struct {
+	*http.Request
+}
+
 // pathID reads an ID from the path.
-func pathID(request *http.Request, name string) (uuid.UUID, error) {
+func (request requestWith[Body]) pathID(name string) (uuid.UUID, error) {
 	id, err := uuid.FromString(request.PathValue(name))
 	if err != nil {
 		return uuid.Nil, badRequest("the " + name + " in the path is not an ID")
@@ -19,10 +25,12 @@ func pathID(request *http.Request, name string) (uuid.UUID, error) {
 	return id, nil
 }
 
-// afterParameter reads the ID of the last message the caller has. A caller
-// without one asks from the start.
-func afterParameter(request *http.Request) (uuid.UUID, error) {
-	given := request.URL.Query().Get("after")
+var afterParameter = queryParameter{name: "after", description: "The ID of the last message you have. Leave it out to read from the start."}
+
+// afterID is the last message the caller has. A caller without one asks from
+// the start.
+func (request requestWith[Body]) afterID() (uuid.UUID, error) {
+	given := request.URL.Query().Get(afterParameter.name)
 	if given == "" {
 		return uuid.Nil, nil
 	}
@@ -35,8 +43,7 @@ func afterParameter(request *http.Request) (uuid.UUID, error) {
 	return id, nil
 }
 
-// readJSON reads the body, which is one of the requests in the wire package.
-func readJSON[Body any](request *http.Request) (Body, error) {
+func (request requestWith[Body]) readBody() (Body, error) {
 	var body Body
 	if err := json.NewDecoder(request.Body).Decode(&body); err != nil {
 		return body, badRequest("send JSON of up to 64 KiB")
@@ -46,8 +53,8 @@ func readJSON[Body any](request *http.Request) (Body, error) {
 }
 
 // readText reads the text of a message to post.
-func readText(request *http.Request) (string, error) {
-	input, err := readJSON[wire.PostMessage](request)
+func readText(request requestWith[wire.PostMessage]) (string, error) {
+	input, err := request.readBody()
 	if err != nil {
 		return "", err
 	}

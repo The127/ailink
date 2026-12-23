@@ -27,13 +27,10 @@ func TestAHandlerWithoutItsAuthenticationFails(t *testing.T) {
 		log.SetOutput(&logged)
 		defer log.SetOutput(os.Stderr)
 
-		mux := http.NewServeMux()
-		routeGroup{mux: mux}.handle("GET /", test.handle)
-
 		response := httptest.NewRecorder()
 
 		// act
-		mux.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/", nil))
+		answer(test.handle).ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/", nil))
 
 		// assert
 		assert.Equal(t, http.StatusInternalServerError, response.Code)

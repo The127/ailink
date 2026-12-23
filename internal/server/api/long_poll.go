@@ -3,7 +3,6 @@ package api
 import (
 	"context"
 	"errors"
-	"net/http"
 	"time"
 
 	"github.com/The127/mediatr"
@@ -14,13 +13,13 @@ const longPollTime = 25 * time.Second
 
 // longPoll sends a query that waits for news. If there is none in time, the
 // result is empty.
-func longPoll[Result any](request *http.Request, mediator mediatr.Mediator, query any) (Result, error) {
-	ctx, cancel := context.WithTimeout(request.Context(), longPollTime)
+func longPoll[Result any](ctx context.Context, mediator mediatr.Mediator, query any) (Result, error) {
+	waiting, cancel := context.WithTimeout(ctx, longPollTime)
 	defer cancel()
 
-	result, err := mediatr.Send[Result](ctx, mediator, query)
+	result, err := mediatr.Send[Result](waiting, mediator, query)
 	// A reader that went away is not a failure.
-	if request.Context().Err() != nil {
+	if ctx.Err() != nil {
 		return result, errReaderLeft
 	}
 
