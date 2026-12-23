@@ -13,33 +13,37 @@ import (
 
 const maxRoomNameRunes = 120
 
-func (apiServer server) listRooms(response http.ResponseWriter, request *http.Request, _ string) {
-	result, err := mediatr.Send[queries.ListRoomsResult](request.Context(), apiServer.mediator, queries.ListRooms{})
+func (apiServer server) listRooms(request *http.Request) (any, error) {
+	result, err := mediatr.Send[queries.ListRoomsResult](request.Context(), apiServer.config.Mediator, queries.ListRooms{})
 	if err != nil {
-		writeError(response, err)
-		return
+		return nil, err
 	}
 
-	writeJSON(response, toWireList(result.Rooms, toWireRoom))
+	return toWireList(result.Rooms, toWireRoom), nil
 }
 
-func (apiServer server) openRoom(response http.ResponseWriter, request *http.Request, username string) {
-	var input wire.OpenRoom
-	if !readJSON(response, request, &input) {
-		return
+func (apiServer server) openRoom(request *http.Request) (any, error) {
+	username, err := usernameFrom(request.Context())
+	if err != nil {
+		return nil, err
+	}
+
+	input, err := readJSON[wire.OpenRoom](request)
+	if err != nil {
+		return nil, err
 	}
 
 	name := strings.TrimSpace(input.Name)
 	if name == "" || utf8.RuneCountInString(name) > maxRoomNameRunes {
-		http.Error(response, "give the room a name of up to 120 characters", http.StatusBadRequest)
-		return
+		return nil, badRequest("give the room a name of up to 120 characters")
 	}
 
-	result, err := mediatr.Send[commands.OpenRoomResult](request.Context(), apiServer.mediator, commands.OpenRoom{Name: name, OpenedBy: username})
+	command := commands.OpenRoom{Name: name, OpenedBy: username}
+
+	result, err := mediatr.Send[commands.OpenRoomResult](request.Context(), apiServer.config.Mediator, command)
 	if err != nil {
-		writeError(response, err)
-		return
+		return nil, err
 	}
 
-	writeJSON(response, toWireRoom(result.Room))
+	return toWireRoom(result.Room), nil
 }
