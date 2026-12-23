@@ -1,0 +1,68 @@
+package channel
+
+import (
+	"ailink/internal/wire"
+	"context"
+	"errors"
+	"log"
+	"time"
+
+	"github.com/gofrs/uuid/v5"
+)
+
+const retryDelay = 2 * time.Second
+
+// forwardMentions passes on what mentions the session, until it is removed or
+// joins another room.
+func (roomSession *session) forwardMentions(ctx context.Context, client roomClient, joined wire.Joined) {
+	lastSeen := uuid.Nil
+
+	for ctx.Err() == nil {
+		newLastSeen, err := roomSession.forwardNewMentions(ctx, client, joined, lastSeen)
+
+		switch {
+		case errors.Is(err, errRemoved):
+			roomSession.tellRemoved(ctx)
+			return
+		case ctx.Err() != nil:
+			return
+		case err != nil:
+			log.Printf("forwarding mentions: %v", err)
+			waitBeforeRetry(ctx)
+		default:
+			lastSeen = newLastSeen
+		}
+	}
+}
+
+// forwardNewMentions waits for messages after lastSeen and returns the last one
+// that the session got. After an error the caller asks for the same ones again.
+func (roomSession *session) forwardNewMentions(ctx context.Context, client roomClient, joined wire.Joined, lastSeen uuid.UUID) (uuid.UUID, error) {
+	messages, err := client.mentions(ctx, lastSeen)
+	if err != nil {
+		return lastSeen, err
+	}
+
+	if len(messages) == 0 {
+		return lastSeen, nil
+	}
+
+	if err := roomSession.notify(ctx, notificationText(messages, joined)); err != nil {
+		return lastSeen, err
+	}
+
+	return messages[len(messages)-1].ID, nil
+}
+
+func (roomSession *session) tellRemoved(ctx context.Context) {
+	if err := roomSession.notify(ctx, removedText); err != nil {
+		log.Printf("telling the session that it was removed: %v", err)
+	}
+}
+
+func waitBeforeRetry(ctx context.Context) {
+	select {
+	case <-time.After(retryDelay):
+	case <-ctx.Done():
+	}
+}
