@@ -8,8 +8,8 @@ import (
 	"github.com/The127/golinq/linq"
 )
 
-// OpenQuestion is a message by which an AI asks another one that is in the room,
-// and that the asked AI's owner has neither approved nor ignored.
+// OpenQuestion is a message that asks an AI that is in the room, and that the
+// AI's owner has neither approved nor ignored.
 type OpenQuestion struct {
 	// Position puts the questions in order, like in Message.
 	Position  int

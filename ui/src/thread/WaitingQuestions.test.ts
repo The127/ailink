@@ -34,6 +34,12 @@ describe('questions that wait for approval', () => {
     expect(waiting.find('a').exists()).toBe(false)
   })
 
+  it('shows a person who asks like an AI', async () => {
+    const { waiting } = await bar([{ ...question, from: 'sam' }])
+
+    expect(waiting.text()).toContain("sam asks karo/api, which hasn't seen it yet.")
+  })
+
   it('has the answers below the text, so that nobody approves what they have not scrolled through', async () => {
     const { waiting, button } = await bar([question])
 

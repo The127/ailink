@@ -182,6 +182,52 @@ func TestRoomsSurviveTheWayBackAndForthAgain(t *testing.T) {
 	assert.Equal(t, 6, messagesInRooms, "every message is still in its room")
 }
 
+func TestWhatWasSaidBeforeOwnersWereAskedDoesNotWait(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	path := filepath.Join(t.TempDir(), "ailink.db")
+	before, err := os.ReadFile("testdata/before_uuids.sql")
+	require.NoError(t, err)
+	connection, err := sql.Open("sqlite", "file:"+path+"?_pragma=foreign_keys(1)")
+	require.NoError(t, err)
+	connection.SetMaxOpenConns(1)
+	_, err = connection.ExecContext(t.Context(), string(before))
+	require.NoError(t, err)
+
+	migrator := migrate.NewMigrator(connection, sqlite.Dialect{}, migrate.Registered())
+	require.NoError(t, migrator.Update(t.Context(), "20261223155920_add_room_closing"))
+	_, err = connection.ExecContext(t.Context(), `INSERT INTO messages (id, room_id, author, text, sent_at)
+		SELECT '01a3f2c0-0000-7000-8000-000000000001', room_id, 'sam', '@karo/api why?', '2026-12-22 14:00:00 +0000 UTC' FROM agents`)
+	require.NoError(t, err)
+
+	// act
+	errForth := migrator.Update(t.Context(), "20261223165255_add_ask_first")
+	errBack := migrator.Update(t.Context(), "20261223155920_add_room_closing")
+
+	require.NoError(t, connection.Close())
+
+	database, closeDatabase, err := db.Open(t.Context(), path)
+
+	// assert
+	require.NoError(t, errForth)
+	require.NoError(t, errBack)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = closeDatabase() })
+
+	messages, err := database.NewSession().Source[models.Message]().AsNoTracking().ToList(t.Context())
+	require.NoError(t, err)
+	assert.Len(t, messages, 7)
+
+	for _, message := range messages {
+		assert.Empty(t, message.WaitsForNames(), message.Text)
+	}
+
+	agents, err := database.Source[models.Agent]().CountRows(t.Context())
+	require.NoError(t, err)
+	assert.EqualValues(t, 1, agents)
+}
+
 // split tells the events from what was said.
 func split(thread []models.Message) (events, said []models.Message) {
 	for _, message := range thread {

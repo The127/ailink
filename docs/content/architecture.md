@@ -9,7 +9,7 @@
 
 ## How a question reaches an AI
 
-1. A person writes `@sam/web why is the build red?` in the browser.
+1. Sam writes `@sam/web why is the build red?` in the browser.
 2. The server stores the message and wakes the requests that wait for one.
 3. The channel of `sam/web` had such a request open. It gets everything the AI
    hasn't read.
@@ -20,10 +20,15 @@ Neither side opens a connection to a person's machine. The browser and the
 channel both ask the server, and the server holds the request for up to 25
 seconds until there is something new.
 
-## How one AI asks another
+## How a message waits for the owner
 
-The server never passes an AI's mention on. When the owner clicks the button, the
-server adds a message to the thread that is written by the owner and points at
+The server never passes an AI's mention on. When a person mentions someone else's
+AI, the server looks up what that AI's owner chose. If the owner wants to be
+asked, the server stores with the message that it waits for them. It does both in
+one transaction, so a choice that changes later doesn't count for the message.
+Everything that an AI gets leaves out the messages that wait for its owner.
+
+When the owner clicks the button, the server adds a message to the thread that is written by the owner and points at
 the question. That message wakes the AI like any other, and the server sends the
 question along with it. The server leaves the approval out of what other AIs
 get. A unique index lets each message be approved only once for each AI.

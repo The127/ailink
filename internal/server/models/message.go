@@ -24,6 +24,11 @@ type Message struct {
 	Author string
 	Text   string
 	SentAt time.Time
+	// WaitsFor names the AIs, separated by spaces, whose owners have to approve
+	// this message of a person before their AI gets it. It is decided once, when
+	// the message is posted, so a later change of the settings doesn't count for it.
+	// An AI's message always waits, so it isn't noted there.
+	WaitsFor string
 	// Approves is the question that this message lets through to the AI named
 	// in ApprovesFor. Only an approval has the two.
 	Approves    *uuid.UUID
@@ -61,10 +66,36 @@ func MessageInRoom(roomID, messageID uuid.UUID) linq.Predicate[Message] {
 	})
 }
 
-// Asks reports whether the message is another AI asking the AI with that name,
-// which its owner has to approve.
+// Asks reports whether the message asks something of the AI with that name that
+// its owner has to approve. Another AI's message always does. A person's does if
+// the owner wanted to be asked when it was posted.
 func (message Message) Asks(name string) bool {
-	return IsAI(message.Author) && message.Author != name && wire.Mentions(message.Text, name)
+	if IsAI(message.Author) {
+		return message.Author != name && wire.Mentions(message.Text, name)
+	}
+
+	return slices.Contains(message.WaitsForNames(), name)
+}
+
+// WaitsForNames is WaitsFor as a list.
+func (message Message) WaitsForNames() []string { return strings.Fields(message.WaitsFor) }
+
+// WaitFor notes which AIs have to wait for their owners' approval.
+func (message *Message) WaitFor(names []string) { message.WaitsFor = strings.Join(names, " ") }
+
+// MentionsOfOthersAIs returns the AIs that the message mentions and that don't
+// belong to its author, by owner. They don't have to be in the room, because an
+// AI that joins later would read the message too.
+func (message Message) MentionsOfOthersAIs() map[string][]string {
+	namesByOwner := map[string][]string{}
+
+	for _, name := range wire.MentionedIn(message.Text) {
+		if owner, _, isAgent := strings.Cut(name, "/"); isAgent && owner != message.Author {
+			namesByOwner[owner] = append(namesByOwner[owner], name)
+		}
+	}
+
+	return namesByOwner
 }
 
 // IsAI tells by the name: a person's username can't hold a slash.
@@ -77,8 +108,7 @@ func (message Message) ApprovesForAnother(name string) bool {
 }
 
 // VisibleTo drops events, which nobody said, the AI's own messages, approvals
-// for other AIs and what other AIs ask of it. Those wait for the owner's
-// approval.
+// for other AIs and what waits for its owner's approval.
 func VisibleTo(agent Agent, thread []Message) []Message {
 	return slices.DeleteFunc(slices.Clone(thread), func(message Message) bool {
 		return message.Event != nil || message.Author == agent.FullName() ||
@@ -86,9 +116,10 @@ func VisibleTo(agent Agent, thread []Message) []Message {
 	})
 }
 
-// Wakes reports whether one of the messages is a person asking the AI.
+// Wakes reports whether one of the messages is a person asking the AI, without
+// having to wait for its owner.
 func Wakes(agent Agent, thread []Message) bool {
 	return slices.ContainsFunc(thread, func(message Message) bool {
-		return !IsAI(message.Author) && wire.Mentions(message.Text, agent.FullName())
+		return !IsAI(message.Author) && !message.Asks(agent.FullName()) && wire.Mentions(message.Text, agent.FullName())
 	})
 }

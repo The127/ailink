@@ -58,6 +58,16 @@ test('on a phone the conversation fills the screen, and the panels open over it'
   await expect(agents).toBeHidden()
   await expect(page.getByRole('heading', { name: 'The second problem on a phone' })).toBeVisible()
 
+  // The settings take the place of the conversation, and the rooms still open over them.
+  await page.getByRole('button', { name: 'Rooms' }).click()
+  await rooms.getByRole('link', { name: 'Settings' }).click()
+  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
+  await expect(rooms).toBeHidden()
+  await page.screenshot({ path: 'test-results/phone-settings.png' })
+  await page.getByRole('button', { name: 'Rooms' }).click()
+  await rooms.getByRole('link', { name: 'The second problem on a phone' }).click()
+  await expect(page.getByRole('heading', { name: 'The second problem on a phone' })).toBeVisible()
+
   // A link to a dialog opens it on top of the drawer that it belongs to.
   await page.goto(`${page.url()}?dialog=invite`)
   await page.getByLabel('Name').fill('api')

@@ -5,6 +5,9 @@ package commands_test
 import (
 	"ailink/internal/server/integrationtest"
 	"ailink/internal/server/models"
+	"fmt"
+	"strings"
+	"time"
 
 	"github.com/gofrs/uuid/v5"
 
@@ -24,6 +27,104 @@ var _ = Describe("posting a message", func() {
 
 	It("is refused for a room that isn't there", func() {
 		Expect(environment.Say(ctx, uuid.Must(uuid.NewV7()), "sam", "hello?")).To(MatchError(models.ErrNoRoom))
+	})
+
+	waitsFor := func(author, text string) []string {
+		GinkgoHelper()
+
+		message, err := environment.Post(ctx, roomID, author, text)
+		Expect(err).NotTo(HaveOccurred())
+
+		return message.WaitsForNames()
+	}
+
+	It("waits for the owner of a mentioned AI, unless the owner wrote it", func() {
+		Expect(waitsFor("sam", "@karo/api why?")).To(HaveExactElements("karo/api"))
+		Expect(waitsFor("karo", "@karo/api why?")).To(BeEmpty())
+		Expect(waitsFor("sam", "@karo why? see karo/api and a@karo/api")).To(BeEmpty())
+	})
+
+	It("takes someone whose name only looks like the owner's for another person", func() {
+		Expect(waitsFor("Karo", "@karo/api why?")).To(HaveExactElements("karo/api"))
+		Expect(waitsFor("k_ro", "@karo/api why?")).To(HaveExactElements("karo/api"))
+	})
+
+	It("lets each owner decide for their own AIs", func() {
+		Expect(environment.SaveSettings(ctx, "lea", true)).To(Succeed())
+
+		Expect(waitsFor("sam", "@karo/api @lea/cli @karo/ci @sam/web who broke it?")).To(ConsistOf("karo/api", "karo/ci"))
+	})
+
+	It("follows the owner's choice for the room before the general one, and only in that room", func() {
+		otherRoomID, err := environment.Room(ctx, "upload")
+		Expect(err).NotTo(HaveOccurred())
+
+		Expect(environment.SaveRoomSettings(ctx, roomID, "karo", true)).To(Succeed())
+		Expect(waitsFor("sam", "@karo/api open here")).To(BeEmpty())
+		Expect(environment.Post(ctx, otherRoomID, "sam", "@karo/api not there")).To(HaveField("WaitsFor", "karo/api"))
+
+		Expect(environment.SaveSettings(ctx, "karo", true)).To(Succeed())
+		Expect(environment.SaveRoomSettings(ctx, roomID, "karo", false)).To(Succeed())
+		Expect(waitsFor("sam", "@karo/api closed here")).To(HaveExactElements("karo/api"))
+		Expect(environment.Post(ctx, otherRoomID, "sam", "@karo/api open there")).To(HaveField("WaitsFor", ""))
+
+		Expect(environment.ClearRoomSettings(ctx, roomID, "karo")).To(Succeed())
+		Expect(waitsFor("sam", "@karo/api open again")).To(BeEmpty())
+	})
+
+	It("copes with as many mentions as fit in a request", func() {
+		var text strings.Builder
+		for index := range 6000 {
+			fmt.Fprintf(&text, "@%d/a ", index)
+		}
+
+		Expect(waitsFor("sam", text.String())).To(HaveLen(6000))
+	})
+
+	It("either waits or goes through while the owner changes the settings, never both or neither", func() {
+		api, err := environment.Join(ctx, roomID, "karo", "api")
+		Expect(err).NotTo(HaveOccurred())
+
+		errs := integrationtest.AtOnce(40, func(index int) error {
+			switch index % 4 {
+			case 0:
+				return environment.SaveSettings(ctx, "karo", index%8 == 0)
+			case 1:
+				return environment.SaveRoomSettings(ctx, roomID, "karo", index%8 == 1)
+			case 2:
+				return environment.ClearRoomSettings(ctx, roomID, "karo")
+			default:
+				return environment.Say(ctx, roomID, "sam", "@karo/api why?")
+			}
+		})
+		Expect(errs).To(HaveEach(Succeed()))
+		Expect(environment.Say(ctx, roomID, "karo", "@karo/api and?")).To(Succeed())
+
+		waiting, err := environment.OpenQuestions(ctx, "karo")
+		Expect(err).NotTo(HaveOccurred())
+		woken, err := environment.WaitForMentions(ctx, time.Second, api.Agent)
+		Expect(err).NotTo(HaveOccurred())
+
+		var asked, waitingOrDelivered []uuid.UUID
+
+		for _, message := range thread(roomID) {
+			if message.Author == "sam" && message.Event == nil {
+				asked = append(asked, message.ID)
+			}
+		}
+
+		for _, question := range waiting {
+			waitingOrDelivered = append(waitingOrDelivered, question.MessageID)
+		}
+
+		for _, message := range woken.Messages {
+			if message.Author == "sam" {
+				waitingOrDelivered = append(waitingOrDelivered, message.ID)
+			}
+		}
+
+		Expect(asked).To(HaveLen(10))
+		Expect(waitingOrDelivered).To(ConsistOf(asked))
 	})
 
 	It("keeps every message when many are posted at once", func() {

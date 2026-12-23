@@ -5,6 +5,7 @@ import { RoomAgents, useAgents } from '../agents'
 import { useLoadProblem } from '../api'
 import { AppButton, AppCount, AppDrawer, useAddress, useNarrowScreen } from '../design'
 import { FindRoomDialog, NewRoomDialog, RoomHeader, useRooms } from '../rooms'
+import { RoomChoice, SettingsPage } from '../settings'
 import { RoomThread, useQuestions } from '../thread'
 import RoomsPanel from './RoomsPanel.vue'
 import { useFindShortcut } from './useFindShortcut'
@@ -24,7 +25,10 @@ const { shown: drawer, open: openDrawer, close: closeDrawer } = useAddress('draw
 
 const currentId = computed(() => (route.params.roomId as string | undefined) || undefined)
 const current = computed(() => rooms.value?.find((room) => room.id === currentId.value))
-useTabTitle(() => current.value?.name)
+const showsSettings = computed(() => route.path === '/settings')
+// Without either there is nothing next to the rooms.
+const showsContent = computed(() => showsSettings.value || current.value !== undefined)
+useTabTitle(() => (showsSettings.value ? 'Settings' : current.value?.name))
 // The panel lists the room's AIs, and the message box suggests their names.
 const agentsQuery = useAgents(toRef(() => current.value?.id))
 const agents = agentsQuery.data
@@ -69,12 +73,17 @@ function show(roomId: string) {
 
 <template>
   <div class="app" :class="{ narrow }">
-    <!-- Without a room there is no conversation, so on a narrow screen the rooms take its place. -->
-    <div v-if="!narrow || !current" class="column">
+    <!-- Without a room or the settings, on a narrow screen the rooms take their place. -->
+    <div v-if="!narrow || !showsContent" class="column">
       <RoomsPanel v-bind="roomsPanel" @find="openDialog('find')" @name="openDialog('new-room')" />
     </div>
     <main>
-      <template v-if="current">
+      <SettingsPage v-if="showsSettings">
+        <AppButton v-if="narrow" look="quiet" @click="openDrawer('rooms')">
+          Rooms <AppCount :count="waitingElsewhere" label="waiting for you" />
+        </AppButton>
+      </SettingsPage>
+      <template v-else-if="current">
         <RoomHeader :key="current.id" :room="current">
           <template v-if="narrow">
             <AppButton look="quiet" @click="openDrawer('rooms')">
@@ -93,12 +102,14 @@ function show(roomId: string) {
     <!-- The key starts over in every room. -->
     <aside v-if="current && !narrow" aria-label="In this room">
       <RoomAgents :key="current.id" :room-id="current.id" :me="me" :agents="agents" :load-problem="agentsProblem" />
+      <RoomChoice :key="current.id" :room-id="current.id" />
     </aside>
-    <AppDrawer v-if="narrow && current && drawer === 'rooms'" label="Rooms" side="left" @close="closeDrawer">
+    <AppDrawer v-if="narrow && showsContent && drawer === 'rooms'" label="Rooms" side="left" @close="closeDrawer">
       <RoomsPanel v-bind="roomsPanel" @find="openDialog('find')" @name="openDialog('new-room')" />
     </AppDrawer>
     <AppDrawer v-if="narrow && current && showsAgents" label="In this room" side="right" @close="closeAgents">
       <RoomAgents :key="current.id" :room-id="current.id" :me="me" :agents="agents" :load-problem="agentsProblem" />
+      <RoomChoice :key="current.id" :room-id="current.id" />
     </AppDrawer>
     <FindRoomDialog v-if="dialog === 'find'" :rooms="rooms ?? []" @picked="show" @close="closeDialog" />
     <NewRoomDialog v-if="dialog === 'new-room'" @opened="show" @close="closeDialog" />

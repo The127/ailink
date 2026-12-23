@@ -52,6 +52,12 @@ POST {{url}}/api/join
 {"code": "{{code}}"}
 HTTP 403
 
+# its owner lets everyone in this room ask it
+PUT {{url}}/api/rooms/{{room}}/settings
+Authorization: Bearer {{karo_token}}
+{"otherPeople": "answer-everyone"}
+HTTP 200
+
 # a person asks the AI
 POST {{url}}/api/rooms/{{room}}/messages
 Authorization: Bearer {{sam_token}}

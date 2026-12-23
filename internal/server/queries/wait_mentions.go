@@ -13,7 +13,7 @@ import (
 )
 
 // WaitMentions waits until a person mentions the AI in something that its
-// session has not read.
+// session has not read and that doesn't wait for the owner's approval.
 type WaitMentions struct {
 	SessionID uuid.UUID
 }

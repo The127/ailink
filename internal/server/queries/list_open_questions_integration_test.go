@@ -88,13 +88,34 @@ var _ = Describe("listing the questions that wait for approval", func() {
 	})
 
 	It("leaves out what asks none of the person's AIs", func() {
-		Expect(environment.Say(ctx, roomID, "sam", "@karo/api a person asks")).To(Succeed())
+		Expect(environment.Say(ctx, roomID, "karo", "@karo/api its owner asks")).To(Succeed())
+		Expect(environment.Say(ctx, roomID, "sam", "@karo/ap isn't in the room")).To(Succeed())
 		ask(api, "@karo/api asks itself")
 		ask(web, "@karo/api-2 is another AI")
 		ask(web, "mail@karo/api is no mention")
 		ask(web, "@karo/ci isn't in the room")
 
 		Expect(waitingFor("karo")).To(BeEmpty())
+	})
+
+	It("shows a person's message like an AI's, unless the owner lets everyone through", func() {
+		waiting, err := environment.Post(ctx, roomID, "sam", "@karo/api why?")
+		Expect(err).NotTo(HaveOccurred())
+		Expect(environment.SaveSettings(ctx, "karo", true)).To(Succeed())
+		Expect(environment.Say(ctx, roomID, "sam", "@karo/api and now?")).To(Succeed())
+
+		Expect(waitingFor("karo")).To(HaveExactElements(And(is(waiting, "api"), HaveField("Author", "sam"))))
+		Expect(waitingFor("sam")).To(BeEmpty())
+	})
+
+	It("shows what was asked of an AI before it joined", func() {
+		asked, err := environment.Post(ctx, roomID, "sam", "@karo/ci is it green?")
+		Expect(err).NotTo(HaveOccurred())
+		Expect(waitingFor("karo")).To(BeEmpty())
+
+		join(roomID, "karo", "ci")
+
+		Expect(waitingFor("karo")).To(HaveExactElements(is(asked, "ci")))
 	})
 
 	It("treats the characters of a username that a search could take for a wildcard as they are", func() {

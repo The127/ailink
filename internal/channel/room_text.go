@@ -11,7 +11,8 @@ type entry struct {
 	From         string `json:"from"`
 	FromYourUser bool   `json:"from_your_user"`
 	Text         string `json:"text"`
-	// ApprovedQuestion is another AI's question that the entry's author let through.
+	// ApprovedQuestion is the question of another person or AI that the entry's
+	// author let through.
 	ApprovedQuestion *wire.Question `json:"approved_question,omitempty"`
 }
 

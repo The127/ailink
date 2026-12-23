@@ -45,6 +45,11 @@ var (
 		"POST " + roomPath + "/invites",
 		"GET " + roomPath + "/agents",
 		"DELETE " + agentPath,
+		"GET /api/settings",
+		"PUT /api/settings",
+		"GET " + roomPath + "/settings",
+		"PUT " + roomPath + "/settings",
+		"DELETE " + roomPath + "/settings",
 	}
 	agentRoutes = []string{
 		"GET /api/agent/messages",
@@ -127,6 +132,7 @@ func TestTheFirstMistakeInARequestIsReported(t *testing.T) {
 		noText    = "write something\n"
 		noAfterID = "the after parameter is not an ID\n"
 		noName    = "give the room a name of up to 120 characters\n"
+		noChoice  = "set otherPeople to ask-first or answer-everyone\n"
 		noAIName  = "name it with up to 20 small letters, digits and hyphens\n"
 	)
 
@@ -153,6 +159,13 @@ func TestTheFirstMistakeInARequestIsReported(t *testing.T) {
 		{"GET " + badRoom + "/agents", userToken, ``, noRoomID},
 		{"DELETE " + badRoom + "/agents/x", userToken, ``, noRoomID},
 		{"DELETE " + roomPath + "/agents/x", userToken, ``, "the agent in the path is not an ID\n"},
+		{"PUT /api/settings", userToken, `hello`, noJSON},
+		{"PUT /api/settings", userToken, `{}`, noChoice},
+		{"PUT /api/settings", userToken, `{"otherPeople":"everyone"}`, noChoice},
+		{"GET " + badRoom + "/settings", userToken, ``, noRoomID},
+		{"PUT " + badRoom + "/settings", userToken, `hello`, noRoomID},
+		{"PUT " + roomPath + "/settings", userToken, `{"otherPeople":""}`, noChoice},
+		{"DELETE " + badRoom + "/settings", userToken, ``, noRoomID},
 		{"POST /api/join", "", `hello`, noJSON},
 		{"GET /api/agent/messages?after=1", agentToken, ``, noAfterID},
 		{"POST /api/agent/messages", agentToken, `hello`, noJSON},
@@ -185,6 +198,10 @@ func TestAnAnswerIsJSONThatNobodyKeeps(t *testing.T) {
 		{"GET /api/rooms", userToken, mediatorAnswering[queries.ListRooms](queries.ListRoomsResult{}, nil), `[]`},
 		{"GET " + roomPath + "/agents", userToken, mediatorAnswering[queries.ListAgents](queries.ListAgentsResult{}, nil), `[]`},
 		{"GET " + roomPath + "/messages", userToken, mediatorAnswering[queries.WaitMessages](queries.WaitMessagesResult{}, nil), `[]`},
+		{"GET /api/settings", userToken, mediatorAnswering[queries.ReadSettings](queries.ReadSettingsResult{}, nil), `{"otherPeople":"ask-first"}`},
+		{"GET /api/settings", userToken, mediatorAnswering[queries.ReadSettings](queries.ReadSettingsResult{AnswersEveryone: true}, nil), `{"otherPeople":"answer-everyone"}`},
+		{"GET " + roomPath + "/settings", userToken, mediatorAnswering[queries.ReadRoomSettings](queries.ReadRoomSettingsResult{}, nil), `{}`},
+		{"GET " + roomPath + "/settings", userToken, mediatorAnswering[queries.ReadRoomSettings](queries.ReadRoomSettingsResult{AnswersEveryone: new(bool)}, nil), `{"otherPeople":"ask-first"}`},
 		{"GET /api/agent/messages", agentToken, mediatorAnswering[queries.WaitMentions](queries.WaitMentionsResult{}, nil), `[]`},
 		{"DELETE " + agentPath, userToken, mediatorAnswering[commands.RemoveAgent](commands.RemoveAgentResult{}, nil), `{}`},
 	} {
@@ -197,6 +214,66 @@ func TestAnAnswerIsJSONThatNobodyKeeps(t *testing.T) {
 		assert.Equal(t, "application/json", response.Header().Get("Content-Type"), test.route)
 		assert.Equal(t, "no-store", response.Header().Get("Cache-Control"), test.route)
 	}
+}
+
+func TestOnlyTheAuthorIsToldThatAMessageWaits(t *testing.T) {
+	t.Parallel()
+
+	const waits = `"waitsFor":["lea/cli"]`
+
+	thread := func(author string) []models.Message {
+		return []models.Message{{Author: author, Text: "@lea/cli why?", WaitsFor: "lea/cli"}}
+	}
+
+	// act: the user is karo
+	own := send(mediatorAnswering[queries.WaitMessages](queries.WaitMessagesResult{Messages: thread("karo")}, nil), "GET "+roomPath+"/messages", userToken, ``)
+	posted := send(mediatorAnswering[commands.PostMessage](commands.PostMessageResult{Message: thread("karo")[0]}, nil), "POST "+roomPath+"/messages", userToken, `{"text":"x"}`)
+	others := send(mediatorAnswering[queries.WaitMessages](queries.WaitMessagesResult{Messages: thread("sam")}, nil), "GET "+roomPath+"/messages", userToken, ``)
+	toAgent := send(mediatorAnswering[queries.WaitMentions](queries.WaitMentionsResult{Messages: thread("karo")}, nil), "GET /api/agent/messages", agentToken, ``)
+
+	// assert
+	assert.Contains(t, own.Body.String(), waits)
+	assert.Contains(t, posted.Body.String(), waits)
+	assert.NotContains(t, others.Body.String(), "waitsFor")
+	assert.NotContains(t, toAgent.Body.String(), "waitsFor")
+}
+
+func TestSettingsAreSavedForWhoeverIsLoggedIn(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	var (
+		saved   commands.SaveSettings
+		inRoom  commands.SaveRoomSettings
+		cleared commands.ClearRoomSettings
+	)
+
+	mediator := mediatr.NewMediator()
+	mediatr.RegisterHandler(mediator, func(_ context.Context, command commands.SaveSettings) (commands.SaveSettingsResult, error) {
+		saved = command
+		return commands.SaveSettingsResult{}, nil
+	})
+	mediatr.RegisterHandler(mediator, func(_ context.Context, command commands.SaveRoomSettings) (commands.SaveRoomSettingsResult, error) {
+		inRoom = command
+		return commands.SaveRoomSettingsResult{}, nil
+	})
+	mediatr.RegisterHandler(mediator, func(_ context.Context, command commands.ClearRoomSettings) (commands.ClearRoomSettingsResult, error) {
+		cleared = command
+		return commands.ClearRoomSettingsResult{}, nil
+	})
+
+	// act: the body can't name someone else
+	body := `{"otherPeople":"answer-everyone","owner":"sam"}`
+	send(mediator, "PUT /api/settings", userToken, body)
+	send(mediator, "PUT "+roomPath+"/settings", userToken, body)
+	send(mediator, "DELETE "+roomPath+"/settings", userToken, ``)
+
+	// assert
+	assert.Equal(t, commands.SaveSettings{Owner: "karo", AnswersEveryone: true}, saved)
+	assert.Equal(t, "karo", inRoom.Owner)
+	assert.True(t, inRoom.AnswersEveryone)
+	assert.Equal(t, "karo", cleared.Owner)
+	assert.Equal(t, inRoom.RoomID, cleared.RoomID)
 }
 
 func TestTheNamesInABodyMayBeWrittenInAnyCase(t *testing.T) {

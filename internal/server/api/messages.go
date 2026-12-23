@@ -9,6 +9,11 @@ import (
 )
 
 func (apiServer server) readMessages(request requestWith[noBody]) ([]wire.Message, error) {
+	username, err := usernameFrom(request.Context())
+	if err != nil {
+		return nil, err
+	}
+
 	roomID, err := request.pathID("room")
 	if err != nil {
 		return nil, err
@@ -26,7 +31,7 @@ func (apiServer server) readMessages(request requestWith[noBody]) ([]wire.Messag
 		return nil, err
 	}
 
-	return toWireList(result.Messages, toWireMessage), nil
+	return toWireList(result.Messages, toWireMessageFor(username)), nil
 }
 
 func (apiServer server) postMessage(request requestWith[wire.PostMessage]) (wire.Message, error) {
@@ -52,5 +57,5 @@ func (apiServer server) postMessage(request requestWith[wire.PostMessage]) (wire
 		return wire.Message{}, err
 	}
 
-	return toWireMessage(result.Message), nil
+	return toWireMessageFor(username)(result.Message), nil
 }

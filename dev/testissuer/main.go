@@ -1,5 +1,5 @@
 // Command testissuer serves an OIDC issuer for the API tests, and writes tokens
-// for two users and its own address to a file that Hurl reads.
+// for three users and its own address to a file that Hurl reads.
 package main
 
 import (
@@ -43,7 +43,7 @@ func run() error {
 
 	var lines strings.Builder
 
-	for _, username := range []string{"karo", "sam"} {
+	for _, username := range []string{"karo", "sam", "lea"} {
 		token, err := issuer.Sign(username, nil)
 		if err != nil {
 			return err

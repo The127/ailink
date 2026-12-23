@@ -9,7 +9,7 @@ const closedRoom: Room = { ...openRoom, id: '2', name: 'slow build', closedBy: '
 function panelWith(rooms: Room[], waiting = new Map<string, number>()) {
   return mount(RoomsPanel, {
     props: { me: 'karo', logout: () => Promise.resolve(), problem: '', rooms, waiting },
-    global: { stubs: { AccountLine: true, RouterLink: { template: '<a><slot /></a>' } } },
+    global: { stubs: { AccountLine: true, RouterLink: { props: ['to'], template: '<a :href="to"><slot /></a>' } } },
   })
 }
 
@@ -21,6 +21,10 @@ describe('RoomsPanel', () => {
     expect(panel.findAll('li').map((item) => item.get('b').text())).toEqual(['login fails', 'slow build'])
     expect(closedRooms.findAll('li').map((item) => item.get('b').text())).toEqual(['slow build'])
     expect(closedRooms.attributes('open')).toBeUndefined()
+  })
+
+  it('links to the settings', () => {
+    expect(panelWith([]).get('a[href="/settings"]').text()).toBe('Settings')
   })
 
   it('has no list of closed rooms when there are none', () => {

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/gofrs/uuid/v5"
 
@@ -35,18 +36,30 @@ func NewListOpenQuestionsHandler(db *linq.DB) *ListOpenQuestionsHandler {
 
 type agentAndMessage = linq.Pair[models.Agent, models.Message]
 
+// openQuestionCandidate is a message that may ask the AI with AgentName.
+type openQuestionCandidate struct {
+	Position  int
+	RoomID    uuid.UUID
+	MessageID uuid.UUID
+	Author    string
+	Text      string
+	WaitsFor  string
+	SentAt    time.Time
+	AgentName string
+}
+
 // Handle reads the messages that may ask one of the owner's AIs, and keeps those
-// that do. The database only finds the name somewhere in the text. It isn't asked
+// that do. The database only finds the name somewhere in the row. It isn't asked
 // to sort, because SQLite would then go through the messages of every room, and
 // not only of those that the owner's AIs are in.
 func (handler *ListOpenQuestionsHandler) Handle(ctx context.Context, query ListOpenQuestions) (ListOpenQuestionsResult, error) {
-	questions, err := linq.Join(handler.db.Source[models.Agent](), handler.db.Source[models.Message](),
+	candidates, err := linq.Join(handler.db.Source[models.Agent](), handler.db.Source[models.Message](),
 		func(agent models.Agent) uuid.UUID { return agent.RoomID },
 		func(message models.Message) uuid.UUID { return message.RoomID },
 	).
 		Where(func(pair agentAndMessage) bool {
 			return pair.Left.Owner == query.Owner &&
-				strings.Contains(pair.Right.Author, "/") &&
+				(strings.Contains(pair.Right.Author, "/") || strings.Contains(pair.Right.WaitsFor, pair.Left.Owner+"/"+pair.Left.Name)) &&
 				strings.Contains(pair.Right.Text, "@"+pair.Left.Owner+"/"+pair.Left.Name)
 		}).
 		Where(func(pair agentAndMessage) bool {
@@ -59,10 +72,10 @@ func (handler *ListOpenQuestionsHandler) Handle(ctx context.Context, query ListO
 				return ignored.MessagePosition == pair.Right.Position && ignored.AgentFullName == pair.Left.Owner+"/"+pair.Left.Name
 			})
 		}).
-		Select(func(pair agentAndMessage) models.OpenQuestion {
-			return models.OpenQuestion{
+		Select(func(pair agentAndMessage) openQuestionCandidate {
+			return openQuestionCandidate{
 				Position: pair.Right.Position, RoomID: pair.Right.RoomID, MessageID: pair.Right.ID, Author: pair.Right.Author,
-				Text: pair.Right.Text, AskedAt: pair.Right.SentAt, AgentName: pair.Left.Name,
+				Text: pair.Right.Text, WaitsFor: pair.Right.WaitsFor, SentAt: pair.Right.SentAt, AgentName: pair.Left.Name,
 			}
 		}).
 		ToList(ctx)
@@ -70,12 +83,18 @@ func (handler *ListOpenQuestionsHandler) Handle(ctx context.Context, query ListO
 		return ListOpenQuestionsResult{}, fmt.Errorf("listing the open questions: %w", err)
 	}
 
-	asksOther := func(question models.OpenQuestion) bool {
-		message := models.Message{Author: question.Author, Text: question.Text}
-		return !message.Asks(models.Agent{Owner: query.Owner, Name: question.AgentName}.FullName())
+	var questions []models.OpenQuestion
+
+	for _, candidate := range candidates {
+		message := models.Message{Author: candidate.Author, Text: candidate.Text, WaitsFor: candidate.WaitsFor}
+		if message.Asks(models.Agent{Owner: query.Owner, Name: candidate.AgentName}.FullName()) {
+			questions = append(questions, models.OpenQuestion{
+				Position: candidate.Position, RoomID: candidate.RoomID, MessageID: candidate.MessageID, Author: candidate.Author,
+				Text: candidate.Text, AskedAt: candidate.SentAt, AgentName: candidate.AgentName,
+			})
+		}
 	}
 
-	questions = slices.DeleteFunc(questions, asksOther)
 	slices.SortFunc(questions, func(first, second models.OpenQuestion) int { return cmp.Compare(first.Position, second.Position) })
 
 	return ListOpenQuestionsResult{Questions: questions}, nil

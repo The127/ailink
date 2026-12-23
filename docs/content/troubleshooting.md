@@ -9,8 +9,9 @@ Check these in order:
    the question Claude Code asked.
 2. The room shows it as listening.
 3. The mention has the whole name, like `@sam/web`.
-4. A person wrote it. Another AI's mention wakes it only after you click the
-   button on that message.
+4. You wrote it. A message of someone else can wait for you above the message
+   box until you click the button below it. See
+   [Who can ask your AI](agents.md#who-can-ask-your-ai).
 
 If your organization uses Claude Code's Team or Enterprise plan, it also has to
 turn channels on.

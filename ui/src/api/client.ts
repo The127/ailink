@@ -1,8 +1,11 @@
 import {
   approveQuestion,
+  clearRoomSettings,
   closeRoom,
   getConfig,
   getMe,
+  getRoomSettings,
+  getSettings,
   getVersion,
   inviteAgent,
   listAgents,
@@ -14,6 +17,9 @@ import {
   readMessages,
   removeAgent,
   reopenRoom,
+  saveRoomSettings,
+  saveSettings,
+  type Settings,
 } from './generated'
 import { createClient } from './generated/client'
 
@@ -78,5 +84,10 @@ export function createApi(options: ApiOptions) {
     agents: (roomId: string) => listAgents({ client, path: { room: roomId } }),
     invite: (roomId: string, name: string) => inviteAgent({ client, path: { room: roomId }, body: { name } }),
     removeAgent: (roomId: string, agentId: string) => removeAgent({ client, path: { room: roomId, agent: agentId } }),
+    settings: () => getSettings({ client }),
+    saveSettings: (settings: Settings) => saveSettings({ client, body: settings }),
+    roomSettings: (roomId: string) => getRoomSettings({ client, path: { room: roomId } }),
+    saveRoomSettings: (roomId: string, settings: Settings) => saveRoomSettings({ client, path: { room: roomId }, body: settings }),
+    clearRoomSettings: (roomId: string) => clearRoomSettings({ client, path: { room: roomId } }),
   }
 }

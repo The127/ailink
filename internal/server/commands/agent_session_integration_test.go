@@ -17,7 +17,7 @@ var _ = Describe("an AI whose session is replaced, removed and used at once", fu
 		Expect(err).NotTo(HaveOccurred())
 		joined, err := environment.Join(ctx, roomID, "karo", "api")
 		Expect(err).NotTo(HaveOccurred())
-		Expect(environment.Say(ctx, roomID, "sam", "@karo/api hi")).To(Succeed())
+		Expect(environment.Say(ctx, roomID, "karo", "@karo/api hi")).To(Succeed())
 		messages := thread(roomID)
 		questionID := messages[len(messages)-1].ID
 

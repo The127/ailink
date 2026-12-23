@@ -41,12 +41,22 @@ func TestASessionJoinsWithACodeAndIsWokenAndAnswers(t *testing.T) {
 		t.Fatalf("got %s", joined)
 	}
 
-	require.NoError(t, environment.Say(ctx, roomID, "sam", "@karo/api why?"))
+	question, err := environment.Post(ctx, roomID, "sam", "@karo/api why?")
+	require.NoError(t, err)
+	require.NoError(t, environment.Say(ctx, roomID, "karo", "@karo/api hi"))
 
 	notification := session.receive()
-	if !strings.Contains(notification, "notifications/claude/channel") || !strings.Contains(notification, `@karo/api why?`) {
+	if !strings.Contains(notification, "notifications/claude/channel") || !strings.Contains(notification, `@karo/api hi`) {
 		t.Fatalf("got %s", notification)
 	}
+
+	assert.NotContains(t, notification, "why?", "sam's question waits for karo")
+
+	require.NoError(t, environment.Approve(ctx, question, "karo", "api"))
+
+	approved := session.receive()
+	assert.Contains(t, approved, "approved_question")
+	assert.Contains(t, approved, "@karo/api why?")
 
 	session.callTool("post_message", map[string]string{"text": "a unit is wrong"})
 

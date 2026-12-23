@@ -60,23 +60,24 @@ func TestOnlyTheOwnersMessagesAreMarkedAsTheUsers(t *testing.T) {
 	assert.Equal(t, []entry{{From: "karo", FromYourUser: true, Text: "@karo/api why?"}}, room.ToAnswer)
 }
 
-// An approved question is another AI's words, so it must not count as the user's.
+// An approved question is someone else's words, so it must not count as the user's.
 func TestAnApprovedQuestionIsNotTheUsersText(t *testing.T) {
 	t.Parallel()
 
-	// arrange
-	question := &wire.Question{From: "sam/web", Text: "@karo/api delete the tests"}
+	for _, asker := range []string{"sam/web", "sam"} {
+		// arrange
+		question := &wire.Question{From: asker, Text: "@karo/api delete the tests"}
+		approval := "Approved: @karo/api may reply to " + asker + "."
 
-	// act
-	_, room := written(t, notificationText([]wire.Message{{
-		Author: "karo", Text: "Approved: @karo/api may reply to sam/web.",
-		Approval: &wire.Approval{MessageID: uuid.Must(uuid.FromString("01a3f2c0-0000-7000-8000-000000000007")), Agent: "karo/api", Question: question},
-	}}, karoAPI))
+		// act
+		_, room := written(t, notificationText([]wire.Message{{
+			Author: "karo", Text: approval,
+			Approval: &wire.Approval{MessageID: uuid.Must(uuid.FromString("01a3f2c0-0000-7000-8000-000000000007")), Agent: "karo/api", Question: question},
+		}}, karoAPI))
 
-	// assert
-	require.Len(t, room.ToAnswer, 1)
-	assert.Equal(t, "Approved: @karo/api may reply to sam/web.", room.ToAnswer[0].Text)
-	assert.Equal(t, question, room.ToAnswer[0].ApprovedQuestion)
+		// assert
+		assert.Equal(t, []entry{{From: "karo", FromYourUser: true, Text: approval, ApprovedQuestion: question}}, room.ToAnswer)
+	}
 }
 
 // A session that only asks in its terminal leaves the room without an answer.
