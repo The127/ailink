@@ -72,24 +72,3 @@ func TestTheIssuerMustBeSet(t *testing.T) {
 	// assert
 	require.ErrorContains(t, err, "AILINK__OIDC__ISSUER: must be set")
 }
-
-func TestTheDatabaseIsFoundWithoutAnIssuer(t *testing.T) {
-	t.Parallel()
-
-	// act
-	database, err := config.LoadDatabase([]string{"AILINK__DATABASE__PATH=/data/a.db"})
-
-	// assert
-	require.NoError(t, err)
-	assert.Equal(t, config.Database{Path: "/data/a.db"}, database)
-}
-
-func TestAMisspelledSettingIsReportedWithoutAnIssuerToo(t *testing.T) {
-	t.Parallel()
-
-	// act
-	_, err := config.LoadDatabase([]string{"AILINK__DATABSE__PATH=/data/a.db"})
-
-	// assert
-	require.ErrorContains(t, err, "AILINK__DATABSE__PATH: unknown setting")
-}

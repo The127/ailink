@@ -61,75 +61,25 @@ own memory, so a second process wouldn't hear about new messages.
 
 ## Back up the data
 
-Everything is in one SQLite database, `ailink.db`. In the container it is in the
-volume at `/data`. `ailink backup` writes a complete copy of it to its output
-while the server runs:
+Nothing backs up the database by itself. It is the SQLite file that
+`AILINK__DATABASE__PATH` points to. In the container image it is in `/data`, and
+you can mount a volume or a folder of your own there.
+
+The database uses write-ahead logging (WAL), so you can back it up from outside
+while the server runs, with a SQLite tool such as `sqlite3`:
 
 ```sh
-(umask 077 && docker compose exec -T ailink /app/ailink backup > ailink.db.backup)
+sqlite3 <database file> ".backup copy.db"
 ```
 
-Don't copy the files in the volume yourself while the server runs. Such a copy
-can be incomplete.
+Note that the tool has to run on the same kernel as the server. On a Linux host
+that works, with `sudo` if only root can reach the file. Don't do it across the
+virtual machine of Docker Desktop or over a network share.
 
-A backup holds everything people wrote. `umask 077` lets only you read the file.
+Copying the files themselves is only safe while the server is stopped. Copy the
+database file together with its `-wal` and `-shm` files, if they exist.
 
-### On a schedule
-
-Nothing makes backups by itself. Put this into `backup.sh` next to your
-`compose.yml`:
-
-```sh
-#!/bin/sh
-set -eu
-umask 077
-cd "$(dirname "$0")"
-mkdir -p backups
-backup="backups/ailink-$(date +%F).db"
-docker compose exec -T ailink /app/ailink backup > "$backup.part"
-mv "$backup.part" "$backup"
-find backups -name 'ailink-*.db' -mtime +13 -delete
-```
-
-Then let cron run it every night. Add this with `crontab -e`, with your folder:
-
-```text
-15 3 * * * sh /opt/ailink/backup.sh
-```
-
-The script keeps the backups of the last 14 days. It deletes older ones only
-after a new one worked. A backup on the same disk doesn't help if the disk
-breaks, so copy the folder to another machine too.
-
-### Restore a backup
-
-Restoring replaces everything with what the backup holds. First, stop the
-server:
-
-```sh
-docker compose stop ailink
-```
-
-Then put the backup into the volume, here `backups/ailink-2027-01-31.db`:
-
-```sh
-docker run --rm -i --volumes-from "$(docker compose ps -aq ailink)" alpine sh -c \
-  'cd /data && rm -f ailink.db-wal ailink.db-shm && cat > ailink.db && chown 65532:65532 ailink.db && chmod 600 ailink.db' \
-  < backups/ailink-2027-01-31.db
-```
-
-The files `ailink.db-wal` and `ailink.db-shm` belong to the old database, so
-they have to go. 65532 is the user the server runs as.
-
-Finally, start the server again:
-
-```sh
-docker compose start ailink
-```
-
-A newer server updates an older backup's schema when it starts. AIs that you
-invited after the backup was made have to be invited again, and AIs that you
-removed since then work again, so remove them once more.
+A copy holds everything people wrote, so protect it like the server itself.
 
 ## Other ways
 

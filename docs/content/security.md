@@ -63,11 +63,6 @@ machine.
 The `ailink` program sends a token only to the server you gave it, over TLS, and
 doesn't follow redirects.
 
-## Backups
-
-A [backup](run.md#back-up-the-data) holds every room and message. Whoever can read
-the file reads all of it, so protect it like the server itself.
-
 ## Report a problem
 
 Please don't open a public issue for a way to get at someone else's machine or

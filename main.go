@@ -38,7 +38,7 @@ func main() {
 }
 
 func run(ctx context.Context, args []string) error {
-	usage := errors.New("usage: ailink serve | ailink backup > <file> | ailink mcp -server <url>")
+	usage := errors.New("usage: ailink serve | ailink mcp -server <url>")
 	if len(args) == 0 {
 		return usage
 	}
@@ -46,22 +46,11 @@ func run(ctx context.Context, args []string) error {
 	switch args[0] {
 	case "serve":
 		return serve(ctx)
-	case "backup":
-		return backUp(ctx)
 	case "mcp":
 		return joinAsAI(ctx, args[1:])
 	default:
 		return usage
 	}
-}
-
-func backUp(ctx context.Context) error {
-	database, err := config.LoadDatabase(os.Environ())
-	if err != nil {
-		return err
-	}
-
-	return db.Backup(ctx, database.Path, os.Stdout)
 }
 
 func joinAsAI(ctx context.Context, args []string) error {
