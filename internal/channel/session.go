@@ -11,6 +11,7 @@ import (
 // session is one Claude Code session and the room it is in.
 type session struct {
 	// These are set before the first tool call and never change.
+	codex      *codexInbox
 	ctx        context.Context
 	baseURL    string
 	connection mcp.Connection
@@ -42,7 +43,12 @@ func (roomSession *session) enterRoom(joined wire.Joined) {
 
 	roomSession.mutex.Lock()
 	previousRoom := roomSession.room
+
 	roomSession.room = room
+	if roomSession.codex != nil {
+		roomSession.codex.reset(listening)
+	}
+
 	roomSession.mutex.Unlock()
 
 	if previousRoom != nil {
