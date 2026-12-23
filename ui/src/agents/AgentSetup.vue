@@ -24,7 +24,7 @@ const tool = ref('Claude Code')
 </template>
 
 <style scoped>
-summary { cursor: pointer; font-weight: 700; }
+summary { padding: var(--space-hair) 0; cursor: pointer; font-weight: 700; }
 fieldset { display: flex; flex-wrap: wrap; gap: var(--space-small); border: 0; padding: 0; margin: var(--space-medium) 0; }
 legend { padding: 0; margin-bottom: var(--space-small); }
 label { display: flex; align-items: center; gap: var(--space-small); padding: var(--space-small) var(--space-medium); border: 1px solid var(--rule); border-radius: var(--radius); cursor: pointer; }
