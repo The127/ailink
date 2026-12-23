@@ -99,6 +99,7 @@
       devShells = forEachSystem (pkgs: {
         default = pkgs.mkShell {
           packages = tools pkgs ++ [
+            pkgs.cosign
             pkgs.curl
             pkgs.gitleaks
             pkgs.govulncheck

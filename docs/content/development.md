@@ -20,7 +20,7 @@ The Nix shell also installs a pre-commit hook. It runs `just lint`, `just test`,
 
 If you don't use Nix, install these yourself: Go 1.27.5, Node 26, pnpm, just,
 golangci-lint 2, actionlint, Hurl, gitleaks, govulncheck, syft, grant, jq, Zensical and
-curl.
+curl. `just deploy` also needs cosign.
 
 ## Run it
 
@@ -104,22 +104,20 @@ does the same for the app's folders.
 
 ## Deploy your own build
 
-`just deploy` builds the image on your machine, copies it to a server over SSH
-and starts it. It needs no registry. First, create `/opt/ailink/.env` on the
-server:
+To try a change on a server before it is merged, run this in the repository:
 
 ```sh
-AILINK_OIDC_ISSUER=https://auth.example.com/oidc/name
-AILINK_PROXY_NETWORK=the-docker-network-of-your-proxy
+AILINK_DEPLOY_HOST=user@server just deploy-own-build
 ```
 
-Then run this in the repository:
+It builds the image from your folder, copies it to the server over SSH and starts
+it. It needs no registry, and nothing checks what is in the image. The server needs
+the same `/opt/ailink/.env` and proxy as for a [release](releases.md#deploy-a-release).
 
-```sh
-AILINK_DEPLOY_HOST=user@server just deploy
-```
-
-Finally, point your proxy at `ailink:8765`.
+For a server that people use, deploy a release with `just deploy <version>`. That
+is also how you get back to a release after you tried a change. Note that your
+change may have altered the database, so [back it up](run.md#back-up-the-data)
+first.
 
 ## Documentation
 
