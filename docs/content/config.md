@@ -16,8 +16,7 @@ it names every mistake.
 | `AILINK__UI__DIR` | `ui/dist` | The built browser app |
 
 Start the server with `ailink serve`. It creates the database and updates its
-schema by itself. [`ailink backup`](run.md#back-up-the-data) copies the database,
-and reads only `AILINK__DATABASE__PATH`.
+schema by itself.
 
 [Run the server](run.md) shows how to set them for the container image, and
 [Running under systemd](systemd.md) for a service.

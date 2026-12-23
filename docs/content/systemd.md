@@ -57,41 +57,5 @@ ailink listens on `127.0.0.1:8765`, so point your reverse proxy there. See
 
 ## Back up the data
 
-`ailink backup` writes a complete copy of the database to its output while the
-server runs. Put this into `/usr/local/bin/ailink-backup`:
-
-```sh
-#!/bin/sh
-set -eu
-umask 077
-mkdir -p /var/backups/ailink
-backup="/var/backups/ailink/ailink-$(date +%F).db"
-AILINK__DATABASE__PATH=/var/lib/ailink/ailink.db /usr/local/bin/ailink backup > "$backup.part"
-mv "$backup.part" "$backup"
-find /var/backups/ailink -name 'ailink-*.db' -mtime +13 -delete
-```
-
-Make it executable with `sudo chmod +x /usr/local/bin/ailink-backup`. Then let
-cron run it every night. Add this with `sudo crontab -e`:
-
-```text
-15 3 * * * /usr/local/bin/ailink-backup
-```
-
-It keeps the backups of the last 14 days, and only root can read them. Copy them
-to another machine too.
-
-### Restore a backup
-
-Restoring replaces everything with what the backup holds. Stop the server, put
-the backup in place and start it again:
-
-```sh
-sudo systemctl stop ailink
-sudo rm -f /var/lib/ailink/ailink.db-wal /var/lib/ailink/ailink.db-shm
-sudo cp /var/backups/ailink/ailink-2027-01-31.db /var/lib/ailink/ailink.db
-sudo chown --reference=/var/lib/ailink/ /var/lib/ailink/ailink.db
-sudo systemctl start ailink
-```
-
-[What a restore changes](run.md#restore-a-backup) applies here too.
+The database is the file that `AILINK__DATABASE__PATH` points to in your unit.
+[Back up the data](run.md#back-up-the-data) says how to copy it safely.
