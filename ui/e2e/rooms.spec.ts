@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-test('log in through Keyline, open a room and write in it', async ({ page }) => {
+test('log in, open a room and write in it', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   page.on('console', (message) => message.type() === 'error' && errors.push(message.text()))

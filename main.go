@@ -86,7 +86,7 @@ func serve(ctx context.Context) error {
 		return err
 	}
 
-	verifier, err := auth.NewVerifier(ctx, settings.OIDC.Issuer, settings.OIDC.ClientID)
+	verifier, err := auth.NewVerifier(ctx, settings.OIDC.Issuer, settings.OIDC.Audience, settings.OIDC.UsernameClaim)
 	if err != nil {
 		return err
 	}
@@ -104,6 +104,7 @@ func serve(ctx context.Context) error {
 		Verifier: verifier,
 		Issuer:   settings.OIDC.Issuer,
 		ClientID: settings.OIDC.ClientID,
+		Scopes:   settings.OIDC.Scopes,
 		UI:       settings.UI.Dir,
 	})
 

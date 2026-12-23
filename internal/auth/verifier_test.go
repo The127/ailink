@@ -9,7 +9,7 @@ import (
 )
 
 func newVerifier(t *testing.T, issuer *authtest.Issuer) *auth.Verifier {
-	verifier, err := auth.NewVerifier(context.Background(), issuer.URL, "ailink-web")
+	verifier, err := auth.NewVerifier(context.Background(), issuer.URL, "ailink-web", "preferred_username")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -46,5 +46,22 @@ func TestBadTokensAreRefused(t *testing.T) {
 				t.Fatalf("accepted as %q", username)
 			}
 		})
+	}
+}
+
+func TestTheAudienceAndTheUsernameClaimCanBeSet(t *testing.T) {
+	issuer := authtest.NewFakeIssuer(t)
+
+	verifier, err := auth.NewVerifier(context.Background(), issuer.URL, "ailink-api", "name")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	token := issuer.Token(t, "", map[string]any{"aud": []string{"ailink-api", "account"}, "name": "karo"})
+
+	username, err := verifier.Username(context.Background(), token)
+
+	if err != nil || username != "karo" {
+		t.Fatalf("got %q, %v", username, err)
 	}
 }

@@ -18,9 +18,10 @@ type Verifier interface {
 type Config struct {
 	Mediator mediatr.Mediator
 	Verifier Verifier
-	// Issuer and ClientID tell the browser where to log in.
+	// Issuer, ClientID and Scopes tell the browser where and how to log in.
 	Issuer   string
 	ClientID string
+	Scopes   string
 	// UI is the folder with the built browser app.
 	UI string
 }

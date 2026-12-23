@@ -68,7 +68,8 @@ on your own machine.
 ## Logging in fails in the browser
 
 Check that the provider allows ailink's address as a redirect address and as an
-origin. [Login with Keyline](keyline.md) shows both.
+origin. [Set up the login](login.md) shows both, and what the
+access token has to hold. The server refuses a token that lacks it.
 
 A username may hold letters, digits, dots, hyphens and underscores. Other
 usernames can't use ailink.

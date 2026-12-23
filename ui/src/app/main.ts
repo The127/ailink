@@ -16,7 +16,7 @@ async function start() {
   restoreTheme()
   const session = await startSession()
   const api = createApi({ token: session.token, onLoggedOut: () => void session.login() })
-  // The server names you: Keyline puts the username only into the access token.
+  // The server names you, because it knows which claim holds the username.
   const { username } = await api.me()
   createApp(AppShell, { me: username, logout: session.logout }).provide(apiKey, api).use(appRouter()).mount('#app')
 }

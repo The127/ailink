@@ -21,8 +21,11 @@ func TestDefaultsApplyWithOnlyTheIssuer(t *testing.T) {
 	assert.Equal(t, config.Config{
 		ListenAddress: "127.0.0.1:8765",
 		Database:      config.Database{Path: "ailink.db"},
-		OIDC:          config.OIDC{Issuer: "https://auth.example.com/oidc/x", ClientID: "ailink-web"},
-		UI:            config.UI{Dir: "ui/dist"},
+		OIDC: config.OIDC{
+			Issuer: "https://auth.example.com/oidc/x", ClientID: "ailink-web", Audience: "ailink-web",
+			UsernameClaim: "preferred_username", Scopes: "openid profile email offline_access",
+		},
+		UI: config.UI{Dir: "ui/dist"},
 	}, cfg)
 }
 
@@ -33,6 +36,7 @@ func TestVariablesOverrideDefaults(t *testing.T) {
 	cfg, err := config.Load([]string{
 		issuer, "AILINK__LISTEN_ADDRESS=:9000", "AILINK__DATABASE__PATH=/data/a.db",
 		"AILINK__OIDC__CLIENT_ID=web", "AILINK__UI__DIR=/srv/ui",
+		"AILINK__OIDC__AUDIENCE=api", "AILINK__OIDC__USERNAME_CLAIM=name", "AILINK__OIDC__SCOPES=openid api",
 	})
 
 	// assert
@@ -40,6 +44,9 @@ func TestVariablesOverrideDefaults(t *testing.T) {
 	assert.Equal(t, ":9000", cfg.ListenAddress)
 	assert.Equal(t, "/data/a.db", cfg.Database.Path)
 	assert.Equal(t, "web", cfg.OIDC.ClientID)
+	assert.Equal(t, "api", cfg.OIDC.Audience)
+	assert.Equal(t, "name", cfg.OIDC.UsernameClaim)
+	assert.Equal(t, "openid api", cfg.OIDC.Scopes)
 	assert.Equal(t, "/srv/ui", cfg.UI.Dir)
 }
 

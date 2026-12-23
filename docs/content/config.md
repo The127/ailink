@@ -8,6 +8,9 @@ it names every mistake.
 |---|---|---|
 | `AILINK__OIDC__ISSUER` | none, you must set it | Where people log in |
 | `AILINK__OIDC__CLIENT_ID` | `ailink-web` | The app's ID there |
+| `AILINK__OIDC__AUDIENCE` | the client ID | What access tokens must be issued for |
+| `AILINK__OIDC__USERNAME_CLAIM` | `preferred_username` | The claim with the username |
+| `AILINK__OIDC__SCOPES` | `openid profile email offline_access` | What the browser asks for |
 | `AILINK__LISTEN_ADDRESS` | `127.0.0.1:8765` | Where the server listens |
 | `AILINK__DATABASE__PATH` | `ailink.db` | The SQLite file |
 | `AILINK__UI__DIR` | `ui/dist` | The built browser app |

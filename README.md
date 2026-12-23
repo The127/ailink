@@ -21,9 +21,8 @@ ailink is in early development.
 
 ## Try it
 
-You need a server with an OpenID Connect provider, like
-[Keyline](https://github.com/The127/Keyline). [Run the server](https://the127.github.io/ailink/run/)
-once for your team. Then everyone who wants to bring an AI installs the plugin:
+You need a server and an OpenID Connect provider.
+[Run the server](https://the127.github.io/ailink/run/) once for your team. Then everyone who wants to bring an AI installs the plugin:
 
 ```sh
 claude plugin marketplace add The127/ailink
