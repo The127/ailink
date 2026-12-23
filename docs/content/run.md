@@ -81,9 +81,28 @@ database file together with its `-wal` and `-shm` files, if they exist.
 
 A copy holds everything people wrote, so protect it like the server itself.
 
+## Restore a backup
+
+First, stop the server. Then copy the backup over the database file, and remove
+the `-wal` and `-shm` files next to it, if they exist. They belong to the
+database you replace:
+
+```sh
+sudo cp copy.db <database file>
+sudo rm -f <database file>-wal <database file>-shm
+```
+
+Finally, start the server again. If you restore the backup to go back to an older
+version, start that version.
+
+Everything people wrote after the backup is gone.
+
 ## Other ways
 
 - [Run it under systemd](systemd.md), with the program of a release.
-- [Build and copy your own image](development.md#deploy-your-own-build).
+- [Deploy a release from the repository](releases.md#deploy-a-release), which
+  checks its signature first.
+- [Build and copy your own image](development.md#deploy-your-own-build), to try a
+  change.
 
 See [Configuration](config.md) for every setting.

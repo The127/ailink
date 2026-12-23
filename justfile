@@ -60,14 +60,19 @@ release-build: ui-install
 image:
     docker build --platform linux/amd64 --tag ailink:latest .
 
-# Build the image and run it on $AILINK_DEPLOY_HOST, in the folder /opt/ailink.
-deploy: image
+# Deploy a release, like `just deploy 0.4.0`, to $AILINK_DEPLOY_HOST.
+deploy $version="":
+    @dev/deploy-release.sh "$version"
+
+# Try a change before it is merged: build your folder and run it on $AILINK_DEPLOY_HOST.
+deploy-own-build: image
     #!/usr/bin/env sh
     set -eu
     host=${AILINK_DEPLOY_HOST:?set it to the SSH target, like user@server}
     docker save ailink:latest | gzip | ssh "$host" 'gunzip | docker load'
     scp deploy/compose.yml "$host:/opt/ailink/compose.yml"
-    ssh "$host" 'cd /opt/ailink && docker compose up -d && sleep 5 \
+    # What dev/deploy-release.sh kept from an earlier release would no longer be the version before.
+    ssh "$host" 'cd /opt/ailink && rm -f compose.previous.yml deploy.unfinished && docker compose up -d && sleep 5 \
         && if [ "$(docker inspect -f "{{{{.State.Running}} {{{{.RestartCount}}" ailink)" != "true 0" ]; then docker logs --tail 20 ailink; exit 1; fi \
         && docker image prune -f --filter label=org.opencontainers.image.title=ailink >/dev/null'
 
