@@ -64,6 +64,22 @@ describe('useThread', () => {
     expect(messages.mock.calls[1][2].aborted).toBe(true)
   })
 
+  it('keeps the first unread message of when the room was opened, until the next room', async () => {
+    const room = ref('r1')
+    const parts = [{ ...history(true, '7', '8'), firstUnreadId: '5' }, history(false, '5', '6'), history(false, '9')]
+    const thread = open({ history: fakeReads(...parts), messages: fakeReads() }, room)
+    await flushPromises()
+    expect(thread.firstUnreadId.value).toBe('5')
+
+    await thread.loadOlder()
+    expect(thread.firstUnreadId.value).toBe('5')
+
+    room.value = 'r2'
+    await flushPromises()
+    expect(thread.ids()).toEqual(['9'])
+    expect(thread.firstUnreadId.value).toBeUndefined()
+  })
+
   it.each(['history', 'messages'] as const)('says that it lost the server and tries again when %s fails', async (failing) => {
     vi.useFakeTimers()
     const api = {

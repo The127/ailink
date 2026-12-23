@@ -5,14 +5,15 @@ import { AppButton } from '../design'
 import MessageLines from './MessageLines.vue'
 import type { OlderMessages } from './useThread'
 
-const props = defineProps<{ history: Message[]; news: Message[]; older: OlderMessages; me: string; agents: Agent[] }>()
-const emit = defineEmits<{ loadOlder: []; delete: [messageId: string] }>()
+const props = defineProps<{ history: Message[]; news: Message[]; older: OlderMessages; firstUnreadId?: string; me: string; agents: Agent[] }>()
+const emit = defineEmits<{ loadOlder: []; read: [messageId: string]; delete: [messageId: string] }>()
 
 // An approval shows on its question. Only the server sets the field, so a message
 // with the same words stays a message. A deletion shows on its message too.
 const visible = (messages: Message[]) => messages.filter((message) => !message.approval && !message.deletes)
 const historyLines = computed(() => visible(props.history))
 const newLines = computed(() => visible(props.news))
+const newestId = computed(() => (props.news.at(-1) ?? props.history.at(-1))?.id)
 const approvalsByQuestion = computed(() => {
   const byQuestion = new Map<string, Message[]>()
   for (const message of [...props.history, ...props.news]) {
@@ -35,6 +36,20 @@ const start = useTemplateRef('start')
 const behind = ref(false)
 const isAtEnd = (element: HTMLElement, height = element.clientHeight) => element.scrollHeight - element.scrollTop - height < 80
 
+// Says up to where I have read. A thread in a tab that nobody sees isn't read.
+const isReading = () => document.visibilityState === 'visible' && log.value !== null && isAtEnd(log.value)
+function reportRead() {
+  if (newestId.value && isReading()) emit('read', newestId.value)
+}
+onMounted(() => document.addEventListener('visibilitychange', reportRead))
+onBeforeUnmount(() => document.removeEventListener('visibilitychange', reportRead))
+
+// The first message that I didn't see arrive also starts something new. From
+// then on the line stays, until I leave the room.
+const firstMissedId = ref<string>()
+const lineAboveId = computed(() => props.firstUnreadId ?? firstMissedId.value)
+const isOfOthers = (message: Message) => message.author !== props.me && !message.event && !message.deleted
+
 function toEnd() {
   behind.value = false
   if (log.value) log.value.scrollTop = log.value.scrollHeight
@@ -42,6 +57,7 @@ function toEnd() {
 
 function onScroll() {
   if (log.value && isAtEnd(log.value)) behind.value = false
+  reportRead()
   loadOlderNearStart()
 }
 
@@ -57,6 +73,7 @@ const resized = new ResizeObserver(() => {
   if (!log.value) return
   if (isAtEnd(log.value, heightBefore)) toEnd()
   heightBefore = log.value.clientHeight
+  reportRead()
 })
 onMounted(() => resized.observe(log.value!))
 onBeforeUnmount(() => resized.disconnect())
@@ -67,6 +84,7 @@ watch(
   () => newLines.value.length,
   async (_, before) => {
     if (!log.value) return
+    if (!isReading()) firstMissedId.value ??= newLines.value.slice(before).find(isOfOthers)?.id
     const mine = newLines.value.slice(before).some((message) => message.author === props.me && !message.event)
     const follows = mine || isAtEnd(log.value)
     await nextTick()
@@ -93,6 +111,13 @@ watch(
     loadOlderNearStart()
   },
 )
+
+// It comes after the two above, which first bring the end into view. Any entry
+// counts, also one without a line of its own.
+watch(newestId, async () => {
+  await nextTick()
+  reportRead()
+})
 </script>
 
 <template>
@@ -108,11 +133,19 @@ watch(
           <AppButton look="quiet" @click="emit('loadOlder')">{{ buttonText }}</AppButton>
         </template>
       </div>
-      <MessageLines :lines="historyLines" :approvals-by-question="approvalsByQuestion" :me="me" :agents="agents" @delete="emit('delete', $event)" />
+      <MessageLines
+        :lines="historyLines"
+        :approvals-by-question="approvalsByQuestion"
+        :first-unread-id="lineAboveId"
+        :me="me"
+        :agents="agents"
+        @delete="emit('delete', $event)"
+      />
       <MessageLines
         aria-live="polite"
         :lines="newLines"
         :approvals-by-question="approvalsByQuestion"
+        :first-unread-id="lineAboveId"
         :me="me"
         :agents="agents"
         @delete="emit('delete', $event)"

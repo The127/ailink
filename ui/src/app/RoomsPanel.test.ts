@@ -42,4 +42,12 @@ describe('RoomsPanel', () => {
 
     expect(panel.get('summary [role="img"]').attributes('aria-label')).toBe('5 waiting for you in closed rooms')
   })
+
+  it('marks the folded list when a closed room has new messages, and not for an open one', () => {
+    const unread = { unread: true }
+    const markOn = (rooms: Room[]) => panelWith(rooms).find('summary [role="img"]')
+
+    expect(markOn([openRoom, { ...closedRoom, ...unread }]).attributes('aria-label')).toBe('new messages in closed rooms')
+    expect(markOn([{ ...openRoom, ...unread }, closedRoom]).exists()).toBe(false)
+  })
 })

@@ -311,3 +311,124 @@ describe('older messages', () => {
     expect(live).toEqual([...Array.from({ length: 6 }, () => 'off'), 'polite'])
   })
 })
+
+describe('what I have read', () => {
+  const say = (id: string, author = 'sam', more: Partial<Message> = {}): Message => ({ id, author, text: id, sentAt: '2026-12-22T12:00:00Z', ...more })
+  const lists: { unmount: () => void }[] = []
+
+  // The test browser has no layout, so the sizes are made up: 1000 pixels to read, 200 in view.
+  function open(history: Message[], more: { firstUnreadId?: string; older?: OlderMessages } = {}) {
+    const list = mount(MessageList, { props: { history, news: [], older: 'none', me: 'karo', agents: [], ...more } })
+    lists.push(list)
+    const log = list.get('[role="log"]')
+    Object.defineProperties(log.element, { scrollHeight: { value: 1000 }, clientHeight: { value: 200 } })
+    const scrollTo = (scrollTop: number) => {
+      log.element.scrollTop = scrollTop
+      return log.trigger('scroll')
+    }
+    const hear = async (...news: Message[]) => {
+      await list.setProps({ news })
+      await flushPromises()
+    }
+    return { list, scrollTo, hear, read: () => (list.emitted('read') ?? []).flat() }
+  }
+  function turnTab(state: DocumentVisibilityState) {
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(state)
+    document.dispatchEvent(new Event('visibilitychange'))
+  }
+  // The text of the entry right below the line, or undefined without a line.
+  function belowLine(list: ReturnType<typeof open>['list']) {
+    const line = list.find('[data-new-messages]')
+    return line.exists() ? line.element.nextElementSibling?.textContent : undefined
+  }
+
+  afterEach(() => {
+    lists.splice(0).forEach((list) => list.unmount())
+    vi.restoreAllMocks()
+  })
+
+  it('goes up to the newest message once the end is in view', async () => {
+    const { list, scrollTo, read } = open([])
+    await list.setProps({ history: [say('1'), say('2')] })
+    await flushPromises()
+    expect(read()).toEqual(['2'])
+
+    await scrollTo(100)
+    expect(read()).toEqual(['2'])
+  })
+
+  it('leaves out what comes while I have scrolled up, until I scroll down', async () => {
+    const { scrollTo, hear, read } = open([say('1')])
+    await scrollTo(100)
+    await hear(say('2'))
+    expect(read()).toEqual([])
+
+    await scrollTo(800)
+
+    expect(read()).toEqual(['2'])
+  })
+
+  it('leaves out what comes while the tab is hidden, until it is visible again', async () => {
+    const { scrollTo, hear, read } = open([say('1')])
+    await scrollTo(800)
+    turnTab('hidden')
+    await hear(say('2'))
+    expect(read()).toEqual(['1'])
+
+    turnTab('visible')
+
+    expect(read()).toEqual(['1', '2'])
+  })
+
+  it.each([
+    ['an event', { event: 'left' as const }],
+    ['a deletion', { deletes: '1' }],
+    ['an approval', { approval: { messageId: '1', agent: 'karo/api' } }],
+  ])('goes up to %s when that is the newest entry', async (_, entry) => {
+    const { scrollTo, hear, read } = open([say('1')])
+    await scrollTo(800)
+
+    await hear(say('2', 'sam', entry))
+
+    expect(read()).toEqual(['1', '2'])
+  })
+
+  it('has a line above the first unread message, which stays while I read on', async () => {
+    const { list, scrollTo, hear } = open([say('1'), say('2'), say('3')], { firstUnreadId: '2' })
+    expect(belowLine(list)).toContain('2')
+
+    await scrollTo(100)
+    await hear(say('4'))
+    await scrollTo(800)
+
+    expect(belowLine(list)).toContain('2')
+    expect(list.findAll('[data-new-messages]')).toHaveLength(1)
+  })
+
+  it('has no line when nothing is unread', () => {
+    expect(belowLine(open([say('1')]).list)).toBeUndefined()
+  })
+
+  it('shows the line once the older part with the first unread message is loaded', async () => {
+    const { list } = open([say('8'), say('9')], { firstUnreadId: '5', older: 'some' })
+    expect(belowLine(list)).toBeUndefined()
+
+    await list.setProps({ history: [say('4'), say('5'), say('8'), say('9')] })
+
+    expect(belowLine(list)).toContain('5')
+  })
+
+  it('gets a line above the first message of others that came while I looked away', async () => {
+    const { list, scrollTo, hear } = open([say('1')])
+    await scrollTo(800)
+    await hear(say('2'))
+    expect(belowLine(list)).toBeUndefined()
+
+    turnTab('hidden')
+    await hear(say('2'), say('3', 'karo'), say('4', 'lea', { event: 'joined' }), say('5', 'lea'))
+    await hear(say('2'), say('3', 'karo'), say('4', 'lea', { event: 'joined' }), say('5', 'lea'), say('6'))
+    turnTab('visible')
+
+    expect(belowLine(list)).toContain('5')
+  })
+})

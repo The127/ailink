@@ -10,8 +10,9 @@ import { useThread } from './useThread'
 import WaitingQuestions from './WaitingQuestions.vue'
 
 const props = defineProps<{ roomId: string; me: string; agents: Agent[]; questions: OpenQuestion[] }>()
+const emit = defineEmits<{ read: [messageId: string] }>()
 const api = useApi()
-const { history, news, newestId, older, lost, loadOlder } = useThread(api, toRef(props, 'roomId'))
+const { history, news, newestId, older, lost, firstUnreadId, loadOlder } = useThread(api, toRef(props, 'roomId'))
 const waiting = computed(() => props.questions.filter((question) => question.roomId === props.roomId))
 
 const { open } = useAddress('dialog')
@@ -24,7 +25,18 @@ watch(newestId, readQuestionsAgain)
 <template>
   <p v-if="lost" class="lost" role="status">Can't reach the server. Trying again.</p>
   <!-- The key keeps one room's place in the thread out of the next. -->
-  <MessageList :key="roomId" :history="history" :news="news" :older="older" :me="me" :agents="agents" @load-older="loadOlder" @delete="askToDelete" />
+  <MessageList
+    :key="roomId"
+    :history="history"
+    :news="news"
+    :older="older"
+    :first-unread-id="firstUnreadId"
+    :me="me"
+    :agents="agents"
+    @load-older="loadOlder"
+    @read="emit('read', $event)"
+    @delete="askToDelete"
+  />
   <DeleteMessage :key="roomId" :room-id="roomId" :messages="[...history, ...news]" :me="me" />
   <WaitingQuestions :questions="waiting" :me="me" />
   <!-- The key gives every room its own draft. -->

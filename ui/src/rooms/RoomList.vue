@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Room } from '../api'
-import { AppCount } from '../design'
+import { AppCount, AppUnreadMark } from '../design'
 import { whenOpened } from './roomHistory'
 
 // With replace, the back button skips the address the list was opened from.
@@ -13,6 +13,7 @@ defineProps<{ rooms: Room[]; waiting: Map<string, number>; currentId?: string; r
       <RouterLink :to="`/rooms/${room.id}`" :replace="replace" :aria-current="room.id === currentId ? 'page' : undefined">
         <span class="name">
           <b>{{ room.name }}</b>
+          <AppUnreadMark v-if="room.unread" label="new messages" />
           <AppCount :count="waiting.get(room.id) ?? 0" label="waiting for you" />
         </span>
         <small>{{ whenOpened(room) }}</small>

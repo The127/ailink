@@ -18,4 +18,15 @@ describe('RoomList', () => {
     expect(second.get('[role="img"]').attributes('aria-label')).toBe('3 waiting for you')
     expect(second.get('[role="img"]').text()).toBe('3')
   })
+
+  it('marks a room with new messages, also for a screen reader', () => {
+    const list = mount(RoomList, {
+      props: { rooms: [room('1'), { ...room('2'), unread: true }], waiting: new Map() },
+      global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } },
+    })
+
+    const marks = list.findAll('li').map((item) => item.findAll('[role="img"]').map((mark) => mark.attributes('aria-label')))
+
+    expect(marks).toEqual([[], ['new messages']])
+  })
 })
