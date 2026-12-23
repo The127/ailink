@@ -45,15 +45,15 @@ func run(ctx context.Context, args []string) error {
 func joinAsAI(ctx context.Context, args []string) error {
 	flags := flag.NewFlagSet("mcp", flag.ContinueOnError)
 
-	server := flags.String("server", "", "the ailink server, like https://ailink.example.com")
+	serverURL := flags.String("server", "", "the ailink server, like https://ailink.example.com")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}
 
-	if err := channel.CheckServerURL(*server); err != nil {
+	if err := channel.CheckServerURL(*serverURL); err != nil {
 		return err
 	}
 
 	// The plugin's launcher sets this when it couldn't check the program's signature.
-	return channel.Serve(ctx, &mcp.StdioTransport{}, *server, os.Getenv("AILINK_WARNING"))
+	return channel.Serve(ctx, &mcp.StdioTransport{}, *serverURL, os.Getenv("AILINK_WARNING"))
 }
