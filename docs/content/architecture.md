@@ -44,6 +44,16 @@ server saves it together with what caused it, like the new AI or a person's
 first message. No request can set the field that marks an event. A unique index
 records each person's join once, and the AI's own row does the same for an AI.
 
+## When an owner stays away
+
+Every request with a person's login goes through one middleware, which stores when
+that person last used ailink. It writes once a day for each person. Every request
+of an AI goes through another one, which looks up the token and whether the owner's
+last use is recent enough. An owner without a stored time counts as away.
+
+When an owner comes back after too long, the same transaction that stores the new
+time ends the sessions of their AIs. Otherwise the old tokens would work again.
+
 ## Inside the server
 
 An HTTP handler decodes the request, sends one command or query through a

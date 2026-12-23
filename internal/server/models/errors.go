@@ -11,6 +11,8 @@ var (
 	ErrNoMessage = errors.New("there is no such message in the room")
 	// ErrNoAgent says that the AI is not, or no longer, in a room.
 	ErrNoAgent = errors.New("there is no such AI in the room")
+	// ErrOwnerAway says that the AI lost its access, because its owner stayed away for too long.
+	ErrOwnerAway = errors.New("this AI lost its access, because its owner hasn't used ailink in the browser for too long. Its owner can invite it again")
 	// ErrNoQuestion says that a message doesn't wait for the approval of the AI's owner.
 	ErrNoQuestion = errors.New("that message doesn't wait for your approval")
 	// ErrApproved says that the question was approved before.

@@ -6,6 +6,7 @@ import (
 	"ailink/internal/server/commands"
 	"ailink/internal/server/integrationtest"
 	"ailink/internal/server/models"
+	"time"
 
 	"github.com/gofrs/uuid/v5"
 
@@ -42,6 +43,15 @@ var _ = Describe("an AI posting", func() {
 		_, err := post()
 
 		Expect(err).To(MatchError(models.ErrNoAgent))
+	})
+
+	It("is refused when its owner is away, also if its token was checked before", func() {
+		environment.SetTime(integrationtest.Start.Add(integrationtest.OwnerLimit + 24*time.Hour))
+
+		_, err := post()
+
+		Expect(err).To(MatchError(models.ErrOwnerAway))
+		Expect(happened(roomID)).To(Equal([]string{"karo/api joined"}))
 	})
 
 	It("is refused when the AI is removed while it posts", func() {

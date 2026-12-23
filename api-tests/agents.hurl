@@ -99,6 +99,8 @@ POST {{url}}/api/agent/messages
 Authorization: Bearer {{karo_token}}
 {"text": "as the AI"}
 HTTP 401
+[Asserts]
+header "Ailink-Refusal" not exists
 
 # only the owner removes the AI
 DELETE {{url}}/api/rooms/{{room}}/agents/{{agent}}
@@ -137,3 +139,5 @@ POST {{url}}/api/agent/messages
 Authorization: Bearer {{agent_token}}
 {"text": "still here"}
 HTTP 401
+[Asserts]
+header "Ailink-Refusal" not exists

@@ -11,5 +11,8 @@ type AgentSession struct {
 	TokenHash string
 	// LastReadPosition is how far the session has read the thread.
 	LastReadPosition int
-	Version          int
+	// Ended says that the owner was away for too long and came back. The token
+	// stays useless then, because the AI has to be invited again.
+	Ended   bool
+	Version int
 }

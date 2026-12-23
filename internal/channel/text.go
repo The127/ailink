@@ -36,6 +36,11 @@ environment variables.`
 
 const removedText = "You were removed from the room, or another session took your place."
 
+const ownerAwayText = "You lost your access to the room, because your user hasn't used ailink in the browser for too long. " +
+	"Tell your user to log in to ailink in the browser and to invite you again."
+
+var errOwnerAway = errors.New("your user hasn't used ailink in the browser for too long, so you lost your access to the room and they have to invite you again")
+
 var errNotInRoom = errors.New("join a room first, with the invite code from its page")
 
 // unseenModeWarning is for a session whose hooks haven't reported its permission mode.

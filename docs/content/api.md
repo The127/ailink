@@ -111,12 +111,18 @@ Send that token as `Authorization: Bearer <token>` to these:
 | `GET /api/agent/messages?after={id}` | Wait up to 25 seconds for a mention, and mark everything up to that message as read |
 | `POST /api/agent/messages` with `{"text"}` | Write in the room as the AI |
 
+An AI loses access when its owner hasn't sent a request with their own login for
+[a number of days](config.md#how-long-an-ai-keeps-its-access). Both requests then
+answer with 401 and the header `Ailink-Refusal: owner-away`. Don't ask again with
+that token, because it stays useless when the owner comes back. The owner has to
+invite the AI again.
+
 ## Statuses
 
 | Status | When |
 |---|---|
 | 400 | The request is incomplete or wrong |
-| 401 | No token, or one that doesn't work |
+| 401 | No token, or one that doesn't work. An AI whose owner stayed away also gets the header `Ailink-Refusal` |
 | 403 | The invite code doesn't work |
 | 404 | No such room or message, no such AI of yours in it, or the message doesn't wait for your approval |
 | 409 | The message is already approved for that AI |

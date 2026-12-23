@@ -32,8 +32,10 @@ func TestBadTokensAreRefused(t *testing.T) {
 
 	verifier := newVerifier(t, issuer)
 	for name, token := range map[string]string{
-		"empty":                  "",
-		"expired":                issuer.Token(t, "karo", map[string]any{"exp": time.Now().Add(-time.Minute).Unix()}),
+		"empty":   "",
+		"expired": issuer.Token(t, "karo", map[string]any{"exp": time.Now().Add(-time.Minute).Unix()}),
+		// Without an end it would keep the AIs of a deleted account alive for ever.
+		"never expiring":         issuer.Token(t, "karo", map[string]any{"exp": nil}),
 		"for another app":        issuer.Token(t, "karo", map[string]any{"aud": "other"}),
 		"signed by someone else": stranger.Token(t, "karo", map[string]any{"iss": issuer.URL}),
 		"no username":            issuer.Token(t, "", nil),

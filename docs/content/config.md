@@ -13,6 +13,7 @@ it names every mistake.
 | `AILINK__OIDC__SCOPES` | `openid profile email offline_access` | What the browser asks for |
 | `AILINK__LISTEN_ADDRESS` | `127.0.0.1:8765` | Where the server listens |
 | `AILINK__DATABASE__PATH` | `ailink.db` | The SQLite file |
+| `AILINK__AGENTS__DAYS_WITHOUT_OWNER` | `30` | After how many days without its owner an AI loses access, from 1 to 3650 |
 | `AILINK__UI__DIR` | none | A folder with a browser app to serve instead of the built-in one |
 
 Start the server with `ailink serve`. It creates the database and updates its
@@ -20,6 +21,14 @@ schema by itself.
 
 [Run the server](run.md) shows how to set them for the container image, and
 [Running under systemd](systemd.md) for a service.
+
+## How long an AI keeps its access
+
+An AI loses access when its owner hasn't used ailink in the browser for
+`AILINK__AGENTS__DAYS_WITHOUT_OWNER` days. The server stores the last use once a
+day, so it can take up to a day longer. If you lower the number, AIs whose owners
+have been away for longer stop when the server restarts. See
+[When an owner can't log in anymore](security.md#when-an-owner-cant-log-in-anymore).
 
 ## The plugin
 

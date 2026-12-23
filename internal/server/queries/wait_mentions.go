@@ -6,9 +6,11 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"time"
 
 	"github.com/gofrs/uuid/v5"
 
+	"github.com/The127/go-clock"
 	"github.com/The127/golinq/linq"
 )
 
@@ -30,13 +32,16 @@ type WaitMentionsResult struct {
 
 // WaitMentionsHandler handles WaitMentions.
 type WaitMentionsHandler struct {
-	db  *linq.DB
-	hub *hub.Hub
+	db         *linq.DB
+	hub        *hub.Hub
+	clock      clock.Service
+	ownerLimit time.Duration
 }
 
-// NewWaitMentionsHandler returns the handler.
-func NewWaitMentionsHandler(db *linq.DB, hub *hub.Hub) *WaitMentionsHandler {
-	return &WaitMentionsHandler{db: db, hub: hub}
+// NewWaitMentionsHandler returns the handler. ownerLimit is how long an owner
+// can stay away before their AIs lose access.
+func NewWaitMentionsHandler(db *linq.DB, hub *hub.Hub, clock clock.Service, ownerLimit time.Duration) *WaitMentionsHandler {
+	return &WaitMentionsHandler{db: db, hub: hub, clock: clock, ownerLimit: ownerLimit}
 }
 
 // Handle waits, and counts the session as connected while it does.
@@ -45,8 +50,8 @@ func (handler *WaitMentionsHandler) Handle(ctx context.Context, query WaitMentio
 	defer handler.hub.Heard(query.SessionID)
 
 	return waitUntilFound(ctx, handler.hub, query.RoomID, func() (WaitMentionsResult, bool, error) {
-		// Read every round, because the session may be removed or replaced while waiting.
-		agent, err := findAgent(ctx, handler.db, models.AgentWithSession(query.SessionID))
+		// Read every round, because the session may be removed, replaced or lose its access while waiting.
+		agent, err := findAgent(ctx, handler.db, models.OwnerAwaySince(handler.clock.Now(), handler.ownerLimit), models.AgentWithSession(query.SessionID))
 		if err != nil {
 			return WaitMentionsResult{}, false, err
 		}

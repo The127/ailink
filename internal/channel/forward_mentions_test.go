@@ -132,6 +132,43 @@ func TestARemovedSessionIsToldOnce(t *testing.T) {
 	assert.Equal(t, int32(1), requests.Load())
 }
 
+func TestASessionWhoseOwnerIsAwayIsToldWhyAndStopsAsking(t *testing.T) {
+	t.Parallel()
+
+	const reason = "your user hasn't used ailink in the browser for too long"
+
+	// arrange
+	var requests atomic.Int32
+
+	refuse := func(writer http.ResponseWriter, _ *http.Request) {
+		requests.Add(1)
+		writer.Header().Set("Ailink-Refusal", "owner-away")
+		http.Error(writer, "anything", http.StatusUnauthorized)
+	}
+	routes := http.NewServeMux()
+	routes.HandleFunc("POST /api/join", func(writer http.ResponseWriter, _ *http.Request) {
+		_, _ = writer.Write([]byte(`{"name":"karo/api","owner":"karo","token":"t"}`))
+	})
+	routes.HandleFunc("/api/agent/messages", refuse)
+
+	server := httptest.NewServer(routes)
+	t.Cleanup(server.Close)
+	session := startSession(testContext(t), t, server.URL)
+
+	// act
+	session.callToolWithoutWaiting(2, "join_room", map[string]string{"code": "ABCD-EFGH"})
+	// The notification can overtake the answer to join_room.
+	replies := session.receive() + session.receive()
+	posted := session.callTool("post_message", map[string]string{"text": "hi"})
+
+	// assert
+	assert.Equal(t, 1, strings.Count(replies, reason))
+	assert.NotContains(t, replies, "another session took your place")
+	assert.Contains(t, posted, reason)
+	assert.Contains(t, posted, `"isError":true`)
+	assert.Equal(t, int32(2), requests.Load(), "one for the mentions and one for the post")
+}
+
 func TestJoiningAnotherRoomStopsListeningToTheFirst(t *testing.T) {
 	t.Parallel()
 

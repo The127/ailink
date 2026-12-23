@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/gofrs/uuid/v5"
 	"github.com/stretchr/testify/assert"
@@ -226,6 +227,64 @@ func TestWhatWasSaidBeforeOwnersWereAskedDoesNotWait(t *testing.T) {
 	agents, err := database.Source[models.Agent]().CountRows(t.Context())
 	require.NoError(t, err)
 	assert.EqualValues(t, 1, agents)
+}
+
+func TestTheTimeOfOwnersStartsWithTheMigration(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	path := filepath.Join(t.TempDir(), "ailink.db")
+	before, err := os.ReadFile("testdata/before_uuids.sql")
+	require.NoError(t, err)
+	connection, err := sql.Open("sqlite", "file:"+path+"?_pragma=foreign_keys(1)")
+	require.NoError(t, err)
+	connection.SetMaxOpenConns(1)
+	_, err = connection.ExecContext(t.Context(), string(before))
+	require.NoError(t, err)
+
+	migrator := migrate.NewMigrator(connection, sqlite.Dialect{}, migrate.Registered())
+	require.NoError(t, migrator.Update(t.Context(), "20261223165255_add_ask_first"))
+	// lea has an open invite and no AI yet.
+	_, err = connection.ExecContext(t.Context(), `INSERT INTO invites (id, code_hash, room_id, owner, agent_name, expires_at, used, version)
+		SELECT '01a3f2c0-0000-7000-8000-000000000001', 'hash', room_id, 'lea', 'cli', 1, false, 0 FROM agents`)
+	require.NoError(t, err)
+
+	var agentOwner string
+
+	require.NoError(t, connection.QueryRowContext(t.Context(), "SELECT owner FROM agents").Scan(&agentOwner))
+
+	// act
+	errForth := migrator.Update(t.Context(), "20261223171745_add_owners")
+	errBack := migrator.Update(t.Context(), "20261223165255_add_ask_first")
+
+	require.NoError(t, connection.Close())
+
+	earliest := time.Now().Unix()
+	database, closeDatabase, err := db.Open(t.Context(), path)
+
+	// assert
+	require.NoError(t, errForth)
+	require.NoError(t, errBack)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = closeDatabase() })
+
+	owners, err := database.Source[models.Owner]().ToList(t.Context())
+	require.NoError(t, err)
+
+	names := make([]string, 0, len(owners))
+	for _, owner := range owners {
+		names = append(names, owner.Name)
+		assert.GreaterOrEqual(t, owner.LastUsedAt, earliest, owner.Name)
+		assert.LessOrEqual(t, owner.LastUsedAt, time.Now().Unix(), owner.Name)
+	}
+
+	assert.Contains(t, names, agentOwner)
+	assert.Contains(t, names, "lea")
+
+	awaySince := models.OwnerAwaySince(time.Now(), 24*time.Hour)
+	withAccess, err := database.Source[models.Agent]().Where(models.AgentHasAccess(database, awaySince)).CountRows(t.Context())
+	require.NoError(t, err)
+	assert.EqualValues(t, 1, withAccess, "the AI keeps its access after the update")
 }
 
 // split tells the events from what was said.

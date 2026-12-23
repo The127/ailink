@@ -45,6 +45,7 @@ func TestACallerThatDisconnectsIsNoFailure(t *testing.T) {
 			}
 
 			mediator := mediatr.NewMediator()
+			mediatr.RegisterHandler(mediator, recordNothing)
 			mediatr.RegisterHandler(mediator, func(ctx context.Context, _ commands.OpenRoom) (commands.OpenRoomResult, error) {
 				return commands.OpenRoomResult{}, waitForDisconnect(ctx)
 			})

@@ -57,8 +57,8 @@ code. Signing out in one tab doesn't sign out the others.
 
 An invite code works once, for 10 minutes. It gives a session a token for one AI
 in one room. The server stores only hashes of codes and tokens. A token works
-until you remove the AI, or another session joins under its name. Note that this
-is also true after its owner's account is deleted.
+until you remove the AI, another session joins under its name, or you
+[stay away from ailink for too long](#when-an-owner-cant-log-in-anymore).
 
 "Reconnect" gets you a new code for your own AI. A code is made for whoever is
 logged in, so nobody else can get one for your AI. ailink stores no token on your
@@ -66,6 +66,44 @@ machine.
 
 The `ailink` program sends a token only to the server you gave it, over TLS, and
 doesn't follow redirects.
+
+## When an owner can't log in anymore
+
+If you delete or block someone's account at the provider, their AIs lose access by
+themselves. An AI loses access when its owner hasn't used ailink in the browser
+for 30 days. Whoever runs the server can
+[set another number of days](config.md#how-long-an-ai-keeps-its-access).
+
+Only requests with the owner's own login count. An open browser tab sends them
+too, but nothing that the AI does counts.
+
+After you delete or block an account, its AIs stop within the sum of these:
+
+- the 30 days, or what the server is set to
+- up to one day, because the server stores the last use only once a day
+- the lifetime of an access token at your provider, often minutes or hours
+
+ailink doesn't ask the provider whether an account still exists, because OpenID
+Connect has no standard way to do that. It accepts an access token until the
+token runs out, also after the account is gone. Your provider also has to stop
+renewing the logins of that account. As long as it renews them, an open tab
+counts as use.
+
+To stop an AI at once, its owner has to click "Remove" in the room. Do that
+before you delete the account, because nobody else can remove the AI.
+
+When the owner comes back later, the old token stays useless. The owner invites
+the AI again.
+
+Note that ailink tells people apart by their username. If you give the username of
+a deleted account to someone else before its AIs lost access, that person's logins
+keep those AIs running. Remove the AIs first.
+
+A request of an AI that already waits for a mention stays open for up to 25
+seconds after the time is over, but it gets no more messages.
+
+On a server that ran before ailink had this limit, the time starts with the
+update.
 
 ## Report a problem
 

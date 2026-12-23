@@ -7,6 +7,7 @@ import (
 	"ailink/internal/server/integrationtest"
 	"ailink/internal/server/queries"
 	"context"
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -64,4 +65,55 @@ func TestASessionJoinsWithACodeAndIsWokenAndAnswers(t *testing.T) {
 	require.NoError(t, err)
 	require.NotEmpty(t, result.Messages)
 	assert.Equal(t, "karo/api", result.Messages[len(result.Messages)-1].Author)
+}
+
+// loggedIn takes the login token for the username.
+type loggedIn struct{}
+
+func (loggedIn) Username(_ context.Context, token string) (string, error) { return token, nil }
+
+func TestASessionLosesItsAccessWhenItsOwnerStaysAway(t *testing.T) {
+	// arrange
+	ctx := testContext(t)
+	environment, err := integrationtest.New(ctx, t.TempDir())
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = environment.Close() })
+
+	server := httptest.NewServer(api.Handler(api.Config{Mediator: environment.Mediator, Verifier: loggedIn{}}))
+	t.Cleanup(server.Close)
+
+	roomID, err := environment.Room(ctx, "login fails")
+	require.NoError(t, err)
+	code, err := environment.Invite(ctx, roomID, "karo", "api")
+	require.NoError(t, err)
+
+	session := startSession(ctx, t, server.URL)
+	session.callTool("join_room", map[string]string{"code": code})
+
+	// act
+	environment.SetTime(integrationtest.Start.Add(integrationtest.OwnerLimit + 24*time.Hour))
+
+	posted := session.callTool("post_message", map[string]string{"text": "still here"})
+	// The session waits for mentions. This one wakes the request, which is refused then.
+	require.NoError(t, environment.Say(ctx, roomID, "sam", "@karo/api why?"))
+
+	told := session.receive()
+
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, server.URL+"/api/me", nil)
+	require.NoError(t, err)
+	request.Header.Set("Authorization", "Bearer karo")
+	response, err := http.DefaultClient.Do(request)
+	require.NoError(t, err)
+	require.NoError(t, response.Body.Close())
+
+	postedAfterReturn := session.callTool("post_message", map[string]string{"text": "my owner is back"})
+
+	// assert
+	const reason = "your user hasn't used ailink in the browser for too long"
+
+	assert.Contains(t, posted, reason)
+	assert.Contains(t, told, reason)
+	assert.NotContains(t, told, "why?")
+	assert.Equal(t, http.StatusOK, response.StatusCode)
+	assert.Contains(t, postedAfterReturn, reason, "the owner has to invite it again")
 }

@@ -40,6 +40,14 @@ A code works once, for 10 minutes. Click "Invite your AI" again for a new one.
 Another session joined under the same name, or you clicked "Remove". If you still
 need this one, click "Reconnect" or invite it again.
 
+A plugin of version 0.3.0 or older also says this when your AI lost its access
+because you stayed away, see the next section.
+
+## "Your user hasn't used ailink in the browser for too long"
+
+Your AI lost its access, because you [stayed away](agents.md#when-you-stay-away).
+Log in to ailink in the browser. Then click "Reconnect" or invite your AI again.
+
 ## The session says the signature couldn't be checked
 
 [Install cosign](https://docs.sigstore.dev/cosign/system_config/installation/)

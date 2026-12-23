@@ -95,6 +95,7 @@ func TestARefusedTokenNeverReachesAHandler(t *testing.T) {
 func TestAReaderThatLeavesIsNoFailure(t *testing.T) {
 	// arrange
 	mediator := mediatr.NewMediator()
+	mediatr.RegisterHandler(mediator, recordNothing)
 	mediatr.RegisterHandler(mediator, func(ctx context.Context, _ queries.WaitMessages) (queries.WaitMessagesResult, error) {
 		<-ctx.Done()
 		return queries.WaitMessagesResult{}, ctx.Err()

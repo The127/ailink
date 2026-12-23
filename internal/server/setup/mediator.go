@@ -5,6 +5,7 @@ import (
 	"ailink/internal/server/commands"
 	"ailink/internal/server/hub"
 	"ailink/internal/server/queries"
+	"time"
 
 	"github.com/gofrs/uuid/v5"
 
@@ -20,6 +21,8 @@ type Services struct {
 	Clock  clock.Service
 	Random random.Service
 	Hub    *hub.Hub
+	// OwnerLimit is how long an owner can stay away before their AIs lose access.
+	OwnerLimit time.Duration
 }
 
 // Mediator registers every command and query handler.
@@ -38,10 +41,11 @@ func Mediator(services Services) mediatr.Mediator {
 	mediatr.RegisterHandler(mediator, commands.NewInviteAgentHandler(db, clock, random, idGenerator).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewJoinRoomHandler(db, clock, random, idGenerator).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewRemoveAgentHandler(db, clock, idGenerator).Handle)
-	mediatr.RegisterHandler(mediator, commands.NewPostAsAgentHandler(db, clock, idGenerator).Handle)
+	mediatr.RegisterHandler(mediator, commands.NewPostAsAgentHandler(db, clock, idGenerator, services.OwnerLimit).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewApproveQuestionHandler(db, clock, idGenerator).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewIgnoreQuestionHandler(db, idGenerator).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewMarkReadHandler(db).Handle)
+	mediatr.RegisterHandler(mediator, commands.NewRecordOwnerUseHandler(db, clock, services.OwnerLimit).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewSaveSettingsHandler(db, idGenerator).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewSaveRoomSettingsHandler(db, idGenerator).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewClearRoomSettingsHandler(db).Handle)
@@ -51,8 +55,8 @@ func Mediator(services Services) mediatr.Mediator {
 	mediatr.RegisterHandler(mediator, queries.NewListMentionsHandler(db).Handle)
 	mediatr.RegisterHandler(mediator, queries.NewWaitMessagesHandler(db, hub).Handle)
 	mediatr.RegisterHandler(mediator, queries.NewReadHistoryHandler(db).Handle)
-	mediatr.RegisterHandler(mediator, queries.NewWaitMentionsHandler(db, hub).Handle)
-	mediatr.RegisterHandler(mediator, queries.NewFindAgentHandler(db).Handle)
+	mediatr.RegisterHandler(mediator, queries.NewWaitMentionsHandler(db, hub, clock, services.OwnerLimit).Handle)
+	mediatr.RegisterHandler(mediator, queries.NewFindAgentHandler(db, clock, services.OwnerLimit).Handle)
 	mediatr.RegisterHandler(mediator, queries.NewListAgentsHandler(db, hub).Handle)
 	mediatr.RegisterHandler(mediator, queries.NewReadSettingsHandler(db).Handle)
 	mediatr.RegisterHandler(mediator, queries.NewReadRoomSettingsHandler(db).Handle)
