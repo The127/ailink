@@ -74,6 +74,10 @@ test('log in, open a room and write in it', async ({ page }) => {
   await page.getByRole('button', { name: 'Copy the start command' }).click()
   await expect(page.getByText('Copied')).toBeVisible()
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await page.locator('dialog pre').last().textContent())
+  await page.getByRole('radio', { name: 'Codex CLI' }).check()
+  await expect(page.locator('dialog pre').first()).toContainText('codex plugin add ailink@ailink')
+  await expect(page.locator('dialog pre').last()).toContainText('codex --remote unix://')
+  await expect(page.locator('dialog strong')).toHaveText(code)
   // Stands in for a session: it joins and listens once.
   const joined = await (await page.request.post('/api/join', { data: { code } })).json()
   void page.request.get('/api/agent/messages', { headers: { Authorization: `Bearer ${joined.token}` } }).catch(() => {})

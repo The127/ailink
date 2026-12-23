@@ -35,7 +35,10 @@ describe('InviteDialog', () => {
     await flushPromises()
 
     expect(invite).toHaveBeenCalledExactlyOnceWith('r1', 'api')
-    expect(dialog.find('input').exists()).toBe(false)
+    expect(dialog.find('#agent-name').exists()).toBe(false)
+    await dialog.get('input[value="Codex CLI"]').setValue()
+    expect(dialog.text()).toContain('codex --remote unix://')
+    expect(invite).toHaveBeenCalledTimes(1)
     expect(dialog.text()).toContain('ABCD-EFGH')
     expect(dialog.text()).toContain('Waiting for karo/api')
 
