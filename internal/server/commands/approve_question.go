@@ -1,0 +1,95 @@
+package commands
+
+import (
+	"ailink/internal/server/models"
+	"context"
+	"errors"
+	"fmt"
+
+	"github.com/gofrs/uuid/v5"
+
+	"github.com/The127/go-clock"
+	"github.com/The127/golinq/linq"
+)
+
+// ApproveQuestion lets another AI's question through to one of the owner's AIs.
+type ApproveQuestion struct {
+	RoomID    uuid.UUID
+	MessageID uuid.UUID
+	Owner     string
+	AgentName string
+}
+
+// ApproveQuestionResult is the message that records the approval.
+type ApproveQuestionResult struct {
+	Message models.Message
+}
+
+// ApproveQuestionHandler handles ApproveQuestion.
+type ApproveQuestionHandler struct {
+	db    *linq.DB
+	clock clock.Service
+	ids   uuid.Generator
+}
+
+// NewApproveQuestionHandler returns the handler.
+func NewApproveQuestionHandler(db *linq.DB, clock clock.Service, ids uuid.Generator) *ApproveQuestionHandler {
+	return &ApproveQuestionHandler{db: db, clock: clock, ids: ids}
+}
+
+// Handle writes the approval into the thread as the owner's message, which wakes
+// the AI. Messages never change, so what is checked here stays true. The
+// database refuses a second approval.
+func (h *ApproveQuestionHandler) Handle(ctx context.Context, command ApproveQuestion) (ApproveQuestionResult, error) {
+	agent, err := h.db.NewSession().Source[models.Agent]().AsNoTracking().
+		Where(func(a models.Agent) bool {
+			return a.RoomID == command.RoomID && a.Owner == command.Owner && a.Name == command.AgentName
+		}).
+		First(ctx)
+	if errors.Is(err, linq.ErrNotFound) {
+		return ApproveQuestionResult{}, models.ErrNoAgent
+	}
+
+	if err != nil {
+		return ApproveQuestionResult{}, fmt.Errorf("reading the AI: %w", err)
+	}
+
+	question, err := h.db.NewSession().Source[models.Message]().AsNoTracking().
+		Where(func(m models.Message) bool { return m.ID == command.MessageID && m.RoomID == command.RoomID }).
+		First(ctx)
+	if errors.Is(err, linq.ErrNotFound) {
+		return ApproveQuestionResult{}, models.ErrNoQuestion
+	}
+
+	if err != nil {
+		return ApproveQuestionResult{}, fmt.Errorf("reading the question: %w", err)
+	}
+
+	name := agent.FullName()
+	if !question.Asks(name) {
+		return ApproveQuestionResult{}, models.ErrNoQuestion
+	}
+
+	id, err := h.ids.NewV7()
+	if err != nil {
+		return ApproveQuestionResult{}, fmt.Errorf("making an ID for the approval: %w", err)
+	}
+
+	message := models.Message{
+		ID:     id,
+		RoomID: command.RoomID, Author: command.Owner, SentAt: h.clock.Now().UTC(),
+		Text:     fmt.Sprintf("Approved: @%s may reply to %s.", name, question.Author),
+		Approves: &question.ID, ApprovesFor: &name,
+	}
+
+	err = insertAsPerson(ctx, h.db, h.ids, &message)
+	if errors.Is(err, linq.ErrUniqueViolation) {
+		return ApproveQuestionResult{}, models.ErrApproved
+	}
+
+	if err != nil {
+		return ApproveQuestionResult{}, fmt.Errorf("storing the approval: %w", err)
+	}
+
+	return ApproveQuestionResult{Message: message}, nil
+}

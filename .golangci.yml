@@ -54,7 +54,7 @@ linters:
         linters:
           - forbidigo
       # The test issuer has to work without the server's services.
-      - path: internal/auth/authtest/
+      - path: internal/server/auth/authtest/
         linters:
           - forbidigo
 

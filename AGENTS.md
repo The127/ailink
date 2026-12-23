@@ -22,9 +22,12 @@ Use the established libraries for the protocol instead of writing your own.
 
 ## Code structure
 
+The server is in `internal/server`, and `ailink mcp`, which connects an AI, in
+`internal/channel`. They share only `internal/wire`.
+
 An API handler decodes the request, sends one command or query through the
-mediator and encodes the answer. The work is in `internal/commands` and
-`internal/queries`, one handler in each file, using golinq directly. There are
+mediator and encodes the answer. The work is in `internal/server/commands`
+and `internal/server/queries`, one handler in each file, using golinq directly. There are
 no repositories and no unit of work of our own. Every handler reads and writes
 through a golinq session. A row that two saves can change has a version.
 

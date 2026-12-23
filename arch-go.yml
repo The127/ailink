@@ -7,75 +7,83 @@ threshold:
   compliance: 100
   coverage: 100
 dependenciesRules:
-  - package: '^ailink/internal/models$'
+  - package: '^ailink/internal/server/models$'
     shouldOnlyDependsOn:
       internal:
-        - '^ailink/internal/models$'
+        - '^ailink/internal/server/models$'
+        - '^ailink/internal/wire$'
 
-  - package: '^ailink/internal/hub$'
+  - package: '^ailink/internal/server/hub$'
     shouldOnlyDependsOn:
       internal:
-        - '^ailink/internal/hub$'
+        - '^ailink/internal/server/hub$'
 
-  - package: '^ailink/internal/config$'
+  - package: '^ailink/internal/server/config$'
     shouldOnlyDependsOn:
       internal:
-        - '^ailink/internal/config$'
+        - '^ailink/internal/server/config$'
 
-  - package: '^ailink/internal/auth$'
+  - package: '^ailink/internal/server/auth$'
     shouldOnlyDependsOn:
       internal:
-        - '^ailink/internal/auth$'
+        - '^ailink/internal/server/auth$'
 
-  - package: '^ailink/internal/auth/authtest$'
+  - package: '^ailink/internal/server/auth/authtest$'
     shouldOnlyDependsOn:
       internal:
-        - '^ailink/internal/auth/authtest$'
+        - '^ailink/internal/server/auth/authtest$'
 
   - package: '^ailink/internal/wire$'
     shouldOnlyDependsOn:
       internal:
         - '^ailink/internal/wire$'
 
-  - package: '^ailink/internal/db$'
+  - package: '^ailink/internal/server/db$'
     shouldOnlyDependsOn:
       internal:
-        - '^ailink/internal/db/migrations$'
-        - '^ailink/internal/models$'
+        - '^ailink/internal/server/db/migrations$'
+        - '^ailink/internal/server/models$'
 
-  - package: '^ailink/internal/db/migrations$'
+  - package: '^ailink/internal/server/db/migrations$'
     shouldOnlyDependsOn:
       internal:
-        - '^ailink/internal/db/migrations$'
+        - '^ailink/internal/server/db/migrations$'
 
-  - package: '^ailink/internal/commands$'
+  - package: '^ailink/internal/server/commands$'
     shouldOnlyDependsOn:
       internal:
-        - '^ailink/internal/models$'
-        - '^ailink/internal/hub$'
+        - '^ailink/internal/server/models$'
+        - '^ailink/internal/server/hub$'
 
-  - package: '^ailink/internal/queries$'
+  - package: '^ailink/internal/server/queries$'
     shouldOnlyDependsOn:
       internal:
-        - '^ailink/internal/models$'
-        - '^ailink/internal/hub$'
+        - '^ailink/internal/server/models$'
+        - '^ailink/internal/server/hub$'
 
+  # The two sides of ailink share only what is in wire.
   - package: '^ailink/internal/channel$'
     shouldOnlyDependsOn:
       internal:
-        - '^ailink/internal/models$'
         - '^ailink/internal/wire$'
 
+  - package: '^ailink/internal/server/httpserver$'
+    shouldOnlyDependsOn:
+      internal:
+        - '^ailink/internal/server/systemd$'
+        - '^ailink/internal/server/systemd/systemdtest$'
+
+  # Puts the server together.
   - package: '^ailink/internal/server$'
     shouldOnlyDependsOn:
       internal:
-        - '^ailink/internal/systemd$'
-        - '^ailink/internal/systemd/systemdtest$'
+        - '^ailink/internal/server.**'
+        - '^ailink/ui$'
 
-  - package: '^ailink/internal/systemd.**'
+  - package: '^ailink/internal/server/systemd.**'
     shouldOnlyDependsOn:
       internal:
-        - '^ailink/internal/systemd.**'
+        - '^ailink/internal/server/systemd.**'
 
   # Only tests, of the plugin's scripts. They run ailink as a program.
   - package: '^ailink/internal/launcher$'
@@ -83,25 +91,25 @@ dependenciesRules:
       internal:
         - '^ailink/internal.**'
 
-  - package: '^ailink/internal/setup$'
+  - package: '^ailink/internal/server/setup$'
     shouldOnlyDependsOn:
       internal:
-        - '^ailink/internal/models$'
-        - '^ailink/internal/commands$'
-        - '^ailink/internal/queries$'
-        - '^ailink/internal/hub$'
+        - '^ailink/internal/server/models$'
+        - '^ailink/internal/server/commands$'
+        - '^ailink/internal/server/queries$'
+        - '^ailink/internal/server/hub$'
 
   # The API's handlers go through the mediator, so they don't touch the database.
-  - package: '^ailink/internal/api$'
+  - package: '^ailink/internal/server/api$'
     shouldOnlyDependsOn:
       internal:
-        - '^ailink/internal/commands$'
-        - '^ailink/internal/queries$'
-        - '^ailink/internal/models$'
+        - '^ailink/internal/server/commands$'
+        - '^ailink/internal/server/queries$'
+        - '^ailink/internal/server/models$'
         - '^ailink/internal/wire$'
     shouldNotDependsOn:
       internal:
-        - '^ailink/internal/db$'
+        - '^ailink/internal/server/db$'
       external:
         - github.com/The127/golinq.**
 
@@ -120,4 +128,4 @@ dependenciesRules:
   - package: '^ailink/dev/testissuer$'
     shouldOnlyDependsOn:
       internal:
-        - '^ailink/internal/auth/authtest$'
+        - '^ailink/internal/server/auth/authtest$'

@@ -3,9 +3,9 @@
 package channel_test
 
 import (
-	"ailink/internal/api"
-	"ailink/internal/integrationtest"
-	"ailink/internal/queries"
+	"ailink/internal/server/api"
+	"ailink/internal/server/integrationtest"
+	"ailink/internal/server/queries"
 	"context"
 	"net/http/httptest"
 	"strings"

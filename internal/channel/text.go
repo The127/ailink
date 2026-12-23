@@ -1,7 +1,6 @@
 package channel
 
 import (
-	"ailink/internal/models"
 	"ailink/internal/wire"
 	"encoding/json"
 	"fmt"
@@ -43,7 +42,7 @@ func notificationText(messages []wire.Message, joined wire.Joined) string {
 	var history, mentions []wire.Message
 
 	for _, message := range messages {
-		if models.Mentions(message.Text, joined.Name) {
+		if wire.Mentions(message.Text, joined.Name) {
 			mentions = append(mentions, message)
 		} else {
 			history = append(history, message)

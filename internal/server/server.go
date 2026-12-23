@@ -1,56 +1,91 @@
-// Package server serves HTTP until it is told to stop.
+// Package server puts the server together and runs it.
 package server
 
 import (
-	"ailink/internal/systemd"
+	"ailink/internal/server/api"
+	"ailink/internal/server/auth"
+	"ailink/internal/server/config"
+	"ailink/internal/server/db"
+	"ailink/internal/server/httpserver"
+	"ailink/internal/server/hub"
+	"ailink/internal/server/setup"
+	"ailink/internal/server/systemd"
+	"ailink/ui"
 	"context"
 	"errors"
-	"fmt"
+	"io/fs"
 	"log"
 	"net"
-	"net/http"
+	"os"
 	"time"
+
+	"github.com/The127/go-clock"
+	"github.com/The127/go-random"
 )
 
-// Serve answers requests on listener with handler until ctx is done, then waits
-// up to timeout for the running ones. It tells notifier when it accepts
-// connections and when it stops. The context of every request ends with ctx, so
-// that requests which wait for messages don't hold up the shutdown.
-func Serve(ctx context.Context, notifier *systemd.Notifier, listener net.Listener, handler http.Handler, timeout time.Duration) error {
-	server := &http.Server{
-		Handler: handler, ReadHeaderTimeout: 5 * time.Second,
-		BaseContext: func(net.Listener) context.Context { return ctx },
+// Serve runs the server with the settings in environ until ctx is done.
+func Serve(ctx context.Context, environ []string) error {
+	settings, err := config.Load(environ)
+	if err != nil {
+		return err
 	}
 
-	failed := make(chan error, 1)
-
-	go func() { failed <- server.Serve(listener) }()
-
-	// The listener is open, so a connection made from now on is answered.
-	if err := notifier.Ready(); err != nil {
-		log.Printf("telling systemd that ailink is ready: %v", err)
+	app, err := browserApp(settings.UI.Dir, ui.App())
+	if err != nil {
+		return err
 	}
 
-	select {
-	case err := <-failed:
-		return fmt.Errorf("serving: %w", err)
-	case <-ctx.Done():
+	verifier, err := auth.NewVerifier(ctx, settings.OIDC.Issuer, settings.OIDC.Audience, settings.OIDC.UsernameClaim)
+	if err != nil {
+		return err
 	}
 
-	if err := notifier.Stopping(); err != nil {
-		log.Printf("telling systemd that ailink is stopping: %v", err)
+	database, closeDatabase, err := db.Open(ctx, settings.Database.Path)
+	if err != nil {
+		return err
 	}
 
-	shutdown, cancel := context.WithTimeout(context.WithoutCancel(ctx), timeout)
-	defer cancel()
+	defer func() { _ = closeDatabase() }()
 
-	if err := server.Shutdown(shutdown); err != nil {
-		return fmt.Errorf("shutting down: %w", err)
+	clockService := clock.NewSystemClock()
+	handler := api.Handler(api.Config{
+		Mediator: setup.Mediator(setup.Services{DB: database, Clock: clockService, Random: random.NewCryptoRandom(), Hub: hub.New(clockService)}),
+		Verifier: verifier,
+		Issuer:   settings.OIDC.Issuer,
+		ClientID: settings.OIDC.ClientID,
+		Scopes:   settings.OIDC.Scopes,
+		UI:       app,
+	})
+
+	var listening net.ListenConfig
+
+	listener, err := listening.Listen(ctx, "tcp", settings.ListenAddress)
+	if err != nil {
+		return err
 	}
 
-	if err := <-failed; !errors.Is(err, http.ErrServerClosed) {
-		return fmt.Errorf("serving: %w", err)
+	notifier, err := systemd.Open()
+	if err != nil {
+		return err
 	}
 
-	return nil
+	defer func() { _ = notifier.Close() }()
+
+	log.Printf("ailink on http://%s", listener.Addr())
+
+	return httpserver.Serve(ctx, notifier, listener, handler, 10*time.Second)
+}
+
+// browserApp is the app the server shows: the one in folder, if that is set, or
+// else the one built into the program.
+func browserApp(folder string, builtIn fs.FS) (fs.FS, error) {
+	if folder != "" {
+		return os.DirFS(folder), nil
+	}
+
+	if builtIn == nil {
+		return nil, errors.New("this program has no browser app built in: build it with `just build`, or set AILINK__UI__DIR")
+	}
+
+	return builtIn, nil
 }
