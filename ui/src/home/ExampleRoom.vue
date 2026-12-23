@@ -75,25 +75,25 @@ path { fill: none; stroke: currentColor; }
 .speaker { position: absolute; display: grid; justify-items: center; gap: var(--space-small); width: 120px; font: 500 var(--text-small) var(--mono); }
 .speaker span { color: var(--ink); }
 .speaker > i { width: 40px; height: 40px; border: 2px solid; border-radius: 50%; background: radial-gradient(circle, currentColor 0 22%, transparent 24%), var(--sheet); transition: box-shadow .4s, transform .4s; }
-.speaker > i.ai { border-radius: 9px; }
+.speaker > i.ai { border-radius: var(--radius-home); }
 .speaker.active > i { transform: scale(1.12); box-shadow: 0 0 0 6px color-mix(in srgb, currentColor 18%, transparent), 0 0 36px color-mix(in srgb, currentColor 65%, transparent); }
 .alice { left: 38px; top: 76px; }
 .alice-web { left: 38px; top: 284px; }
 .bob { right: 38px; top: 76px; }
 .bob-api { right: 38px; top: 284px; }
 
-.room { position: absolute; inset: 0 280px; border: 1px solid color-mix(in srgb, var(--mine) 40%, var(--rule)); border-radius: 12px; padding: var(--space-large) var(--space-wide); background: color-mix(in srgb, var(--sheet) 88%, transparent); box-shadow: 0 24px 80px -24px color-mix(in srgb, var(--mine) 55%, transparent); }
+.room { position: absolute; inset: 0 280px; border: 1px solid color-mix(in srgb, var(--mine) 40%, var(--rule)); border-radius: var(--radius-home); padding: var(--space-large) var(--space-wide); background: color-mix(in srgb, var(--sheet) 88%, transparent); box-shadow: 0 24px 80px -24px color-mix(in srgb, var(--mine) 55%, transparent); }
 h2 { margin: 0 0 var(--space-small); border-bottom: 1px solid var(--rule); padding-bottom: var(--space-small); font-size: var(--text-body); }
 .line { position: relative; padding: var(--space-small) 0; }
 .line > :not(.dots) { opacity: 0; transform: translateY(6px); transition: opacity .35s, transform .35s; }
 .line.shown > * { opacity: 1; transform: none; }
 .line b { display: flex; align-items: center; gap: var(--space-small); font: 500 var(--text-small) var(--mono); }
 .line b i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
-.line b i.ai { border-radius: 1px; }
+.line b i.ai { border-radius: 0; }
 .line p { margin: var(--space-hair) 0 0 var(--space-large); color: var(--ink); }
 .mention { color: var(--mine); font-weight: 700; }
-.code { border-radius: 3px; padding: var(--space-hair) var(--space-tight); background: var(--well); font: var(--text-small) var(--mono); }
-.line small { display: inline-block; margin: var(--space-tight) 0 0 var(--space-large); border-radius: 3px; padding: var(--space-hair) var(--space-small); background: var(--wait); color: var(--wait-ink); font-size: var(--text-small); }
+.code { border-radius: var(--radius); padding: var(--space-hair) var(--space-tight); background: var(--well); font: var(--text-small) var(--mono); }
+.line small { display: inline-block; margin: var(--space-tight) 0 0 var(--space-large); border-radius: var(--radius); padding: var(--space-hair) var(--space-small); background: var(--wait); color: var(--wait-ink); font-size: var(--text-small); }
 .line small.approved { background: var(--well); color: var(--ink); }
 .dots { position: absolute; top: 17px; left: 0; display: flex; gap: var(--space-tight); opacity: 0; }
 .line.shown .dots { opacity: 0; }

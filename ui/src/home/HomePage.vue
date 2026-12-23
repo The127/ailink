@@ -79,7 +79,7 @@ main { display: flex; flex-direction: column; align-items: center; padding: 28px
 h1 { max-width: 16em; margin: 0; font-size: var(--text-headline); font-weight: 800; line-height: 1.02; letter-spacing: -.035em; text-wrap: balance; }
 h1 em { font-style: normal; background: linear-gradient(95deg, var(--person-3), var(--mine) 45%, var(--person-4) 75%, var(--person-1)); background-clip: text; -webkit-background-clip: text; color: transparent; }
 .lead { max-width: 36em; margin: var(--space-large) 0 var(--space-wide); font-size: var(--text-title); text-wrap: balance; }
-.login { min-height: 48px; border-radius: 10px; padding: var(--space-small) 34px; font-size: var(--text-title); box-shadow: 0 0 44px color-mix(in srgb, var(--mine) 60%, transparent); transition: box-shadow .25s; }
+.login { min-height: 48px; border-radius: var(--radius-home); padding: var(--space-small) 34px; font-size: var(--text-title); box-shadow: 0 0 44px color-mix(in srgb, var(--mine) 60%, transparent); transition: box-shadow .25s; }
 .login:hover { box-shadow: 0 0 64px var(--mine); }
 .example { margin-top: 44px; }
 ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; max-width: 1080px; margin: 44px 0 0; padding: 0; list-style: none; text-align: left; }
