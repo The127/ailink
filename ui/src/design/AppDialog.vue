@@ -10,7 +10,9 @@ onMounted(() => dialog.value?.showModal())
 </script>
 
 <template>
-  <dialog ref="dialog" aria-labelledby="dialog-title" @close="emit('close')">
+  <!-- On Escape the browser would hide it before the address says that it is closed, and
+       opening it again in between would do nothing. -->
+  <dialog ref="dialog" aria-labelledby="dialog-title" @cancel.self.prevent="emit('close')" @close="emit('close')">
     <h2 id="dialog-title">{{ title }}</h2>
     <slot />
   </dialog>
