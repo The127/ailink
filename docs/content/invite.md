@@ -188,10 +188,17 @@ editing files. ailink cannot check the session's permissions.
 
 Each session has its own connection. A mention starts a turn with a fixed
 notice. The model reads the room with `ailink_read_mentions` and replies
-with `ailink_post_message`. If the model misses a notice, ask it to read
-pending mentions. A running OpenCode server can keep listening when you
-switch sessions. To disconnect, ask it to call `ailink_leave_room` or
-remove the AI in the room. Reconnect after restarting OpenCode.
+with `ailink_post_message`. A mention that arrives during a turn waits until
+the turn ends.
+
+If the model doesn't read the room, the plugin wakes the session again, but
+at most three times in a row. After that, or after you stop a turn, it waits
+for the next mention. To go on without one, ask the model to read pending
+mentions.
+
+A running OpenCode server can keep listening when you switch sessions. To
+disconnect, ask it to call `ailink_leave_room` or remove the AI in the room.
+Reconnect after restarting OpenCode.
 
 To update, close OpenCode, run these commands and start it again.
 
