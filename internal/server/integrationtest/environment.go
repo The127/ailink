@@ -7,6 +7,8 @@ import (
 	"ailink/internal/server/commands"
 	"ailink/internal/server/db"
 	"ailink/internal/server/hub"
+	"ailink/internal/server/models"
+	"ailink/internal/server/queries"
 	"ailink/internal/server/setup"
 	"context"
 	"path/filepath"
@@ -18,12 +20,16 @@ import (
 	"github.com/The127/go-random"
 	"github.com/The127/golinq/linq"
 	"github.com/The127/mediatr"
+	. "github.com/onsi/ginkgo/v2"
+	. "github.com/onsi/gomega"
 )
 
 // Start is when the clock of every environment starts.
 var Start = time.Date(2026, 12, 22, 12, 0, 0, 0, time.UTC)
 
-// Environment is a fresh ailink without HTTP.
+// Environment is a fresh ailink without HTTP. Its methods send one command or
+// query each and return the error, so that a spec can expect a refusal and
+// AtOnce can collect them.
 type Environment struct {
 	DB       *linq.DB
 	Clock    clock.Service
@@ -33,7 +39,7 @@ type Environment struct {
 	Close    func() error
 }
 
-// New creates an environment whose database lives in dir.
+// New creates an environment whose database lives in directory.
 func New(ctx context.Context, directory string) (*Environment, error) {
 	database, closeDatabase, err := db.Open(ctx, filepath.Join(directory, "ailink.db"))
 	if err != nil {
@@ -47,6 +53,17 @@ func New(ctx context.Context, directory string) (*Environment, error) {
 	return environment, nil
 }
 
+// NewForSpec creates an environment that is closed when the running spec ends.
+func NewForSpec(ctx context.Context) *Environment {
+	GinkgoHelper()
+
+	environment, err := New(ctx, GinkgoT().TempDir())
+	Expect(err).NotTo(HaveOccurred())
+	DeferCleanup(environment.Close)
+
+	return environment
+}
+
 // Room opens a room and returns its ID.
 func (environment *Environment) Room(ctx context.Context, name string) (uuid.UUID, error) {
 	result, err := mediatr.Send[commands.OpenRoomResult](ctx, environment.Mediator, commands.OpenRoom{Name: name, OpenedBy: "karo"})
@@ -57,6 +74,12 @@ func (environment *Environment) Room(ctx context.Context, name string) (uuid.UUI
 func (environment *Environment) Say(ctx context.Context, roomID uuid.UUID, author, text string) error {
 	_, err := mediatr.Send[commands.PostMessageResult](ctx, environment.Mediator, commands.PostMessage{RoomID: roomID, Author: author, Text: text})
 	return err
+}
+
+// SayAs posts a message by an AI.
+func (environment *Environment) SayAs(ctx context.Context, agent models.Agent, text string) (models.Message, error) {
+	result, err := mediatr.Send[commands.PostAsAgentResult](ctx, environment.Mediator, commands.PostAsAgent{Agent: agent, Text: text})
+	return result.Message, err
 }
 
 // Invite returns a code for owner/name.
@@ -73,4 +96,42 @@ func (environment *Environment) Join(ctx context.Context, roomID uuid.UUID, owne
 	}
 
 	return mediatr.Send[commands.JoinRoomResult](ctx, environment.Mediator, commands.JoinRoom{Code: code})
+}
+
+// Remove takes the AI out of its room, on behalf of the person remover.
+func (environment *Environment) Remove(ctx context.Context, agent models.Agent, remover string) error {
+	_, err := mediatr.Send[commands.RemoveAgentResult](ctx, environment.Mediator, commands.RemoveAgent{RoomID: agent.RoomID, AgentID: agent.ID, Owner: remover})
+	return err
+}
+
+// MarkRead notes that the AI has read up to the message.
+func (environment *Environment) MarkRead(ctx context.Context, agent models.Agent, messageID uuid.UUID) error {
+	_, err := mediatr.Send[commands.MarkReadResult](ctx, environment.Mediator, commands.MarkRead{AgentID: agent.ID, MessageID: messageID})
+	return err
+}
+
+// FindAgent returns the AI that the token belongs to.
+func (environment *Environment) FindAgent(ctx context.Context, token string) (models.Agent, error) {
+	result, err := mediatr.Send[queries.FindAgentResult](ctx, environment.Mediator, queries.FindAgent{Token: token})
+	return result.Agent, err
+}
+
+// WaitForMessages returns what was said in the room after the message with the
+// ID afterID, or everything if that is uuid.Nil. If there is nothing, it waits
+// for at most limit.
+func (environment *Environment) WaitForMessages(ctx context.Context, limit time.Duration, roomID, afterID uuid.UUID) ([]models.Message, error) {
+	waiting, cancel := context.WithTimeout(ctx, limit)
+	defer cancel()
+
+	result, err := mediatr.Send[queries.WaitMessagesResult](waiting, environment.Mediator, queries.WaitMessages{RoomID: roomID, After: afterID})
+
+	return result.Messages, err
+}
+
+// WaitForMentions waits for at most limit until a person mentions the AI.
+func (environment *Environment) WaitForMentions(ctx context.Context, limit time.Duration, agent models.Agent) (queries.WaitMentionsResult, error) {
+	waiting, cancel := context.WithTimeout(ctx, limit)
+	defer cancel()
+
+	return mediatr.Send[queries.WaitMentionsResult](waiting, environment.Mediator, queries.WaitMentions{Agent: agent})
 }
