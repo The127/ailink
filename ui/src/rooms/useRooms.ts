@@ -3,7 +3,7 @@ import { useApi } from '../api'
 
 const roomsKey = ['rooms']
 
-// The list is read again and again, so that rooms others open show up.
+// The list is read again and again, so that rooms others open or close show up.
 export function useRooms() {
   const api = useApi()
   return useQuery({ queryKey: roomsKey, queryFn: () => api.rooms(), refetchInterval: 5000 })
@@ -16,5 +16,16 @@ export function useOpenRoom() {
   return useMutation({
     mutationFn: (name: string) => api.openRoom(name),
     onSuccess: () => queries.invalidateQueries({ queryKey: roomsKey }),
+  })
+}
+
+// It closes the room or opens it again, and is done once the list says so. The
+// list is read again also after a failure, because the room may have changed.
+export function useCloseRoom() {
+  const api = useApi()
+  const queries = useQueryClient()
+  return useMutation({
+    mutationFn: ({ roomId, closed }: { roomId: string; closed: boolean }) => (closed ? api.closeRoom(roomId) : api.reopenRoom(roomId)),
+    onSettled: () => queries.invalidateQueries({ queryKey: roomsKey }),
   })
 }

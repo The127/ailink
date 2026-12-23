@@ -57,6 +57,12 @@ func TestADatabaseWithNumbersKeepsItsDataWithUUIDs(t *testing.T) {
 	login, upload := rooms[1], rooms[0]
 	assert.Equal(t, "login fails", login.Name, "the older room sorts last")
 	assert.Equal(t, byte(7), login.ID.Version())
+
+	for _, room := range rooms {
+		assert.Nil(t, room.ClosedBy, "%s is open", room.Name)
+		assert.Nil(t, room.ClosedAt, "%s is open", room.Name)
+	}
+
 	stamp, err := uuid.TimestampFromV7(login.ID)
 	require.NoError(t, err)
 	opened, err := stamp.Time()
@@ -137,6 +143,43 @@ func TestAISessionsSurviveTheWayBackAndForthAgain(t *testing.T) {
 		"SELECT s.token_hash, s.last_read_position FROM agents a JOIN agent_sessions s ON s.id = a.session_id").Scan(&tokenHash, &lastReadPosition))
 	assert.Equal(t, "token-hash", tokenHash)
 	assert.Equal(t, 4, lastReadPosition)
+}
+
+func TestRoomsSurviveTheWayBackAndForthAgain(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	path := filepath.Join(t.TempDir(), "ailink.db")
+	before, err := os.ReadFile("testdata/before_uuids.sql")
+	require.NoError(t, err)
+	connection, err := sql.Open("sqlite", "file:"+path+"?_pragma=foreign_keys(1)")
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = connection.Close() })
+	connection.SetMaxOpenConns(1)
+	_, err = connection.ExecContext(t.Context(), string(before))
+	require.NoError(t, err)
+
+	migrator := migrate.NewMigrator(connection, sqlite.Dialect{}, migrate.Registered())
+	require.NoError(t, migrator.Update(t.Context(), "20261223155920_add_room_closing"))
+	_, err = connection.ExecContext(t.Context(), "UPDATE rooms SET closed_by = 'sam', closed_at = opened_at WHERE name = 'login fails'")
+	require.NoError(t, err)
+
+	// act
+	errBack := migrator.Update(t.Context(), "20261223134023_add_ignored_questions")
+	errForth := migrator.Update(t.Context(), "20261223155920_add_room_closing")
+
+	// assert
+	require.NoError(t, errBack)
+	require.NoError(t, errForth)
+
+	var openRooms, messagesInRooms int
+
+	require.NoError(t, connection.QueryRowContext(t.Context(),
+		"SELECT count(*) FROM rooms WHERE closed_by IS NULL AND closed_at IS NULL AND version = 0").Scan(&openRooms))
+	assert.Equal(t, 2, openRooms, "the older version can't keep that a room was closed, so both are open")
+	require.NoError(t, connection.QueryRowContext(t.Context(),
+		"SELECT count(*) FROM messages m JOIN rooms r ON r.id = m.room_id").Scan(&messagesInRooms))
+	assert.Equal(t, 6, messagesInRooms, "every message is still in its room")
 }
 
 // split tells the events from what was said.

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Room } from '../api'
 import { AppCount } from '../design'
-import { whenOpened } from './whenOpened'
+import { whenOpened } from './roomHistory'
 
 // With replace, the back button skips the address the list was opened from.
 defineProps<{ rooms: Room[]; waiting: Map<string, number>; currentId?: string; replace?: boolean }>()

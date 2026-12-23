@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { RoomAgents, useAgents } from '../agents'
 import { useLoadProblem } from '../api'
 import { AppButton, AppCount, AppDrawer, useAddress, useNarrowScreen } from '../design'
-import { FindRoomDialog, NewRoomDialog, useRooms, whenOpened } from '../rooms'
+import { FindRoomDialog, NewRoomDialog, RoomHeader, useRooms } from '../rooms'
 import { RoomThread, useQuestions } from '../thread'
 import RoomsPanel from './RoomsPanel.vue'
 import { useFindShortcut } from './useFindShortcut'
@@ -75,18 +75,14 @@ function show(roomId: string) {
     </div>
     <main>
       <template v-if="current">
-        <header>
-          <div class="title">
-            <h1>{{ current.name }}</h1>
-            <p>{{ whenOpened(current) }}</p>
-          </div>
+        <RoomHeader :key="current.id" :room="current">
           <template v-if="narrow">
             <AppButton look="quiet" @click="openDrawer('rooms')">
               Rooms <AppCount :count="waitingElsewhere" label="waiting for you in other rooms" />
             </AppButton>
             <AppButton look="quiet" @click="openDrawer('agents')">AIs</AppButton>
           </template>
-        </header>
+        </RoomHeader>
         <RoomThread :room-id="current.id" :me="me" :agents="agents ?? []" :questions="questions ?? []" />
       </template>
       <p v-else-if="rooms" class="nothing">
@@ -114,10 +110,6 @@ function show(roomId: string) {
 .column { display: flex; min-height: 0; border-right: 1px solid var(--rule); }
 aside { border-left: 1px solid var(--rule); overflow: auto; }
 main { display: flex; flex-direction: column; min-height: 0; background: var(--sheet); }
-header { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--rule); padding: 12px 24px; }
-.title { flex: 1; min-width: 0; }
-h1 { margin: 0; font-size: 19px; letter-spacing: -.01em; overflow-wrap: anywhere; }
-header p { margin: 0; color: var(--faded); font-size: 13px; }
 .nothing { color: var(--faded); padding: 24px; }
 .narrow { display: flex; flex-direction: column; }
 .narrow main { flex: 1; }
@@ -125,8 +117,4 @@ header p { margin: 0; color: var(--faded); font-size: 13px; }
 /* Below the rooms there is only a hint. */
 .narrow .column + main { flex: none; }
 .narrow .nothing { margin: 0; padding: 12px 18px; }
-.narrow header { padding: 8px 12px 8px 16px; }
-.narrow h1 { font-size: 17px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.narrow header p { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.narrow header button { min-height: 44px; }
 </style>

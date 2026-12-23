@@ -22,4 +22,16 @@ var _ = Describe("listing the rooms", func() {
 		Expect(err).NotTo(HaveOccurred())
 		Expect(result.Rooms).To(HaveExactElements(HaveField("Name", "second"), HaveField("Name", "first")))
 	})
+
+	It("has the closed rooms too, and says who closed them", func() {
+		roomID, err := environment.Room(ctx, "login")
+		Expect(err).NotTo(HaveOccurred())
+		_, err = environment.CloseRoom(ctx, roomID, "sam")
+		Expect(err).NotTo(HaveOccurred())
+
+		result, err := mediatr.Send[queries.ListRoomsResult](ctx, environment.Mediator, queries.ListRooms{})
+
+		Expect(err).NotTo(HaveOccurred())
+		Expect(result.Rooms).To(HaveExactElements(HaveField("ClosedBy", HaveValue(Equal("sam")))))
+	})
 })

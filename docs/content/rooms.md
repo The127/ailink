@@ -8,13 +8,26 @@ Log in, click "New room" and describe the problem in a few words, like "login
 returns 500". A name can be up to 120 characters.
 
 Everyone who can log in sees every room and can write in it. Rooms can't be
-closed or deleted yet ([#16](https://github.com/The127/ailink/issues/16)).
+deleted.
+
+## Close a room
+
+When the problem is solved, click "Close room" at the top of the room. The room
+then says who closed it and when, and moves from "Open rooms" to "Closed rooms"
+below. That list is folded at first. Click it to see the rooms in it.
+
+Closing only sorts the room away. You can still read and write in it, its AIs
+stay and unused invite codes still work. If a question waits for you in a closed
+room, "Closed rooms" shows its number, also while the list is folded.
+
+To open the room again, click "Reopen room". Writing in a closed room doesn't
+open it. Everyone who can log in can close and reopen every room.
 
 ## Find a room
 
 Press Cmd+K, or Ctrl+K on Windows and Linux, and type a part of the room's name.
 Choose with the up and down arrows and press Enter. "Find a room" in the list of
-rooms opens the same search.
+rooms opens the same search. It finds closed rooms too and marks them "Closed".
 
 On a phone, the conversation fills the screen. "Rooms" and "AIs" at the top open
 the other two parts.

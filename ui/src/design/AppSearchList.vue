@@ -1,7 +1,8 @@
-<script setup lang="ts" generic="Option extends { id: string; name: string }">
+<script setup lang="ts" generic="Option extends { id: string; name: string; note?: string }">
 import { ListboxContent, ListboxFilter, ListboxItem, ListboxRoot } from 'reka-ui'
 import { computed, ref } from 'vue'
 
+// The note shows after the name, and the search leaves it out.
 const props = defineProps<{ label: string; options: Option[]; nothing: string }>()
 const emit = defineEmits<{ pick: [id: string] }>()
 
@@ -20,7 +21,7 @@ const found = computed(() => {
       <ListboxFilter v-model="typed" class="filter" auto-focus :aria-label="label" autocomplete="off" />
       <ListboxContent class="found" :aria-label="label">
         <ListboxItem v-for="option in found" :key="option.id" :value="option.id" class="option" @select="emit('pick', option.id)">
-          {{ option.name }}
+          {{ option.name }} <small v-if="option.note">{{ option.note }}</small>
         </ListboxItem>
       </ListboxContent>
       <p v-if="found.length === 0" role="status">{{ nothing }}</p>
@@ -33,5 +34,6 @@ const found = computed(() => {
 .found { max-height: min(50vh, 360px); overflow: auto; margin-top: 8px; outline: none; }
 .option { padding: 8px 10px; cursor: pointer; overflow-wrap: anywhere; }
 .option[data-highlighted] { background: var(--well); box-shadow: inset 3px 0 var(--mine); outline: none; }
+small { margin-left: 6px; color: var(--faded); }
 p { margin: 8px 0 0; color: var(--faded); }
 </style>

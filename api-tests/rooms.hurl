@@ -8,6 +8,7 @@ room: jsonpath "$.id"
 [Asserts]
 jsonpath "$.name" == "login fails"
 jsonpath "$.openedBy" == "karo"
+jsonpath "$.closedBy" not exists
 
 # it shows in the list
 GET {{url}}/api/rooms
@@ -15,6 +16,55 @@ Authorization: Bearer {{sam_token}}
 HTTP 200
 [Asserts]
 jsonpath "$[*].id" contains "{{room}}"
+
+# anyone can close a room
+POST {{url}}/api/rooms/{{room}}/closed
+Authorization: Bearer {{sam_token}}
+HTTP 200
+[Captures]
+closed_at: jsonpath "$.closedAt"
+[Asserts]
+jsonpath "$.id" == "{{room}}"
+jsonpath "$.closedBy" == "sam"
+
+# closing it again keeps who closed it first and when
+POST {{url}}/api/rooms/{{room}}/closed
+Authorization: Bearer {{karo_token}}
+HTTP 200
+[Asserts]
+jsonpath "$.closedBy" == "sam"
+jsonpath "$.closedAt" == "{{closed_at}}"
+
+# a closed room is still in the list
+GET {{url}}/api/rooms
+Authorization: Bearer {{karo_token}}
+HTTP 200
+[Asserts]
+jsonpath "$[?(@.id == '{{room}}')].closedBy" == "sam"
+
+# opening it again forgets who closed it
+DELETE {{url}}/api/rooms/{{room}}/closed
+Authorization: Bearer {{karo_token}}
+HTTP 200
+[Asserts]
+jsonpath "$.id" == "{{room}}"
+jsonpath "$.closedBy" not exists
+jsonpath "$.closedAt" not exists
+
+# opening an open room changes nothing
+DELETE {{url}}/api/rooms/{{room}}/closed
+Authorization: Bearer {{karo_token}}
+HTTP 200
+
+# closing a room that isn't there
+POST {{url}}/api/rooms/01a3f2c0-0000-7000-8000-000000000999/closed
+Authorization: Bearer {{karo_token}}
+HTTP 404
+
+# opening a room that isn't there
+DELETE {{url}}/api/rooms/01a3f2c0-0000-7000-8000-000000000999/closed
+Authorization: Bearer {{karo_token}}
+HTTP 404
 
 # the author comes from the login, not from the body
 POST {{url}}/api/rooms/{{room}}/messages

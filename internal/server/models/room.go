@@ -12,4 +12,8 @@ type Room struct {
 	Name     string
 	OpenedBy string
 	OpenedAt time.Time
+	// ClosedBy and ClosedAt are nil while the room is open.
+	ClosedBy *string
+	ClosedAt *time.Time
+	Version  int
 }
