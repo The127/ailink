@@ -1,3 +1,5 @@
+import { isAgentName, ownerOf } from '../api'
+
 export interface Piece {
   text: string
   mention?: 'mine' | 'other'
@@ -12,8 +14,7 @@ export function splitMentions(text: string, me: string): Piece[] {
     .map((part, i): Piece => {
       // split puts what the pattern captured at the odd places.
       if (i % 2 === 0) return { text: part }
-      const owner = part.slice(1).split('/')[0]
-      return { text: part, mention: owner === me ? 'mine' : 'other' }
+      return { text: part, mention: ownerOf(part.slice(1)) === me ? 'mine' : 'other' }
     })
     .filter((piece) => piece.text !== '')
 }
@@ -21,10 +22,10 @@ export function splitMentions(text: string, me: string): Piece[] {
 // The AIs of `me` that another AI asks in this text. The server decides whether
 // such an AI is in the room.
 export function askedOfMine(author: string, text: string, me: string): string[] {
-  if (!author.includes('/')) return []
+  if (!isAgentName(author)) return []
   const names = splitMentions(text, me)
     .filter((piece) => piece.mention === 'mine')
     .map((piece) => piece.text.slice(1))
-    .filter((name) => name.includes('/') && name !== author)
+    .filter((name) => isAgentName(name) && name !== author)
   return [...new Set(names)]
 }

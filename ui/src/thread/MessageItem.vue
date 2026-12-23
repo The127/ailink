@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import type { Message } from '../api'
+import { isAgentName, nameWithoutOwner, type Message } from '../api'
+import { AppButton } from '../design'
+import { authorColour } from './authorColour'
 import MessageText from './MessageText.vue'
-import { AppButton, personColour } from '../design'
 
 const props = defineProps<{
   message: Message
@@ -19,7 +20,7 @@ async function letAnswer(agent: string) {
   problem.value = ''
   busy.value = true
   try {
-    await props.approve(props.message.id, agent.split('/')[1])
+    await props.approve(props.message.id, nameWithoutOwner(agent))
   } catch (error) {
     problem.value = `Not approved: ${(error as Error).message}`
   } finally {
@@ -31,8 +32,8 @@ const time = computed(() => new Date(props.message.sentAt).toLocaleTimeString('e
 </script>
 
 <template>
-  <article :style="{ '--who': personColour(message.author, me) }">
-    <div :class="['who', { ai: message.author.includes('/') }]">
+  <article :style="{ '--who': authorColour(message.author, me) }">
+    <div :class="['who', { ai: isAgentName(message.author) }]">
       <b>{{ message.author }}</b>
       <time :datetime="message.sentAt">{{ time }}</time>
     </div>

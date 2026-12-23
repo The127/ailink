@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { Agent } from '../api'
+import { agentFullName, type Agent } from '../api'
 import { personColour } from '../design'
 
 const props = defineProps<{ agents: Agent[]; me: string }>()
@@ -15,7 +15,7 @@ const owners = computed(() => [...new Set([props.me, ...props.agents.map((agent)
     <ul>
       <li v-for="agent in agents.filter((a) => a.owner === owner)" :key="agent.id" :class="{ gone: !agent.connected }">
         <i aria-hidden="true" />
-        <span>{{ agent.owner }}/{{ agent.name }}</span>
+        <span>{{ agentFullName(agent) }}</span>
         <button v-if="owner === me" type="button" data-remove @click="$emit('remove', agent.id)">Remove</button>
         <small>
           {{ agent.connected ? 'Listening' : 'Not connected' }}

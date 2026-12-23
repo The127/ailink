@@ -1,4 +1,4 @@
-import type { Agent } from '../api'
+import { agentFullName, type Agent } from '../api'
 
 export interface Suggestion {
   name: string
@@ -17,8 +17,8 @@ export function mentionAt(text: string, caret: number): { start: number; typed: 
 export function suggestionsFor(agents: Agent[], typed: string): Suggestion[] {
   const start = typed.toLowerCase()
   const found = agents
-    .filter((agent) => `${agent.owner}/${agent.name}`.toLowerCase().startsWith(start) || agent.name.startsWith(start))
-    .map((agent) => ({ name: `${agent.owner}/${agent.name}`, connected: agent.connected }))
+    .filter((agent) => agentFullName(agent).toLowerCase().startsWith(start) || agent.name.startsWith(start))
+    .map((agent) => ({ name: agentFullName(agent), connected: agent.connected }))
     .sort((a, b) => Number(b.connected) - Number(a.connected) || a.name.localeCompare(b.name))
   // A name that is typed in full leaves nothing to suggest.
   return found.length === 1 && found[0].name.toLowerCase() === start ? [] : found

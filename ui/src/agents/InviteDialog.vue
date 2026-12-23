@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import type { Agent, Invite } from '../api'
+import { agentFullName, type Agent, type Invite } from '../api'
 import { AppButton, AppDialog } from '../design'
 import ClaudeSetup from './ClaudeSetup.vue'
 
@@ -15,7 +15,7 @@ const problem = ref('')
 // An AI that is invited again may still count as connected from its old session.
 const wasThere = ref(false)
 
-const fullName = computed(() => `${props.me}/${name.value}`)
+const fullName = computed(() => agentFullName({ owner: props.me, name: name.value }))
 const isThere = () => props.agents.some((a) => a.owner === props.me && a.name === name.value && a.connected)
 const joined = computed(() => !wasThere.value && isThere())
 const title = computed(() => {
