@@ -28,9 +28,9 @@ func Open(ctx context.Context, path string) (database *linq.DB, closeDatabase fu
 
 	err = models.ConfigureModel(database)
 	if err == nil {
-		// Finds mapping mistakes now, not at the first query of a type.
-		err = database.Validate(linq.EntityOf[models.Room](), linq.EntityOf[models.Message](),
-			linq.EntityOf[models.Invite](), linq.EntityOf[models.Agent]())
+		// Checks the mapping of every entity in the model, so that a mistake shows
+		// now and not at the first query of a type.
+		_, err = database.Snapshot()
 	}
 
 	if err == nil {
