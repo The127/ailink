@@ -183,40 +183,58 @@ func (roomSession *session) postMessage(ctx context.Context, _ *mcp.CallToolRequ
 	return textResult("posted"), nil, nil
 }
 
-func (roomSession *session) forwardMentions(ctx context.Context, room roomClient, joined wire.Joined) {
+// forwardMentions passes on what mentions the session, until it is removed or
+// joins another room.
+func (roomSession *session) forwardMentions(ctx context.Context, client roomClient, joined wire.Joined) {
 	lastSeen := uuid.Nil
+
 	for ctx.Err() == nil {
-		messages, err := room.mentions(ctx, lastSeen)
-		if errors.Is(err, errRemoved) {
-			if err := roomSession.notify(ctx, "You were removed from the room, or another session took your place."); err != nil {
-				log.Printf("telling the session that it was removed: %v", err)
-			}
+		newLastSeen, err := roomSession.forwardNewMentions(ctx, client, joined, lastSeen)
 
+		switch {
+		case errors.Is(err, errRemoved):
+			roomSession.tellRemoved(ctx)
 			return
-		}
-
-		if err == nil && len(messages) > 0 {
-			err = roomSession.notify(ctx, notificationText(messages, joined))
-		}
-
-		if err != nil {
-			if ctx.Err() != nil {
-				return
-			}
-
+		case ctx.Err() != nil:
+			return
+		case err != nil:
 			log.Printf("forwarding mentions: %v", err)
-
-			select {
-			case <-time.After(retryDelay):
-			case <-ctx.Done():
-			}
-
-			continue
+			waitBeforeRetry(ctx)
+		default:
+			lastSeen = newLastSeen
 		}
+	}
+}
 
-		if len(messages) > 0 {
-			lastSeen = messages[len(messages)-1].ID
-		}
+// forwardNewMentions waits for messages after lastSeen and returns the last one
+// that the session got. After an error the caller asks for the same ones again.
+func (roomSession *session) forwardNewMentions(ctx context.Context, client roomClient, joined wire.Joined, lastSeen uuid.UUID) (uuid.UUID, error) {
+	messages, err := client.mentions(ctx, lastSeen)
+	if err != nil {
+		return lastSeen, err
+	}
+
+	if len(messages) == 0 {
+		return lastSeen, nil
+	}
+
+	if err := roomSession.notify(ctx, notificationText(messages, joined)); err != nil {
+		return lastSeen, err
+	}
+
+	return messages[len(messages)-1].ID, nil
+}
+
+func (roomSession *session) tellRemoved(ctx context.Context) {
+	if err := roomSession.notify(ctx, "You were removed from the room, or another session took your place."); err != nil {
+		log.Printf("telling the session that it was removed: %v", err)
+	}
+}
+
+func waitBeforeRetry(ctx context.Context) {
+	select {
+	case <-time.After(retryDelay):
+	case <-ctx.Done():
 	}
 }
 
