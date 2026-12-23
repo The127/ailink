@@ -91,7 +91,7 @@ generator. Its settings are in `ui/openapi-ts.config.ts`, and
 | `internal/server/db` | The database and its migrations |
 | `internal/server/auth` | Checking who a login token belongs to |
 | `internal/server/config` | The settings |
-| `internal/server/hub` | Waking the requests that wait for messages |
+| `internal/server/hub` | Waking the requests that wait for news in a room |
 | `internal/server/httpserver` | Serving HTTP until the process is told to stop |
 | `internal/server/systemd` | Telling systemd that the server is ready |
 | `internal/channel` | `ailink mcp` |

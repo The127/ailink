@@ -21,31 +21,61 @@ type Hub struct {
 	clock clock.Service
 
 	mutex     sync.Mutex
-	changed   chan struct{}
+	listeners map[uuid.UUID]map[chan struct{}]struct{} // by room
 	lastHeard map[uuid.UUID]time.Time
 }
 
 // New returns a hub that reads the time from the clock.
 func New(clock clock.Service) *Hub {
-	return &Hub{clock: clock, changed: make(chan struct{}), lastHeard: map[uuid.UUID]time.Time{}}
+	return &Hub{
+		clock:     clock,
+		listeners: map[uuid.UUID]map[chan struct{}]struct{}{},
+		lastHeard: map[uuid.UUID]time.Time{},
+	}
 }
 
-// Changed returns a channel that closes at the next Announce. Take it before
-// reading, so that a change in between is not missed.
-func (hub *Hub) Changed() <-chan struct{} {
+// Listen returns a channel that gets a value after every Announce for the room.
+// Changes that come while the last one is still in the channel count as one. Call
+// Listen before reading, so that a change in between is not missed, and
+// stopListening when done.
+func (hub *Hub) Listen(roomID uuid.UUID) (changed <-chan struct{}, stopListening func()) {
 	hub.mutex.Lock()
 	defer hub.mutex.Unlock()
 
-	return hub.changed
+	listener := make(chan struct{}, 1)
+
+	if hub.listeners[roomID] == nil {
+		hub.listeners[roomID] = map[chan struct{}]struct{}{}
+	}
+
+	hub.listeners[roomID][listener] = struct{}{}
+
+	return listener, func() { hub.forgetListener(roomID, listener) }
 }
 
-// Announce wakes everyone who waits for a change.
-func (hub *Hub) Announce() {
+func (hub *Hub) forgetListener(roomID uuid.UUID, listener chan struct{}) {
 	hub.mutex.Lock()
 	defer hub.mutex.Unlock()
 
-	close(hub.changed)
-	hub.changed = make(chan struct{})
+	delete(hub.listeners[roomID], listener)
+
+	if len(hub.listeners[roomID]) == 0 {
+		delete(hub.listeners, roomID)
+	}
+}
+
+// Announce wakes everyone who listens to the room.
+func (hub *Hub) Announce(roomID uuid.UUID) {
+	hub.mutex.Lock()
+	defer hub.mutex.Unlock()
+
+	for listener := range hub.listeners[roomID] {
+		select {
+		case listener <- struct{}{}:
+		default:
+			// It has not taken the last change yet, so it will read this one with it.
+		}
+	}
 }
 
 // Heard notes that the session is listening now.

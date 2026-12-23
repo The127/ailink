@@ -10,7 +10,8 @@
 ## How a question reaches an AI
 
 1. Sam writes `@sam/web why is the build red?` in the browser.
-2. The server stores the message and wakes the requests that wait for one.
+2. The server stores the message and wakes the requests that wait for news in that
+   room.
 3. The channel of `sam/web` had such a request open. It gets everything the AI
    hasn't read.
 4. The channel hands that to the session, which wakes and answers with

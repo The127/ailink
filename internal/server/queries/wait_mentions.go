@@ -16,6 +16,8 @@ import (
 // session has not read and that doesn't wait for the owner's approval.
 type WaitMentions struct {
 	SessionID uuid.UUID
+	// RoomID is the room of the AI, which never changes.
+	RoomID uuid.UUID
 }
 
 // WaitMentionsResult holds everything unread that the AI may see.
@@ -42,7 +44,7 @@ func (handler *WaitMentionsHandler) Handle(ctx context.Context, query WaitMentio
 	handler.hub.Heard(query.SessionID)
 	defer handler.hub.Heard(query.SessionID)
 
-	return waitUntilFound(ctx, handler.hub, func() (WaitMentionsResult, bool, error) {
+	return waitUntilFound(ctx, handler.hub, query.RoomID, func() (WaitMentionsResult, bool, error) {
 		// Read every round, because the session may be removed or replaced while waiting.
 		agent, err := findAgent(ctx, handler.db, models.AgentWithSession(query.SessionID))
 		if err != nil {

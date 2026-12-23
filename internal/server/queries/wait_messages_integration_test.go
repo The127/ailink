@@ -5,6 +5,8 @@ package queries_test
 import (
 	"ailink/internal/server/integrationtest"
 	"ailink/internal/server/models"
+	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/gofrs/uuid/v5"
@@ -74,6 +76,64 @@ var _ = Describe("waiting for messages", func() {
 
 		Expect(<-posted).To(HaveEach(Succeed()))
 		Expect(readIDs).To(HaveLen(51), "it read a message twice")
+	})
+
+	It("is not woken by a post in another room", func() {
+		otherRoomID, err := environment.Room(ctx, "upload")
+		Expect(err).NotTo(HaveOccurred())
+
+		changed, stopListening := environment.Hub.Listen(roomID)
+		defer stopListening()
+
+		Expect(environment.Say(ctx, otherRoomID, "sam", "elsewhere")).To(Succeed())
+		Expect(changed).NotTo(Receive())
+
+		Expect(environment.Say(ctx, roomID, "sam", "here")).To(Succeed())
+		Expect(changed).To(Receive())
+	})
+
+	It("lets the readers of every room miss nothing when many post in all of them at once", func() {
+		const (
+			roomCount       = 5
+			messagesPerRoom = 10
+		)
+
+		var roomIDs []uuid.UUID
+
+		for index := range roomCount {
+			newRoomID, err := environment.Room(ctx, strconv.Itoa(index))
+			Expect(err).NotTo(HaveOccurred())
+
+			roomIDs = append(roomIDs, newRoomID)
+		}
+
+		posted := make(chan []error, 1)
+
+		go func() {
+			posted <- integrationtest.AtOnce(roomCount*messagesPerRoom, func(index int) error {
+				return environment.Say(ctx, roomIDs[index%roomCount], "sam", "hi")
+			})
+		}()
+
+		readErrs := integrationtest.AtOnce(roomCount, func(index int) error {
+			lastID := uuid.Nil
+
+			// The messages, and the event that sam joined.
+			for readCount := 0; readCount < messagesPerRoom+1; {
+				messages, err := environment.WaitForMessages(ctx, 2*time.Second, roomIDs[index], lastID)
+				if err != nil {
+					return fmt.Errorf("after %d messages: %w", readCount, err)
+				}
+
+				readCount += len(messages)
+				lastID = messages[len(messages)-1].ID
+			}
+
+			return nil
+		})
+
+		Expect(<-posted).To(HaveEach(Succeed()))
+		Expect(readErrs).To(HaveEach(Succeed()))
 	})
 
 	It("refuses to read on from a message of another room", func() {

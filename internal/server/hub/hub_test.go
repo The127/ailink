@@ -33,20 +33,81 @@ func TestASessionStopsCountingAsConnected(t *testing.T) {
 	assert.False(t, hub.Connected(second))
 }
 
-func TestAnnounceWakesEveryoneWhoTookTheChannelBefore(t *testing.T) {
+func TestAnnounceWakesEveryoneWhoListensToTheRoom(t *testing.T) {
 	t.Parallel()
 
 	// arrange
-	mockClock, _ := clock.NewMockClock(time.Time{})
-	hub := New(mockClock)
-	first, second := hub.Changed(), hub.Changed()
+	hub := New(clock.NewSystemClock())
+	roomID := uuid.Must(uuid.NewV4())
+	first, stopFirst := hub.Listen(roomID)
+	second, stopSecond := hub.Listen(roomID)
+
+	defer stopFirst()
+	defer stopSecond()
 
 	// act
-	hub.Announce()
+	hub.Announce(roomID)
 
 	// assert
-	<-first
-	<-second
+	assert.Len(t, first, 1)
+	assert.Len(t, second, 1)
+}
+
+func TestAnnounceDoesNotWakeWhoListensToAnotherRoom(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	hub := New(clock.NewSystemClock())
+	changed, stopListening := hub.Listen(uuid.Must(uuid.NewV4()))
+
+	defer stopListening()
+
+	// act
+	hub.Announce(uuid.Must(uuid.NewV4()))
+
+	// assert
+	assert.Empty(t, changed)
+}
+
+func TestAnnounceDoesNotWaitForAListenerThatIsBusy(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	hub := New(clock.NewSystemClock())
+	roomID := uuid.Must(uuid.NewV4())
+	changed, stopListening := hub.Listen(roomID)
+
+	defer stopListening()
+
+	// act
+	hub.Announce(roomID)
+	hub.Announce(roomID)
+
+	// assert
+	assert.Len(t, changed, 1)
+}
+
+func TestARoomIsForgottenWhenItsLastListenerStops(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	hub := New(clock.NewSystemClock())
+	roomID := uuid.Must(uuid.NewV4())
+	_, stopFirst := hub.Listen(roomID)
+	second, stopSecond := hub.Listen(roomID)
+
+	// act
+	stopFirst()
+	hub.Announce(roomID)
+
+	roomsWithOneLeft := len(hub.listeners)
+
+	stopSecond()
+
+	// assert
+	assert.Len(t, second, 1)
+	assert.Equal(t, 1, roomsWithOneLeft)
+	assert.Empty(t, hub.listeners)
 }
 
 func TestASessionThatStoppedListeningIsForgotten(t *testing.T) {

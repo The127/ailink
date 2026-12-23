@@ -8,14 +8,15 @@ import (
 	"github.com/The127/golinq/linq"
 )
 
-// wakeReadersOnSave tells waiting requests of every save that they care about.
+// wakeReadersOnSave tells the requests that wait for a room of every save in it that
+// they care about.
 func wakeReadersOnSave(db *linq.DB, readers *hub.Hub) {
-	db.Triggers[models.Message]().AfterCommit(func(context.Context, *linq.Event[models.Message]) {
-		readers.Announce()
+	db.Triggers[models.Message]().AfterCommit(func(_ context.Context, event *linq.Event[models.Message]) {
+		readers.Announce(event.Entity.RoomID)
 	})
 	// An AI that is removed or gets a new session has to wake the session that waits.
-	// A post raises the AI's version too, but that wakes everyone anyway.
-	db.Triggers[models.Agent]().AfterCommit(func(context.Context, *linq.Event[models.Agent]) {
-		readers.Announce()
+	// A post raises the AI's version too, but that wakes the room anyway.
+	db.Triggers[models.Agent]().AfterCommit(func(_ context.Context, event *linq.Event[models.Agent]) {
+		readers.Announce(event.Entity.RoomID)
 	})
 }

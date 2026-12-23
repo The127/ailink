@@ -49,7 +49,7 @@ func (apiServer server) readMentions(request requestWith[noBody]) ([]wire.Messag
 		return nil, err
 	}
 
-	query := queries.WaitMentions{SessionID: agent.SessionID}
+	query := queries.WaitMentions{SessionID: agent.SessionID, RoomID: agent.RoomID}
 
 	result, err := longPoll[queries.WaitMentionsResult](request.Context(), apiServer.config.Mediator, query)
 	if err != nil {

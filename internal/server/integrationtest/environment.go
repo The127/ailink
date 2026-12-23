@@ -223,5 +223,5 @@ func (environment *Environment) WaitForMentions(ctx context.Context, limit time.
 	waiting, cancel := context.WithTimeout(ctx, limit)
 	defer cancel()
 
-	return mediatr.Send[queries.WaitMentionsResult](waiting, environment.Mediator, queries.WaitMentions{SessionID: agent.SessionID})
+	return mediatr.Send[queries.WaitMentionsResult](waiting, environment.Mediator, queries.WaitMentions{SessionID: agent.SessionID, RoomID: agent.RoomID})
 }

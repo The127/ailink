@@ -44,7 +44,7 @@ func (handler *WaitMessagesHandler) Handle(ctx context.Context, query WaitMessag
 		return WaitMessagesResult{}, err
 	}
 
-	return waitUntilFound(ctx, handler.hub, func() (WaitMessagesResult, bool, error) {
+	return waitUntilFound(ctx, handler.hub, query.RoomID, func() (WaitMessagesResult, bool, error) {
 		messages, err := messagesAfter(ctx, handler.db, query.RoomID, position)
 		if err != nil {
 			return WaitMessagesResult{}, false, err
