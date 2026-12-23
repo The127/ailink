@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { expectAccessible } from './accessibility'
 
 test('a long room opens at its end, and the older messages load when you scroll up', async ({ page }) => {
   const errors: string[] = []
@@ -39,6 +40,8 @@ test('a long room opens at its end, and the older messages load when you scroll 
   await expect(messages).toHaveCount(100)
   await expect(messages.last()).toContainText('Message 150.')
   await expect(messages.last()).toBeInViewport()
+  await expect(log.getByRole('button', { name: 'Load older messages' })).toHaveCount(1)
+  await expectAccessible(page)
 
   // What was on top stays where it was.
   const oldest = log.getByText('Message 51.', { exact: true })
