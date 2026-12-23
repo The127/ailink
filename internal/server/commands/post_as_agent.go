@@ -41,7 +41,8 @@ func NewPostAsAgentHandler(db *linq.DB, clock clock.Service, idGenerator uuid.Ge
 // has access. The token was checked before the text arrived, and a slow sender
 // could take days for the text. The
 // save raises the AI's version, so it fails if the AI was removed or got a new
-// session since it was read.
+// session since it was read. It also notes that the AI has answered what its
+// session got. The session has a version too, so a MarkRead in between isn't lost.
 func (handler *PostAsAgentHandler) Handle(ctx context.Context, command PostAsAgent) (PostAsAgentResult, error) {
 	var message *models.Message
 
@@ -56,10 +57,18 @@ func (handler *PostAsAgentHandler) Handle(ctx context.Context, command PostAsAge
 		agent, err := session.Source[models.Agent]().
 			Where(wanted).
 			Where(models.AgentHasAccess(handler.db, models.OwnerAwaySince(handler.clock.Now(), handler.ownerLimit))).
+			Include(func(storedAgent models.Agent) any { return storedAgent.Session }).
 			First(ctx)
 		if err != nil {
 			return models.AgentAccessError(ctx, handler.db, wanted, err)
 		}
+
+		agentSession, err := sessionOf(agent)
+		if err != nil {
+			return err
+		}
+
+		agentSession.AnsweredPosition = agentSession.LastReadPosition
 
 		if err := session.RaiseVersion(agent); err != nil {
 			return fmt.Errorf("raising the version of the AI: %w", err)

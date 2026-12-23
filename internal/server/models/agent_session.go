@@ -11,6 +11,13 @@ type AgentSession struct {
 	TokenHash string
 	// LastReadPosition is how far the session has read the thread.
 	LastReadPosition int
+	// LastReadAt is when LastReadPosition last moved, in Unix seconds. It is 0
+	// for a session that has read nothing yet.
+	LastReadAt int64
+	// AnsweredPosition is what LastReadPosition was when the AI last wrote in the
+	// room, or when the session joined. What the session got after it still waits
+	// for an answer.
+	AnsweredPosition int
 	// Ended says that the owner was away for too long and came back. The token
 	// stays useless then, because the AI has to be invited again.
 	Ended   bool

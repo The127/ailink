@@ -4,9 +4,11 @@ package queries_test
 
 import (
 	"ailink/internal/server/commands"
+	"ailink/internal/server/integrationtest"
 	"ailink/internal/server/models"
 	"ailink/internal/server/queries"
 	"context"
+	"slices"
 	"time"
 
 	"github.com/gofrs/uuid/v5"
@@ -63,6 +65,199 @@ var _ = Describe("listing the AIs of a room", func() {
 		Expect(listen(joined)).To(MatchError(models.ErrNoAgent))
 
 		Expect(list()).To(HaveExactElements(HaveField("Connected", false)))
+	})
+
+	Describe("which messages they got", func() {
+		// say posts a message by karo, whose messages don't have to wait for karo.
+		say := func(text string) models.Message {
+			GinkgoHelper()
+
+			message, err := environment.Post(ctx, roomID, "karo", text)
+			Expect(err).NotTo(HaveOccurred())
+
+			return message
+		}
+		// get waits for what is new and then asks for what comes after it, like ailink mcp does.
+		get := func(reader commands.JoinRoomResult) {
+			GinkgoHelper()
+
+			woken, err := environment.WaitForMentions(ctx, time.Second, reader.Agent)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(environment.MarkRead(ctx, reader.Agent, woken.Messages[len(woken.Messages)-1].ID)).To(Succeed())
+		}
+		answer := func(writer commands.JoinRoomResult) {
+			GinkgoHelper()
+
+			_, err := environment.SayAs(ctx, writer.Agent, "done")
+			Expect(err).NotTo(HaveOccurred())
+		}
+		got := func(reader commands.JoinRoomResult) []uuid.UUID {
+			GinkgoHelper()
+
+			agents := list()
+			index := slices.IndexFunc(agents, func(presence queries.Presence) bool { return presence.Agent.ID == reader.Agent.ID })
+			Expect(index).NotTo(Equal(-1))
+
+			return agents[index].GotMessageIDs
+		}
+
+		It("names a mention from when the session got it until the AI writes", func() {
+			mention := say("@karo/api why?")
+
+			Expect(listen(joined)).To(Succeed())
+			Expect(got(joined)).To(BeEmpty(), "it hasn't asked for what comes after the mention")
+
+			get(joined)
+			Expect(got(joined)).To(Equal([]uuid.UUID{mention.ID}))
+
+			answer(joined)
+			Expect(got(joined)).To(BeEmpty())
+		})
+
+		It("names every mention before one answer, and nothing that didn't wake the AI", func() {
+			first := say("@karo/api why?")
+
+			get(joined)
+			say("I mean the login")
+			second := say("@karo/api and since when?")
+
+			get(joined)
+
+			Expect(got(joined)).To(Equal([]uuid.UUID{first.ID, second.ID}))
+
+			answer(joined)
+			Expect(got(joined)).To(BeEmpty())
+		})
+
+		It("names a mention that the session got after an answer to an earlier one", func() {
+			say("@karo/api why?")
+			get(joined)
+
+			second := say("@karo/api and since when?")
+
+			answer(joined)
+			Expect(got(joined)).To(BeEmpty())
+
+			get(joined)
+
+			Expect(got(joined)).To(Equal([]uuid.UUID{second.ID}))
+		})
+
+		It("tells the AIs of one mention apart", func() {
+			other, err := environment.Join(ctx, roomID, "karo", "web")
+			Expect(err).NotTo(HaveOccurred())
+
+			mention := say("@karo/api @karo/web why?")
+
+			get(joined)
+			Expect(got(joined)).To(Equal([]uuid.UUID{mention.ID}))
+			Expect(got(other)).To(BeEmpty())
+
+			get(other)
+			answer(joined)
+			Expect(got(joined)).To(BeEmpty())
+			Expect(got(other)).To(Equal([]uuid.UUID{mention.ID}))
+		})
+
+		It("doesn't take a longer name for the AI", func() {
+			_, err := environment.Join(ctx, roomID, "karo", "api-2")
+			Expect(err).NotTo(HaveOccurred())
+
+			say("@karo/api-2 why?")
+			mention := say("@karo/api why?")
+
+			get(joined)
+
+			Expect(got(joined)).To(Equal([]uuid.UUID{mention.ID}))
+		})
+
+		It("names a question once its owner approved it and the session got that", func() {
+			question, err := environment.Post(ctx, roomID, "sam", "@karo/api why?")
+			Expect(err).NotTo(HaveOccurred())
+
+			mention := say("@karo/api look at the log")
+
+			get(joined)
+			Expect(got(joined)).To(Equal([]uuid.UUID{mention.ID}), "the question still waits")
+
+			Expect(environment.Approve(ctx, question, "karo", "api")).To(Succeed())
+			Expect(got(joined)).To(Equal([]uuid.UUID{mention.ID}), "the session didn't get it yet")
+
+			get(joined)
+			Expect(got(joined)).To(Equal([]uuid.UUID{mention.ID, question.ID}))
+		})
+
+		It("leaves out what was deleted, also when it was approved", func() {
+			mention := say("@karo/api why?")
+			question, err := environment.Post(ctx, roomID, "sam", "@karo/api why?")
+			Expect(err).NotTo(HaveOccurred())
+			Expect(environment.Approve(ctx, question, "karo", "api")).To(Succeed())
+			get(joined)
+			Expect(got(joined)).To(HaveLen(2))
+
+			Expect(environment.Delete(ctx, mention, "karo")).To(Succeed())
+			Expect(environment.Delete(ctx, question, "sam")).To(Succeed())
+
+			Expect(got(joined)).To(BeEmpty())
+		})
+
+		It("leaves out what was said before the AI joined", func() {
+			say("@karo/late why?")
+
+			late, err := environment.Join(ctx, roomID, "karo", "late")
+			Expect(err).NotTo(HaveOccurred())
+
+			mention := say("@karo/late are you there?")
+
+			get(late)
+
+			Expect(got(late)).To(Equal([]uuid.UUID{mention.ID}))
+		})
+
+		It("starts over with a new session", func() {
+			say("@karo/api why?")
+			get(joined)
+
+			missed := say("@karo/api and since when?")
+
+			replacement, err := environment.Join(ctx, roomID, "karo", "api")
+			Expect(err).NotTo(HaveOccurred())
+			Expect(listen(replacement)).To(Succeed())
+			Expect(got(joined)).To(BeEmpty())
+
+			get(replacement)
+			Expect(got(joined)).To(Equal([]uuid.UUID{missed.ID}), "the old session got the first one, not this one")
+		})
+
+		It("names nothing while the session isn't connected", func() {
+			mention := say("@karo/api why?")
+
+			get(joined)
+
+			environment.SetTime(integrationtest.Start.Add(time.Minute))
+			Expect(list()).To(HaveExactElements(SatisfyAll(HaveField("Connected", false), HaveField("GotMessageIDs", BeEmpty()))))
+
+			Expect(listen(joined)).To(MatchError(context.DeadlineExceeded))
+			Expect(got(joined)).To(Equal([]uuid.UUID{mention.ID}))
+		})
+
+		It("gives up on an AI that doesn't answer, half an hour after it got the last mention", func() {
+			mention := say("@karo/api why?")
+
+			gotAt := integrationtest.Start.Add(2 * time.Hour)
+			environment.SetTime(gotAt)
+			get(joined)
+
+			environment.SetTime(gotAt.Add(29 * time.Minute))
+			// ailink mcp asks again and again after the same message.
+			Expect(environment.MarkRead(ctx, joined.Agent, mention.ID)).To(Succeed())
+			Expect(listen(joined)).To(MatchError(context.DeadlineExceeded))
+			Expect(got(joined)).To(Equal([]uuid.UUID{mention.ID}))
+
+			environment.SetTime(gotAt.Add(30 * time.Minute))
+			Expect(listen(joined)).To(MatchError(context.DeadlineExceeded))
+			Expect(got(joined)).To(BeEmpty())
+		})
 	})
 
 	It("refuses a room that isn't there", func() {

@@ -64,6 +64,8 @@ POST {{url}}/api/rooms/{{room}}/messages
 Authorization: Bearer {{sam_token}}
 {"text": "@karo/api why?"}
 HTTP 200
+[Captures]
+question: jsonpath "$.id"
 
 # the AI is told
 GET {{url}}/api/agent/messages
@@ -71,6 +73,27 @@ Authorization: Bearer {{agent_token}}
 HTTP 200
 [Asserts]
 jsonpath "$[0].author" == "sam"
+
+# the person asks more
+POST {{url}}/api/rooms/{{room}}/messages
+Authorization: Bearer {{sam_token}}
+{"text": "@karo/api and since when?"}
+HTTP 200
+
+# the AI asks for what comes after the first question, so it got that one
+GET {{url}}/api/agent/messages?after={{question}}
+Authorization: Bearer {{agent_token}}
+HTTP 200
+[Asserts]
+jsonpath "$" count == 1
+
+# the room says which question the AI got
+GET {{url}}/api/rooms/{{room}}/agents
+Authorization: Bearer {{sam_token}}
+HTTP 200
+[Asserts]
+jsonpath "$[0].gotMessageIds" count == 1
+jsonpath "$[0].gotMessageIds[0]" == "{{question}}"
 
 # the AI answers as itself
 POST {{url}}/api/agent/messages
@@ -80,7 +103,7 @@ HTTP 200
 [Asserts]
 jsonpath "$.author" == "karo/api"
 
-# the room lists the AI as listening
+# the room lists the AI as listening, with nothing left to answer
 GET {{url}}/api/rooms/{{room}}/agents
 Authorization: Bearer {{sam_token}}
 HTTP 200
@@ -89,6 +112,7 @@ agent: jsonpath "$[0].id"
 [Asserts]
 jsonpath "$[0].name" == "api"
 jsonpath "$[0].connected" == true
+jsonpath "$[0].gotMessageIds" not exists
 
 # someone says something
 POST {{url}}/api/rooms/{{room}}/messages
@@ -105,9 +129,9 @@ HTTP 200
 [Captures]
 first: jsonpath "$.firstMessageId"
 [Asserts]
-jsonpath "$.messages" count == 2
+jsonpath "$.messages" count == 3
 jsonpath "$.messages[0].text" == "@karo/api why?"
-jsonpath "$.messages[1].author" == "karo/api"
+jsonpath "$.messages[2].author" == "karo/api"
 jsonpath "$.messages[0].waitsFor" not exists
 jsonpath "$.hasOlder" == false
 
@@ -167,8 +191,8 @@ jsonpath "$[0].author" == "karo/api"
 jsonpath "$[0].event" == "joined"
 jsonpath "$[1].author" == "sam"
 jsonpath "$[1].event" == "joined"
-jsonpath "$[5].author" == "karo/api"
-jsonpath "$[5].event" == "left"
+jsonpath "$[6].author" == "karo/api"
+jsonpath "$[6].event" == "left"
 
 # a message can't claim to be an event
 POST {{url}}/api/rooms/{{room}}/messages

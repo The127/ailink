@@ -87,6 +87,7 @@ func TestADatabaseWithNumbersKeepsItsDataWithUUIDs(t *testing.T) {
 	assert.Equal(t, login.ID, agents[0].RoomID)
 	require.NotNil(t, agents[0].Session.Row, "the AI keeps its session")
 	assert.Equal(t, 4, agents[0].Session.Row.LastReadPosition, "it has read as far as before")
+	assert.Equal(t, 4, agents[0].Session.Row.AnsweredPosition, "what it has read counts as answered")
 	assert.Equal(t, "token-hash", agents[0].Session.Row.TokenHash, "its token still works")
 	assert.Equal(t, upload.ID, invites[0].RoomID)
 

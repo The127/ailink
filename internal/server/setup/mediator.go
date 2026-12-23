@@ -48,7 +48,7 @@ func Mediator(services Services) mediatr.Mediator {
 	mediatr.RegisterHandler(mediator, commands.NewApproveQuestionHandler(db, clock, idGenerator).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewIgnoreQuestionHandler(db, idGenerator).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewDeleteMessageHandler(db, clock, idGenerator, services.EraseDeleted).Handle)
-	mediatr.RegisterHandler(mediator, commands.NewMarkReadHandler(db).Handle)
+	mediatr.RegisterHandler(mediator, commands.NewMarkReadHandler(db, clock).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewMovePersonReadPositionHandler(db, idGenerator).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewRecordOwnerUseHandler(db, clock, services.OwnerLimit).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewSaveSettingsHandler(db, idGenerator).Handle)
@@ -64,7 +64,7 @@ func Mediator(services Services) mediatr.Mediator {
 	mediatr.RegisterHandler(mediator, queries.NewWaitMentionsHandler(db, hub, clock, services.OwnerLimit).Handle)
 	mediatr.RegisterHandler(mediator, queries.NewReadEarlierHandler(db, clock, services.OwnerLimit).Handle)
 	mediatr.RegisterHandler(mediator, queries.NewFindAgentHandler(db, clock, services.OwnerLimit).Handle)
-	mediatr.RegisterHandler(mediator, queries.NewListAgentsHandler(db, hub).Handle)
+	mediatr.RegisterHandler(mediator, queries.NewListAgentsHandler(db, hub, clock).Handle)
 	mediatr.RegisterHandler(mediator, queries.NewReadSettingsHandler(db).Handle)
 	mediatr.RegisterHandler(mediator, queries.NewReadRoomSettingsHandler(db).Handle)
 

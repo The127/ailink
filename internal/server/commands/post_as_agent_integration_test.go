@@ -37,6 +37,25 @@ var _ = Describe("an AI posting", func() {
 		Expect(post()).To(HaveField("Author", "karo/api"))
 	})
 
+	It("keeps what its session reads while it posts", func() {
+		first, err := environment.Post(ctx, roomID, "karo", "@karo/api why?")
+		Expect(err).NotTo(HaveOccurred())
+		second, err := environment.Post(ctx, roomID, "karo", "@karo/api and since when?")
+		Expect(err).NotTo(HaveOccurred())
+		Expect(environment.MarkRead(ctx, joined.Agent, first.ID)).To(Succeed())
+
+		environment.Meanwhile(func() {
+			Expect(environment.MarkRead(ctx, joined.Agent, second.ID)).To(Succeed())
+		})
+
+		Expect(post()).Error().NotTo(HaveOccurred())
+
+		Expect(environment.FindAgent(ctx, joined.Token)).To(HaveField("Session.Row", SatisfyAll(
+			HaveField("LastReadPosition", second.Position),
+			HaveField("AnsweredPosition", second.Position),
+		)))
+	})
+
 	It("is refused once the AI was removed", func() {
 		Expect(environment.Remove(ctx, joined.Agent, "karo")).To(Succeed())
 

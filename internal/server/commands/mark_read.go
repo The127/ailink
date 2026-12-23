@@ -8,6 +8,7 @@ import (
 
 	"github.com/gofrs/uuid/v5"
 
+	"github.com/The127/go-clock"
 	"github.com/The127/golinq/linq"
 )
 
@@ -22,11 +23,14 @@ type MarkReadResult struct{}
 
 // MarkReadHandler handles MarkRead.
 type MarkReadHandler struct {
-	db *linq.DB
+	db    *linq.DB
+	clock clock.Service
 }
 
 // NewMarkReadHandler returns the handler.
-func NewMarkReadHandler(db *linq.DB) *MarkReadHandler { return &MarkReadHandler{db: db} }
+func NewMarkReadHandler(db *linq.DB, clock clock.Service) *MarkReadHandler {
+	return &MarkReadHandler{db: db, clock: clock}
+}
 
 // Handle moves the read position forward, never back. A session that was removed
 // or replaced has none.
@@ -53,7 +57,10 @@ func (handler *MarkReadHandler) Handle(ctx context.Context, command MarkRead) (M
 		}
 
 		agentSession := agent.Session.Row
-		agentSession.LastReadPosition = max(agentSession.LastReadPosition, message.Position)
+		if message.Position > agentSession.LastReadPosition {
+			agentSession.LastReadPosition = message.Position
+			agentSession.LastReadAt = handler.clock.Now().Unix()
+		}
 
 		return nil
 	})
