@@ -13,6 +13,12 @@ default:
 ui-install:
     cd ui && pnpm install --frozen-lockfile
 
+# Generate the browser app's API client from the server's routes.
+generate-client folder="src/api/generated": ui-install
+    mkdir -p bin
+    {{golinq}} run ./dev/openapi > bin/openapi.json
+    cd ui && pnpm exec openapi-ts --no-log-file --output "{{folder}}"
+
 # Build the browser app and the server.
 build: ui-install
     cd ui && pnpm build
@@ -106,6 +112,15 @@ fmt:
 arch:
     go tool arch-go
 
+# Check that the browser app's API client matches the server's routes.
+check-client: (generate-client "../bin/generated-client")
+    #!/usr/bin/env sh
+    set -eu
+    if ! diff -r ui/src/api/generated bin/generated-client; then
+        echo "The API client in ui/src/api/generated doesn't match the server's routes. Run 'just generate-client' and commit the result." >&2
+        exit 1
+    fi
+
 # Check the dependencies for known vulnerabilities.
 vuln: ui-install
     govulncheck ./...
@@ -148,4 +163,4 @@ licenses: ui-install
     done
 
 # Run every check CI runs, except the end-to-end tests.
-ci: secrets vet lint arch vuln test test-integration test-api test-ui licenses docs::build
+ci: secrets vet lint arch check-client vuln test test-integration test-api test-ui licenses docs::build
