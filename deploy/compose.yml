@@ -1,14 +1,21 @@
-# ailink behind a reverse proxy. Put AILINK_OIDC_ISSUER and AILINK_PROXY_NETWORK
-# into a .env file next to this one. The proxy reaches it at ailink:8765.
+# ailink behind a reverse proxy. Put AILINK_PUBLIC_URL, AILINK_OIDC_ISSUER,
+# AILINK_OIDC_CLIENT_KEY_ID and AILINK_PROXY_NETWORK into a .env file next to
+# this one, and the private key into client.pem. The proxy reaches it at
+# ailink:8765.
 services:
   ailink:
     image: ailink:latest
     container_name: ailink
     restart: unless-stopped
     environment:
+      AILINK__PUBLIC_URL: ${AILINK_PUBLIC_URL:?}
       AILINK__OIDC__ISSUER: ${AILINK_OIDC_ISSUER:?}
+      AILINK__OIDC__CLIENT_KEY_FILE: /run/secrets/client.pem
+      AILINK__OIDC__CLIENT_KEY_ID: ${AILINK_OIDC_CLIENT_KEY_ID:?}
     volumes:
       - ailink-data:/data
+      # The user 65532, which the server runs as, has to be able to read it.
+      - ./client.pem:/run/secrets/client.pem:ro
     networks: [proxy]
 
 networks:

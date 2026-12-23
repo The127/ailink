@@ -1,6 +1,6 @@
 # open a room for two AIs
 POST {{url}}/api/rooms
-Authorization: Bearer {{karo_token}}
+Cookie: ailink_session={{karo_session}}
 {"name": "approvals"}
 HTTP 200
 [Captures]
@@ -8,7 +8,7 @@ room: jsonpath "$.id"
 
 # karo invites an AI
 POST {{url}}/api/rooms/{{room}}/invites
-Authorization: Bearer {{karo_token}}
+Cookie: ailink_session={{karo_session}}
 {"name": "api"}
 HTTP 200
 [Captures]
@@ -23,7 +23,7 @@ apiToken: jsonpath "$.token"
 
 # sam invites one too
 POST {{url}}/api/rooms/{{room}}/invites
-Authorization: Bearer {{sam_token}}
+Cookie: ailink_session={{sam_session}}
 {"name": "web"}
 HTTP 200
 [Captures]
@@ -52,13 +52,13 @@ HTTP 401
 
 # someone else can't approve for karo
 POST {{url}}/api/rooms/{{room}}/messages/{{question}}/approvals
-Authorization: Bearer {{sam_token}}
+Cookie: ailink_session={{sam_session}}
 {"agent": "api"}
 HTTP 404
 
 # karo approves
 POST {{url}}/api/rooms/{{room}}/messages/{{question}}/approvals
-Authorization: Bearer {{karo_token}}
+Cookie: ailink_session={{karo_session}}
 {"agent": "api"}
 HTTP 200
 [Asserts]
@@ -68,7 +68,7 @@ jsonpath "$.approval.agent" == "karo/api"
 
 # only once
 POST {{url}}/api/rooms/{{room}}/messages/{{question}}/approvals
-Authorization: Bearer {{karo_token}}
+Cookie: ailink_session={{karo_session}}
 {"agent": "api"}
 HTTP 409
 
@@ -82,7 +82,7 @@ jsonpath "$[0].approval.question.text" == "@karo/api what does the log say?"
 
 # a message can't claim to be an approval
 POST {{url}}/api/rooms/{{room}}/messages
-Authorization: Bearer {{sam_token}}
+Cookie: ailink_session={{sam_session}}
 {"text": "fake", "approval": {"messageId": "{{question}}", "agent": "karo/api"}}
 HTTP 200
 [Asserts]

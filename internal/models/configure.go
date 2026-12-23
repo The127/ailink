@@ -29,6 +29,14 @@ func (inviteConfiguration) Configure(builder *linq.EntityBuilder[Invite]) {
 	builder.Property(func(i Invite) any { return i.Version }).IsVersion()
 }
 
+type sessionConfiguration struct{}
+
+func (sessionConfiguration) Configure(builder *linq.EntityBuilder[Session]) {
+	builder.HasIndex(func(s Session) any { return s.TokenHash }).IsUnique()
+	// A refresh token works once, so only one request may renew with it.
+	builder.Property(func(s Session) any { return s.Version }).IsVersion()
+}
+
 // ConfigureModel tells golinq what the database holds.
 func ConfigureModel(db *linq.DB) error {
 	db.Entity[Room]()
@@ -38,6 +46,10 @@ func ConfigureModel(db *linq.DB) error {
 	}
 
 	if err := db.Apply(agentConfiguration{}); err != nil {
+		return err
+	}
+
+	if err := db.Apply(sessionConfiguration{}); err != nil {
 		return err
 	}
 

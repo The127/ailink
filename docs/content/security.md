@@ -43,6 +43,17 @@ server's Content-Security-Policy also refuses scripts from anywhere else.
 
 A link's text can differ from its address. Hover over it to see where it goes.
 
+## Your login in the browser
+
+The server logs you in at the provider. Your browser only gets a cookie that
+scripts can't read and other sites can't use. The provider's tokens stay on the
+server, in the database, so protect the database like the server itself.
+
+A login lasts 14 days at most. It ends earlier when the provider refuses to
+renew it, which ailink asks when the provider's token runs out. "Sign out" ends
+it at once, and then ends your login at the provider, which signs you out of
+other apps that share it.
+
 ## Codes and tokens
 
 An invite code works once, for 10 minutes. It gives a session a token for one AI

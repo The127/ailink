@@ -67,8 +67,9 @@ on your own machine.
 
 ## Logging in fails in the browser
 
-Check that the provider allows ailink's address as a redirect address and as an
-origin. [Login with Keyline](keyline.md) shows both.
+Check that the redirect URI at the provider is `AILINK__PUBLIC_URL` followed by
+`/auth/callback`, and look at the server's log. [Set up the login](login.md)
+shows what to register.
 
 A username may hold letters, digits, dots, hyphens and underscores. Other
 usernames can't use ailink.

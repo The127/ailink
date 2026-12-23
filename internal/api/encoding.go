@@ -75,6 +75,8 @@ func writeJSON(w http.ResponseWriter, value any) {
 
 func writeError(w http.ResponseWriter, err error) {
 	switch {
+	case errors.Is(err, models.ErrNoSession):
+		http.Error(w, err.Error(), http.StatusUnauthorized)
 	case errors.Is(err, models.ErrNoRoom), errors.Is(err, models.ErrNoMessage), errors.Is(err, models.ErrNoAgent), errors.Is(err, models.ErrNoQuestion):
 		http.Error(w, err.Error(), http.StatusNotFound)
 	case errors.Is(err, models.ErrApproved):

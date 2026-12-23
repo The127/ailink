@@ -2,7 +2,7 @@
 # Each line names a module and the sha256 value syft gives the file.
 
 # A NOTICE file that comes with the Apache-2.0 license.
-github.com/coreos/go-oidc/v3 sha256:dccd26c6fd9c296daf44d0bc56bb4efc566edd4880381b3331c9a63e6e471338
+github.com/zitadel/oidc/v3 sha256:2ed0f0df4113d5dceccbf48a31109ae01c806bf2b16af0affb3409c666b37a26
 
 # Lists of the third-party code inside, under MIT, BSD, Apache-2.0, MPL-2.0 and public domain.
 modernc.org/libc sha256:f597097efe3d97021f89170746bd3a0fb9a8b6fb26b82043ed68a4e0283bee6c

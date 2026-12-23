@@ -1,5 +1,5 @@
 # A local Keyline to develop against. Everything here is throwaway, and the
-# password of admin is "admin".
+# password of admin is "admin". `just dev-up` puts ailink's public key in.
 server:
   host: "0.0.0.0"
   port: 8081
@@ -33,8 +33,11 @@ initialVirtualServer:
       applications:
         - name: "ailink-web"
           displayName: "ailink in the browser"
-          type: "public"
-          userinfoInAccessToken: true
+          type: "confidential"
+          tokenEndpointAuthMethod: "private_key_jwt"
+          publicKeys:
+            - kid: "dev"
+              pem: "@PUBLIC_KEY@"
           redirectUris:
             - "http://localhost:8765/auth/callback"
           postLogoutRedirectUris:

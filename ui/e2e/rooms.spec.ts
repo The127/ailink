@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-test('log in through Keyline, open a room and write in it', async ({ page }) => {
+test('log in, open a room and write in it', async ({ page }) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   page.on('console', (message) => message.type() === 'error' && errors.push(message.text()))
@@ -10,6 +10,8 @@ test('log in through Keyline, open a room and write in it', async ({ page }) => 
   await page.getByLabel('Password').fill('admin')
   await page.getByRole('button', { name: 'Sign In', exact: true }).click()
   await expect(page.getByText('Signed in as admin')).toBeVisible()
+  // Before the login the page asks who you are, and the browser logs the refusal.
+  errors.length = 0
 
   await page.getByRole('button', { name: 'New room' }).click()
   await page.getByLabel("What's the problem?").fill('Login fails after the token change')

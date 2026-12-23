@@ -14,6 +14,7 @@ import (
 	"context"
 	"errors"
 	"flag"
+	"fmt"
 	"log"
 	"net"
 	"os"
@@ -86,7 +87,7 @@ func serve(ctx context.Context) error {
 		return err
 	}
 
-	verifier, err := auth.NewVerifier(ctx, settings.OIDC.Issuer, settings.OIDC.ClientID)
+	provider, err := connectProvider(ctx, settings)
 	if err != nil {
 		return err
 	}
@@ -99,12 +100,15 @@ func serve(ctx context.Context) error {
 	defer func() { _ = closeDatabase() }()
 
 	clockService := clock.NewSystemClock()
+	randomService := random.NewCryptoRandom()
 	handler := api.Handler(api.Config{
-		Mediator: setup.Mediator(setup.Services{DB: database, Clock: clockService, Random: random.NewCryptoRandom(), Hub: hub.New(clockService)}),
-		Verifier: verifier,
-		Issuer:   settings.OIDC.Issuer,
-		ClientID: settings.OIDC.ClientID,
-		UI:       settings.UI.Dir,
+		Mediator: setup.Mediator(setup.Services{
+			DB: database, Clock: clockService, Random: randomService, Hub: hub.New(clockService), Renewer: provider,
+		}),
+		Provider:  provider,
+		Random:    randomService,
+		PublicURL: settings.PublicURL,
+		UI:        settings.UI.Dir,
 	})
 
 	var listening net.ListenConfig
@@ -124,4 +128,23 @@ func serve(ctx context.Context) error {
 	log.Printf("ailink on http://%s", listener.Addr())
 
 	return server.Serve(ctx, notifier, listener, handler, 10*time.Second)
+}
+
+func connectProvider(ctx context.Context, settings config.Config) (*auth.Provider, error) {
+	var key []byte
+
+	if settings.OIDC.ClientKeyFile != "" {
+		var err error
+
+		key, err = os.ReadFile(settings.OIDC.ClientKeyFile)
+		if err != nil {
+			return nil, fmt.Errorf("reading the client key: %w", err)
+		}
+	}
+
+	return auth.New(ctx, auth.Settings{
+		Issuer: settings.OIDC.Issuer, ClientID: settings.OIDC.ClientID,
+		ClientKey: key, ClientKeyID: settings.OIDC.ClientKeyID, ClientSecret: settings.OIDC.ClientSecret,
+		UsernameClaim: settings.OIDC.UsernameClaim, PublicURL: settings.PublicURL,
+	})
 }

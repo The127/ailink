@@ -7,9 +7,11 @@ import (
 	"ailink/internal/commands"
 	"ailink/internal/db"
 	"ailink/internal/hub"
+	"ailink/internal/models"
 	"ailink/internal/setup"
 	"context"
 	"path/filepath"
+	"sync"
 	"time"
 
 	"github.com/gofrs/uuid/v5"
@@ -30,6 +32,7 @@ type Environment struct {
 	SetTime  clock.TimeSetterFn
 	Hub      *hub.Hub
 	Mediator mediatr.Mediator
+	Provider *Provider
 	Close    func() error
 }
 
@@ -42,7 +45,10 @@ func New(ctx context.Context, dir string) (*Environment, error) {
 
 	clockService, setTime := clock.NewMockClock(Start)
 	env := &Environment{DB: database, Clock: clockService, SetTime: setTime, Hub: hub.New(clockService), Close: closeDatabase}
-	env.Mediator = setup.Mediator(setup.Services{DB: database, Clock: clockService, Random: random.NewCryptoRandom(), Hub: env.Hub})
+	env.Provider = &Provider{clock: clockService}
+	env.Mediator = setup.Mediator(setup.Services{
+		DB: database, Clock: clockService, Random: random.NewCryptoRandom(), Hub: env.Hub, Renewer: env.Provider,
+	})
 
 	return env, nil
 }
@@ -73,4 +79,53 @@ func (e *Environment) Join(ctx context.Context, roomID uuid.UUID, owner, name st
 	}
 
 	return mediatr.Send[commands.JoinRoomResult](ctx, e.Mediator, commands.JoinRoom{Code: code})
+}
+
+// Provider renews logins without a network.
+type Provider struct {
+	clock clock.Service
+
+	mu sync.Mutex
+	// Err is what Renew fails with.
+	Err error
+	// Hold, if set, keeps Renew waiting until it is closed.
+	Hold    chan struct{}
+	Renewed []string
+	Revoked []string
+}
+
+// Renew returns a login that is good for an hour, with the next refresh token.
+func (p *Provider) Renew(_ context.Context, refreshToken, _ string) (models.Login, error) {
+	p.mu.Lock()
+	p.Renewed = append(p.Renewed, refreshToken)
+	hold, err := p.Hold, p.Err
+	p.mu.Unlock()
+
+	if hold != nil {
+		<-hold
+	}
+
+	if err != nil {
+		return models.Login{}, err
+	}
+
+	return models.Login{RefreshToken: refreshToken + "+", ValidUntil: p.clock.Now().Add(time.Hour)}, nil
+}
+
+// Revoke notes the token.
+func (p *Provider) Revoke(_ context.Context, refreshToken string) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+
+	p.Revoked = append(p.Revoked, refreshToken)
+
+	return nil
+}
+
+// Renewals is how often Renew was asked.
+func (p *Provider) Renewals() int {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+
+	return len(p.Renewed)
 }

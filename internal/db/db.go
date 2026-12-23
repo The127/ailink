@@ -30,7 +30,8 @@ func Open(ctx context.Context, path string) (database *linq.DB, closeDatabase fu
 	if err == nil {
 		// Finds mapping mistakes now, not at the first query of a type.
 		err = database.Validate(linq.EntityOf[models.Room](), linq.EntityOf[models.Message](),
-			linq.EntityOf[models.Invite](), linq.EntityOf[models.Agent]())
+			linq.EntityOf[models.Invite](), linq.EntityOf[models.Agent](),
+			linq.EntityOf[models.Session]())
 	}
 
 	if err == nil {

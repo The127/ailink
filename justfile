@@ -18,9 +18,19 @@ build: ui-install
     cd ui && pnpm build
     {{golinq}} build -o ailink .
 
+# Make the key ailink logs in to the local Keyline with, and put it into Keyline's config.
+[private]
+dev-key:
+    #!/usr/bin/env sh
+    set -eu
+    mkdir -p dev/local
+    [ -f dev/local/client.pem ] || openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out dev/local/client.pem
+    public=$(openssl pkey -in dev/local/client.pem -pubout | awk '{ printf "%s\\n", $0 }')
+    KEY="$public" awk '{ sub(/@PUBLIC_KEY@/, ENVIRON["KEY"]); print }' dev/keyline.yaml > dev/local/keyline.yaml
+
 # Start a throwaway Keyline and its login page for local development.
-dev-up:
-    docker run -d --rm --name ailink-dev-keyline --platform linux/amd64 -p 8091:8081 -v "{{justfile_directory()}}/dev/keyline.yaml:/app/config.yaml:ro" {{keyline_image}} /app/api --config /app/config.yaml
+dev-up: dev-key
+    docker run -d --rm --name ailink-dev-keyline --platform linux/amd64 -p 8091:8081 -v "{{justfile_directory()}}/dev/local/keyline.yaml:/app/config.yaml:ro" {{keyline_image}} /app/api --config /app/config.yaml
     docker run -d --rm --name ailink-dev-keyline-ui --platform linux/amd64 -p 5180:80 -e KEYLINE_API_URL=http://localhost:8091 -e KEYLINE_HOST=http://localhost:5180 ghcr.io/the127/keyline-ui:v0.4.5
     @echo "Waiting for Keyline."
     curl -fsS -o /dev/null --retry 60 --retry-delay 1 --retry-all-errors http://localhost:8091/oidc/karo/.well-known/openid-configuration
@@ -31,7 +41,7 @@ dev-down:
 
 # Run ailink against the local Keyline.
 run: build
-    AILINK__LISTEN_ADDRESS=localhost:8765 AILINK__OIDC__ISSUER=http://localhost:8091/oidc/karo ./ailink serve
+    AILINK__LISTEN_ADDRESS=localhost:8765 AILINK__PUBLIC_URL=http://localhost:8765 AILINK__OIDC__ISSUER=http://localhost:8091/oidc/karo AILINK__OIDC__CLIENT_KEY_FILE=dev/local/client.pem AILINK__OIDC__CLIENT_KEY_ID=dev ./ailink serve
 
 # Build the programs of a release, and their checksums, into dist/.
 release-build:

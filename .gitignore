@@ -397,3 +397,5 @@ ui/test-results/
 
 # Checkouts that tools make inside the repository.
 .claude/worktrees/
+# The key and the config that `just dev-up` makes.
+/dev/local/

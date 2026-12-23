@@ -10,19 +10,28 @@ import (
 
 const issuer = "AILINK__OIDC__ISSUER=https://auth.example.com/oidc/x"
 
-func TestDefaultsApplyWithOnlyTheIssuer(t *testing.T) {
+// needed adds the other settings the server can't start without.
+func needed(more ...string) []string {
+	return append([]string{issuer, "AILINK__PUBLIC_URL=https://ailink.example.com", "AILINK__OIDC__CLIENT_SECRET=s"}, more...)
+}
+
+func TestDefaultsApplyToTheRest(t *testing.T) {
 	t.Parallel()
 
 	// act
-	cfg, err := config.Load([]string{issuer, "HOME=/root"})
+	cfg, err := config.Load(needed("HOME=/root"))
 
 	// assert
 	require.NoError(t, err)
 	assert.Equal(t, config.Config{
 		ListenAddress: "127.0.0.1:8765",
+		PublicURL:     "https://ailink.example.com",
 		Database:      config.Database{Path: "ailink.db"},
-		OIDC:          config.OIDC{Issuer: "https://auth.example.com/oidc/x", ClientID: "ailink-web"},
-		UI:            config.UI{Dir: "ui/dist"},
+		OIDC: config.OIDC{
+			Issuer: "https://auth.example.com/oidc/x", ClientID: "ailink-web",
+			ClientSecret: "s", UsernameClaim: "preferred_username",
+		},
+		UI: config.UI{Dir: "ui/dist"},
 	}, cfg)
 }
 
@@ -30,10 +39,10 @@ func TestVariablesOverrideDefaults(t *testing.T) {
 	t.Parallel()
 
 	// act
-	cfg, err := config.Load([]string{
-		issuer, "AILINK__LISTEN_ADDRESS=:9000", "AILINK__DATABASE__PATH=/data/a.db",
+	cfg, err := config.Load(needed(
+		"AILINK__LISTEN_ADDRESS=:9000", "AILINK__DATABASE__PATH=/data/a.db",
 		"AILINK__OIDC__CLIENT_ID=web", "AILINK__UI__DIR=/srv/ui",
-	})
+	))
 
 	// assert
 	require.NoError(t, err)
@@ -64,6 +73,33 @@ func TestTheIssuerMustBeSet(t *testing.T) {
 
 	// assert
 	require.ErrorContains(t, err, "AILINK__OIDC__ISSUER: must be set")
+}
+
+func TestTheLoginSettingsAreChecked(t *testing.T) {
+	t.Parallel()
+
+	secret, public := "AILINK__OIDC__CLIENT_SECRET=s", "AILINK__PUBLIC_URL=https://ailink.example.com" //nolint:gosec // made up for the test
+	for name, test := range map[string]struct {
+		settings []string
+		want     string
+	}{
+		"no public address":       {[]string{issuer, secret}, "AILINK__PUBLIC_URL: must be set"},
+		"plain http off the host": {[]string{issuer, secret, "AILINK__PUBLIC_URL=http://ailink.example.com"}, "must use https"},
+		"an address with a path":  {[]string{issuer, secret, public + "/chat"}, "AILINK__PUBLIC_URL: invalid value"},
+		"no way to prove itself":  {[]string{issuer, public}, "AILINK__OIDC__CLIENT_KEY_FILE: set it"},
+		"both ways":               {[]string{issuer, public, secret, "AILINK__OIDC__CLIENT_KEY_FILE=k"}, "not both"},
+		"a key without an ID":     {[]string{issuer, public, "AILINK__OIDC__CLIENT_KEY_FILE=k"}, "AILINK__OIDC__CLIENT_KEY_ID"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			// act
+			_, err := config.Load(test.settings)
+
+			// assert
+			require.ErrorContains(t, err, test.want)
+		})
+	}
 }
 
 func TestTheDatabaseIsFoundWithoutAnIssuer(t *testing.T) {

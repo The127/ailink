@@ -6,25 +6,28 @@ import '@fontsource/atkinson-hyperlegible-mono/400.css'
 import '../design/tokens.css'
 import '../design/base.css'
 import { createApp } from 'vue'
-import { apiKey, createApi } from '../api'
+import { ApiError, apiKey, createApi } from '../api'
 import AppShell from './AppShell.vue'
 import { router } from './router'
-import { startSession } from './session'
 import { restoreTheme } from './theme'
+
+// The server logs people in, and comes back to the page they were on.
+const login = () => location.assign(`/auth/login?return=${encodeURIComponent(location.pathname)}`)
 
 async function start() {
   restoreTheme()
-  const session = await startSession()
-  const api = createApi({ token: session.token, onLoggedOut: () => void session.login() })
-  // The server names you: Keyline puts the username only into the access token.
+  const api = createApi({ onLoggedOut: login })
   const { username } = await api.me()
-  createApp(AppShell, { me: username, logout: session.logout }).provide(apiKey, api).use(router).mount('#app')
+  const logout = async () => location.assign(await api.logout())
+  createApp(AppShell, { me: username, logout }).provide(apiKey, api).use(router).mount('#app')
 }
 
 start().catch((error: Error) => {
+  // The browser is on its way to the login.
+  if (error instanceof ApiError && error.status === 401) return
   console.error(error)
   const retry = document.createElement('a')
   retry.href = '/'
   retry.textContent = 'Try again'
-  document.getElementById('app')?.replaceChildren(`Login failed: ${error.message}. `, retry)
+  document.getElementById('app')?.replaceChildren(`ailink couldn't start: ${error.message}. `, retry)
 })

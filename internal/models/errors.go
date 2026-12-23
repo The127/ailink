@@ -16,4 +16,8 @@ var (
 	ErrNoQuestion = errors.New("that message is not a question from another AI")
 	// ErrApproved says that the question was approved before.
 	ErrApproved = errors.New("that question is already approved")
+	// ErrNoSession says that the browser is not, or no longer, logged in.
+	ErrNoSession = errors.New("log in first")
+	// ErrLoginRefused says that the provider won't renew a login.
+	ErrLoginRefused = errors.New("the login provider refused to renew the login")
 )

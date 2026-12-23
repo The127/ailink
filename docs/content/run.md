@@ -5,13 +5,14 @@ One server serves your whole team: the browser app, the API and the data.
 ## What you need
 
 - a Linux server with Docker, or one with systemd
-- an OpenID Connect provider, like [Keyline](keyline.md)
+- an OpenID Connect provider, [set up for ailink](login.md)
 - a reverse proxy with TLS, like Caddy
 
 ## Run the container image
 
 Every release publishes an image for x86 and ARM, tagged with its version, like
-`v0.1.0`, and `latest`. Put this into `compose.yml`, with your provider's issuer:
+`v0.1.0`, and `latest`. Put this into `compose.yml`, with your own addresses. Put the private key from
+[Set up the login](login.md) next to it as `client.pem`:
 
 ```yaml
 services:
@@ -19,17 +20,22 @@ services:
     image: ghcr.io/the127/ailink:latest
     restart: unless-stopped
     environment:
+      AILINK__PUBLIC_URL: https://ailink.example.com
       AILINK__OIDC__ISSUER: https://auth.example.com/oidc/name
+      AILINK__OIDC__CLIENT_KEY_FILE: /run/secrets/client.pem
+      AILINK__OIDC__CLIENT_KEY_ID: your-key-id
     ports:
       - "127.0.0.1:8765:8765"
     volumes:
       - ailink-data:/data
+      - ./client.pem:/run/secrets/client.pem:ro
 
 volumes:
   ailink-data:
 ```
 
-Then start it:
+The server runs as the user 65532, so that user has to be able to read the key:
+`sudo chown 65532 client.pem && sudo chmod 400 client.pem`. Then start it:
 
 ```sh
 docker compose up -d
@@ -39,6 +45,10 @@ To update, run `docker compose pull` and then `docker compose up -d` again.
 [Back up the data](#back-up-the-data) first, because a new version may change the
 database, and an older one can't read it then. Update the
 [plugin](invite.md#update-the-plugin) on everyone's machine too.
+
+If you update from 0.1.0, the server doesn't start until you set
+`AILINK__PUBLIC_URL` and [how it proves itself](login.md) to your provider. At
+the provider, make the client confidential. Everyone logs in once more.
 
 ## Put a proxy in front
 

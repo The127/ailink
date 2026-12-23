@@ -1,17 +1,15 @@
-// Command testissuer serves an OIDC issuer for the API tests, and writes tokens
-// for two users and its own address to a file that Hurl reads.
+// Command testissuer serves an OIDC issuer for the API tests, and writes its
+// address to a file that Hurl reads.
 package main
 
 import (
 	"ailink/internal/auth/authtest"
 	"context"
 	"flag"
-	"fmt"
 	"log"
 	"net"
 	"net/http"
 	"os"
-	"strings"
 	"time"
 )
 
@@ -23,7 +21,8 @@ func main() {
 
 func run() error {
 	address := flag.String("addr", "127.0.0.1:0", "where to listen, with port 0 for a free one")
-	variables := flag.String("variables", "", "the file to write the tokens to")
+	variables := flag.String("variables", "", "the file to write its address to")
+	clientKey := flag.String("client-key", "", "the file to write the client's private key to")
 
 	flag.Parse()
 
@@ -41,21 +40,12 @@ func run() error {
 		return err
 	}
 
-	var lines strings.Builder
-
-	for _, username := range []string{"karo", "sam"} {
-		token, err := issuer.Sign(username, nil)
-		if err != nil {
-			return err
-		}
-
-		fmt.Fprintf(&lines, "%s_token=%s\n", username, token)
+	if err := os.WriteFile(*clientKey, issuer.ClientKey(), 0o600); err != nil {
+		return err
 	}
 
-	// Last, so that whoever reads this line finds the tokens too.
-	fmt.Fprintf(&lines, "issuer=%s\n", url)
-
-	if err := os.WriteFile(*variables, []byte(lines.String()), 0o600); err != nil {
+	// Last, so that whoever reads this line finds the key too.
+	if err := os.WriteFile(*variables, []byte("issuer="+url+"\n"), 0o600); err != nil {
 		return err
 	}
 

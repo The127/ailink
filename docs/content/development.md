@@ -78,11 +78,15 @@ and starts it. It needs no registry. First, create `/opt/ailink/.env` on the
 server:
 
 ```sh
+AILINK_PUBLIC_URL=https://ailink.example.com
 AILINK_OIDC_ISSUER=https://auth.example.com/oidc/name
+AILINK_OIDC_CLIENT_KEY_ID=your-key-id
 AILINK_PROXY_NETWORK=the-docker-network-of-your-proxy
 ```
 
-Then run this in the repository:
+Put the private key from [Set up the login](login.md) into
+`/opt/ailink/client.pem`, readable by the user 65532. Then run this in the
+repository:
 
 ```sh
 AILINK_DEPLOY_HOST=user@server just deploy

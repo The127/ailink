@@ -20,6 +20,8 @@ type Services struct {
 	Clock  clock.Service
 	Random random.Service
 	Hub    *hub.Hub
+	// Renewer is the login provider.
+	Renewer commands.LoginRenewer
 }
 
 // Mediator registers every command and query handler.
@@ -31,6 +33,9 @@ func Mediator(services Services) mediatr.Mediator {
 	// One generator, so that IDs made in the same millisecond still sort by age.
 	ids := uuid.NewGenWithOptions(uuid.WithEpochFunc(clock.Now), uuid.WithRandomReader(random.Reader()))
 
+	mediatr.RegisterHandler(m, commands.NewStartSessionHandler(db, clock, random, ids).Handle)
+	mediatr.RegisterHandler(m, commands.NewUseSessionHandler(db, clock, services.Renewer).Handle)
+	mediatr.RegisterHandler(m, commands.NewEndSessionHandler(db, services.Renewer).Handle)
 	mediatr.RegisterHandler(m, commands.NewOpenRoomHandler(db, clock, ids).Handle)
 	mediatr.RegisterHandler(m, commands.NewPostMessageHandler(db, clock, ids).Handle)
 	mediatr.RegisterHandler(m, commands.NewInviteAgentHandler(db, clock, random, ids).Handle)

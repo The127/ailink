@@ -3,24 +3,29 @@
 package api
 
 import (
+	"ailink/internal/auth"
+	"ailink/internal/models"
 	"context"
 	"net/http"
 
+	"github.com/The127/go-random"
 	"github.com/The127/mediatr"
 )
 
-// Verifier says who a login token belongs to.
-type Verifier interface {
-	Username(ctx context.Context, token string) (string, error)
+// Provider is where people log in.
+type Provider interface {
+	LoginURL(attempt auth.Attempt) string
+	Exchange(ctx context.Context, code string, attempt auth.Attempt) (models.Login, error)
+	LogoutURL(idToken string) string
 }
 
 // Config is what the server needs.
 type Config struct {
 	Mediator mediatr.Mediator
-	Verifier Verifier
-	// Issuer and ClientID tell the browser where to log in.
-	Issuer   string
-	ClientID string
+	Provider Provider
+	Random   random.Service
+	// PublicURL is where browsers reach ailink.
+	PublicURL string
 	// UI is the folder with the built browser app.
 	UI string
 }
@@ -30,7 +35,9 @@ func Handler(config Config) http.Handler {
 	s := server{config: config, mediator: config.Mediator}
 	mux := http.NewServeMux()
 
-	mux.HandleFunc("GET /api/config", s.getConfig)
+	mux.HandleFunc("GET /auth/login", s.startLogin)
+	mux.HandleFunc("GET "+auth.CallbackPath, s.finishLogin)
+	mux.HandleFunc("POST /auth/logout", s.logout)
 	mux.HandleFunc("GET /api/me", s.asUser(s.getMe))
 	mux.HandleFunc("GET /api/rooms", s.asUser(s.listRooms))
 	mux.HandleFunc("POST /api/rooms", s.asUser(s.openRoom))
@@ -47,7 +54,8 @@ func Handler(config Config) http.Handler {
 	mux.Handle("/api/", http.NotFoundHandler())
 	mux.Handle("/", appFiles(config.UI))
 
-	return securityHeaders(config.Issuer, mux)
+	// Cookies go along with requests other sites make, so refuse those.
+	return securityHeaders(http.NewCrossOriginProtection().Handler(mux))
 }
 
 type server struct {

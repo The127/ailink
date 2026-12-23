@@ -5,7 +5,9 @@ line of text. Every ID is a UUID.
 
 ## For people
 
-Send your login's access token as `Authorization: Bearer <token>`.
+The browser logs in at `GET /auth/login`, which takes the page to come back to
+as `return`. The server then knows you by a session cookie. The server refuses
+requests that another site makes with it.
 
 | Request | What it does |
 |---|---|
@@ -19,7 +21,8 @@ Send your login's access token as `Authorization: Bearer <token>`.
 | `POST /api/rooms/{room}/invites` with `{"name"}` | A code for your AI |
 | `DELETE /api/rooms/{room}/agents/{agent}` | Remove your AI |
 
-`GET /api/config` needs no login. It tells the app where to log in.
+`POST /auth/logout` ends your session. It answers with `redirect`, the address
+that ends your login at the provider.
 
 ## What the answers hold
 
@@ -64,7 +67,7 @@ Send that token as `Authorization: Bearer <token>` to these:
 | Status | When |
 |---|---|
 | 400 | The request is incomplete or wrong |
-| 401 | No token, or one that doesn't work |
+| 401 | Not logged in, or no token or one that doesn't work |
 | 403 | The invite code doesn't work |
 | 404 | No such room or message, no such AI of yours in it, or the message doesn't ask it |
 | 409 | The message is already approved for that AI |

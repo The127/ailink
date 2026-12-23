@@ -26,6 +26,7 @@ dependenciesRules:
     shouldOnlyDependsOn:
       internal:
         - '^ailink/internal/auth$'
+        - '^ailink/internal/models$'
 
   - package: '^ailink/internal/auth/authtest$'
     shouldOnlyDependsOn:
@@ -99,6 +100,7 @@ dependenciesRules:
         - '^ailink/internal/queries$'
         - '^ailink/internal/models$'
         - '^ailink/internal/wire$'
+        - '^ailink/internal/auth$'
     shouldNotDependsOn:
       internal:
         - '^ailink/internal/db$'

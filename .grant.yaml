@@ -9,6 +9,7 @@ allow:
   - MIT
   - MPL-2.0
   - OFL-1.1
+  - Unlicense
 
 ignore-packages:
   # syft reads licenses from the Go module cache, which doesn't hold the main module.

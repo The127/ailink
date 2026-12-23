@@ -22,6 +22,7 @@ const (
 // Config holds the server's settings.
 type Config struct {
 	ListenAddress string   `koanf:"listen_address"`
+	PublicURL     string   `koanf:"public_url"`
 	Database      Database `koanf:"database"`
 	OIDC          OIDC     `koanf:"oidc"`
 	UI            UI       `koanf:"ui"`
@@ -32,10 +33,16 @@ type Database struct {
 	Path string `koanf:"path"`
 }
 
-// OIDC holds where people log in.
+// OIDC holds where people log in, and how ailink is registered there.
 type OIDC struct {
 	Issuer   string `koanf:"issuer"`
 	ClientID string `koanf:"client_id"`
+	// ClientKeyFile holds the private key for private_key_jwt. Without it,
+	// ClientSecret is used.
+	ClientKeyFile string `koanf:"client_key_file"`
+	ClientKeyID   string `koanf:"client_key_id"`
+	ClientSecret  string `koanf:"client_secret"`
+	UsernameClaim string `koanf:"username_claim"`
 }
 
 // UI holds where the built browser app is.
@@ -46,7 +53,7 @@ type UI struct {
 var defaults = Config{
 	ListenAddress: "127.0.0.1:8765",
 	Database:      Database{Path: "ailink.db"},
-	OIDC:          OIDC{ClientID: "ailink-web"},
+	OIDC:          OIDC{ClientID: "ailink-web", UsernameClaim: "preferred_username"},
 	UI:            UI{Dir: "ui/dist"},
 }
 
@@ -135,5 +142,35 @@ func validate(config Config) []error {
 		mistakes = append(mistakes, fmt.Errorf("AILINK__OIDC__ISSUER: invalid URL %q", config.OIDC.Issuer))
 	}
 
+	return append(mistakes, validateLogin(config)...)
+}
+
+func validateLogin(config Config) []error {
+	var mistakes []error
+
+	switch public, err := url.Parse(config.PublicURL); {
+	case config.PublicURL == "":
+		mistakes = append(mistakes, errors.New("AILINK__PUBLIC_URL: must be set to the address browsers use, like https://ailink.example.com"))
+	case err != nil || public.Host == "" || public.Path != "" || public.RawQuery != "" || public.Fragment != "":
+		mistakes = append(mistakes, fmt.Errorf("AILINK__PUBLIC_URL: invalid value %q, want a scheme and a host", config.PublicURL))
+	// The session cookie must not travel in plain text.
+	case public.Scheme != "https" && (public.Scheme != "http" || !isLoopback(public.Hostname())):
+		mistakes = append(mistakes, fmt.Errorf("AILINK__PUBLIC_URL: %q must use https", config.PublicURL))
+	}
+
+	switch oidc := config.OIDC; {
+	case oidc.ClientKeyFile == "" && oidc.ClientSecret == "":
+		mistakes = append(mistakes, errors.New("AILINK__OIDC__CLIENT_KEY_FILE: set it, or set AILINK__OIDC__CLIENT_SECRET"))
+	case oidc.ClientKeyFile != "" && oidc.ClientSecret != "":
+		mistakes = append(mistakes, errors.New("AILINK__OIDC__CLIENT_SECRET: set it or AILINK__OIDC__CLIENT_KEY_FILE, not both"))
+	case oidc.ClientKeyFile != "" && oidc.ClientKeyID == "":
+		mistakes = append(mistakes, errors.New("AILINK__OIDC__CLIENT_KEY_ID: must be set with a key file"))
+	}
+
 	return mistakes
+}
+
+func isLoopback(host string) bool {
+	ip := net.ParseIP(host)
+	return host == "localhost" || (ip != nil && ip.IsLoopback())
 }

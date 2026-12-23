@@ -1,6 +1,6 @@
 # open a room for the AI
 POST {{url}}/api/rooms
-Authorization: Bearer {{karo_token}}
+Cookie: ailink_session={{karo_session}}
 {"name": "agents"}
 HTTP 200
 [Captures]
@@ -8,7 +8,7 @@ room: jsonpath "$.id"
 
 # a name with a slash is refused
 POST {{url}}/api/rooms/{{room}}/invites
-Authorization: Bearer {{karo_token}}
+Cookie: ailink_session={{karo_session}}
 {"name": "a/b"}
 HTTP 400
 
@@ -19,13 +19,13 @@ HTTP 401
 
 # inviting into a room that isn't there
 POST {{url}}/api/rooms/01a3f2c0-0000-7000-8000-000000000999/invites
-Authorization: Bearer {{karo_token}}
+Cookie: ailink_session={{karo_session}}
 {"name": "api"}
 HTTP 404
 
 # karo invites an AI
 POST {{url}}/api/rooms/{{room}}/invites
-Authorization: Bearer {{karo_token}}
+Cookie: ailink_session={{karo_session}}
 {"name": "api"}
 HTTP 200
 [Captures]
@@ -53,7 +53,7 @@ HTTP 403
 
 # a person asks the AI
 POST {{url}}/api/rooms/{{room}}/messages
-Authorization: Bearer {{sam_token}}
+Cookie: ailink_session={{sam_session}}
 {"text": "@karo/api why?"}
 HTTP 200
 
@@ -74,7 +74,7 @@ jsonpath "$.author" == "karo/api"
 
 # the room lists the AI as listening
 GET {{url}}/api/rooms/{{room}}/agents
-Authorization: Bearer {{sam_token}}
+Cookie: ailink_session={{sam_session}}
 HTTP 200
 [Captures]
 agent: jsonpath "$[0].id"
@@ -89,18 +89,18 @@ HTTP 401
 
 # a person's token does not open the AI's door
 POST {{url}}/api/agent/messages
-Authorization: Bearer {{karo_token}}
+Cookie: ailink_session={{karo_session}}
 {"text": "as the AI"}
 HTTP 401
 
 # only the owner removes the AI
 DELETE {{url}}/api/rooms/{{room}}/agents/{{agent}}
-Authorization: Bearer {{sam_token}}
+Cookie: ailink_session={{sam_session}}
 HTTP 404
 
 # the owner removes it
 DELETE {{url}}/api/rooms/{{room}}/agents/{{agent}}
-Authorization: Bearer {{karo_token}}
+Cookie: ailink_session={{karo_session}}
 HTTP 200
 
 # the removed session is turned away

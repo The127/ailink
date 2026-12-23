@@ -17,8 +17,9 @@ sudo cp -r ui/dist /usr/local/share/ailink/ui
 
 Note that the programs of a release don't contain the browser app.
 
-Add this unit as `/etc/systemd/system/ailink.service`, with your OpenID Connect
-issuer:
+Put the private key from [Set up the login](login.md) at
+`/etc/ailink/client.pem`, readable only by root. Then add this unit as
+`/etc/systemd/system/ailink.service`, with your own addresses:
 
 ```ini
 [Unit]
@@ -29,7 +30,11 @@ After=network-online.target
 [Service]
 Type=notify
 ExecStart=/usr/local/bin/ailink serve
+Environment=AILINK__PUBLIC_URL=https://ailink.example.com
 Environment=AILINK__OIDC__ISSUER=https://auth.example.com/oidc/name
+LoadCredential=client.pem:/etc/ailink/client.pem
+Environment=AILINK__OIDC__CLIENT_KEY_FILE=%d/client.pem
+Environment=AILINK__OIDC__CLIENT_KEY_ID=your-key-id
 Environment=AILINK__UI__DIR=/usr/local/share/ailink/ui
 Environment=AILINK__DATABASE__PATH=/var/lib/ailink/ailink.db
 DynamicUser=yes
