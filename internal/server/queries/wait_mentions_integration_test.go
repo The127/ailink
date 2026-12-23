@@ -43,7 +43,7 @@ var _ = Describe("waiting for mentions", func() {
 		result, err := environment.WaitForMentions(ctx, time.Second, joined.Agent)
 
 		Expect(err).NotTo(HaveOccurred())
-		Expect(result.Messages).To(HaveLen(2))
+		Expect(result.Messages).To(HaveExactElements(HaveField("Text", "the build is red"), HaveField("Text", "@karo/api why?")))
 	})
 
 	It("is neither woken by another AI nor shown what it asks", func() {

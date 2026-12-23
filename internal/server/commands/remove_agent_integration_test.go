@@ -43,6 +43,9 @@ var _ = Describe("removing an AI", func() {
 		})
 
 		Expect(environment.Remove(ctx, joined.Agent, "karo")).To(Succeed())
+
+		_, err := environment.FindAgent(ctx, joined.Token)
+		Expect(err).To(MatchError(models.ErrNoAgent))
 	})
 
 	It("records that the AI left, and that it joined again", func() {
@@ -58,7 +61,16 @@ var _ = Describe("removing an AI", func() {
 			return environment.Remove(ctx, joined.Agent, "karo")
 		})
 
-		Expect(errs).To(HaveEach(SatisfyAny(Succeed(), MatchError(models.ErrNoAgent))))
+		Expect(errs).To(integrationtest.HaveOneWinner(models.ErrNoAgent))
+		Expect(happened(roomID)).To(Equal([]string{"karo/api joined", "karo/api left"}))
+	})
+
+	It("records one leave when another removal gets in between reading and saving", func() {
+		environment.Meanwhile(func() {
+			Expect(environment.Remove(ctx, joined.Agent, "karo")).To(Succeed())
+		})
+
+		Expect(environment.Remove(ctx, joined.Agent, "karo")).To(MatchError(models.ErrNoAgent))
 		Expect(happened(roomID)).To(Equal([]string{"karo/api joined", "karo/api left"}))
 	})
 })
