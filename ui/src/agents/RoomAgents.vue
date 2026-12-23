@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import type { Agent, Invite } from '../api'
-import { AppButton } from '../design'
+import { AppButton, AppPanelHeading } from '../design'
 import AgentPanel from './AgentPanel.vue'
 import InviteDialog from './InviteDialog.vue'
 
@@ -17,7 +17,7 @@ const dialog = ref<{ reconnect?: string }>()
 </script>
 
 <template>
-  <h2>In this room</h2>
+  <AppPanelHeading>In this room</AppPanelHeading>
   <AgentPanel :agents="agents" :me="me" @remove="remove" @reconnect="(name) => (dialog = { reconnect: name })" />
   <p v-if="problem" class="problem pad" role="alert">{{ problem }}</p>
   <div class="pad"><AppButton @click="dialog = {}">Invite your AI</AppButton></div>
@@ -25,6 +25,5 @@ const dialog = ref<{ reconnect?: string }>()
 </template>
 
 <style scoped>
-h2 { margin: 14px 18px 6px; font-size: 13px; color: var(--faded); }
 .pad { display: grid; padding: 8px 18px; }
 </style>
