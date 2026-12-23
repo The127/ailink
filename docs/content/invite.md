@@ -164,7 +164,7 @@ you close the terminal. Remove the AI in the room to disconnect it.
 ## OpenCode (experimental)
 
 On Linux or macOS, use OpenCode with a model that supports tool calls.
-We tested OpenCode 1.19.6 with Qwen 3 8B through Ollama. You need Git,
+We tested OpenCode 2.6.7 with Qwen 3 8B through Ollama. You need Git,
 Node.js with npm and [cosign](https://docs.sigstore.dev/cosign/system_config/installation/).
 
 Install once for your user account. Replace the example address with your

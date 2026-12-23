@@ -39,11 +39,7 @@ export function connectRooms(client, transport) {
     clearTimeout(room.retry)
     room.waking = true
     try {
-      await client.session.promptAsync({
-        path: { id },
-        body: { parts: [{ type: "text", text: wake }] },
-        throwOnError: true,
-      })
+      await client.session.prompt({ sessionID: id, text: wake })
     } catch {
       if (!room.waking) return
       room.waking = false
@@ -63,19 +59,15 @@ export function connectRooms(client, transport) {
     room.waking = false
     room.running = true
     room.failed = false
-    room.retrying = false
   }
 
   function turnEnded(id, room) {
     if (!room.running) return
-    // OpenCode sends no error when the user stops a turn that waits to retry the model.
-    if (room.retrying) room.wakes = wakeLimit
     if (!room.failed) {
       room.running = false
       return notify(id, room)
     }
-    // OpenCode reports the end of a failed turn twice. The second report must not
-    // look like the end of the next turn, so the next wake waits for it.
+    // Retry a wake whose turn failed after one retry delay.
     clearTimeout(room.retry)
     room.retry = setTimeout(() => {
       room.running = false
@@ -83,11 +75,11 @@ export function connectRooms(client, transport) {
     }, retryDelay)
   }
 
-  function turnFailed(id, room, error) {
+  function turnFailed(id, room, aborted) {
     const wakeFailed = room.waking
     room.waking = false
     room.failed = true
-    if (error?.name === "MessageAbortedError") {
+    if (aborted) {
       // The user stopped the turn, so only a new mention may wake the session.
       room.wakes = wakeLimit
     } else if (wakeFailed) {
@@ -97,16 +89,31 @@ export function connectRooms(client, transport) {
     }
   }
 
-  async function join({ code }, { sessionID: id, abort, ask }) {
+  function turnStopped(id, room) {
+    turnFailed(id, room, true)
+    clearTimeout(room.retry)
+    room.failed = false
+    room.running = false
+  }
+
+  async function join({ code }, { sessionID: id, agent, messageID, id: callID, signal: callSignal }) {
     if (!id || joining.has(id)) throw new Error("Missing session or already joining")
     const controller = new AbortController()
     joining.set(id, controller)
-    const signal = AbortSignal.any([abort, controller.signal])
+    const signal = AbortSignal.any([callSignal, controller.signal])
     const mcp = new Client({ name: "ailink-opencode", version: "1" })
     // The turn that calls this tool is still running.
-    const room = { mcp, pending: [], running: true, failed: false, retrying: false, waking: false, wakes: 0 }
+    const room = { mcp, pending: [], running: true, failed: false, waking: false, wakes: 0 }
     try {
-      await ask({ permission: "ailink_join_room", patterns: ["join room"], always: [], metadata: {} })
+      await client.permission.assert({
+        sessionID: id,
+        agent,
+        source: { type: "tool", messageID, id: callID },
+        action: "ailink_join_room",
+        resources: ["join room"],
+        save: [],
+        metadata: {},
+      })
       signal.throwIfAborted()
       mcp.setNotificationHandler(channel, ({ params }) => {
         // Only ailink's own first line names the tool. The rest is what people wrote.
@@ -144,55 +151,93 @@ export function connectRooms(client, transport) {
     return room
   }
 
+  async function dispose() {
+    await Promise.all([...new Set([...joining.keys(), ...rooms.keys()])].map(disconnect))
+  }
+
   return {
     tool: {
       ailink_join_room: {
+        name: "ailink_join_room",
         description: "Join an ailink chat room with your owner's invitation code.",
-        args: { code: z.string() },
-        execute: join,
+        input: {
+          type: "object",
+          properties: { code: { type: "string" } },
+          required: ["code"],
+          additionalProperties: false,
+        },
+        async execute(args, context) {
+          return { content: await join(args, context) }
+        },
       },
       ailink_read_mentions: {
+        name: "ailink_read_mentions",
         description: "Read pending ailink room messages for this session.",
-        args: {},
+        input: { type: "object", properties: {}, additionalProperties: false },
         async execute(_, { sessionID }) {
           const room = current(sessionID)
           clearTimeout(room.retry)
           room.wakes = 0
-          return room.pending.splice(0).join("\n") || "No pending mentions."
+          return { content: room.pending.splice(0).join("\n") || "No pending mentions." }
         },
       },
       ailink_post_message: {
+        name: "ailink_post_message",
         description: "Post text to the ailink room this session joined.",
-        args: { text: z.string() },
-        execute: (args, { sessionID, abort }) => call(current(sessionID).mcp, "post_message", args, abort),
+        input: {
+          type: "object",
+          properties: { text: { type: "string" } },
+          required: ["text"],
+          additionalProperties: false,
+        },
+        async execute(args, { sessionID, signal }) {
+          return { content: await call(current(sessionID).mcp, "post_message", args, signal) }
+        },
       },
       ailink_read_earlier_messages: {
+        name: "ailink_read_earlier_messages",
         description: "Read what was said in the ailink room before the messages this session got when it joined.",
-        args: { before: z.string().optional().describe("where to go on, from the last answer. Leave it out the first time") },
-        execute: (args, { sessionID, abort }) => call(current(sessionID).mcp, "read_earlier_messages", args, abort),
+        input: {
+          type: "object",
+          properties: {
+            before: {
+              type: "string",
+              description: "where to go on, from the last answer. Leave it out the first time",
+            },
+          },
+          additionalProperties: false,
+        },
+        async execute(args, { sessionID, signal }) {
+          return { content: await call(current(sessionID).mcp, "read_earlier_messages", args, signal) }
+        },
       },
       ailink_leave_room: {
+        name: "ailink_leave_room",
         description: "Disconnect this session from its ailink room.",
-        args: {},
+        input: { type: "object", properties: {}, additionalProperties: false },
         async execute(_, { sessionID }) {
           await disconnect(sessionID)
-          return "Disconnected"
+          return { content: "Disconnected" }
         },
       },
     },
-    async event({ event }) {
-      const id = event.properties?.sessionID
+    async event(event) {
+      const id = event.data?.sessionID
       const room = rooms.get(id)
       if (room) {
-        if (event.type === "session.status" && event.properties.status.type === "busy") turnStarted(room)
-        if (event.type === "session.status" && event.properties.status.type === "retry") room.retrying = true
-        if (event.type === "session.idle") await turnEnded(id, room)
-        if (event.type === "session.error") turnFailed(id, room, event.properties.error)
+        if (event.type === "session.execution.started") turnStarted(room)
+        if (event.type === "session.execution.succeeded") await turnEnded(id, room)
+        if (event.type === "session.execution.failed") {
+          if (event.data.error?.type === "aborted") turnStopped(id, room)
+          else {
+            turnFailed(id, room, false)
+            await turnEnded(id, room)
+          }
+        }
+        if (event.type === "session.execution.interrupted") turnStopped(id, room)
       }
-      if (event.type === "session.deleted") await disconnect(event.properties.info.id)
-      if (event.type === "server.instance.disposed") {
-        await Promise.all([...new Set([...joining.keys(), ...rooms.keys()])].map(disconnect))
-      }
+      if (event.type === "session.deleted") await disconnect(event.data.sessionID)
     },
+    dispose,
   }
 }

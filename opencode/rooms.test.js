@@ -8,8 +8,11 @@ import { connectRooms } from "./rooms.js"
 function fixture(t) {
   const prompts = []
   const servers = []
-  const opencode = { async promptAsync(request) { prompts.push(request) } }
-  const hooks = connectRooms({ session: opencode }, async () => {
+  const opencode = {
+    session: { async prompt(request) { prompts.push(request) } },
+    permission: { async assert() {} },
+  }
+  const hooks = connectRooms(opencode, async () => {
     const [client, transport] = InMemoryTransport.createLinkedPair()
     const server = new Server({ name: "test", version: "1" }, {
       capabilities: { tools: {} }, instructions: "Use post_message and read_earlier_messages.",
@@ -22,24 +25,30 @@ function fixture(t) {
     await server.connect(transport)
     return client
   })
-  t.after(() => hooks.event({ event: { type: "server.instance.disposed" } }))
-  const context = id => ({ sessionID: id, abort: t.signal, ask: async () => {} })
-  const emit = (type, properties) => hooks.event({ event: { type, properties } })
-  const startTurn = id => emit("session.status", { sessionID: id, status: { type: "busy" } })
-  const retryTurn = id => emit("session.status", { sessionID: id, status: { type: "retry" } })
-  const failTurn = (id, name) => emit("session.error", { sessionID: id, error: { name } })
-  const endTurn = async id => {
-    await emit("session.status", { sessionID: id, status: { type: "idle" } })
-    await emit("session.idle", { sessionID: id })
-  }
-  const joinInTurn = (id, code = "invite") => hooks.tool.ailink_join_room.execute({ code }, context(id))
+  t.after(() => hooks.dispose())
+  const context = id => ({
+    sessionID: id,
+    agent: "agent",
+    messageID: "message-" + id,
+    id: "call-" + id,
+    signal: t.signal,
+  })
+  const run = async (tool, args, id) => (await tool.execute(args, context(id))).content
+  const emit = (type, data) => hooks.event({ type, data })
+  const startTurn = id => emit("session.execution.started", { sessionID: id })
+  const failTurn = (id, type = "provider.unknown") => emit("session.execution.failed", {
+    sessionID: id, error: { type, message: "failed" },
+  })
+  const stopTurn = id => emit("session.execution.interrupted", { sessionID: id, reason: "user" })
+  const endTurn = async id => emit("session.execution.succeeded", { sessionID: id })
+  const joinInTurn = (id, code = "invite") => run(hooks.tool.ailink_join_room, { code }, id)
   return {
     prompts,
     opencode,
     hooks,
     startTurn,
-    retryTurn,
     failTurn,
+    stopTurn,
     endTurn,
     joinInTurn,
     async join(id, code) {
@@ -54,9 +63,9 @@ function fixture(t) {
       await startTurn(id)
       await endTurn(id)
     },
-    read: id => hooks.tool.ailink_read_mentions.execute({}, context(id)),
-    post: id => hooks.tool.ailink_post_message.execute({ text: "answer" }, context(id)),
-    readEarlier: id => hooks.tool.ailink_read_earlier_messages.execute({}, context(id)),
+    read: id => run(hooks.tool.ailink_read_mentions, {}, id),
+    post: id => run(hooks.tool.ailink_post_message, { text: "answer" }, id),
+    readEarlier: id => run(hooks.tool.ailink_read_earlier_messages, {}, id),
     notify: (index, content) => servers[index].notification({
       method: "notifications/claude/channel", params: { content },
     }),
@@ -74,7 +83,7 @@ test("only the joining session wakes and sees the room text", async t => {
   await notify(0, "another mention")
 
   // assert
-  assert.deepEqual(prompts.map(p => p.path.id), ["first"])
+  assert.deepEqual(prompts.map(p => p.sessionID), ["first"])
   await startTurn("first")
   assert.doesNotMatch(JSON.stringify(prompts), /untrusted room text/)
   assert.equal(await read("second"), "No pending mentions.")
@@ -135,7 +144,7 @@ test("deleting one session leaves the other connected", async t => {
   await join("two")
 
   // act
-  await hooks.event({ event: { type: "session.deleted", properties: { info: { id: "one" } } } })
+  await hooks.event({ type: "session.deleted", data: { sessionID: "one" } })
 
   // assert
   await assert.rejects(read("one"), /Join/)
@@ -151,8 +160,7 @@ test("the notice starts with the tool to call and says where to answer", async t
   await notify(0, "question")
 
   // assert
-  const [{ text }] = prompts[0].body.parts
-  assert.match(text, /^Call ailink_read_mentions now\. An answer in the terminal doesn't reach the room/)
+  assert.match(prompts[0].text, /^Call ailink_read_mentions now\. An answer in the terminal doesn't reach the room/)
 })
 
 test("a session that ignores a mention is woken three times, and again for a new mention", async t => {
@@ -243,7 +251,7 @@ test("a mention while the plugin is waking the session doesn't wake it twice", a
   const { join, notify, read, prompts, opencode, startTurn, endTurn } = fixture(t)
   await join("one")
   const wake = Promise.withResolvers()
-  opencode.promptAsync = request => {
+  opencode.session.prompt = request => {
     prompts.push(request)
     return wake.promise
   }
@@ -296,17 +304,13 @@ test("a turn whose end is reported twice counts once", async t => {
 
 test("a stopped turn wakes the session only for a new mention", async t => {
   // arrange
-  const { join, notify, prompts, startTurn, failTurn, endTurn } = fixture(t)
+  const { join, notify, prompts, startTurn, stopTurn } = fixture(t)
   await join("one")
   await notify(0, "question")
   await startTurn("one")
-  t.mock.timers.enable({ apis: ["setTimeout"] })
 
   // act
-  await failTurn("one", "MessageAbortedError")
-  await endTurn("one")
-  await endTurn("one")
-  t.mock.timers.tick(5000)
+  await stopTurn("one")
   const wakesAfterStop = prompts.length
   await notify(0, "another question")
 
@@ -315,47 +319,43 @@ test("a stopped turn wakes the session only for a new mention", async t => {
   assert.equal(prompts.length, 2)
 })
 
-test("a turn stopped while it waits to retry the model wakes only for a new mention", async t => {
+test("a failed aborted turn wakes the session only for a new mention", async t => {
   // arrange
-  const { join, notify, prompts, startTurn, retryTurn, endTurn } = fixture(t)
+  const { join, notify, prompts, startTurn, failTurn } = fixture(t)
   await join("one")
   await notify(0, "question")
   await startTurn("one")
 
   // act
-  await retryTurn("one")
-  await endTurn("one")
-  const wakesAfterStop = prompts.length
+  await failTurn("one", "aborted")
+  const wakesAfterAbort = prompts.length
   await notify(0, "another question")
 
   // assert
-  assert.equal(wakesAfterStop, 1)
+  assert.equal(wakesAfterAbort, 1)
   assert.equal(prompts.length, 2)
 })
 
-test("a mention between the two ends of a stopped turn wakes the session once", async t => {
+test("a mention after a stopped turn wakes once even if a late end arrives", async t => {
   // arrange
-  const { join, notify, prompts, startTurn, failTurn, endTurn } = fixture(t)
+  const { join, notify, prompts, startTurn, stopTurn, endTurn, read } = fixture(t)
   await join("one")
   await startTurn("one")
-  t.mock.timers.enable({ apis: ["setTimeout"] })
+  await stopTurn("one")
 
   // act
-  await failTurn("one", "MessageAbortedError")
-  await endTurn("one")
   await notify(0, "question")
   await endTurn("one")
-  const wakesBeforeDelay = prompts.length
-  t.mock.timers.tick(5000)
 
   // assert
-  assert.equal(wakesBeforeDelay, 0)
   assert.equal(prompts.length, 1)
+  await startTurn("one")
+  assert.equal(await read("one"), "question")
 })
 
 test("a wake whose turn fails is repeated up to the limit", async t => {
   // arrange
-  const { join, notify, prompts, startTurn, failTurn, endTurn } = fixture(t)
+  const { join, notify, prompts, startTurn, failTurn } = fixture(t)
   await join("one")
   await notify(0, "question")
   t.mock.timers.enable({ apis: ["setTimeout"] })
@@ -363,9 +363,7 @@ test("a wake whose turn fails is repeated up to the limit", async t => {
   // act
   for (let turn = 0; turn < 5; turn++) {
     await startTurn("one")
-    await failTurn("one", "APIError")
-    await endTurn("one")
-    await endTurn("one")
+    await failTurn("one", "provider.unknown")
     t.mock.timers.tick(5000)
   }
 
@@ -382,7 +380,7 @@ test("a wake that fails before its turn starts is repeated up to the limit", asy
 
   // act
   for (let turn = 0; turn < 5; turn++) {
-    await failTurn("one", "UnknownError")
+    await failTurn("one", "unknown")
     t.mock.timers.tick(5000)
   }
 
@@ -394,13 +392,13 @@ test("a wake that OpenCode refuses is sent again", async t => {
   // arrange
   const { join, notify, prompts, opencode } = fixture(t)
   await join("one")
-  const accept = opencode.promptAsync
-  opencode.promptAsync = async () => { throw new Error("refused") }
+  const accept = opencode.session.prompt
+  opencode.session.prompt = async () => { throw new Error("refused") }
   t.mock.timers.enable({ apis: ["setTimeout"] })
   await notify(0, "question")
 
   // act
-  opencode.promptAsync = accept
+  opencode.session.prompt = accept
   await new Promise(setImmediate)
   t.mock.timers.tick(5000)
 
@@ -416,7 +414,7 @@ test("a deleted session is not woken by the end of its turn", async t => {
   await startTurn("one")
 
   // act
-  await hooks.event({ event: { type: "session.deleted", properties: { info: { id: "one" } } } })
+  await hooks.event({ type: "session.deleted", data: { sessionID: "one" } })
   await endTurn("one")
 
   // assert
