@@ -144,7 +144,8 @@ licenses: ui-install
     rm bin/ui/pnpm-lock.yaml bin/ui/package.json
     for part in go ui; do
         # For a folder syft only reads lockfiles unless asked to read installed packages.
-        syft scan "dir:bin/$part" --config .syft.yaml --select-catalogers +javascript-package-cataloger -q -o "syft-json=bin/$part.sbom.json"
+        # Some packages ship their GitHub workflows, which we neither run nor ship.
+        syft scan "dir:bin/$part" --config .syft.yaml --select-catalogers +javascript-package-cataloger,-github-actions-usage-cataloger -q -o "syft-json=bin/$part.sbom.json"
         if ! jq -e '.artifacts | length > 0' "bin/$part.sbom.json" >/dev/null; then
             echo "syft found nothing in bin/$part" >&2
             exit 1
