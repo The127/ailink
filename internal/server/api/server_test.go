@@ -120,5 +120,5 @@ func TestAReaderThatLeavesIsNoFailure(t *testing.T) {
 
 	// assert
 	assert.Empty(t, logged.String())
-	assert.Empty(t, response.Body.String())
+	assert.Equal(t, http.StatusServiceUnavailable, response.Code)
 }

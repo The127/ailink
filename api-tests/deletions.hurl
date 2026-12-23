@@ -51,19 +51,19 @@ DELETE {{url}}/api/rooms/{{room}}/messages/{{message}}
 Authorization: Bearer {{karo_token}}
 HTTP 403
 [Asserts]
-body == "you can only delete your own messages and those of your AIs\n"
+jsonpath "$.detail" == "you can only delete your own messages and those of your AIs"
 
 # an approval can't be deleted
 DELETE {{url}}/api/rooms/{{room}}/messages/{{approval}}
 Authorization: Bearer {{karo_token}}
 HTTP 403
 [Asserts]
-body == "only what someone wrote can be deleted\n"
+jsonpath "$.detail" == "only what someone wrote can be deleted"
 
 # something that is no ID is refused
 DELETE {{url}}/api/rooms/{{room}}/messages/1
 Authorization: Bearer {{sam_token}}
-HTTP 400
+HTTP 422
 
 # deleting a message that isn't there
 DELETE {{url}}/api/rooms/{{room}}/messages/01a3f2c0-0000-7000-8000-000000000999
@@ -73,12 +73,12 @@ HTTP 404
 # sam deletes it
 DELETE {{url}}/api/rooms/{{room}}/messages/{{message}}
 Authorization: Bearer {{sam_token}}
-HTTP 200
+HTTP 204
 
 # deleting it again changes nothing
 DELETE {{url}}/api/rooms/{{room}}/messages/{{message}}
 Authorization: Bearer {{sam_token}}
-HTTP 200
+HTTP 204
 
 # a page that has the approval hears of it, once
 GET {{url}}/api/rooms/{{room}}/messages?after={{approval}}

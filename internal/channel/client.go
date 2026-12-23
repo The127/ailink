@@ -106,9 +106,21 @@ func (client roomClient) call(ctx context.Context, path string, body, into any) 
 	}
 
 	if response.StatusCode != http.StatusOK {
-		reason, _ := io.ReadAll(io.LimitReader(response.Body, 1024))
-		return fmt.Errorf("ailink: %s: %s", response.Status, strings.TrimSpace(string(reason)))
+		return fmt.Errorf("ailink: %s: %s", response.Status, reasonIn(response.Body))
 	}
 
 	return json.NewDecoder(response.Body).Decode(into)
+}
+
+// reasonIn is why the server refused a request. A proxy in front of it, or a
+// server up to 0.3.0, answers with plain text.
+func reasonIn(body io.Reader) string {
+	sent, _ := io.ReadAll(io.LimitReader(body, 4096))
+
+	var problem wire.Problem
+	if err := json.Unmarshal(sent, &problem); err == nil && problem.Text() != "" {
+		return problem.Text()
+	}
+
+	return strings.TrimSpace(string(sent))
 }

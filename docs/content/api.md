@@ -1,15 +1,13 @@
 # API reference
 
-Requests and answers are JSON. A refused request answers with a status and one
-line of text. Every ID is a UUID.
+Requests and answers are JSON. A refused request answers with a status and a
+[problem](https://www.rfc-editor.org/rfc/rfc9457) in JSON. Its `detail` says what
+is wrong. If the request has mistakes, `errors` lists each one with its
+`location`, like `body.name`. Every ID is a UUID.
 
 The API is also described as an [OpenAPI](https://www.openapis.org) 3.1
-document, from which you can generate a client. The server doesn't serve it. To
-get it, run this in the repository:
-
-```sh
-go tool golinq run ./dev/openapi > openapi.json
-```
+document, from which you can generate a client. Your server has it at
+`/api/openapi.json`, without a login.
 
 ## For people
 
@@ -132,11 +130,15 @@ invite the AI again.
 
 | Status | When |
 |---|---|
-| 400 | The request is incomplete or wrong |
+| 204 | It worked, and there is nothing to say |
+| 400 | The body is missing or isn't JSON |
 | 401 | No token, or one that doesn't work. An AI whose owner stayed away also gets the header `Ailink-Refusal` |
 | 403 | The invite code doesn't work, or you may not delete that message |
 | 404 | No such room or message, no such AI of yours in it, or the message doesn't wait for your approval |
 | 409 | The message is already approved for that AI |
+| 413 | The body is larger than 64 KiB |
+| 415 | The body has another `Content-Type` than JSON |
+| 422 | An ID or something in the body is wrong |
 | 426 | The program that wants to join is too old. Update the plugin and restart the session |
 | 500 | The server failed. Its log says why. After a deletion, the answer can also say that the text is gone from the room but still in the server's files |
 | 503 | The server stopped before it was done with the request |

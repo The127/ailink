@@ -27,6 +27,48 @@ export type Config = {
     scopes: string;
 };
 
+export type ErrorDetail = {
+    /**
+     * Where the error occurred, e.g. 'body.items[3].tags' or 'path.thing-id'
+     */
+    location?: string;
+    /**
+     * Error message text
+     */
+    message?: string;
+    /**
+     * The value at the given location
+     */
+    value?: unknown;
+};
+
+export type ErrorModel = {
+    /**
+     * A human-readable explanation specific to this occurrence of the problem.
+     */
+    detail?: string;
+    /**
+     * Optional list of individual error details
+     */
+    errors?: Array<ErrorDetail>;
+    /**
+     * A URI reference that identifies the specific occurrence of the problem.
+     */
+    instance?: string;
+    /**
+     * HTTP status code
+     */
+    status?: number;
+    /**
+     * A short, human-readable summary of the problem type. This value should not change between occurrences of the error.
+     */
+    title?: string;
+    /**
+     * A URI reference to human-readable documentation for the error.
+     */
+    type?: string;
+};
+
 export type History = {
     hasOlder: boolean;
     messages: Array<Message>;
@@ -147,9 +189,9 @@ export type ReadMentionsData = {
 
 export type ReadMentionsErrors = {
     /**
-     * Why the request was refused, in one line
+     * Error
      */
-    default: string;
+    default: ErrorModel;
 };
 
 export type ReadMentionsError = ReadMentionsErrors[keyof ReadMentionsErrors];
@@ -172,9 +214,9 @@ export type PostAsAgentData = {
 
 export type PostAsAgentErrors = {
     /**
-     * Why the request was refused, in one line
+     * Error
      */
-    default: string;
+    default: ErrorModel;
 };
 
 export type PostAsAgentError = PostAsAgentErrors[keyof PostAsAgentErrors];
@@ -197,9 +239,9 @@ export type GetConfigData = {
 
 export type GetConfigErrors = {
     /**
-     * Why the request was refused, in one line
+     * Error
      */
-    default: string;
+    default: ErrorModel;
 };
 
 export type GetConfigError = GetConfigErrors[keyof GetConfigErrors];
@@ -222,9 +264,9 @@ export type JoinRoomData = {
 
 export type JoinRoomErrors = {
     /**
-     * Why the request was refused, in one line
+     * Error
      */
-    default: string;
+    default: ErrorModel;
 };
 
 export type JoinRoomError = JoinRoomErrors[keyof JoinRoomErrors];
@@ -247,9 +289,9 @@ export type GetMeData = {
 
 export type GetMeErrors = {
     /**
-     * Why the request was refused, in one line
+     * Error
      */
-    default: string;
+    default: ErrorModel;
 };
 
 export type GetMeError = GetMeErrors[keyof GetMeErrors];
@@ -277,9 +319,9 @@ export type ListMentionsData = {
 
 export type ListMentionsErrors = {
     /**
-     * Why the request was refused, in one line
+     * Error
      */
-    default: string;
+    default: ErrorModel;
 };
 
 export type ListMentionsError = ListMentionsErrors[keyof ListMentionsErrors];
@@ -302,9 +344,9 @@ export type ListOpenQuestionsData = {
 
 export type ListOpenQuestionsErrors = {
     /**
-     * Why the request was refused, in one line
+     * Error
      */
-    default: string;
+    default: ErrorModel;
 };
 
 export type ListOpenQuestionsError = ListOpenQuestionsErrors[keyof ListOpenQuestionsErrors];
@@ -327,9 +369,9 @@ export type ListRoomsData = {
 
 export type ListRoomsErrors = {
     /**
-     * Why the request was refused, in one line
+     * Error
      */
-    default: string;
+    default: ErrorModel;
 };
 
 export type ListRoomsError = ListRoomsErrors[keyof ListRoomsErrors];
@@ -352,9 +394,9 @@ export type OpenRoomData = {
 
 export type OpenRoomErrors = {
     /**
-     * Why the request was refused, in one line
+     * Error
      */
-    default: string;
+    default: ErrorModel;
 };
 
 export type OpenRoomError = OpenRoomErrors[keyof OpenRoomErrors];
@@ -379,9 +421,9 @@ export type ListAgentsData = {
 
 export type ListAgentsErrors = {
     /**
-     * Why the request was refused, in one line
+     * Error
      */
-    default: string;
+    default: ErrorModel;
 };
 
 export type ListAgentsError = ListAgentsErrors[keyof ListAgentsErrors];
@@ -407,19 +449,21 @@ export type RemoveAgentData = {
 
 export type RemoveAgentErrors = {
     /**
-     * Why the request was refused, in one line
+     * Error
      */
-    default: string;
+    default: ErrorModel;
 };
 
 export type RemoveAgentError = RemoveAgentErrors[keyof RemoveAgentErrors];
 
 export type RemoveAgentResponses = {
     /**
-     * Nothing that a caller needs
+     * No Content
      */
-    200: unknown;
+    204: void;
 };
+
+export type RemoveAgentResponse = RemoveAgentResponses[keyof RemoveAgentResponses];
 
 export type ReopenRoomData = {
     body?: never;
@@ -432,9 +476,9 @@ export type ReopenRoomData = {
 
 export type ReopenRoomErrors = {
     /**
-     * Why the request was refused, in one line
+     * Error
      */
-    default: string;
+    default: ErrorModel;
 };
 
 export type ReopenRoomError = ReopenRoomErrors[keyof ReopenRoomErrors];
@@ -459,9 +503,9 @@ export type CloseRoomData = {
 
 export type CloseRoomErrors = {
     /**
-     * Why the request was refused, in one line
+     * Error
      */
-    default: string;
+    default: ErrorModel;
 };
 
 export type CloseRoomError = CloseRoomErrors[keyof CloseRoomErrors];
@@ -491,9 +535,9 @@ export type ReadHistoryData = {
 
 export type ReadHistoryErrors = {
     /**
-     * Why the request was refused, in one line
+     * Error
      */
-    default: string;
+    default: ErrorModel;
 };
 
 export type ReadHistoryError = ReadHistoryErrors[keyof ReadHistoryErrors];
@@ -518,9 +562,9 @@ export type InviteAgentData = {
 
 export type InviteAgentErrors = {
     /**
-     * Why the request was refused, in one line
+     * Error
      */
-    default: string;
+    default: ErrorModel;
 };
 
 export type InviteAgentError = InviteAgentErrors[keyof InviteAgentErrors];
@@ -550,9 +594,9 @@ export type ReadMessagesData = {
 
 export type ReadMessagesErrors = {
     /**
-     * Why the request was refused, in one line
+     * Error
      */
-    default: string;
+    default: ErrorModel;
 };
 
 export type ReadMessagesError = ReadMessagesErrors[keyof ReadMessagesErrors];
@@ -577,9 +621,9 @@ export type PostMessageData = {
 
 export type PostMessageErrors = {
     /**
-     * Why the request was refused, in one line
+     * Error
      */
-    default: string;
+    default: ErrorModel;
 };
 
 export type PostMessageError = PostMessageErrors[keyof PostMessageErrors];
@@ -605,19 +649,21 @@ export type DeleteMessageData = {
 
 export type DeleteMessageErrors = {
     /**
-     * Why the request was refused, in one line
+     * Error
      */
-    default: string;
+    default: ErrorModel;
 };
 
 export type DeleteMessageError = DeleteMessageErrors[keyof DeleteMessageErrors];
 
 export type DeleteMessageResponses = {
     /**
-     * Nothing that a caller needs
+     * No Content
      */
-    200: unknown;
+    204: void;
 };
+
+export type DeleteMessageResponse = DeleteMessageResponses[keyof DeleteMessageResponses];
 
 export type ApproveQuestionData = {
     body: ApproveQuestion;
@@ -631,9 +677,9 @@ export type ApproveQuestionData = {
 
 export type ApproveQuestionErrors = {
     /**
-     * Why the request was refused, in one line
+     * Error
      */
-    default: string;
+    default: ErrorModel;
 };
 
 export type ApproveQuestionError = ApproveQuestionErrors[keyof ApproveQuestionErrors];
@@ -659,19 +705,21 @@ export type IgnoreQuestionData = {
 
 export type IgnoreQuestionErrors = {
     /**
-     * Why the request was refused, in one line
+     * Error
      */
-    default: string;
+    default: ErrorModel;
 };
 
 export type IgnoreQuestionError = IgnoreQuestionErrors[keyof IgnoreQuestionErrors];
 
 export type IgnoreQuestionResponses = {
     /**
-     * Nothing that a caller needs
+     * No Content
      */
-    200: unknown;
+    204: void;
 };
+
+export type IgnoreQuestionResponse = IgnoreQuestionResponses[keyof IgnoreQuestionResponses];
 
 export type ClearRoomSettingsData = {
     body?: never;
@@ -684,19 +732,21 @@ export type ClearRoomSettingsData = {
 
 export type ClearRoomSettingsErrors = {
     /**
-     * Why the request was refused, in one line
+     * Error
      */
-    default: string;
+    default: ErrorModel;
 };
 
 export type ClearRoomSettingsError = ClearRoomSettingsErrors[keyof ClearRoomSettingsErrors];
 
 export type ClearRoomSettingsResponses = {
     /**
-     * Nothing that a caller needs
+     * No Content
      */
-    200: unknown;
+    204: void;
 };
+
+export type ClearRoomSettingsResponse = ClearRoomSettingsResponses[keyof ClearRoomSettingsResponses];
 
 export type GetRoomSettingsData = {
     body?: never;
@@ -709,9 +759,9 @@ export type GetRoomSettingsData = {
 
 export type GetRoomSettingsErrors = {
     /**
-     * Why the request was refused, in one line
+     * Error
      */
-    default: string;
+    default: ErrorModel;
 };
 
 export type GetRoomSettingsError = GetRoomSettingsErrors[keyof GetRoomSettingsErrors];
@@ -736,19 +786,21 @@ export type SaveRoomSettingsData = {
 
 export type SaveRoomSettingsErrors = {
     /**
-     * Why the request was refused, in one line
+     * Error
      */
-    default: string;
+    default: ErrorModel;
 };
 
 export type SaveRoomSettingsError = SaveRoomSettingsErrors[keyof SaveRoomSettingsErrors];
 
 export type SaveRoomSettingsResponses = {
     /**
-     * Nothing that a caller needs
+     * No Content
      */
-    200: unknown;
+    204: void;
 };
+
+export type SaveRoomSettingsResponse = SaveRoomSettingsResponses[keyof SaveRoomSettingsResponses];
 
 export type GetSettingsData = {
     body?: never;
@@ -759,9 +811,9 @@ export type GetSettingsData = {
 
 export type GetSettingsErrors = {
     /**
-     * Why the request was refused, in one line
+     * Error
      */
-    default: string;
+    default: ErrorModel;
 };
 
 export type GetSettingsError = GetSettingsErrors[keyof GetSettingsErrors];
@@ -784,19 +836,21 @@ export type SaveSettingsData = {
 
 export type SaveSettingsErrors = {
     /**
-     * Why the request was refused, in one line
+     * Error
      */
-    default: string;
+    default: ErrorModel;
 };
 
 export type SaveSettingsError = SaveSettingsErrors[keyof SaveSettingsErrors];
 
 export type SaveSettingsResponses = {
     /**
-     * Nothing that a caller needs
+     * No Content
      */
-    200: unknown;
+    204: void;
 };
+
+export type SaveSettingsResponse = SaveSettingsResponses[keyof SaveSettingsResponses];
 
 export type GetVersionData = {
     body?: never;
@@ -807,9 +861,9 @@ export type GetVersionData = {
 
 export type GetVersionErrors = {
     /**
-     * Why the request was refused, in one line
+     * Error
      */
-    default: string;
+    default: ErrorModel;
 };
 
 export type GetVersionError = GetVersionErrors[keyof GetVersionErrors];

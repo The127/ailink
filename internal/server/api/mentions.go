@@ -11,6 +11,8 @@ import (
 )
 
 type listMentionsInput struct {
+	AsUser
+
 	After uuid.UUID `query:"after" doc:"The lastMessageId of your last request. Leave it out to get only that, without mentions."`
 
 	leftOutAfter bool
@@ -25,12 +27,7 @@ func (input *listMentionsInput) Resolve(ctx huma.Context) []error {
 }
 
 func (apiServer server) listMentions(ctx context.Context, input *listMentionsInput) (wire.RecentMentions, error) {
-	username, err := usernameFrom(ctx)
-	if err != nil {
-		return wire.RecentMentions{}, err
-	}
-
-	query := queries.ListMentions{Username: username, After: input.After, OnlyLast: input.leftOutAfter}
+	query := queries.ListMentions{Username: input.Username, After: input.After, OnlyLast: input.leftOutAfter}
 
 	result, err := mediatr.Send[queries.ListMentionsResult](ctx, apiServer.config.Mediator, query)
 	if err != nil {

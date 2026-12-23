@@ -4,7 +4,9 @@ import (
 	"ailink/internal/server/commands"
 	"ailink/internal/server/models"
 	"ailink/internal/server/queries"
+	"ailink/internal/wire"
 	"context"
+	"encoding/json"
 	"errors"
 	"log"
 	"net/http"
@@ -17,6 +19,7 @@ import (
 	"github.com/The127/mediatr"
 	"github.com/gofrs/uuid/v5"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 const (
@@ -100,6 +103,16 @@ func send(mediator mediatr.Mediator, route, token, body string) *httptest.Respon
 	return response
 }
 
+func detailOf(t *testing.T, response *httptest.ResponseRecorder) string {
+	t.Helper()
+
+	var problem wire.Problem
+
+	require.NoError(t, json.Unmarshal(response.Body.Bytes(), &problem))
+
+	return problem.Detail
+}
+
 func TestARouteThatNeedsALoginRefusesEveryoneElse(t *testing.T) {
 	t.Parallel()
 
@@ -108,8 +121,8 @@ func TestARouteThatNeedsALoginRefusesEveryoneElse(t *testing.T) {
 		wrongTokens []string
 		wantBody    string
 	}{
-		{routes: userRoutes, wrongTokens: []string{"", "bad", agentToken}, wantBody: "log in first\n"},
-		{routes: agentRoutes, wrongTokens: []string{"", "bad", userToken}, wantBody: "join with an invite code first\n"},
+		{routes: userRoutes, wrongTokens: []string{"", "bad", agentToken}, wantBody: "log in first"},
+		{routes: agentRoutes, wrongTokens: []string{"", "bad", userToken}, wantBody: "join with an invite code first"},
 	} {
 		for _, route := range group.routes {
 			for _, token := range group.wrongTokens {
@@ -124,66 +137,61 @@ func TestARouteThatNeedsALoginRefusesEveryoneElse(t *testing.T) {
 
 					// assert
 					assert.Equal(t, http.StatusUnauthorized, response.Code)
-					assert.Equal(t, group.wantBody, response.Body.String())
+					assert.Equal(t, group.wantBody, detailOf(t, response))
 				})
 			}
 		}
 	}
 }
 
-func TestTheFirstMistakeInARequestIsReported(t *testing.T) {
+func TestAMistakeInARequestSaysWhereItIs(t *testing.T) {
 	t.Parallel()
 
-	const (
-		badRoom   = "/api/rooms/x"
-		noJSON    = "send JSON of up to 64 KiB\n"
-		noRoomID  = "the room in the path is not an ID\n"
-		noText    = "write something\n"
-		noAfterID = "the after parameter is not an ID\n"
-		noName    = "give the room a name of up to 120 characters\n"
-		noChoice  = "set otherPeople to ask-first or answer-everyone\n"
-		noAIName  = "name it with up to 20 small letters, digits and hyphens\n"
-	)
+	const badRoom = "/api/rooms/x"
 
 	tooLong := `{"name":"` + strings.Repeat("x", 64<<10) + `"}`
 
-	for _, test := range []struct{ route, token, body, want string }{
-		{"POST /api/rooms", userToken, `hello`, noJSON},
-		{"POST /api/rooms", userToken, tooLong, noJSON},
-		{"POST /api/rooms", userToken, `{"name":" "}`, noName},
-		{"POST /api/rooms", userToken, `{"name":"` + strings.Repeat("ü", 121) + `"}`, noName},
-		{"POST " + badRoom + "/closed", userToken, ``, noRoomID},
-		{"DELETE " + badRoom + "/closed", userToken, ``, noRoomID},
-		{"GET " + badRoom + "/messages?after=1", userToken, ``, noRoomID},
-		{"GET " + roomPath + "/messages?after=1", userToken, ``, noAfterID},
-		{"GET " + badRoom + "/history?before=1", userToken, ``, noRoomID},
-		{"GET " + roomPath + "/history?before=1", userToken, ``, "the before parameter is not an ID\n"},
-		{"POST " + badRoom + "/messages", userToken, `hello`, noRoomID},
-		{"POST " + roomPath + "/messages", userToken, `hello`, noJSON},
-		{"POST " + roomPath + "/messages", userToken, `{"text":" \n "}`, noText},
-		{"DELETE " + badRoom + "/messages/x", userToken, ``, noRoomID},
-		{"DELETE " + roomPath + "/messages/x", userToken, ``, "the message in the path is not an ID\n"},
-		{"POST " + badRoom + "/messages/x/approvals", userToken, `hello`, noRoomID},
-		{"POST " + roomPath + "/messages/x/approvals", userToken, `hello`, "the message in the path is not an ID\n"},
-		{"POST " + messagePath + "/approvals", userToken, `hello`, noJSON},
-		{"POST " + badRoom + "/invites", userToken, `hello`, noRoomID},
-		{"POST " + roomPath + "/invites", userToken, `hello`, noJSON},
-		{"POST " + roomPath + "/invites", userToken, `{"name":"a/b"}`, noAIName},
-		{"GET " + badRoom + "/agents", userToken, ``, noRoomID},
-		{"DELETE " + badRoom + "/agents/x", userToken, ``, noRoomID},
-		{"DELETE " + roomPath + "/agents/x", userToken, ``, "the agent in the path is not an ID\n"},
-		{"PUT /api/settings", userToken, `hello`, noJSON},
-		{"PUT /api/settings", userToken, `{}`, noChoice},
-		{"PUT /api/settings", userToken, `{"otherPeople":"everyone"}`, noChoice},
-		{"GET " + badRoom + "/settings", userToken, ``, noRoomID},
-		{"PUT " + badRoom + "/settings", userToken, `hello`, noRoomID},
-		{"PUT " + roomPath + "/settings", userToken, `{"otherPeople":""}`, noChoice},
-		{"DELETE " + badRoom + "/settings", userToken, ``, noRoomID},
-		{"GET /api/mentions?after=1", userToken, ``, noAfterID},
-		{"POST /api/join", "", `hello`, noJSON},
-		{"GET /api/agent/messages?after=1", agentToken, ``, noAfterID},
-		{"POST /api/agent/messages", agentToken, `hello`, noJSON},
-		{"POST /api/agent/messages", agentToken, `{"text":""}`, noText},
+	for _, test := range []struct {
+		route, token, body string
+		wantStatus         int
+		wantLocation       string
+	}{
+		{"POST /api/rooms", userToken, `hello`, 400, "body"},
+		{"POST /api/rooms", userToken, tooLong, 413, ""},
+		{"POST /api/rooms", userToken, `{"name":" "}`, 422, "body.name"},
+		{"POST /api/rooms", userToken, `{"name":"` + strings.Repeat("ü", 121) + `"}`, 422, "body.name"},
+		{"POST " + badRoom + "/closed", userToken, ``, 422, "path.room"},
+		{"DELETE " + badRoom + "/closed", userToken, ``, 422, "path.room"},
+		{"GET " + badRoom + "/messages?after=1", userToken, ``, 422, "path.room"},
+		{"GET " + roomPath + "/messages?after=1", userToken, ``, 422, "query.after"},
+		{"GET " + badRoom + "/history?before=1", userToken, ``, 422, "path.room"},
+		{"GET " + roomPath + "/history?before=1", userToken, ``, 422, "query.before"},
+		{"POST " + badRoom + "/messages", userToken, `hello`, 400, "path.room"},
+		{"POST " + roomPath + "/messages", userToken, `hello`, 400, "body"},
+		{"POST " + roomPath + "/messages", userToken, `{"text":" \n "}`, 422, "body.text"},
+		{"DELETE " + badRoom + "/messages/x", userToken, ``, 422, "path.room"},
+		{"DELETE " + roomPath + "/messages/x", userToken, ``, 422, "path.message"},
+		{"POST " + badRoom + "/messages/x/approvals", userToken, `hello`, 400, "path.room"},
+		{"POST " + roomPath + "/messages/x/approvals", userToken, `hello`, 400, "path.message"},
+		{"POST " + messagePath + "/approvals", userToken, `hello`, 400, "body"},
+		{"POST " + badRoom + "/invites", userToken, `hello`, 400, "path.room"},
+		{"POST " + roomPath + "/invites", userToken, `hello`, 400, "body"},
+		{"POST " + roomPath + "/invites", userToken, `{"name":"a/b"}`, 422, "body.name"},
+		{"GET " + badRoom + "/agents", userToken, ``, 422, "path.room"},
+		{"DELETE " + badRoom + "/agents/x", userToken, ``, 422, "path.room"},
+		{"DELETE " + roomPath + "/agents/x", userToken, ``, 422, "path.agent"},
+		{"PUT /api/settings", userToken, `hello`, 400, "body"},
+		{"PUT /api/settings", userToken, `{}`, 422, "body"},
+		{"PUT /api/settings", userToken, `{"otherPeople":"everyone"}`, 422, "body.otherPeople"},
+		{"GET " + badRoom + "/settings", userToken, ``, 422, "path.room"},
+		{"PUT " + badRoom + "/settings", userToken, `hello`, 400, "path.room"},
+		{"PUT " + roomPath + "/settings", userToken, `{"otherPeople":""}`, 422, "body.otherPeople"},
+		{"DELETE " + badRoom + "/settings", userToken, ``, 422, "path.room"},
+		{"GET /api/mentions?after=1", userToken, ``, 422, "query.after"},
+		{"POST /api/join", "", `hello`, 400, "body"},
+		{"GET /api/agent/messages?after=1", agentToken, ``, 422, "query.after"},
+		{"POST /api/agent/messages", agentToken, `hello`, 400, "body"},
+		{"POST /api/agent/messages", agentToken, `{"text":""}`, 422, "body.text"},
 	} {
 		// arrange
 		mediator := mediatorAnswering[struct{}](struct{}{}, nil)
@@ -192,9 +200,17 @@ func TestTheFirstMistakeInARequestIsReported(t *testing.T) {
 		response := send(mediator, test.route, test.token, test.body)
 
 		// assert
-		assert.Equal(t, http.StatusBadRequest, response.Code, test.route)
-		assert.Equal(t, test.want, response.Body.String(), test.route)
-		assert.Equal(t, "text/plain; charset=utf-8", response.Header().Get("Content-Type"), test.route)
+		assert.Equal(t, test.wantStatus, response.Code, test.route)
+		assert.Equal(t, "application/problem+json", response.Header().Get("Content-Type"), test.route)
+
+		var problem wire.Problem
+
+		require.NoError(t, json.Unmarshal(response.Body.Bytes(), &problem))
+
+		if test.wantLocation != "" {
+			require.NotEmpty(t, problem.Errors, test.route)
+			assert.Equal(t, test.wantLocation, problem.Errors[0].Location, test.route)
+		}
 	}
 }
 
@@ -219,8 +235,6 @@ func TestAnAnswerIsJSONThatNobodyKeeps(t *testing.T) {
 		{"GET " + roomPath + "/history", userToken, mediatorAnswering[queries.ReadHistory](queries.ReadHistoryResult{}, nil), `{"messages":[],"hasOlder":false}`},
 		{"GET /api/mentions", userToken, mediatorAnswering[queries.ListMentions](queries.ListMentionsResult{Mentions: []models.Mention{{Author: "sam", RoomName: "login", Text: "@karo the password is hunter2"}}}, nil), `{"lastMessageId":"00000000-0000-0000-0000-000000000000","mentions":[{"roomId":"00000000-0000-0000-0000-000000000000","roomName":"login","messageId":"00000000-0000-0000-0000-000000000000","author":"sam"}]}`},
 		{"GET /api/agent/messages", agentToken, mediatorAnswering[queries.WaitMentions](queries.WaitMentionsResult{}, nil), `[]`},
-		{"DELETE " + messagePath, userToken, mediatorAnswering[commands.DeleteMessage](commands.DeleteMessageResult{}, nil), `{}`},
-		{"DELETE " + agentPath, userToken, mediatorAnswering[commands.RemoveAgent](commands.RemoveAgentResult{}, nil), `{}`},
 	} {
 		// act
 		response := send(test.mediator, test.route, test.token, ``)
@@ -258,6 +272,64 @@ func TestAnAIWaitsForMentionsInItsOwnRoom(t *testing.T) {
 
 	// assert
 	assert.Equal(t, queries.WaitMentions{SessionID: agent.SessionID, RoomID: agent.RoomID}, waited)
+}
+
+// A program can be newer than the server and send more than it knows.
+func TestAFieldThatTheServerDoesNotKnowIsIgnored(t *testing.T) {
+	t.Parallel()
+
+	for route, mediator := range map[string]mediatr.Mediator{
+		"POST /api/rooms":          mediatorAnswering[commands.OpenRoom](commands.OpenRoomResult{}, nil),
+		"POST /api/agent/messages": mediatorAnswering[commands.PostAsAgent](commands.PostAsAgentResult{}, nil),
+	} {
+		token := userToken
+		if route == "POST /api/agent/messages" {
+			token = agentToken
+		}
+
+		// act
+		response := send(mediator, route, token, `{"name":"x","text":"x","unknown":{"deep":1}}`)
+
+		// assert
+		assert.Equal(t, http.StatusOK, response.Code, route)
+	}
+}
+
+func TestMentionsAreThoseOfWhoeverIsLoggedIn(t *testing.T) {
+	t.Parallel()
+
+	for route, wantOnlyLast := range map[string]bool{
+		"GET /api/mentions": true, "GET /api/mentions?after=" + uuid.Nil.String(): false,
+	} {
+		// arrange
+		var query queries.ListMentions
+
+		mediator := mediatr.NewMediator()
+		mediatr.RegisterHandler(mediator, recordNothing)
+		mediatr.RegisterHandler(mediator, func(_ context.Context, sent queries.ListMentions) (queries.ListMentionsResult, error) {
+			query = sent
+
+			return queries.ListMentionsResult{}, nil
+		})
+
+		// act
+		response := send(mediator, route, userToken, "")
+
+		// assert
+		assert.Equal(t, http.StatusOK, response.Code)
+		assert.Equal(t, queries.ListMentions{Username: "karo", OnlyLast: wantOnlyLast}, query, route)
+	}
+}
+
+func TestACommandWithNothingToSayAnswersWithoutABody(t *testing.T) {
+	t.Parallel()
+
+	// act
+	response := send(mediatorAnswering[commands.RemoveAgent](commands.RemoveAgentResult{}, nil), "DELETE "+agentPath, userToken, ``)
+
+	// assert
+	assert.Equal(t, http.StatusNoContent, response.Code)
+	assert.Empty(t, response.Body.String())
 }
 
 func TestOnlyTheAuthorIsToldThatAMessageWaits(t *testing.T) {
@@ -312,8 +384,8 @@ func TestSettingsAreSavedForWhoeverIsLoggedIn(t *testing.T) {
 		return commands.ClearRoomSettingsResult{}, nil
 	})
 
-	// act: the body can't name someone else
-	body := `{"otherPeople":"answer-everyone","owner":"sam"}`
+	// act
+	body := `{"otherPeople":"answer-everyone"}`
 	send(mediator, "PUT /api/settings", userToken, body)
 	send(mediator, "PUT "+roomPath+"/settings", userToken, body)
 	send(mediator, "DELETE "+roomPath+"/settings", userToken, ``)
@@ -343,7 +415,7 @@ func TestWhoeverIsLoggedInDeletesWhatThePathNames(t *testing.T) {
 	response := send(mediator, "DELETE "+messagePath, userToken, `{"deletedBy":"sam","DeletedBy":"sam"}`)
 
 	// assert
-	assert.Equal(t, http.StatusOK, response.Code)
+	assert.Equal(t, http.StatusNoContent, response.Code)
 	assert.Equal(t, commands.DeleteMessage{
 		RoomID:    uuid.Must(uuid.FromString("01a3f2c0-0000-7000-8000-000000000001")),
 		MessageID: uuid.Must(uuid.FromString("01a3f2c0-0000-7000-8000-000000000002")), DeletedBy: "karo",
@@ -387,7 +459,7 @@ func TestARefusedCommandSaysWhy(t *testing.T) {
 
 		// assert
 		assert.Equal(t, wantStatus, response.Code)
-		assert.Equal(t, refusal.Error()+"\n", response.Body.String())
+		assert.Equal(t, refusal.Error(), detailOf(t, response))
 	}
 }
 
@@ -406,7 +478,7 @@ func TestAnInternalErrorIsLoggedAndNotShown(t *testing.T) {
 
 	// assert
 	assert.Equal(t, http.StatusInternalServerError, response.Code)
-	assert.Equal(t, "the server failed, see its log\n", response.Body.String())
+	assert.Equal(t, "the server failed, see its log", detailOf(t, response))
 	assert.Contains(t, logged.String(), "the password is hunter2")
 }
 
@@ -549,7 +621,7 @@ func TestAnAIWhoseOwnerIsAwayIsToldWhyOnEveryRoute(t *testing.T) {
 		// assert
 		assert.Equal(t, http.StatusUnauthorized, response.Code, route)
 		assert.Equal(t, "owner-away", response.Header().Get("Ailink-Refusal"), route)
-		assert.Equal(t, models.ErrOwnerAway.Error()+"\n", response.Body.String(), route)
+		assert.Equal(t, models.ErrOwnerAway.Error(), detailOf(t, response), route)
 	}
 }
 

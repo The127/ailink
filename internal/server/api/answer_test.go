@@ -103,29 +103,28 @@ func TestACancelledRequestIsNoSuccess(t *testing.T) {
 
 	// assert
 	assert.Equal(t, http.StatusServiceUnavailable, response.Code)
-	assert.Empty(t, response.Body.String())
 }
 
-// Programs of version 0.3.0 send no Content-Type, and other callers may send any.
-func TestTheHeadersDontChangeTheFormat(t *testing.T) {
+// The program for AIs sends no Content-Type.
+func TestABodyIsJSONUnlessItSaysOtherwise(t *testing.T) {
 	t.Parallel()
 
-	for _, format := range []string{"", "text/plain", "application/x-www-form-urlencoded", "application/cbor"} {
+	for format, want := range map[string]int{
+		"": http.StatusOK, "application/json": http.StatusOK, "application/x-www-form-urlencoded": http.StatusUnsupportedMediaType,
+	} {
 		// arrange
-		mediator := mediatorAnswering[commands.OpenRoom](commands.OpenRoomResult{}, nil)
 		request := httptest.NewRequest(http.MethodPost, "/api/rooms", strings.NewReader(`{"name":"login fails"}`))
 		request.Header.Set("Authorization", "Bearer "+userToken)
 		request.Header.Set("Content-Type", format)
-		request.Header.Set("Accept", format)
 
 		response := httptest.NewRecorder()
 
 		// act
-		Handler(Config{Verifier: fakeVerifier{}, Mediator: mediator}).ServeHTTP(response, request)
+		Handler(Config{Verifier: fakeVerifier{}, Mediator: mediatorAnswering[commands.OpenRoom](commands.OpenRoomResult{}, nil)}).
+			ServeHTTP(response, request)
 
 		// assert
-		assert.Equal(t, http.StatusOK, response.Code, format)
-		assert.Equal(t, "application/json", response.Header().Get("Content-Type"), format)
+		assert.Equal(t, want, response.Code, format)
 	}
 }
 
@@ -136,7 +135,7 @@ func TestAPathOfTheAPIThatIsNoRouteIsNotTheApp(t *testing.T) {
 		"GET /api":              http.StatusNotFound,
 		"GET /api/":             http.StatusNotFound,
 		"GET /api/nothing":      http.StatusNotFound,
-		"GET /api/openapi.json": http.StatusNotFound,
+		"GET /api/openapi.json": http.StatusOK,
 		"PATCH /api/rooms":      http.StatusNotFound,
 		"HEAD /api/config":      http.StatusOK,
 	} {

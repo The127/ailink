@@ -22,6 +22,7 @@ import {
   reopenRoom,
   saveRoomSettings,
   saveSettings,
+  type ErrorModel,
   type Settings,
 } from './generated'
 import { createClient } from './generated/client'
@@ -32,6 +33,17 @@ export class ApiError extends Error {
     reason: string,
   ) {
     super(reason)
+  }
+}
+
+// A proxy in front of the server answers with text or a page of its own.
+function reasonIn(sent: string): string {
+  try {
+    const { detail, errors } = JSON.parse(sent) as ErrorModel
+    const mistakes = (errors ?? []).map(({ message }) => message).join(', ')
+    return mistakes || detail || sent.trim()
+  } catch {
+    return sent.trim()
   }
 }
 
@@ -55,7 +67,7 @@ function connect({ token, onLoggedOut, send }: Partial<ApiOptions>) {
   // The client itself would throw the server's text as a plain string.
   client.interceptors.response.use(async (response) => {
     if (response.status === 401) onLoggedOut?.()
-    if (!response.ok) throw new ApiError(response.status, (await response.text()).trim())
+    if (!response.ok) throw new ApiError(response.status, reasonIn(await response.text()))
     return response
   })
   return client

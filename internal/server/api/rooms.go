@@ -6,12 +6,19 @@ import (
 	"ailink/internal/wire"
 	"context"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/The127/mediatr"
 )
 
-const maxRoomNameRunes = 120
+type openRoomInput struct {
+	AsUser
+	WithBody[wire.OpenRoom]
+}
+
+type closeRoomInput struct {
+	AsUser
+	OfRoom
+}
 
 func (apiServer server) listRooms(ctx context.Context, _ *noInput) ([]wire.Room, error) {
 	result, err := mediatr.Send[queries.ListRoomsResult](ctx, apiServer.config.Mediator, queries.ListRooms{})
@@ -22,18 +29,8 @@ func (apiServer server) listRooms(ctx context.Context, _ *noInput) ([]wire.Room,
 	return toWireList(result.Rooms, toWireRoom), nil
 }
 
-func (apiServer server) openRoom(ctx context.Context, input *WithBody[wire.OpenRoom]) (wire.Room, error) {
-	username, err := usernameFrom(ctx)
-	if err != nil {
-		return wire.Room{}, err
-	}
-
-	name := strings.TrimSpace(input.Body.Name)
-	if name == "" || utf8.RuneCountInString(name) > maxRoomNameRunes {
-		return wire.Room{}, badRequest("give the room a name of up to 120 characters")
-	}
-
-	command := commands.OpenRoom{Name: name, OpenedBy: username}
+func (apiServer server) openRoom(ctx context.Context, input *openRoomInput) (wire.Room, error) {
+	command := commands.OpenRoom{Name: strings.TrimSpace(input.Body.Name), OpenedBy: input.Username}
 
 	result, err := mediatr.Send[commands.OpenRoomResult](ctx, apiServer.config.Mediator, command)
 	if err != nil {
@@ -43,13 +40,8 @@ func (apiServer server) openRoom(ctx context.Context, input *WithBody[wire.OpenR
 	return toWireRoom(result.Room), nil
 }
 
-func (apiServer server) closeRoom(ctx context.Context, input *OfRoom) (wire.Room, error) {
-	username, err := usernameFrom(ctx)
-	if err != nil {
-		return wire.Room{}, err
-	}
-
-	command := commands.CloseRoom{RoomID: input.RoomID, ClosedBy: username}
+func (apiServer server) closeRoom(ctx context.Context, input *closeRoomInput) (wire.Room, error) {
+	command := commands.CloseRoom{RoomID: input.RoomID, ClosedBy: input.Username}
 
 	result, err := mediatr.Send[commands.CloseRoomResult](ctx, apiServer.config.Mediator, command)
 	if err != nil {
