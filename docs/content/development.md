@@ -58,6 +58,27 @@ which `just build`, the release and the image set. Without it, Go builds and
 tests don't need the app to be built, and `ailink serve` needs
 `AILINK__UI__DIR`.
 
+## The browser app's API client
+
+The browser app calls the server through a client in `ui/src/api/generated`. It
+is generated from the server's routes and their types, and it is committed,
+because the container image builds the app without Go.
+
+If you change a route, or a type in `internal/wire` that a route uses, run this
+and commit the result:
+
+```sh
+just generate-client
+```
+
+Then `just lint` shows where the browser app no longer fits the server. Don't
+edit the generated files by hand. `just check-client`, which is part of
+`just ci`, fails if they don't match the server's routes.
+
+Run `just generate-client` also after an update of `@hey-api/openapi-ts`, the
+generator. Its settings are in `ui/openapi-ts.config.ts`, and
+`ui/src/api/client.ts` adds the login token and the errors.
+
 ## Code
 
 | Folder | What it holds |

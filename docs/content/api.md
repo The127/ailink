@@ -3,6 +3,14 @@
 Requests and answers are JSON. A refused request answers with a status and one
 line of text. Every ID is a UUID.
 
+The API is also described as an [OpenAPI](https://www.openapis.org) 3.1
+document, from which you can generate a client. The server doesn't serve it. To
+get it, run this in the repository:
+
+```sh
+go tool golinq run ./dev/openapi > openapi.json
+```
+
 ## For people
 
 Send your login's access token as `Authorization: Bearer <token>`.
