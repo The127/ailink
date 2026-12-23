@@ -29,8 +29,8 @@ type MarkReadHandler struct {
 func NewMarkReadHandler(db *linq.DB) *MarkReadHandler { return &MarkReadHandler{db: db} }
 
 // Handle moves the read position forward, never back. A removed AI has none.
-func (h *MarkReadHandler) Handle(ctx context.Context, command MarkRead) (MarkReadResult, error) {
-	err := saveWithRetry(ctx, h.db, func(session *linq.Session) error {
+func (handler *MarkReadHandler) Handle(ctx context.Context, command MarkRead) (MarkReadResult, error) {
+	err := saveWithRetry(ctx, handler.db, func(session *linq.Session) error {
 		agent, err := session.Source[models.Agent]().Find(ctx, command.AgentID)
 		if errors.Is(err, linq.ErrNotFound) {
 			return nil
@@ -43,7 +43,9 @@ func (h *MarkReadHandler) Handle(ctx context.Context, command MarkRead) (MarkRea
 		messageID, roomID := command.MessageID, agent.RoomID
 
 		message, err := session.Source[models.Message]().AsNoTracking().
-			Where(func(m models.Message) bool { return m.ID == messageID && m.RoomID == roomID }).
+			Where(func(storedMessage models.Message) bool {
+				return storedMessage.ID == messageID && storedMessage.RoomID == roomID
+			}).
 			First(ctx)
 		if errors.Is(err, linq.ErrNotFound) {
 			return nil

@@ -30,17 +30,17 @@ type RemoveAgentHandler struct {
 }
 
 // NewRemoveAgentHandler returns the handler.
-func NewRemoveAgentHandler(db *linq.DB, clock clock.Service, ids uuid.Generator) *RemoveAgentHandler {
-	return &RemoveAgentHandler{db: db, clock: clock, ids: ids}
+func NewRemoveAgentHandler(db *linq.DB, clock clock.Service, idGenerator uuid.Generator) *RemoveAgentHandler {
+	return &RemoveAgentHandler{db: db, clock: clock, ids: idGenerator}
 }
 
 // Handle removes the AI and records that it left, in one save. The AI has a
 // version, so of two callers only one records it.
-func (h *RemoveAgentHandler) Handle(ctx context.Context, command RemoveAgent) (RemoveAgentResult, error) {
-	err := saveWithRetry(ctx, h.db, func(session *linq.Session) error {
+func (handler *RemoveAgentHandler) Handle(ctx context.Context, command RemoveAgent) (RemoveAgentResult, error) {
+	err := saveWithRetry(ctx, handler.db, func(session *linq.Session) error {
 		agent, err := session.Source[models.Agent]().
-			Where(func(a models.Agent) bool {
-				return a.ID == command.AgentID && a.RoomID == command.RoomID && a.Owner == command.Owner
+			Where(func(storedAgent models.Agent) bool {
+				return storedAgent.ID == command.AgentID && storedAgent.RoomID == command.RoomID && storedAgent.Owner == command.Owner
 			}).
 			First(ctx)
 		if errors.Is(err, linq.ErrNotFound) {
@@ -51,7 +51,7 @@ func (h *RemoveAgentHandler) Handle(ctx context.Context, command RemoveAgent) (R
 			return fmt.Errorf("reading the AI: %w", err)
 		}
 
-		left, err := newEvent(h.ids, agent.RoomID, agent.FullName(), models.Left, h.clock.Now().UTC())
+		left, err := newEvent(handler.ids, agent.RoomID, agent.FullName(), models.Left, handler.clock.Now().UTC())
 		if err != nil {
 			return err
 		}

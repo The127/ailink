@@ -12,7 +12,7 @@ import (
 
 func requireRoom(ctx context.Context, db *linq.DB, roomID uuid.UUID) error {
 	found, err := db.NewSession().Source[models.Room]().AsNoTracking().
-		Where(func(r models.Room) bool { return r.ID == roomID }).
+		Where(func(room models.Room) bool { return room.ID == roomID }).
 		Exists(ctx)
 	if err == nil && !found {
 		return models.ErrNoRoom

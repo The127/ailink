@@ -63,19 +63,19 @@ var defaults = Config{
 // empty variable counts as unset, so the setting keeps its default. The error
 // names every variable that is wrong.
 func Load(environ []string) (Config, error) {
-	k := koanf.New(".")
-	if err := k.Load(structs.Provider(defaults, structTag), nil); err != nil {
+	settings := koanf.New(".")
+	if err := settings.Load(structs.Provider(defaults, structTag), nil); err != nil {
 		return Config{}, fmt.Errorf("loading defaults: %w", err)
 	}
 
 	known := map[string]bool{}
-	for _, key := range k.Keys() {
+	for _, key := range settings.Keys() {
 		known[key] = true
 	}
 
 	var mistakes []error
 
-	err := k.Load(env.Provider(".", env.Opt{
+	err := settings.Load(env.Provider(".", env.Opt{
 		Prefix: envPrefix,
 		TransformFunc: func(name, value string) (string, any) {
 			key := strings.ReplaceAll(strings.ToLower(strings.TrimPrefix(name, envPrefix)), levelSeparator, ".")
@@ -97,7 +97,7 @@ func Load(environ []string) (Config, error) {
 	}
 
 	var config Config
-	if err := k.UnmarshalWithConf("", &config, koanf.UnmarshalConf{Tag: structTag}); err != nil {
+	if err := settings.UnmarshalWithConf("", &config, koanf.UnmarshalConf{Tag: structTag}); err != nil {
 		return Config{}, fmt.Errorf("decoding settings: %w", err)
 	}
 

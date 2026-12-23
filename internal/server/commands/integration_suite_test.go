@@ -18,8 +18,8 @@ import (
 )
 
 var (
-	env *integrationtest.Environment
-	ctx context.Context
+	environment *integrationtest.Environment
+	ctx         context.Context
 )
 
 func TestCommands(t *testing.T) {
@@ -32,14 +32,14 @@ var _ = BeforeEach(func(specContext SpecContext) {
 
 	var err error
 
-	env, err = integrationtest.New(ctx, GinkgoT().TempDir())
+	environment, err = integrationtest.New(ctx, GinkgoT().TempDir())
 	Expect(err).NotTo(HaveOccurred())
-	DeferCleanup(env.Close)
+	DeferCleanup(environment.Close)
 })
 
 // thread is everything in a room, the events too.
 func thread(roomID uuid.UUID) []models.Message {
-	result, err := mediatr.Send[queries.WaitMessagesResult](ctx, env.Mediator, queries.WaitMessages{RoomID: roomID})
+	result, err := mediatr.Send[queries.WaitMessagesResult](ctx, environment.Mediator, queries.WaitMessages{RoomID: roomID})
 	Expect(err).NotTo(HaveOccurred())
 
 	return result.Messages

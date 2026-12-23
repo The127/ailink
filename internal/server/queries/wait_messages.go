@@ -34,22 +34,24 @@ func NewWaitMessagesHandler(db *linq.DB, hub *hub.Hub) *WaitMessagesHandler {
 }
 
 // Handle reads the thread, and waits if it has nothing new.
-func (h *WaitMessagesHandler) Handle(ctx context.Context, query WaitMessages) (WaitMessagesResult, error) {
-	if err := requireRoom(ctx, h.db, query.RoomID); err != nil {
+func (handler *WaitMessagesHandler) Handle(ctx context.Context, query WaitMessages) (WaitMessagesResult, error) {
+	if err := requireRoom(ctx, handler.db, query.RoomID); err != nil {
 		return WaitMessagesResult{}, err
 	}
 
-	position, err := positionOf(ctx, h.db, query.RoomID, query.After)
+	position, err := positionOf(ctx, handler.db, query.RoomID, query.After)
 	if err != nil {
 		return WaitMessagesResult{}, err
 	}
 
 	for {
-		changed := h.hub.Changed()
+		changed := handler.hub.Changed()
 
-		messages, err := h.db.NewSession().Source[models.Message]().AsNoTracking().
-			Where(func(m models.Message) bool { return m.RoomID == query.RoomID && m.Position > position }).
-			OrderBy(func(m models.Message) any { return m.Position }).
+		messages, err := handler.db.NewSession().Source[models.Message]().AsNoTracking().
+			Where(func(message models.Message) bool {
+				return message.RoomID == query.RoomID && message.Position > position
+			}).
+			OrderBy(func(message models.Message) any { return message.Position }).
 			ToList(ctx)
 		if err != nil || len(messages) > 0 {
 			return WaitMessagesResult{Messages: messages}, err

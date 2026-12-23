@@ -15,17 +15,17 @@ import (
 
 var _ = Describe("inviting an AI", func() {
 	It("returns a code that runs out", func() {
-		roomID, err := env.Room(ctx, "login")
+		roomID, err := environment.Room(ctx, "login")
 		Expect(err).NotTo(HaveOccurred())
 
-		result, err := mediatr.Send[commands.InviteAgentResult](ctx, env.Mediator, commands.InviteAgent{RoomID: roomID, Owner: "karo", Name: "api"})
+		result, err := mediatr.Send[commands.InviteAgentResult](ctx, environment.Mediator, commands.InviteAgent{RoomID: roomID, Owner: "karo", Name: "api"})
 
 		Expect(err).NotTo(HaveOccurred())
-		Expect(result.ExpiresAt).To(BeTemporally("==", env.Clock.Now().Add(models.InviteLifetime)))
+		Expect(result.ExpiresAt).To(BeTemporally("==", environment.Clock.Now().Add(models.InviteLifetime)))
 	})
 
 	It("is refused for a room that isn't there", func() {
-		_, err := env.Invite(ctx, uuid.Must(uuid.NewV7()), "karo", "api")
+		_, err := environment.Invite(ctx, uuid.Must(uuid.NewV7()), "karo", "api")
 
 		Expect(err).To(MatchError(models.ErrNoRoom))
 	})

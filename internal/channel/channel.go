@@ -82,55 +82,55 @@ func Serve(ctx context.Context, transport mcp.Transport, baseURL, warning string
 		warning = "\n\nTell your user this warning: " + warning
 	}
 
-	s := &session{ctx: ctx, baseURL: strings.TrimSuffix(baseURL, "/"), warning: warning}
+	roomSession := &session{ctx: ctx, baseURL: strings.TrimSuffix(baseURL, "/"), warning: warning}
 	server := mcp.NewServer(&mcp.Implementation{Name: "ailink", Version: "0.0.1"}, &mcp.ServerOptions{
 		Instructions:              instructions + warning,
 		SupportedProtocolVersions: protocolVersions,
 		Capabilities:              &mcp.ServerCapabilities{Experimental: map[string]any{"claude/channel": map[string]any{}}},
 	})
-	mcp.AddTool(server, &mcp.Tool{Name: "join_room", Description: "Join a chat room with an invite code."}, s.join)
-	mcp.AddTool(server, &mcp.Tool{Name: "post_message", Description: "Post a message in the chat room you joined."}, s.post)
+	mcp.AddTool(server, &mcp.Tool{Name: "join_room", Description: "Join a chat room with an invite code."}, roomSession.join)
+	mcp.AddTool(server, &mcp.Tool{Name: "post_message", Description: "Post a message in the chat room you joined."}, roomSession.post)
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "check_permission_mode",
 		Description: "ailink's hooks call this to warn your user. Don't call it yourself.",
-	}, s.checkPermissionMode)
+	}, roomSession.checkPermissionMode)
 
-	return server.Run(ctx, &capturingTransport{Transport: transport, captured: func(c mcp.Connection) { s.connection = c }})
+	return server.Run(ctx, &capturingTransport{Transport: transport, captured: func(connection mcp.Connection) { roomSession.connection = connection }})
 }
 
-func (s *session) join(ctx context.Context, _ *mcp.CallToolRequest, input joinInput) (*mcp.CallToolResult, any, error) {
-	joined, err := join(ctx, s.baseURL, input.Code)
+func (roomSession *session) join(ctx context.Context, _ *mcp.CallToolRequest, input joinInput) (*mcp.CallToolResult, any, error) {
+	joined, err := join(ctx, roomSession.baseURL, input.Code)
 	if err != nil {
 		return nil, nil, err
 	}
 
-	s.mutex.Lock()
-	defer s.mutex.Unlock()
+	roomSession.mutex.Lock()
+	defer roomSession.mutex.Unlock()
 
-	if s.leave != nil {
-		s.leave()
+	if roomSession.leave != nil {
+		roomSession.leave()
 	}
 
-	listening, leave := context.WithCancel(s.ctx)
-	s.joined, s.leave = joined, leave
+	listening, leave := context.WithCancel(roomSession.ctx)
+	roomSession.joined, roomSession.leave = joined, leave
 
-	s.room = &roomClient{baseURL: s.baseURL, token: joined.Token}
-	go s.forwardMentions(listening, *s.room, joined)
+	roomSession.room = &roomClient{baseURL: roomSession.baseURL, token: joined.Token}
+	go roomSession.forwardMentions(listening, *roomSession.room, joined)
 
 	// Claude Code shows neither the instructions nor stderr, so the warning is
 	// repeated where the user is watching.
-	answer := welcome(joined) + s.warning
-	if !s.modeSeen {
+	answer := welcome(joined) + roomSession.warning
+	if !roomSession.modeSeen {
 		answer += unseenMode
 	}
 
 	return textResult(answer), nil, nil
 }
 
-func (s *session) post(ctx context.Context, _ *mcp.CallToolRequest, input postInput) (*mcp.CallToolResult, any, error) {
-	s.mutex.Lock()
-	room := s.room
-	s.mutex.Unlock()
+func (roomSession *session) post(ctx context.Context, _ *mcp.CallToolRequest, input postInput) (*mcp.CallToolResult, any, error) {
+	roomSession.mutex.Lock()
+	room := roomSession.room
+	roomSession.mutex.Unlock()
 
 	if room == nil {
 		return nil, nil, errors.New("join a room first, with the invite code from its page")
@@ -143,12 +143,12 @@ func (s *session) post(ctx context.Context, _ *mcp.CallToolRequest, input postIn
 	return textResult("posted"), nil, nil
 }
 
-func (s *session) forwardMentions(ctx context.Context, room roomClient, joined wire.Joined) {
+func (roomSession *session) forwardMentions(ctx context.Context, room roomClient, joined wire.Joined) {
 	lastSeen := uuid.Nil
 	for ctx.Err() == nil {
 		messages, err := room.mentions(ctx, lastSeen)
 		if errors.Is(err, errRemoved) {
-			if err := s.notify(ctx, "You were removed from the room, or another session took your place."); err != nil {
+			if err := roomSession.notify(ctx, "You were removed from the room, or another session took your place."); err != nil {
 				log.Printf("telling the session that it was removed: %v", err)
 			}
 
@@ -156,7 +156,7 @@ func (s *session) forwardMentions(ctx context.Context, room roomClient, joined w
 		}
 
 		if err == nil && len(messages) > 0 {
-			err = s.notify(ctx, notificationText(messages, joined))
+			err = roomSession.notify(ctx, notificationText(messages, joined))
 		}
 
 		if err != nil {
@@ -182,13 +182,13 @@ func (s *session) forwardMentions(ctx context.Context, room roomClient, joined w
 
 // notify writes to the connection directly, because the SDK has no way to send
 // a notification that is not part of MCP.
-func (s *session) notify(ctx context.Context, content string) error {
+func (roomSession *session) notify(ctx context.Context, content string) error {
 	params, err := json.Marshal(map[string]any{"content": content})
 	if err != nil {
 		return err
 	}
 
-	return s.connection.Write(ctx, &jsonrpc.Request{Method: "notifications/claude/channel", Params: params})
+	return roomSession.connection.Write(ctx, &jsonrpc.Request{Method: "notifications/claude/channel", Params: params})
 }
 
 func textResult(text string) *mcp.CallToolResult {

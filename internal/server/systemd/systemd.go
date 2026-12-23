@@ -29,16 +29,16 @@ func Open() (*Notifier, error) {
 }
 
 // Ready tells systemd that the service accepts connections.
-func (n *Notifier) Ready() error {
-	return n.notifier.Notify(sdnotify.Ready)
+func (notifier *Notifier) Ready() error {
+	return notifier.notifier.Notify(sdnotify.Ready)
 }
 
 // Stopping tells systemd that the service has begun to shut down.
-func (n *Notifier) Stopping() error {
-	return n.notifier.Notify(sdnotify.Stopping)
+func (notifier *Notifier) Stopping() error {
+	return notifier.notifier.Notify(sdnotify.Stopping)
 }
 
 // Close closes the connection to systemd.
-func (n *Notifier) Close() error {
-	return n.notifier.Close()
+func (notifier *Notifier) Close() error {
+	return notifier.notifier.Close()
 }

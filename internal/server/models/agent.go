@@ -21,7 +21,7 @@ type Agent struct {
 }
 
 // FullName is how others mention the AI, like "karo/api".
-func (a Agent) FullName() string { return a.Owner + "/" + a.Name }
+func (agent Agent) FullName() string { return agent.Owner + "/" + agent.Name }
 
 // AgentKey is what makes an AI the same one in a new session.
 type AgentKey struct {

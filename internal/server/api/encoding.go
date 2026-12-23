@@ -16,10 +16,10 @@ import (
 const maxBodyBytes = 64 << 10
 
 // pathID reads an ID from the path.
-func pathID(w http.ResponseWriter, r *http.Request, name string) (uuid.UUID, bool) {
-	id, err := uuid.FromString(r.PathValue(name))
+func pathID(response http.ResponseWriter, request *http.Request, name string) (uuid.UUID, bool) {
+	id, err := uuid.FromString(request.PathValue(name))
 	if err != nil {
-		http.Error(w, "the "+name+" in the path is not an ID", http.StatusBadRequest)
+		http.Error(response, "the "+name+" in the path is not an ID", http.StatusBadRequest)
 		return uuid.Nil, false
 	}
 
@@ -28,62 +28,62 @@ func pathID(w http.ResponseWriter, r *http.Request, name string) (uuid.UUID, boo
 
 // afterParameter reads the ID of the last message the caller has. A caller
 // without one asks from the start.
-func afterParameter(w http.ResponseWriter, r *http.Request) (uuid.UUID, bool) {
-	given := r.URL.Query().Get("after")
+func afterParameter(response http.ResponseWriter, request *http.Request) (uuid.UUID, bool) {
+	given := request.URL.Query().Get("after")
 	if given == "" {
 		return uuid.Nil, true
 	}
 
 	id, err := uuid.FromString(given)
 	if err != nil {
-		http.Error(w, "the after parameter is not an ID", http.StatusBadRequest)
+		http.Error(response, "the after parameter is not an ID", http.StatusBadRequest)
 		return uuid.Nil, false
 	}
 
 	return id, true
 }
 
-func readJSON(w http.ResponseWriter, r *http.Request, into any) bool {
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBodyBytes)).Decode(into); err != nil {
-		http.Error(w, "send JSON of up to 64 KiB", http.StatusBadRequest)
+func readJSON(response http.ResponseWriter, request *http.Request, into any) bool {
+	if err := json.NewDecoder(http.MaxBytesReader(response, request.Body, maxBodyBytes)).Decode(into); err != nil {
+		http.Error(response, "send JSON of up to 64 KiB", http.StatusBadRequest)
 		return false
 	}
 
 	return true
 }
 
-func readText(w http.ResponseWriter, r *http.Request) (string, bool) {
+func readText(response http.ResponseWriter, request *http.Request) (string, bool) {
 	var input struct{ Text string }
-	if !readJSON(w, r, &input) {
+	if !readJSON(response, request, &input) {
 		return "", false
 	}
 
 	if strings.TrimSpace(input.Text) == "" {
-		http.Error(w, "write something", http.StatusBadRequest)
+		http.Error(response, "write something", http.StatusBadRequest)
 		return "", false
 	}
 
 	return input.Text, true
 }
 
-func writeJSON(w http.ResponseWriter, value any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Cache-Control", "no-store")
+func writeJSON(response http.ResponseWriter, value any) {
+	response.Header().Set("Content-Type", "application/json")
+	response.Header().Set("Cache-Control", "no-store")
 	// An error here means the reader went away, so there is nobody to tell.
-	_ = json.NewEncoder(w).Encode(value)
+	_ = json.NewEncoder(response).Encode(value)
 }
 
-func writeError(w http.ResponseWriter, err error) {
+func writeError(response http.ResponseWriter, err error) {
 	switch {
 	case errors.Is(err, models.ErrNoRoom), errors.Is(err, models.ErrNoMessage), errors.Is(err, models.ErrNoAgent), errors.Is(err, models.ErrNoQuestion):
-		http.Error(w, err.Error(), http.StatusNotFound)
+		http.Error(response, err.Error(), http.StatusNotFound)
 	case errors.Is(err, models.ErrApproved):
-		http.Error(w, err.Error(), http.StatusConflict)
+		http.Error(response, err.Error(), http.StatusConflict)
 	case errors.Is(err, models.ErrBadCode):
-		http.Error(w, err.Error(), http.StatusForbidden)
+		http.Error(response, err.Error(), http.StatusForbidden)
 	default:
 		log.Print(err)
-		http.Error(w, "the server failed, see its log", http.StatusInternalServerError)
+		http.Error(response, "the server failed, see its log", http.StatusInternalServerError)
 	}
 }
 
@@ -124,8 +124,8 @@ func toWireMessages(messages []models.Message) []wire.Message {
 
 func toWireAgents(present []queries.Presence) []wire.Agent {
 	reply := make([]wire.Agent, 0, len(present))
-	for _, p := range present {
-		reply = append(reply, wire.Agent{ID: p.Agent.ID, Owner: p.Agent.Owner, Name: p.Agent.Name, Connected: p.Connected})
+	for _, presence := range present {
+		reply = append(reply, wire.Agent{ID: presence.Agent.ID, Owner: presence.Agent.Owner, Name: presence.Agent.Name, Connected: presence.Connected})
 	}
 
 	return reply

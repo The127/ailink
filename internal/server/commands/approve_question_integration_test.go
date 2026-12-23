@@ -25,30 +25,30 @@ var _ = Describe("approving an AI's question", func() {
 	)
 
 	ask := func(asker commands.JoinRoomResult, text string) uuid.UUID {
-		result, err := mediatr.Send[commands.PostAsAgentResult](ctx, env.Mediator, commands.PostAsAgent{Agent: asker.Agent, Text: text})
+		result, err := mediatr.Send[commands.PostAsAgentResult](ctx, environment.Mediator, commands.PostAsAgent{Agent: asker.Agent, Text: text})
 		Expect(err).NotTo(HaveOccurred())
 
 		return result.Message.ID
 	}
 	approve := func(owner, name string, messageID uuid.UUID) (commands.ApproveQuestionResult, error) {
-		return mediatr.Send[commands.ApproveQuestionResult](ctx, env.Mediator,
+		return mediatr.Send[commands.ApproveQuestionResult](ctx, environment.Mediator,
 			commands.ApproveQuestion{RoomID: roomID, MessageID: messageID, Owner: owner, AgentName: name})
 	}
 	waitFor := func(joined commands.JoinRoomResult) (queries.WaitMentionsResult, error) {
 		waiting, stop := context.WithTimeout(ctx, 200*time.Millisecond)
 		defer stop()
 
-		return mediatr.Send[queries.WaitMentionsResult](waiting, env.Mediator, queries.WaitMentions{Agent: joined.Agent})
+		return mediatr.Send[queries.WaitMentionsResult](waiting, environment.Mediator, queries.WaitMentions{Agent: joined.Agent})
 	}
 
 	BeforeEach(func() {
 		var err error
 
-		roomID, err = env.Room(ctx, "login")
+		roomID, err = environment.Room(ctx, "login")
 		Expect(err).NotTo(HaveOccurred())
-		api, err = env.Join(ctx, roomID, "karo", "api")
+		api, err = environment.Join(ctx, roomID, "karo", "api")
 		Expect(err).NotTo(HaveOccurred())
-		web, err = env.Join(ctx, roomID, "sam", "web")
+		web, err = environment.Join(ctx, roomID, "sam", "web")
 		Expect(err).NotTo(HaveOccurred())
 
 		questionID = ask(web, "@karo/api what does the server log?")
@@ -71,11 +71,11 @@ var _ = Describe("approving an AI's question", func() {
 	})
 
 	It("delivers a question that the AI has already read past", func() {
-		Expect(env.Say(ctx, roomID, "sam", "@karo/api hello")).To(Succeed())
+		Expect(environment.Say(ctx, roomID, "sam", "@karo/api hello")).To(Succeed())
 
 		seen, err := waitFor(api)
 		Expect(err).NotTo(HaveOccurred())
-		_, err = mediatr.Send[commands.MarkReadResult](ctx, env.Mediator,
+		_, err = mediatr.Send[commands.MarkReadResult](ctx, environment.Mediator,
 			commands.MarkRead{AgentID: api.Agent.ID, MessageID: seen.Messages[len(seen.Messages)-1].ID})
 		Expect(err).NotTo(HaveOccurred())
 
@@ -94,7 +94,7 @@ var _ = Describe("approving an AI's question", func() {
 	})
 
 	It("is refused for a person's message", func() {
-		said, err := mediatr.Send[commands.PostMessageResult](ctx, env.Mediator,
+		said, err := mediatr.Send[commands.PostMessageResult](ctx, environment.Mediator,
 			commands.PostMessage{RoomID: roomID, Author: "sam", Text: "@karo/api hi"})
 		Expect(err).NotTo(HaveOccurred())
 
@@ -110,9 +110,9 @@ var _ = Describe("approving an AI's question", func() {
 	})
 
 	It("is refused for a question from another room", func() {
-		other, err := env.Room(ctx, "other")
+		other, err := environment.Room(ctx, "other")
 		Expect(err).NotTo(HaveOccurred())
-		elsewhere, err := env.Join(ctx, other, "sam", "web")
+		elsewhere, err := environment.Join(ctx, other, "sam", "web")
 		Expect(err).NotTo(HaveOccurred())
 
 		_, err = approve("karo", "api", ask(elsewhere, "@karo/api psst"))
@@ -121,7 +121,7 @@ var _ = Describe("approving an AI's question", func() {
 	})
 
 	It("lets each asked AI be approved by its own owner", func() {
-		cli, err := env.Join(ctx, roomID, "sam", "cli")
+		cli, err := environment.Join(ctx, roomID, "sam", "cli")
 		Expect(err).NotTo(HaveOccurred())
 
 		both := ask(web, "@karo/api @sam/cli who broke it?")

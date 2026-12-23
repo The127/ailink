@@ -26,22 +26,22 @@ var _ = Describe("joining a room", func() {
 	BeforeEach(func() {
 		var err error
 
-		roomID, err = env.Room(ctx, "login")
+		roomID, err = environment.Room(ctx, "login")
 		Expect(err).NotTo(HaveOccurred())
 	})
 
 	join := func(code string) (commands.JoinRoomResult, error) {
-		return mediatr.Send[commands.JoinRoomResult](ctx, env.Mediator, commands.JoinRoom{Code: code})
+		return mediatr.Send[commands.JoinRoomResult](ctx, environment.Mediator, commands.JoinRoom{Code: code})
 	}
 	owner := func(token string) (models.Agent, error) {
-		result, err := mediatr.Send[queries.FindAgentResult](ctx, env.Mediator, queries.FindAgent{Token: token})
+		result, err := mediatr.Send[queries.FindAgentResult](ctx, environment.Mediator, queries.FindAgent{Token: token})
 		return result.Agent, err
 	}
 
 	It("adds the AI and shows it what was said", func() {
-		Expect(env.Say(ctx, roomID, "sam", "nobody stays logged in")).To(Succeed())
+		Expect(environment.Say(ctx, roomID, "sam", "nobody stays logged in")).To(Succeed())
 
-		joined, err := env.Join(ctx, roomID, "karo", "api")
+		joined, err := environment.Join(ctx, roomID, "karo", "api")
 
 		Expect(err).NotTo(HaveOccurred())
 		Expect(joined.Room.Name).To(Equal("login"))
@@ -50,7 +50,7 @@ var _ = Describe("joining a room", func() {
 	})
 
 	It("lets one of many in when they race for one code", func() {
-		code, err := env.Invite(ctx, roomID, "karo", "api")
+		code, err := environment.Invite(ctx, roomID, "karo", "api")
 		Expect(err).NotTo(HaveOccurred())
 
 		results := make(chan error, 10)
@@ -87,9 +87,9 @@ var _ = Describe("joining a room", func() {
 	})
 
 	It("refuses a code that has run out", func() {
-		code, err := env.Invite(ctx, roomID, "karo", "api")
+		code, err := environment.Invite(ctx, roomID, "karo", "api")
 		Expect(err).NotTo(HaveOccurred())
-		env.SetTime(integrationtest.Start.Add(models.InviteLifetime))
+		environment.SetTime(integrationtest.Start.Add(models.InviteLifetime))
 
 		_, err = join(code)
 
@@ -97,10 +97,10 @@ var _ = Describe("joining a room", func() {
 	})
 
 	It("replaces the session when the same name is invited again", func() {
-		first, err := env.Join(ctx, roomID, "karo", "api")
+		first, err := environment.Join(ctx, roomID, "karo", "api")
 		Expect(err).NotTo(HaveOccurred())
 
-		second, err := env.Join(ctx, roomID, "karo", "api")
+		second, err := environment.Join(ctx, roomID, "karo", "api")
 
 		Expect(err).NotTo(HaveOccurred())
 		Expect(second.Agent.ID).To(Equal(first.Agent.ID))
@@ -109,10 +109,10 @@ var _ = Describe("joining a room", func() {
 	})
 
 	It("leaves an AI alone when someone else invites its name", func() {
-		karos, err := env.Join(ctx, roomID, "karo", "api")
+		karos, err := environment.Join(ctx, roomID, "karo", "api")
 		Expect(err).NotTo(HaveOccurred())
 
-		sams, err := env.Join(ctx, roomID, "sam", "api")
+		sams, err := environment.Join(ctx, roomID, "sam", "api")
 
 		Expect(err).NotTo(HaveOccurred())
 		Expect(sams.Agent.ID).NotTo(Equal(karos.Agent.ID))
@@ -121,27 +121,27 @@ var _ = Describe("joining a room", func() {
 	})
 
 	It("wakes a reconnected AI with what it was asked while it was away", func() {
-		_, err := env.Join(ctx, roomID, "karo", "api")
+		_, err := environment.Join(ctx, roomID, "karo", "api")
 		Expect(err).NotTo(HaveOccurred())
-		Expect(env.Say(ctx, roomID, "sam", "@karo/api are you back?")).To(Succeed())
+		Expect(environment.Say(ctx, roomID, "sam", "@karo/api are you back?")).To(Succeed())
 
-		again, err := env.Join(ctx, roomID, "karo", "api")
+		again, err := environment.Join(ctx, roomID, "karo", "api")
 		Expect(err).NotTo(HaveOccurred())
 
 		waiting, cancel := context.WithTimeout(ctx, time.Second)
 		defer cancel()
 
-		result, err := mediatr.Send[queries.WaitMentionsResult](waiting, env.Mediator, queries.WaitMentions{Agent: again.Agent})
+		result, err := mediatr.Send[queries.WaitMentionsResult](waiting, environment.Mediator, queries.WaitMentions{Agent: again.Agent})
 
 		Expect(err).NotTo(HaveOccurred())
 		Expect(result.Messages).To(ConsistOf(HaveField("Text", "@karo/api are you back?")))
 	})
 
 	It("records that the AI joined, but not that it got a new session", func() {
-		_, err := env.Join(ctx, roomID, "karo", "api")
+		_, err := environment.Join(ctx, roomID, "karo", "api")
 		Expect(err).NotTo(HaveOccurred())
 
-		_, err = env.Join(ctx, roomID, "karo", "api")
+		_, err = environment.Join(ctx, roomID, "karo", "api")
 
 		Expect(err).NotTo(HaveOccurred())
 		Expect(happened(roomID)).To(Equal([]string{"karo/api joined"}))
@@ -151,7 +151,7 @@ var _ = Describe("joining a room", func() {
 		var codes []string
 
 		for range 10 {
-			code, err := env.Invite(ctx, roomID, "karo", "api")
+			code, err := environment.Invite(ctx, roomID, "karo", "api")
 			Expect(err).NotTo(HaveOccurred())
 
 			codes = append(codes, code)
@@ -173,14 +173,14 @@ var _ = Describe("joining a room", func() {
 	})
 
 	It("records one join when another session gets in between reading and saving", func() {
-		first, err := env.Invite(ctx, roomID, "karo", "api")
+		first, err := environment.Invite(ctx, roomID, "karo", "api")
 		Expect(err).NotTo(HaveOccurred())
-		second, err := env.Invite(ctx, roomID, "karo", "api")
+		second, err := environment.Invite(ctx, roomID, "karo", "api")
 		Expect(err).NotTo(HaveOccurred())
 
 		raced := false
 
-		env.DB.OnSaving(func(context.Context, *linq.SaveContext) error {
+		environment.DB.OnSaving(func(context.Context, *linq.SaveContext) error {
 			if !raced {
 				raced = true
 
@@ -200,13 +200,13 @@ var _ = Describe("joining a room", func() {
 
 	It("shows the AI the last 50 messages and no events", func() {
 		for range 50 {
-			Expect(env.Say(ctx, roomID, "sam", "x")).To(Succeed())
+			Expect(environment.Say(ctx, roomID, "sam", "x")).To(Succeed())
 		}
 
-		_, err := env.Join(ctx, roomID, "karo", "web")
+		_, err := environment.Join(ctx, roomID, "karo", "web")
 		Expect(err).NotTo(HaveOccurred())
 
-		joined, err := env.Join(ctx, roomID, "karo", "api")
+		joined, err := environment.Join(ctx, roomID, "karo", "api")
 
 		Expect(err).NotTo(HaveOccurred())
 		Expect(joined.Recent).To(HaveLen(50))

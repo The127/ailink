@@ -74,18 +74,18 @@ func release(t *testing.T, binary []byte, checksummed []byte) (base string, down
 	sums := hex.EncodeToString(sum[:]) + "  " + binaryName() + "\n"
 	folder := "/v" + version(t) + "/"
 	downloads = &atomic.Int32{}
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		switch r.URL.Path {
+	server := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
+		switch request.URL.Path {
 		case folder + binaryName():
 			downloads.Add(1)
 
-			_, _ = w.Write(binary)
+			_, _ = response.Write(binary)
 		case folder + "SHA256SUMS":
-			_, _ = w.Write([]byte(sums))
+			_, _ = response.Write([]byte(sums))
 		case folder + "SHA256SUMS.sigstore.json":
-			_, _ = w.Write([]byte("{}"))
+			_, _ = response.Write([]byte("{}"))
 		default:
-			http.NotFound(w, r)
+			http.NotFound(response, request)
 		}
 	}))
 	t.Cleanup(server.Close)

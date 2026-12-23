@@ -34,12 +34,12 @@ func startRoom(t *testing.T) claudeCode {
 	return startSession(ctx, t, server.URL)
 }
 
-func (c claudeCode) hook(event, mode string) string {
-	return c.callTool("check_permission_mode", map[string]string{"hook_event_name": event, "permission_mode": mode})
+func (claude claudeCode) hook(event, mode string) string {
+	return claude.callTool("check_permission_mode", map[string]string{"hook_event_name": event, "permission_mode": mode})
 }
 
-func (c claudeCode) join() string {
-	return c.callTool("join_room", map[string]string{"code": "ABCD-EFGH"})
+func (claude claudeCode) join() string {
+	return claude.callTool("join_room", map[string]string{"code": "ABCD-EFGH"})
 }
 
 func TestTheOwnerIsWarnedOnJoiningInAModeThatDoesNotAsk(t *testing.T) {

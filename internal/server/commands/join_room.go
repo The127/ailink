@@ -41,29 +41,29 @@ type JoinRoomHandler struct {
 }
 
 // NewJoinRoomHandler returns the handler.
-func NewJoinRoomHandler(db *linq.DB, clock clock.Service, random random.Service, ids uuid.Generator) *JoinRoomHandler {
-	return &JoinRoomHandler{db: db, clock: clock, random: random, ids: ids}
+func NewJoinRoomHandler(db *linq.DB, clock clock.Service, random random.Service, idGenerator uuid.Generator) *JoinRoomHandler {
+	return &JoinRoomHandler{db: db, clock: clock, random: random, ids: idGenerator}
 }
 
 // Handle uses up the code and adds the AI, in one save. The invite has a
 // version, so of two callers with one code only one can save. The other one
 // reads the invite again and finds it used.
-func (h *JoinRoomHandler) Handle(ctx context.Context, command JoinRoom) (JoinRoomResult, error) {
+func (handler *JoinRoomHandler) Handle(ctx context.Context, command JoinRoom) (JoinRoomResult, error) {
 	var (
 		agent  *models.Agent
 		room   *models.Room
 		thread []models.Message
 	)
 
-	token := h.random.Text()
+	token := handler.random.Text()
 
-	id, err := h.ids.NewV7()
+	id, err := handler.ids.NewV7()
 	if err != nil {
 		return JoinRoomResult{}, fmt.Errorf("making an ID for the AI: %w", err)
 	}
 
 	join := func(session *linq.Session) error {
-		invite, err := h.usableInvite(ctx, session, models.HashCode(command.Code))
+		invite, err := handler.usableInvite(ctx, session, models.HashCode(command.Code))
 		if err != nil {
 			return err
 		}
@@ -80,16 +80,16 @@ func (h *JoinRoomHandler) Handle(ctx context.Context, command JoinRoom) (JoinRoo
 			newcomer.LastReadPosition = thread[len(thread)-1].Position
 		}
 
-		agent, err = h.addOrReplace(ctx, session, newcomer)
+		agent, err = handler.addOrReplace(ctx, session, newcomer)
 
 		return err
 	}
 
-	err = saveWithRetry(ctx, h.db, join)
+	err = saveWithRetry(ctx, handler.db, join)
 	// Another session added the AI after this one found none. It used up its
 	// own code to do so, so this ends.
 	for errors.Is(err, linq.ErrUniqueViolation) && ctx.Err() == nil {
-		err = saveWithRetry(ctx, h.db, join)
+		err = saveWithRetry(ctx, handler.db, join)
 	}
 
 	if err != nil {
@@ -99,10 +99,10 @@ func (h *JoinRoomHandler) Handle(ctx context.Context, command JoinRoom) (JoinRoo
 	return JoinRoomResult{Agent: *agent, Token: token, Room: *room, Recent: models.VisibleTo(*agent, thread)}, nil
 }
 
-func (h *JoinRoomHandler) usableInvite(ctx context.Context, session *linq.Session, codeHash string) (*models.Invite, error) {
+func (handler *JoinRoomHandler) usableInvite(ctx context.Context, session *linq.Session, codeHash string) (*models.Invite, error) {
 	invite, err := session.Source[models.Invite]().
-		Where(func(i models.Invite) bool { return i.CodeHash == codeHash }).
-		Include(func(i models.Invite) any { return i.Room }).
+		Where(func(storedInvite models.Invite) bool { return storedInvite.CodeHash == codeHash }).
+		Include(func(storedInvite models.Invite) any { return storedInvite.Room }).
 		First(ctx)
 	if errors.Is(err, linq.ErrNotFound) {
 		return nil, models.ErrBadCode
@@ -112,7 +112,7 @@ func (h *JoinRoomHandler) usableInvite(ctx context.Context, session *linq.Sessio
 		return nil, fmt.Errorf("reading the invite: %w", err)
 	}
 
-	if invite.Used || invite.ExpiresAt <= h.clock.Now().Unix() {
+	if invite.Used || invite.ExpiresAt <= handler.clock.Now().Unix() {
 		return nil, models.ErrBadCode
 	}
 
@@ -122,8 +122,10 @@ func (h *JoinRoomHandler) usableInvite(ctx context.Context, session *linq.Sessio
 // recentThread is the last messages of the thread, the oldest first.
 func recentThread(ctx context.Context, session *linq.Session, roomID uuid.UUID) ([]models.Message, error) {
 	newestFirst, err := session.Source[models.Message]().
-		Where(func(m models.Message) bool { return m.RoomID == roomID && m.Event == nil }).
-		OrderByDescending(func(m models.Message) any { return m.Position }).
+		Where(func(storedMessage models.Message) bool {
+			return storedMessage.RoomID == roomID && storedMessage.Event == nil
+		}).
+		OrderByDescending(func(storedMessage models.Message) any { return storedMessage.Position }).
 		Take(recentMessages).
 		ToList(ctx)
 	if err != nil {
@@ -141,10 +143,10 @@ func recentThread(ctx context.Context, session *linq.Session, roomID uuid.UUID) 
 // addOrReplace adds the AI and records that it joined. The same name in the
 // same room is the same AI in a new session, so it only gets the new token. The
 // database refuses a second AI of one name, and the event with it.
-func (h *JoinRoomHandler) addOrReplace(ctx context.Context, session *linq.Session, newcomer models.Agent) (*models.Agent, error) {
+func (handler *JoinRoomHandler) addOrReplace(ctx context.Context, session *linq.Session, newcomer models.Agent) (*models.Agent, error) {
 	existing, err := session.Source[models.Agent]().
-		Where(func(a models.Agent) bool {
-			return a.RoomID == newcomer.RoomID && a.Owner == newcomer.Owner && a.Name == newcomer.Name
+		Where(func(agent models.Agent) bool {
+			return agent.RoomID == newcomer.RoomID && agent.Owner == newcomer.Owner && agent.Name == newcomer.Name
 		}).
 		First(ctx)
 	if err == nil {
@@ -157,7 +159,7 @@ func (h *JoinRoomHandler) addOrReplace(ctx context.Context, session *linq.Sessio
 		return nil, fmt.Errorf("reading the AI: %w", err)
 	}
 
-	joined, err := newEvent(h.ids, newcomer.RoomID, newcomer.FullName(), models.Joined, h.clock.Now().UTC())
+	joined, err := newEvent(handler.ids, newcomer.RoomID, newcomer.FullName(), models.Joined, handler.clock.Now().UTC())
 	if err != nil {
 		return nil, err
 	}

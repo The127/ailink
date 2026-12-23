@@ -21,16 +21,16 @@ var _ = Describe("waiting for messages", func() {
 		waiting, cancel := context.WithTimeout(ctx, limit)
 		defer cancel()
 
-		return mediatr.Send[queries.WaitMessagesResult](waiting, env.Mediator, queries.WaitMessages{RoomID: roomID, After: afterID})
+		return mediatr.Send[queries.WaitMessagesResult](waiting, environment.Mediator, queries.WaitMessages{RoomID: roomID, After: afterID})
 	}
 
 	It("returns only the messages of that room", func() {
-		login, err := env.Room(ctx, "login")
+		login, err := environment.Room(ctx, "login")
 		Expect(err).NotTo(HaveOccurred())
-		upload, err := env.Room(ctx, "upload")
+		upload, err := environment.Room(ctx, "upload")
 		Expect(err).NotTo(HaveOccurred())
-		Expect(env.Say(ctx, upload, "sam", "elsewhere")).To(Succeed())
-		Expect(env.Say(ctx, login, "sam", "here")).To(Succeed())
+		Expect(environment.Say(ctx, upload, "sam", "elsewhere")).To(Succeed())
+		Expect(environment.Say(ctx, login, "sam", "here")).To(Succeed())
 
 		result, err := wait(time.Second, login, uuid.Nil)
 
@@ -39,13 +39,13 @@ var _ = Describe("waiting for messages", func() {
 	})
 
 	It("wakes on a post", func() {
-		roomID, err := env.Room(ctx, "login")
+		roomID, err := environment.Room(ctx, "login")
 		Expect(err).NotTo(HaveOccurred())
 
 		posting := time.AfterFunc(20*time.Millisecond, func() {
 			defer GinkgoRecover()
 
-			Expect(env.Say(ctx, roomID, "sam", "hi")).To(Succeed())
+			Expect(environment.Say(ctx, roomID, "sam", "hi")).To(Succeed())
 		})
 		DeferCleanup(posting.Stop)
 
@@ -56,7 +56,7 @@ var _ = Describe("waiting for messages", func() {
 	})
 
 	It("lets a reader miss nothing when many post at once", func() {
-		roomID, err := env.Room(ctx, "login")
+		roomID, err := environment.Room(ctx, "login")
 		Expect(err).NotTo(HaveOccurred())
 
 		var posts sync.WaitGroup
@@ -64,7 +64,7 @@ var _ = Describe("waiting for messages", func() {
 			posts.Go(func() {
 				defer GinkgoRecover()
 
-				Expect(env.Say(ctx, roomID, "sam", "hi")).To(Succeed())
+				Expect(environment.Say(ctx, roomID, "sam", "hi")).To(Succeed())
 			})
 		}
 
@@ -86,11 +86,11 @@ var _ = Describe("waiting for messages", func() {
 	})
 
 	It("refuses to read on from a message of another room", func() {
-		login, err := env.Room(ctx, "login")
+		login, err := environment.Room(ctx, "login")
 		Expect(err).NotTo(HaveOccurred())
-		upload, err := env.Room(ctx, "upload")
+		upload, err := environment.Room(ctx, "upload")
 		Expect(err).NotTo(HaveOccurred())
-		Expect(env.Say(ctx, upload, "sam", "elsewhere")).To(Succeed())
+		Expect(environment.Say(ctx, upload, "sam", "elsewhere")).To(Succeed())
 		elsewhere, err := wait(time.Second, upload, uuid.Nil)
 		Expect(err).NotTo(HaveOccurred())
 

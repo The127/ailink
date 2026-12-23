@@ -13,11 +13,11 @@ import (
 var _ = Describe("listing the rooms", func() {
 	It("puts the newest first", func() {
 		for _, name := range []string{"first", "second"} {
-			_, err := env.Room(ctx, name)
+			_, err := environment.Room(ctx, name)
 			Expect(err).NotTo(HaveOccurred())
 		}
 
-		result, err := mediatr.Send[queries.ListRoomsResult](ctx, env.Mediator, queries.ListRooms{})
+		result, err := mediatr.Send[queries.ListRoomsResult](ctx, environment.Mediator, queries.ListRooms{})
 
 		Expect(err).NotTo(HaveOccurred())
 		Expect(result.Rooms).To(HaveExactElements(HaveField("Name", "second"), HaveField("Name", "first")))

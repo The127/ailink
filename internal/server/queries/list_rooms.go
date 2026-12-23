@@ -25,8 +25,8 @@ type ListRoomsHandler struct {
 func NewListRoomsHandler(db *linq.DB) *ListRoomsHandler { return &ListRoomsHandler{db: db} }
 
 // Handle reads the rooms.
-func (h *ListRoomsHandler) Handle(ctx context.Context, _ ListRooms) (ListRoomsResult, error) {
-	rooms, err := h.db.NewSession().Source[models.Room]().AsNoTracking().OrderByDescending(func(r models.Room) any { return r.ID }).ToList(ctx)
+func (handler *ListRoomsHandler) Handle(ctx context.Context, _ ListRooms) (ListRoomsResult, error) {
+	rooms, err := handler.db.NewSession().Source[models.Room]().AsNoTracking().OrderByDescending(func(room models.Room) any { return room.ID }).ToList(ctx)
 	if err != nil {
 		return ListRoomsResult{}, fmt.Errorf("listing the rooms: %w", err)
 	}

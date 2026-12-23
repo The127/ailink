@@ -26,25 +26,25 @@ type Services struct {
 func Mediator(services Services) mediatr.Mediator {
 	wakeReadersOnSave(services.DB, services.Hub)
 
-	m := mediatr.NewMediator()
+	mediator := mediatr.NewMediator()
 	db, clock, random, hub := services.DB, services.Clock, services.Random, services.Hub
 	// One generator, so that IDs made in the same millisecond still sort by age.
-	ids := uuid.NewGenWithOptions(uuid.WithEpochFunc(clock.Now), uuid.WithRandomReader(random.Reader()))
+	idGenerator := uuid.NewGenWithOptions(uuid.WithEpochFunc(clock.Now), uuid.WithRandomReader(random.Reader()))
 
-	mediatr.RegisterHandler(m, commands.NewOpenRoomHandler(db, clock, ids).Handle)
-	mediatr.RegisterHandler(m, commands.NewPostMessageHandler(db, clock, ids).Handle)
-	mediatr.RegisterHandler(m, commands.NewInviteAgentHandler(db, clock, random, ids).Handle)
-	mediatr.RegisterHandler(m, commands.NewJoinRoomHandler(db, clock, random, ids).Handle)
-	mediatr.RegisterHandler(m, commands.NewRemoveAgentHandler(db, clock, ids).Handle)
-	mediatr.RegisterHandler(m, commands.NewPostAsAgentHandler(db, clock, ids).Handle)
-	mediatr.RegisterHandler(m, commands.NewApproveQuestionHandler(db, clock, ids).Handle)
-	mediatr.RegisterHandler(m, commands.NewMarkReadHandler(db).Handle)
+	mediatr.RegisterHandler(mediator, commands.NewOpenRoomHandler(db, clock, idGenerator).Handle)
+	mediatr.RegisterHandler(mediator, commands.NewPostMessageHandler(db, clock, idGenerator).Handle)
+	mediatr.RegisterHandler(mediator, commands.NewInviteAgentHandler(db, clock, random, idGenerator).Handle)
+	mediatr.RegisterHandler(mediator, commands.NewJoinRoomHandler(db, clock, random, idGenerator).Handle)
+	mediatr.RegisterHandler(mediator, commands.NewRemoveAgentHandler(db, clock, idGenerator).Handle)
+	mediatr.RegisterHandler(mediator, commands.NewPostAsAgentHandler(db, clock, idGenerator).Handle)
+	mediatr.RegisterHandler(mediator, commands.NewApproveQuestionHandler(db, clock, idGenerator).Handle)
+	mediatr.RegisterHandler(mediator, commands.NewMarkReadHandler(db).Handle)
 
-	mediatr.RegisterHandler(m, queries.NewListRoomsHandler(db).Handle)
-	mediatr.RegisterHandler(m, queries.NewWaitMessagesHandler(db, hub).Handle)
-	mediatr.RegisterHandler(m, queries.NewWaitMentionsHandler(db, hub).Handle)
-	mediatr.RegisterHandler(m, queries.NewFindAgentHandler(db).Handle)
-	mediatr.RegisterHandler(m, queries.NewListAgentsHandler(db, hub).Handle)
+	mediatr.RegisterHandler(mediator, queries.NewListRoomsHandler(db).Handle)
+	mediatr.RegisterHandler(mediator, queries.NewWaitMessagesHandler(db, hub).Handle)
+	mediatr.RegisterHandler(mediator, queries.NewWaitMentionsHandler(db, hub).Handle)
+	mediatr.RegisterHandler(mediator, queries.NewFindAgentHandler(db).Handle)
+	mediatr.RegisterHandler(mediator, queries.NewListAgentsHandler(db, hub).Handle)
 
-	return m
+	return mediator
 }

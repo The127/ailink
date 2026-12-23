@@ -33,17 +33,17 @@ type ApproveQuestionHandler struct {
 }
 
 // NewApproveQuestionHandler returns the handler.
-func NewApproveQuestionHandler(db *linq.DB, clock clock.Service, ids uuid.Generator) *ApproveQuestionHandler {
-	return &ApproveQuestionHandler{db: db, clock: clock, ids: ids}
+func NewApproveQuestionHandler(db *linq.DB, clock clock.Service, idGenerator uuid.Generator) *ApproveQuestionHandler {
+	return &ApproveQuestionHandler{db: db, clock: clock, ids: idGenerator}
 }
 
 // Handle writes the approval into the thread as the owner's message, which wakes
 // the AI. Messages never change, so what is checked here stays true. The
 // database refuses a second approval.
-func (h *ApproveQuestionHandler) Handle(ctx context.Context, command ApproveQuestion) (ApproveQuestionResult, error) {
-	agent, err := h.db.NewSession().Source[models.Agent]().AsNoTracking().
-		Where(func(a models.Agent) bool {
-			return a.RoomID == command.RoomID && a.Owner == command.Owner && a.Name == command.AgentName
+func (handler *ApproveQuestionHandler) Handle(ctx context.Context, command ApproveQuestion) (ApproveQuestionResult, error) {
+	agent, err := handler.db.NewSession().Source[models.Agent]().AsNoTracking().
+		Where(func(storedAgent models.Agent) bool {
+			return storedAgent.RoomID == command.RoomID && storedAgent.Owner == command.Owner && storedAgent.Name == command.AgentName
 		}).
 		First(ctx)
 	if errors.Is(err, linq.ErrNotFound) {
@@ -54,8 +54,10 @@ func (h *ApproveQuestionHandler) Handle(ctx context.Context, command ApproveQues
 		return ApproveQuestionResult{}, fmt.Errorf("reading the AI: %w", err)
 	}
 
-	question, err := h.db.NewSession().Source[models.Message]().AsNoTracking().
-		Where(func(m models.Message) bool { return m.ID == command.MessageID && m.RoomID == command.RoomID }).
+	question, err := handler.db.NewSession().Source[models.Message]().AsNoTracking().
+		Where(func(storedMessage models.Message) bool {
+			return storedMessage.ID == command.MessageID && storedMessage.RoomID == command.RoomID
+		}).
 		First(ctx)
 	if errors.Is(err, linq.ErrNotFound) {
 		return ApproveQuestionResult{}, models.ErrNoQuestion
@@ -70,19 +72,19 @@ func (h *ApproveQuestionHandler) Handle(ctx context.Context, command ApproveQues
 		return ApproveQuestionResult{}, models.ErrNoQuestion
 	}
 
-	id, err := h.ids.NewV7()
+	id, err := handler.ids.NewV7()
 	if err != nil {
 		return ApproveQuestionResult{}, fmt.Errorf("making an ID for the approval: %w", err)
 	}
 
 	message := models.Message{
 		ID:     id,
-		RoomID: command.RoomID, Author: command.Owner, SentAt: h.clock.Now().UTC(),
+		RoomID: command.RoomID, Author: command.Owner, SentAt: handler.clock.Now().UTC(),
 		Text:     fmt.Sprintf("Approved: @%s may reply to %s.", name, question.Author),
 		Approves: &question.ID, ApprovesFor: &name,
 	}
 
-	err = insertAsPerson(ctx, h.db, h.ids, &message)
+	err = insertAsPerson(ctx, handler.db, handler.ids, &message)
 	if errors.Is(err, linq.ErrUniqueViolation) {
 		return ApproveQuestionResult{}, models.ErrApproved
 	}

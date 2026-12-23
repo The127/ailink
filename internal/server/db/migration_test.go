@@ -34,9 +34,9 @@ func TestADatabaseWithNumbersKeepsItsDataWithUUIDs(t *testing.T) {
 	t.Cleanup(func() { _ = closeDatabase() })
 
 	session := database.NewSession()
-	rooms, err := session.Source[models.Room]().AsNoTracking().OrderByDescending(func(r models.Room) any { return r.ID }).ToList(t.Context())
+	rooms, err := session.Source[models.Room]().AsNoTracking().OrderByDescending(func(room models.Room) any { return room.ID }).ToList(t.Context())
 	require.NoError(t, err)
-	messages, err := session.Source[models.Message]().AsNoTracking().OrderBy(func(m models.Message) any { return m.Position }).ToList(t.Context())
+	messages, err := session.Source[models.Message]().AsNoTracking().OrderBy(func(storedMessage models.Message) any { return storedMessage.Position }).ToList(t.Context())
 	require.NoError(t, err)
 	agents, err := session.Source[models.Agent]().AsNoTracking().ToList(t.Context())
 	require.NoError(t, err)
@@ -63,9 +63,9 @@ func TestADatabaseWithNumbersKeepsItsDataWithUUIDs(t *testing.T) {
 	for _, message := range messages {
 		made, err := uuid.TimestampFromV7(message.ID)
 		require.NoError(t, err)
-		at, err := made.Time()
+		occurredAt, err := made.Time()
 		require.NoError(t, err)
-		assert.WithinDuration(t, message.SentAt, at, 2e6, "the ID of %q tells when it was sent", message.Text)
+		assert.WithinDuration(t, message.SentAt, occurredAt, 2e6, "the ID of %q tells when it was sent", message.Text)
 	}
 
 	assert.Equal(t, []int{2, 4, 6, 8}, []int{messages[0].Position, messages[1].Position, messages[2].Position, messages[3].Position})
@@ -79,12 +79,12 @@ func TestADatabaseWithNumbersKeepsItsDataWithUUIDs(t *testing.T) {
 	assert.Equal(t, "token-hash", agents[0].TokenHash)
 	assert.Equal(t, upload.ID, invites[0].RoomID)
 
-	for i, want := range []struct {
+	for index, want := range []struct {
 		position int
 		person   string
 		first    models.Message
 	}{{1, "karo", messages[0]}, {7, "sam", messages[3]}} {
-		event := events[i]
+		event := events[index]
 		assert.Equal(t, want.position, event.Position, "before the first message of %s", want.person)
 		assert.Equal(t, want.first.RoomID, event.RoomID)
 		assert.Equal(t, want.first.SentAt, event.SentAt)

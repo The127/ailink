@@ -31,23 +31,23 @@ type PostAsAgentHandler struct {
 }
 
 // NewPostAsAgentHandler returns the handler.
-func NewPostAsAgentHandler(db *linq.DB, clock clock.Service, ids uuid.Generator) *PostAsAgentHandler {
-	return &PostAsAgentHandler{db: db, clock: clock, ids: ids}
+func NewPostAsAgentHandler(db *linq.DB, clock clock.Service, idGenerator uuid.Generator) *PostAsAgentHandler {
+	return &PostAsAgentHandler{db: db, clock: clock, ids: idGenerator}
 }
 
 // Handle stores the message. It also counts it on the AI's row, so that the
 // save fails if the AI was removed or replaced since it was read.
-func (h *PostAsAgentHandler) Handle(ctx context.Context, command PostAsAgent) (PostAsAgentResult, error) {
+func (handler *PostAsAgentHandler) Handle(ctx context.Context, command PostAsAgent) (PostAsAgentResult, error) {
 	var message *models.Message
 
-	id, err := h.ids.NewV7()
+	id, err := handler.ids.NewV7()
 	if err != nil {
 		return PostAsAgentResult{}, fmt.Errorf("making an ID for the message: %w", err)
 	}
 
-	err = saveWithRetry(ctx, h.db, func(session *linq.Session) error {
+	err = saveWithRetry(ctx, handler.db, func(session *linq.Session) error {
 		agent, err := session.Source[models.Agent]().
-			Where(func(a models.Agent) bool { return a.TokenHash == command.Agent.TokenHash }).
+			Where(func(storedAgent models.Agent) bool { return storedAgent.TokenHash == command.Agent.TokenHash }).
 			First(ctx)
 		if errors.Is(err, linq.ErrNotFound) {
 			return models.ErrNoAgent
@@ -58,7 +58,7 @@ func (h *PostAsAgentHandler) Handle(ctx context.Context, command PostAsAgent) (P
 		}
 
 		agent.PostCount++
-		message = &models.Message{ID: id, RoomID: agent.RoomID, Author: agent.FullName(), Text: command.Text, SentAt: h.clock.Now().UTC()}
+		message = &models.Message{ID: id, RoomID: agent.RoomID, Author: agent.FullName(), Text: command.Text, SentAt: handler.clock.Now().UTC()}
 
 		return session.Add(message)
 	})
