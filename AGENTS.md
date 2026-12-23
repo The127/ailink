@@ -15,6 +15,11 @@ unclear, ask instead of guessing.
 Don't build what other tools already do well. Prefer open formats and standard
 interfaces, so people can use their own tools.
 
+Login works with any OpenID Connect provider. Rely only on what the standard
+guarantees, not on how one provider behaves, and remember that the provider
+serves other apps too. Name a provider only in the default development stack.
+Use the established libraries for the protocol instead of writing your own.
+
 ## Code structure
 
 An API handler decodes the request, sends one command or query through the
