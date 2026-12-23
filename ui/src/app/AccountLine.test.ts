@@ -1,8 +1,10 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Api } from '../api'
 import { withApi } from '../api/withApi'
 import AccountLine from './AccountLine.vue'
+import { fakeNotifications } from './fakeNotifications'
+import { restoreNotifications } from './notifications'
 
 const mountLine = (version: Api['version'] = () => Promise.resolve({ version: '0.4.0' })) =>
   mount(AccountLine, { props: { me: 'karo', logout: () => Promise.resolve() }, global: withApi({ version }) })
@@ -13,6 +15,7 @@ describe('AccountLine', () => {
     localStorage.clear()
     delete document.documentElement.dataset.theme
   })
+  afterEach(() => vi.unstubAllGlobals())
 
   it('offers system, light and dark under a label, with system as the default', () => {
     const line = mountLine()
@@ -52,5 +55,44 @@ describe('AccountLine', () => {
     await flushPromises()
 
     expect(line.text()).not.toContain('Version')
+  })
+
+  const buttonTexts = (line: ReturnType<typeof mountLine>) => line.findAll('button').map((button) => button.text())
+
+  it('turns notifications on and off again', async () => {
+    fakeNotifications({ permission: 'default' })
+    restoreNotifications()
+    const line = mountLine()
+    expect(buttonTexts(line)).toEqual(['Notify me of mentions', 'Sign out'])
+
+    await line.get('button').trigger('click')
+    await flushPromises()
+    expect(buttonTexts(line)).toEqual(['Stop notifying me', 'Sign out'])
+
+    await line.get('button').trigger('click')
+    expect(buttonTexts(line)).toEqual(['Notify me of mentions', 'Sign out'])
+  })
+
+  it.each([
+    ['You blocked notifications in this browser.', { permission: 'denied' }],
+    ["This browser can't show notifications.", { permission: 'default', refuses: true }],
+  ] as const)('says "%s" instead of offering a button', (reason, browser) => {
+    fakeNotifications(browser)
+    restoreNotifications()
+    const line = mountLine()
+
+    expect(line.text()).toContain(reason)
+    expect(buttonTexts(line)).toEqual(['Sign out'])
+  })
+
+  it('stops notifications when you sign out', async () => {
+    fakeNotifications()
+    localStorage.setItem('ailink.notifications', 'on')
+    restoreNotifications()
+    const line = mountLine()
+
+    await line.findAll('button')[1].trigger('click')
+
+    expect(buttonTexts(line)).toEqual(['Notify me of mentions', 'Sign out'])
   })
 })

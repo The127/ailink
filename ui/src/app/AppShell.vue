@@ -9,6 +9,7 @@ import { RoomChoice, SettingsPage } from '../settings'
 import { RoomThread, useQuestions } from '../thread'
 import RoomsPanel from './RoomsPanel.vue'
 import { useFindShortcut } from './useFindShortcut'
+import { useMentionNotifications } from './useMentionNotifications'
 import { useTabTitle } from './useTabTitle'
 
 const props = defineProps<{ me: string; logout: () => Promise<void> }>()
@@ -29,6 +30,7 @@ const showsSettings = computed(() => route.path === '/settings')
 // Without either there is nothing next to the rooms.
 const showsContent = computed(() => showsSettings.value || current.value !== undefined)
 useTabTitle(() => (showsSettings.value ? 'Settings' : current.value?.name))
+useMentionNotifications(currentId, (roomId) => void router.push(`/rooms/${roomId}`))
 // The panel lists the room's AIs, and the message box suggests their names.
 const agentsQuery = useAgents(toRef(() => current.value?.id))
 const agents = agentsQuery.data

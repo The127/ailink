@@ -10,6 +10,7 @@ import {
   inviteAgent,
   listAgents,
   ignoreQuestion,
+  listMentions,
   listOpenQuestions,
   listRooms,
   openRoom,
@@ -83,6 +84,7 @@ export function createApi(options: ApiOptions) {
       approveQuestion({ client, path: { room: roomId, message: messageId }, body: { agent } }),
     ignore: (roomId: string, messageId: string, agent: string) =>
       ignoreQuestion({ client, path: { room: roomId, message: messageId }, body: { agent } }),
+    mentions: (after: string | undefined, signal: AbortSignal) => listMentions({ client, query: { after }, signal }),
     questions: () => listOpenQuestions({ client }),
     agents: (roomId: string) => listAgents({ client, path: { room: roomId } }),
     invite: (roomId: string, name: string) => inviteAgent({ client, path: { room: roomId }, body: { name } }),

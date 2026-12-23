@@ -65,6 +65,10 @@ func toWireOpenQuestion(question models.OpenQuestion) wire.OpenQuestion {
 	}
 }
 
+func toWireMention(mention models.Mention) wire.Mention {
+	return wire.Mention{RoomID: mention.RoomID, RoomName: mention.RoomName, MessageID: mention.MessageID, Author: mention.Author}
+}
+
 func toWireAgent(presence queries.Presence) wire.Agent {
 	return wire.Agent{ID: presence.Agent.ID, Owner: presence.Agent.Owner, Name: presence.Agent.Name, Connected: presence.Connected}
 }

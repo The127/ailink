@@ -10,12 +10,14 @@ import { createApp } from 'vue'
 import { apiKey, createApi, createQueryClient } from '../api'
 import { HomePage } from '../home'
 import AppShell from './AppShell.vue'
+import { restoreNotifications } from './notifications'
 import { appRouter } from './router'
 import { startSession } from './session'
 import { restoreTheme } from './theme'
 
 async function start() {
   restoreTheme()
+  restoreNotifications()
   const session = await startSession((login) => createApp(HomePage, { login }).mount('#app'))
   const api = createApi({ token: session.token, onLoggedOut: () => void session.login() })
   // The server names you, because it knows which claim holds the username.
