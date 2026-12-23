@@ -40,12 +40,8 @@ func (handler *MarkReadHandler) Handle(ctx context.Context, command MarkRead) (M
 			return err
 		}
 
-		messageID, roomID := command.MessageID, agent.RoomID
-
 		message, err := session.Source[models.Message]().AsNoTracking().
-			Where(func(storedMessage models.Message) bool {
-				return storedMessage.ID == messageID && storedMessage.RoomID == roomID
-			}).
+			Where(models.MessageInRoom(agent.RoomID, command.MessageID)).
 			First(ctx)
 		if errors.Is(err, linq.ErrNotFound) {
 			return nil

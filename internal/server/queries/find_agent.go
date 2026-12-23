@@ -3,7 +3,6 @@ package queries
 import (
 	"ailink/internal/server/models"
 	"context"
-	"errors"
 
 	"github.com/The127/golinq/linq"
 )
@@ -29,16 +28,20 @@ func NewFindAgentHandler(db *linq.DB) *FindAgentHandler { return &FindAgentHandl
 // Handle looks the token up.
 func (handler *FindAgentHandler) Handle(ctx context.Context, query FindAgent) (FindAgentResult, error) {
 	agent, err := findAgent(ctx, handler.db, models.HashSecret(query.Token))
-	return FindAgentResult{Agent: agent}, err
+	if err != nil {
+		return FindAgentResult{}, err
+	}
+
+	return FindAgentResult{Agent: agent}, nil
 }
 
 func findAgent(ctx context.Context, db *linq.DB, tokenHash string) (models.Agent, error) {
 	agent, err := db.NewSession().Source[models.Agent]().AsNoTracking().
-		Where(func(storedAgent models.Agent) bool { return storedAgent.TokenHash == tokenHash }).
+		Where(models.AgentWithTokenHash(tokenHash)).
 		First(ctx)
-	if errors.Is(err, linq.ErrNotFound) {
-		return models.Agent{}, models.ErrNoAgent
+	if err != nil {
+		return models.Agent{}, models.AgentReadError(err)
 	}
 
-	return agent, err
+	return agent, nil
 }

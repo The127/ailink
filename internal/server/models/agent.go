@@ -1,8 +1,12 @@
 package models
 
 import (
-	"github.com/The127/golinq/linq"
+	"errors"
+	"fmt"
+
 	"github.com/gofrs/uuid/v5"
+
+	"github.com/The127/golinq/linq"
 )
 
 // Agent is an AI session in a room.
@@ -28,4 +32,26 @@ type AgentKey struct {
 	RoomID uuid.UUID
 	Owner  string
 	Name   string
+}
+
+// AgentWithKey matches the AI with that key.
+func AgentWithKey(key AgentKey) linq.Predicate[Agent] {
+	return linq.NewPredicate(func(agent Agent) bool {
+		return agent.RoomID == key.RoomID && agent.Owner == key.Owner && agent.Name == key.Name
+	})
+}
+
+// AgentWithTokenHash matches the AI whose session has that token.
+func AgentWithTokenHash(tokenHash string) linq.Predicate[Agent] {
+	return linq.NewPredicate(func(agent Agent) bool { return agent.TokenHash == tokenHash })
+}
+
+// AgentReadError is what a handler returns if it needs an AI and reading it
+// failed with err.
+func AgentReadError(err error) error {
+	if errors.Is(err, linq.ErrNotFound) {
+		return ErrNoAgent
+	}
+
+	return fmt.Errorf("reading the AI: %w", err)
 }

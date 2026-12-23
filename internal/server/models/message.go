@@ -54,6 +54,13 @@ type Approval struct {
 	ApprovesFor *string
 }
 
+// MessageInRoom matches the message with that ID, if it is in the room.
+func MessageInRoom(roomID, messageID uuid.UUID) linq.Predicate[Message] {
+	return linq.NewPredicate(func(message Message) bool {
+		return message.RoomID == roomID && message.ID == messageID
+	})
+}
+
 // Asks reports whether the message is another AI asking the AI with that name,
 // which its owner has to approve.
 func (message Message) Asks(name string) bool {
