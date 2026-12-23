@@ -6,7 +6,11 @@ export interface Piece {
 }
 
 // A mention is an @ at the start or after a space, so mail addresses don't count.
-const mentionPattern = /(?<=^|\s)(@[\w-]+(?:\/[\w-]+)?)/
+// A username can hold dots, but a dot after a person's name ends the sentence.
+// Only the whole name counts, as in wire.Mentions on the server.
+const agentMention = /[\w.-]+\/[\w-]+(?![\w/-])/
+const personMention = /[\w-]+(?:\.+[\w-]+)*(?!\.*[\w/-])/
+const mentionPattern = new RegExp(`(?<=^|\\s)(@(?:${agentMention.source}|${personMention.source}))`)
 
 export function splitMentions(text: string, me: string): Piece[] {
   return text
