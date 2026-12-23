@@ -1,15 +1,33 @@
 import { describe, expect, it, vi } from 'vitest'
-import { ApiError, createApi } from './client'
+import { ApiError, createApi, readConfig } from './client'
 
-const reply = (status: number, body: string) => Promise.resolve(new Response(body, { status }))
+const reply = (status: number, body: string) =>
+  Promise.resolve(new Response(body, { status, headers: { 'Content-Type': status === 200 ? 'application/json' : 'text/plain' } }))
+
+function fakeServer(status: number, body: string) {
+  const send = vi.fn<typeof fetch>(() => reply(status, body))
+  return { send, request: (index = 0) => send.mock.calls[index][0] as Request }
+}
 
 describe('api', () => {
   it('sends the login token', async () => {
-    const send = vi.fn<typeof fetch>(() => reply(200, '[]'))
+    const { send, request } = fakeServer(200, '[]')
 
     await createApi({ token: () => 'abc', onLoggedOut: () => {}, send }).rooms()
 
-    expect(send.mock.calls[0][1]?.headers).toMatchObject({ Authorization: 'Bearer abc' })
+    expect(request().headers.get('Authorization')).toBe('Bearer abc')
+  })
+
+  it('reads the token again for each request, because it is renewed', async () => {
+    const { send, request } = fakeServer(200, '[]')
+    let token = 'first'
+    const api = createApi({ token: () => token, onLoggedOut: () => {}, send })
+
+    await api.rooms()
+    token = 'renewed'
+    await api.rooms()
+
+    expect(request(1).headers.get('Authorization')).toBe('Bearer renewed')
   })
 
   it('asks for a new login when the token is refused', async () => {
@@ -25,5 +43,79 @@ describe('api', () => {
     const api = createApi({ token: () => 'a', onLoggedOut: () => {}, send: () => reply(400, 'write something\n') })
 
     await expect(api.post('r1', ' ')).rejects.toThrow('write something')
+  })
+
+  it.each([
+    ['nothing', ''],
+    ['text that is also JSON', '502'],
+  ])('fails with the status and the text when the answer is %s', async (_, body) => {
+    const api = createApi({ token: () => 'a', onLoggedOut: () => {}, send: () => reply(502, body) })
+
+    const failure = await api.rooms().catch((error: unknown) => error)
+
+    expect(failure).toBeInstanceOf(ApiError)
+    expect(failure).toMatchObject({ status: 502, message: body })
+  })
+
+  it('refuses a page that something in between answers with', async () => {
+    const send = () => Promise.resolve(new Response('<html>', { headers: { 'Content-Type': 'text/html' } }))
+
+    await expect(createApi({ token: () => 'a', onLoggedOut: () => {}, send }).rooms()).rejects.toThrow(SyntaxError)
+  })
+
+  it('sends what is written to the room', async () => {
+    const { send, request } = fakeServer(200, '{}')
+
+    await createApi({ token: () => 'a', onLoggedOut: () => {}, send }).post('r1', 'hello')
+
+    expect(request().method).toBe('POST')
+    expect(new URL(request().url).pathname).toBe('/api/rooms/r1/messages')
+    expect(await request().json()).toEqual({ text: 'hello' })
+  })
+
+  it.each([
+    ['', ''],
+    ['m1', '?after=m1'],
+  ])('asks for the messages after "%s"', async (after, query) => {
+    const { send, request } = fakeServer(200, '[]')
+
+    await createApi({ token: () => 'a', onLoggedOut: () => {}, send }).messages('r1', after, new AbortController().signal)
+
+    expect(new URL(request().url).search).toBe(query)
+  })
+
+  it('stops waiting for messages when it is told to', async () => {
+    const send = vi.fn<typeof fetch>(
+      (request) =>
+        new Promise((_, reject) => {
+          const { signal } = request as Request
+          signal.addEventListener('abort', () => reject(signal.reason as Error))
+        }),
+    )
+    const reading = new AbortController()
+    const messages = createApi({ token: () => 'a', onLoggedOut: () => {}, send }).messages('r1', '', reading.signal)
+    await vi.waitFor(() => expect(send).toHaveBeenCalled())
+
+    reading.abort()
+
+    await expect(messages).rejects.toMatchObject({ name: 'AbortError' })
+  })
+})
+
+describe('readConfig', () => {
+  it('needs no login', async () => {
+    const config = { clientId: 'ailink', issuer: 'https://auth.example.com', scopes: 'openid' }
+    const { send, request } = fakeServer(200, JSON.stringify(config))
+
+    const answer = await readConfig(send)
+
+    expect(answer).toEqual(config)
+    expect(request().headers.has('Authorization')).toBe(false)
+  })
+
+  it("passes the server's reason on", async () => {
+    const { send } = fakeServer(500, 'something went wrong\n')
+
+    await expect(readConfig(send)).rejects.toThrow('something went wrong')
   })
 })
