@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { expectAccessible } from './accessibility'
 
 test('log in, open a room and write in it', async ({ page }) => {
   const errors: string[] = []
@@ -138,6 +139,7 @@ test('log in, open a room and write in it', async ({ page }) => {
   await expect(waiting).toContainText('@admin/api what does the server log?')
   await expect(page.getByRole('navigation').getByLabel('1 waiting for you')).toBeVisible()
   await page.screenshot({ path: 'test-results/waiting.png' })
+  await expectAccessible(page)
   await page.getByRole('button', { name: 'Let admin/api reply' }).click()
   await expect(page.getByRole('log')).toContainText('admin let admin/api reply')
   await expect(page.getByRole('log')).not.toContainText('Approved:')
@@ -200,6 +202,7 @@ test('log in, open a room and write in it', async ({ page }) => {
   await page.getByText('Closed rooms').press('Enter')
   await expect(openRoom).toBeVisible()
   await page.screenshot({ path: 'test-results/closed.png' })
+  await expectAccessible(page)
   await page.getByRole('button', { name: 'Reopen room' }).click()
   await expect(page.getByText('Closed rooms')).toHaveCount(0)
   await expect(openRoom).toBeVisible()

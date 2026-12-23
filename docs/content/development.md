@@ -47,7 +47,7 @@ end-to-end tests.
 | Integration | `just test-integration` | Every command and query against SQLite |
 | API | `just test-api` | Every route, with [Hurl](https://hurl.dev) |
 | App | `just test-ui` | The browser app's parts |
-| End to end | `just test-e2e` | The app in Chrome against the server and Keyline |
+| End to end | `just test-e2e` | The app in Chrome against the server and Keyline, with only the keyboard too, and an accessibility check |
 
 Note that Go's build, test and vet run through `go tool golinq`, because
 [golinq](https://github.com/The127/golinq) compiles the database queries first.

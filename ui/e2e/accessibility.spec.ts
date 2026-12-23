@@ -1,0 +1,112 @@
+import { expect, test, type Page } from '@playwright/test'
+import { expectAccessible } from './accessibility'
+
+// Without motion nothing fades or slides in, so a scan never meets it halfway.
+test.use({ contextOptions: { reducedMotion: 'reduce' } })
+
+async function logIn(page: Page) {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Log in' }).click()
+  await page.getByLabel('Username').fill('admin')
+  await page.getByLabel('Password').fill('admin')
+  await page.getByRole('button', { name: 'Sign In', exact: true }).click()
+  await expect(page.getByText('Signed in as admin')).toBeVisible()
+  await expect(page.getByText(/^Version /)).toBeVisible()
+}
+
+async function openRoom(page: Page, name: string) {
+  await page.getByRole('button', { name: 'New room' }).click()
+  await page.getByLabel("What's the problem?").fill(name)
+  await expectAccessible(page)
+  await page.getByRole('button', { name: 'Open room' }).click()
+  await expect(page.getByRole('heading', { name })).toBeVisible()
+}
+
+// The dialog is open already. It stays open and shows the code.
+async function inviteAgent(page: Page, name: string) {
+  await page.getByLabel('Name').fill(name)
+  await expectAccessible(page)
+  await page.getByRole('button', { name: 'Get the code' }).click()
+  await page.getByText('First time on this machine?').click()
+  await expectAccessible(page)
+  const code = await page.locator('dialog strong').innerText()
+  const agent = await (await page.request.post('/api/join', { data: { code } })).json()
+  return { Authorization: `Bearer ${agent.token}` }
+}
+
+const longMessage = [
+  'The handler in `auth.go` drops the token, see [the docs](https://example.com/docs), @admin.',
+  '> The cookie has no path',
+  '```go',
+  '// It sets the cookie.',
+  'func refresh(w http.ResponseWriter) { http.SetCookie(w, &http.Cookie{Name: "token", MaxAge: 60}) }',
+  '```',
+].join('\n')
+
+test('a wide screen passes the accessibility check', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: 'Log in' })).toBeVisible()
+  await expectAccessible(page)
+
+  await logIn(page)
+  await openRoom(page, 'Accessible on a wide screen')
+  await expect(page.getByRole('log')).toContainText('Nothing here yet')
+  await expectAccessible(page)
+
+  // The thread has to scroll before the keyboard needs a way to scroll it.
+  const message = page.getByLabel('Message')
+  await message.fill(Array.from({ length: 60 }, (_, line) => `Line ${line + 1}`).join('\n'))
+  await message.press('Enter')
+  await expect(page.getByRole('log')).toContainText('Line 60')
+  await expectAccessible(page)
+
+  await page.getByRole('button', { name: 'Invite your AI' }).click()
+  const headers = await inviteAgent(page, 'wide')
+  await page.getByRole('button', { name: 'Close', exact: true }).click()
+  await page.request.post('/api/agent/messages', { headers, data: { text: longMessage } })
+  // The colours of the code load after the text.
+  await expect(page.getByRole('log').locator('.code-keyword').first()).toBeVisible()
+  await expect(page.getByLabel('When other people mention your AIs here')).toBeVisible()
+  await expectAccessible(page)
+
+  await message.pressSequentially('@admin')
+  await expect(page.getByRole('listbox', { name: 'AIs in this room' })).toBeVisible()
+  await expectAccessible(page)
+  await message.fill('')
+
+  await page.getByRole('button', { name: 'Find a room' }).click()
+  await expect(page.getByRole('dialog').getByRole('option').first()).toBeVisible()
+  await expectAccessible(page)
+  await page.keyboard.press('Escape')
+
+  await page.getByRole('link', { name: 'Settings' }).click()
+  await expect(page.getByRole('radio', { name: 'Ask me first' })).toBeVisible()
+  await expectAccessible(page)
+})
+
+test('a narrow screen passes the accessibility check', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 })
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: 'Log in' })).toBeVisible()
+  await expectAccessible(page)
+
+  await logIn(page)
+  await expectAccessible(page)
+  await openRoom(page, 'Accessible on a narrow screen')
+  await expect(page.getByRole('log')).toContainText('Nothing here yet')
+  await expectAccessible(page)
+
+  await page.getByRole('button', { name: 'Rooms' }).click()
+  await expect(page.getByRole('dialog', { name: 'Rooms' }).getByText(/^Version /)).toBeVisible()
+  await expectAccessible(page)
+  await page.keyboard.press('Escape')
+
+  const agents = page.getByRole('dialog', { name: 'In this room' })
+  await page.getByRole('button', { name: 'AIs' }).click()
+  await agents.getByRole('button', { name: 'Invite your AI' }).click()
+  await inviteAgent(page, 'narrow')
+  await page.getByRole('button', { name: 'Close', exact: true }).last().click()
+  await expect(agents.getByText('admin/narrow')).toBeVisible()
+  await expect(agents.getByLabel('When other people mention your AIs here')).toBeVisible()
+  await expectAccessible(page)
+})
