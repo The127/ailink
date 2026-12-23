@@ -27,7 +27,7 @@ test('a long room opens at its end, and the older messages load when you scroll 
   await page.evaluate(
     async ({ url, authorization }) => {
       for (let number = 2; number <= 150; number++) {
-        const answer = await fetch(url, { method: 'POST', headers: { authorization }, body: JSON.stringify({ text: `Message ${number}.` }) })
+        const answer = await fetch(url, { method: 'POST', headers: { authorization, 'Content-Type': 'application/json' }, body: JSON.stringify({ text: `Message ${number}.` }) })
         if (!answer.ok) throw new Error(await answer.text())
       }
     },
