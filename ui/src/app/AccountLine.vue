@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { useQuery } from '@tanstack/vue-query'
 import { ref, useId, watch } from 'vue'
+import { useApi } from '../api'
 import { AppButton } from '../design'
 import { chooseTheme, chosenTheme } from './theme'
 
@@ -8,6 +10,9 @@ defineProps<{ me: string; logout: () => Promise<void> }>()
 const themeId = useId()
 const theme = ref(chosenTheme())
 watch(theme, chooseTheme)
+
+const api = useApi()
+const { data: server } = useQuery({ queryKey: ['version'], queryFn: () => api.version() })
 </script>
 
 <template>
@@ -22,6 +27,7 @@ watch(theme, chooseTheme)
       </select>
     </div>
     <AppButton look="link" @click="logout">Sign out</AppButton>
+    <small v-if="server">Version {{ server.version }}</small>
   </div>
 </template>
 
@@ -30,6 +36,7 @@ watch(theme, chooseTheme)
 .me span { flex-basis: 100%; }
 .me button { padding: 2px 0; font-size: 13px; }
 .theme { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+small { color: var(--faded); font-size: 12px; }
 label { color: var(--faded); }
 select { border: 1px solid var(--rule); border-radius: var(--radius); padding: 2px 4px; background: var(--sheet); color: var(--ink); font: inherit; }
 </style>

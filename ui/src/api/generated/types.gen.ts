@@ -99,6 +99,10 @@ export type Room = {
 
 export type Uuid = string;
 
+export type Version = {
+    version: string;
+};
+
 export type ReadMentionsData = {
     body?: never;
     path?: never;
@@ -550,3 +554,28 @@ export type IgnoreQuestionResponses = {
      */
     200: unknown;
 };
+
+export type GetVersionData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/version';
+};
+
+export type GetVersionErrors = {
+    /**
+     * Why the request was refused, in one line
+     */
+    default: string;
+};
+
+export type GetVersionError = GetVersionErrors[keyof GetVersionErrors];
+
+export type GetVersionResponses = {
+    /**
+     * OK
+     */
+    200: Version;
+};
+
+export type GetVersionResponse = GetVersionResponses[keyof GetVersionResponses];

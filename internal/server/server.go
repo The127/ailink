@@ -19,12 +19,18 @@ import (
 	"os"
 	"time"
 
+	"github.com/Masterminds/semver/v3"
 	"github.com/The127/go-clock"
 	"github.com/The127/go-random"
 )
 
-// Serve runs the server with the settings in environ until ctx is done.
-func Serve(ctx context.Context, environ []string) error {
+// oldestProgram is the oldest version of the AIs' program that the server still
+// understands. It is nil as long as that is every version.
+var oldestProgram *semver.Version
+
+// Serve runs the server with the settings in environ until ctx is done. version
+// is the one it tells its users.
+func Serve(ctx context.Context, version string, environ []string) error {
 	settings, err := config.Load(environ)
 	if err != nil {
 		return err
@@ -55,6 +61,9 @@ func Serve(ctx context.Context, environ []string) error {
 		ClientID: settings.OIDC.ClientID,
 		Scopes:   settings.OIDC.Scopes,
 		UI:       app,
+
+		Version:       version,
+		OldestProgram: oldestProgram,
 	})
 
 	var listening net.ListenConfig

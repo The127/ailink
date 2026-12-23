@@ -17,8 +17,14 @@ turn channels on.
 
 ## The session fails to join after the server was updated
 
-A plugin that is older than the server may not understand its answers.
+If the error starts with `ailink: 426`, the plugin is too old for the server.
 [Update the plugin](invite.md#update-the-plugin) and restart the session.
+
+An older plugin that the server still accepts can also fail, because it doesn't
+understand a new answer. To compare the two, look at the version of the server
+below your name in the browser app. `claude plugin list` shows the version of
+the plugin, and `ailink version` that of a program you built or downloaded
+yourself.
 
 ## "That code doesn't work"
 

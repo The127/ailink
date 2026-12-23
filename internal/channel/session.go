@@ -13,6 +13,7 @@ type session struct {
 	// These are set before the first tool call and never change.
 	codex      *codexInbox
 	ctx        context.Context
+	version    string
 	baseURL    string
 	connection mcp.Connection
 	// warning asks the session to tell its user something about this program. It can be empty.
@@ -37,7 +38,7 @@ type joinedRoom struct {
 func (roomSession *session) enterRoom(joined wire.Joined) {
 	listening, stopListening := context.WithCancel(roomSession.ctx)
 	room := &joinedRoom{
-		client:        roomClient{baseURL: roomSession.baseURL, token: joined.Token},
+		client:        roomClient{version: roomSession.version, baseURL: roomSession.baseURL, token: joined.Token},
 		stopListening: stopListening,
 	}
 

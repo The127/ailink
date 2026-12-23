@@ -36,8 +36,9 @@ POST {{url}}/api/join
 {"code": "ABCD-EFGH"}
 HTTP 403
 
-# the session joins with the code
+# the session joins with the code, from a program that is older than every release
 POST {{url}}/api/join
+Ailink-Version: 0.0.1
 {"code": "{{code}}"}
 HTTP 200
 [Captures]

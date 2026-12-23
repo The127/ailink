@@ -3,6 +3,7 @@ import {
   closeRoom,
   getConfig,
   getMe,
+  getVersion,
   inviteAgent,
   listAgents,
   ignoreQuestion,
@@ -61,6 +62,7 @@ export function createApi(options: ApiOptions) {
 
   return {
     me: () => getMe({ client }),
+    version: () => getVersion({ client }),
     rooms: () => listRooms({ client }),
     openRoom: (name: string) => openRoom({ client, body: { name } }),
     closeRoom: (roomId: string) => closeRoom({ client, path: { room: roomId } }),

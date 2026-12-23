@@ -27,7 +27,7 @@ func startSession(ctx context.Context, t *testing.T, baseURL string) claudeCode 
 }
 
 func startSessionOver(ctx context.Context, t *testing.T, baseURL string, sessionSide, serverSide mcp.Transport) claudeCode {
-	go func() { _ = channel.Serve(ctx, serverSide, baseURL, "") }()
+	go func() { _ = channel.Serve(ctx, serverSide, "0.4.0", baseURL, "") }()
 
 	connection, err := sessionSide.Connect(ctx)
 	if err != nil {

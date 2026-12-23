@@ -20,7 +20,7 @@ func TestNewestProtocolVersionIsNotOffered(t *testing.T) {
 	defer cancel()
 
 	sessionSide, serverSide := mcp.NewInMemoryTransports()
-	go func() { _ = channel.Serve(ctx, serverSide, "http://127.0.0.1:0", "") }()
+	go func() { _ = channel.Serve(ctx, serverSide, "0.4.0", "http://127.0.0.1:0", "") }()
 
 	connection, err := sessionSide.Connect(ctx)
 	require.NoError(t, err)
@@ -42,7 +42,7 @@ func TestTheSessionIsToldToPassAWarningToItsUser(t *testing.T) {
 	defer cancel()
 
 	sessionSide, serverSide := mcp.NewInMemoryTransports()
-	go func() { _ = channel.Serve(ctx, serverSide, "http://127.0.0.1:0", "the download is unchecked") }()
+	go func() { _ = channel.Serve(ctx, serverSide, "0.4.0", "http://127.0.0.1:0", "the download is unchecked") }()
 
 	connection, err := sessionSide.Connect(ctx)
 	require.NoError(t, err)
@@ -54,6 +54,27 @@ func TestTheSessionIsToldToPassAWarningToItsUser(t *testing.T) {
 
 	// assert
 	assert.Contains(t, reply, "Tell your user this warning: the download is unchecked")
+}
+
+func TestTheSessionIsToldTheVersionOfTheProgram(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	ctx := testContext(t)
+	sessionSide, serverSide := mcp.NewInMemoryTransports()
+
+	go func() { _ = channel.Serve(ctx, serverSide, "0.4.0", "http://127.0.0.1:0", "") }()
+
+	connection, err := sessionSide.Connect(ctx)
+	require.NoError(t, err)
+	session := claudeCode{t: t, ctx: ctx, connection: connection}
+
+	// act
+	session.send(`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"t","version":"1"}}}`)
+	reply := session.receive()
+
+	// assert
+	assert.Contains(t, reply, `"serverInfo":{"name":"ailink","version":"0.4.0"}`)
 }
 
 func TestOnlyEncryptedOrLocalServers(t *testing.T) {

@@ -14,8 +14,9 @@ import (
 var protocolVersions = []string{"2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"}
 
 // Serve runs the MCP server for the ailink server at baseURL until the session ends.
+// version is the one of this program.
 // The session passes a warning on to its user, unless it is empty.
-func Serve(ctx context.Context, transport mcp.Transport, baseURL, warning string) error {
+func Serve(ctx context.Context, transport mcp.Transport, version, baseURL, warning string) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
@@ -28,13 +29,13 @@ func Serve(ctx context.Context, transport mcp.Transport, baseURL, warning string
 		warning = warningForUser(warning)
 	}
 
-	roomSession := &session{ctx: ctx, baseURL: strings.TrimSuffix(baseURL, "/"), connection: connection, warning: warning}
+	roomSession := &session{ctx: ctx, version: version, baseURL: strings.TrimSuffix(baseURL, "/"), connection: connection, warning: warning}
 
 	return newServer(roomSession).Run(ctx, openTransport{connection})
 }
 
 func newServer(roomSession *session) *mcp.Server {
-	server := mcp.NewServer(&mcp.Implementation{Name: "ailink", Version: "0.0.1"}, &mcp.ServerOptions{
+	server := mcp.NewServer(&mcp.Implementation{Name: "ailink", Version: roomSession.version}, &mcp.ServerOptions{
 		Instructions:              instructions + roomSession.warning,
 		SupportedProtocolVersions: protocolVersions,
 		Capabilities:              &mcp.ServerCapabilities{Experimental: map[string]any{"claude/channel": map[string]any{}}},

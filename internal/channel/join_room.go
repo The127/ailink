@@ -13,7 +13,7 @@ type joinRoomInput struct {
 }
 
 func (roomSession *session) joinRoom(ctx context.Context, _ *mcp.CallToolRequest, input joinRoomInput) (*mcp.CallToolResult, any, error) {
-	joined, err := join(ctx, roomSession.baseURL, input.Code)
+	joined, err := join(ctx, roomSession.version, roomSession.baseURL, input.Code)
 	if err != nil {
 		return nil, nil, err
 	}
