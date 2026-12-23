@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, toRef, watch } from 'vue'
+import { computed, provide, toRef, watch } from 'vue'
 import { useApi, type Agent, type OpenQuestion } from '../api'
 import { useAddress } from '../design'
 import DeleteMessage from './DeleteMessage.vue'
@@ -8,10 +8,12 @@ import MessageList from './MessageList.vue'
 import { useReadQuestionsAgain } from './useQuestions'
 import { useThread } from './useThread'
 import WaitingQuestions from './WaitingQuestions.vue'
+import { roomIdKey } from './writeToThread'
 
 const props = defineProps<{ roomId: string; me: string; agents: Agent[]; questions: OpenQuestion[] }>()
 const emit = defineEmits<{ read: [messageId: string] }>()
 const api = useApi()
+provide(roomIdKey, toRef(props, 'roomId'))
 const { history, news, newestId, older, lost, firstUnreadId, loadOlder } = useThread(api, toRef(props, 'roomId'))
 const waiting = computed(() => props.questions.filter((question) => question.roomId === props.roomId))
 

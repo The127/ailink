@@ -1,4 +1,5 @@
 import {
+  answerQuestion,
   approveQuestion,
   clearRoomOwnAgentsTalk,
   clearRoomSettings,
@@ -102,6 +103,8 @@ export function createApi(options: ApiOptions) {
     markRead: (roomId: string, messageId: string) => markRoomRead({ client, path: { room: roomId, message: messageId } }),
     approve: (roomId: string, messageId: string, agent: string) =>
       approveQuestion({ client, path: { room: roomId, message: messageId }, body: { agent } }),
+    choose: (roomId: string, messageId: string, choice: string) =>
+      answerQuestion({ client, path: { room: roomId, message: messageId }, body: { choice } }),
     ignore: (roomId: string, messageId: string, agent: string) =>
       ignoreQuestion({ client, path: { room: roomId, message: messageId }, body: { agent } }),
     mentions: (after: string | undefined, signal: AbortSignal) => listMentions({ client, query: { after }, signal }),

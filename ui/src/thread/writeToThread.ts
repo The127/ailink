@@ -1,5 +1,5 @@
 import { useIsMutating, useMutation } from '@tanstack/vue-query'
-import { computed, type Ref } from 'vue'
+import { computed, inject, type InjectionKey, type Ref } from 'vue'
 import { useApi } from '../api'
 
 // The message shows up through useThread, so there is nothing to read again.
@@ -15,6 +15,21 @@ export function usePostMessage(roomId: Ref<string>, onSent: (text: string) => vo
   })
   const sending = useIsMutating({ mutationKey })
   return { send, error, busy: computed(() => sending.value > 0) }
+}
+
+// The room whose thread is shown, for what is deep inside it.
+export const roomIdKey: InjectionKey<Readonly<Ref<string>>> = Symbol('roomId')
+
+// Picks one of the choices that my AI offers. The answer shows up through useThread.
+export function useChoose() {
+  const api = useApi()
+  const roomId = inject(roomIdKey)
+  return useMutation({
+    mutationFn: ({ messageId, choice }: { messageId: string; choice: string }) => {
+      if (!roomId) throw new Error('there is no room to answer in')
+      return api.choose(roomId.value, messageId, choice)
+    },
+  })
 }
 
 // The text goes away through useThread too.

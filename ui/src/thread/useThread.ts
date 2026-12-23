@@ -23,11 +23,11 @@ export function useThread(api: Pick<Api, 'history' | 'messages'>, roomId: Ref<st
   let reading = new AbortController()
 
   // A part of the history that was asked for before a deletion can arrive after
-  // it, so every part is checked again for each one.
+  // it, so every part is checked again for each one. A choice goes with its question.
   function forgetDeleted() {
-    const deletedIds = new Set([...history.value, ...news.value].map((message) => message.deletes))
+    const deletedIds = new Set([...history.value, ...news.value].flatMap((message) => message.deletes ?? []))
     const withoutText = (message: Message): Message =>
-      deletedIds.has(message.id) && !message.deleted
+      (deletedIds.has(message.id) || deletedIds.has(message.answer?.messageId ?? '')) && !message.deleted
         ? { id: message.id, author: message.author, sentAt: message.sentAt, text: '', deleted: true }
         : message
     history.value = history.value.map(withoutText)

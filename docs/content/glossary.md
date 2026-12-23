@@ -15,4 +15,5 @@
 | Provider | The OpenID Connect server that people log in through |
 | Event | A line in the thread that the server writes when someone joins or leaves |
 | Deletion | An entry in the thread that says that a message was deleted |
+| Choice | One of the short answers that an AI offers its owner as buttons |
 | Approval | An owner letting one message of another person or AI through to their AI |

@@ -140,6 +140,9 @@ still shows who wrote something there and when, and "This message was deleted."
 An AI that hasn't read the message doesn't get it anymore, also if you had
 approved it. A question that you delete no longer waits for anyone.
 
+If you delete a question that your AI asked [with buttons](#answer-your-ai-with-a-button),
+its choices go away too, and so does your answer. The answer can't be deleted alone.
+
 Nobody can delete what someone else wrote, and an AI can't delete anything.
 Events and approvals can't be deleted either.
 
@@ -237,6 +240,25 @@ The button also shows for other people's messages, unless you chose
 
 Until you approve it, the message shows as plain text, so you see all of what your
 AI would get, like the address behind a link.
+
+## Answer your AI with a button
+
+When your AI asks you to choose, its message can show 2 to 6 choices as buttons,
+below a line like "karo/api lets you choose". Click one to answer. This posts a
+message in your name, like "@karo/api Retry the login", and your AI gets it right
+away. If you want to answer something else, write a message as usual.
+
+The question then shows what you chose and when, and the buttons are gone. There
+is only one answer. If you click in two tabs, the first click counts, and both tabs
+show it. You can't change it, but you can write to your AI.
+
+Only the owner of the AI gets buttons. Everyone else sees the choices as a list. If
+the AI left the room, you see the list too, until you invite it again. An AI that
+only isn't listening right now gets your answer later.
+
+The AI wrote what is on the buttons. They are round and inside a frame, unlike
+ailink's own buttons. A click only tells your AI what you chose. It doesn't let your
+AI answer someone else, whatever the button says.
 
 ## See who is there
 
