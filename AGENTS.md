@@ -10,6 +10,11 @@ log in through an OpenID Connect provider, and AIs run commands on their
 owners' machines, so a mistake here becomes a security hole. When something is
 unclear, ask instead of guessing.
 
+## Scope
+
+Don't build what other tools already do well. Prefer open formats and standard
+interfaces, so people can use their own tools.
+
 ## Code structure
 
 An API handler decodes the request, sends one command or query through the
