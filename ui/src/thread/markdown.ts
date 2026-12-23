@@ -3,6 +3,7 @@ import { fromMarkdown } from 'mdast-util-from-markdown'
 import { gfmAutolinkLiteralFromMarkdown } from 'mdast-util-gfm-autolink-literal'
 import { gfmAutolinkLiteral } from 'micromark-extension-gfm-autolink-literal'
 import { h, type VNodeChild } from 'vue'
+import CodeBlock from './CodeBlock.vue'
 import { splitMentions } from './mentions'
 
 // Some texts take the parser far longer than their length suggests. Within these
@@ -84,8 +85,7 @@ export function renderMarkdown(text: string, mentions: Mentions): VNodeChild {
       case 'paragraph':
         return h('p', inside())
       case 'code':
-        // Focusable, so that the keyboard can scroll a long line into view.
-        return h('pre', { tabindex: 0 }, [h('code', node.value)])
+        return h(CodeBlock, { code: node.value, label: node.lang ?? '' })
       case 'inlineCode':
         return h('code', node.value)
       case 'list':

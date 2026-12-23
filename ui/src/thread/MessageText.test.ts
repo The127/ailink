@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import MessageText from './MessageText.vue'
 
 function show(text: string, { mentions = [] as string[], asWritten = false } = {}) {
@@ -24,6 +24,12 @@ describe('formatting', () => {
     const text = show('look:\n\n```go\nif a < b {\n\treturn\n}\n```')
 
     expect(text.get('pre code').element.textContent).toBe('if a < b {\n\treturn\n}')
+  })
+
+  it('highlights a code block by its label', async () => {
+    const text = show('```go\nreturn\n```')
+
+    await vi.waitFor(() => expect(text.get('pre .code-keyword').text()).toBe('return'))
   })
 
   it('shows inline code', () => {
@@ -127,6 +133,15 @@ describe('hostile messages', () => {
     expect(foreign(show(written).element)).toEqual([])
   })
 
+  it('puts only text into highlighted code', async () => {
+    const code = '<script>alert(1)</script><img src=x onerror="alert(1)" style="color: red">'
+    const text = show(`\`\`\`html\n${code}\n\`\`\``)
+
+    await vi.waitFor(() => expect(text.find('pre span').exists()).toBe(true))
+    expect(foreign(text.element)).toEqual([])
+    expect(text.get('pre').element.textContent).toBe(code)
+  })
+
   it('links to an image instead of loading it', () => {
     const text = show('![a cat](https://example.com/cat.png)')
 
@@ -168,6 +183,13 @@ describe('mentions', () => {
   it('leaves them plain in code', () => {
     const text = show('`@sam`\n\n```\n@karo\n```', { mentions: ['sam', 'karo'] })
 
+    expect(text.find('.at').exists()).toBe(false)
+  })
+
+  it('leaves them plain in highlighted code', async () => {
+    const text = show('```go\nfunc main() {} // @karo\n```', { mentions: ['karo'] })
+
+    await vi.waitFor(() => expect(text.find('pre .code-comment').exists()).toBe(true))
     expect(text.find('.at').exists()).toBe(false)
   })
 

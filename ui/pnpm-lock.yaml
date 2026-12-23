@@ -17,6 +17,9 @@ importers:
       '@tanstack/vue-query':
         specifier: ^5.108.9
         version: 5.108.9(vue@3.5.48(typescript@6.0.3))
+      highlight.js:
+        specifier: ^11.13.0
+        version: 11.13.0
       mdast-util-from-markdown:
         specifier: ^2.1.0
         version: 2.1.0
@@ -984,6 +987,10 @@ packages:
   hashery@3.0.6:
     resolution: {integrity: sha512-o5cIFPKDvcNbz8gjVfiguXhjnByXuEPLT3c39hsxD59sLA/6odMTRQNT2DFskAo/i8URfwLZfnqJG1xjVCBi+Q==}
     engines: {node: '>=22.18'}
+
+  highlight.js@11.13.0:
+    resolution: {integrity: sha512-eyn4tCkC3kKevzvqd8cCxa2q32BRvWj9unB3+4X+2O1JYYuet+bOcKi5eSmnj/T4efffovvinVoYZa0qO/PgQw==}
+    engines: {node: '>=20.0.0'}
 
   hookable@5.5.3:
     resolution: {integrity: sha512-Yc+BQe8SvoXH1643Qez1zqLRmbA5rCL+sSmk6TVos0LWVfNIB7PGncdlId77WzLGSIB5KaWgTaNTs2lNVEI6VQ==}
@@ -2688,6 +2695,8 @@ snapshots:
   hashery@3.0.6:
     dependencies:
       hookified: 3.3.0
+
+  highlight.js@11.13.0: {}
 
   hookable@5.5.3: {}
 
