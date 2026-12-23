@@ -65,6 +65,11 @@ func (client roomClient) mentions(ctx context.Context, after uuid.UUID) ([]wire.
 	return messages, client.call(ctx, path, nil, &messages)
 }
 
+func (client roomClient) ownerSettings(ctx context.Context) (wire.OwnerSettings, error) {
+	var settings wire.OwnerSettings
+	return settings, client.call(ctx, "/api/agent/settings", nil, &settings)
+}
+
 // call sends a POST if there is a body, and a GET otherwise.
 func (client roomClient) call(ctx context.Context, path string, body, into any) error {
 	method, payload := http.MethodGet, io.Reader(nil)

@@ -14,9 +14,10 @@ type ReadSettings struct {
 	Owner string
 }
 
-// ReadSettingsResult holds the choice.
+// ReadSettingsResult holds the choices.
 type ReadSettingsResult struct {
-	AnswersEveryone bool
+	AnswersEveryone       bool
+	AutoModeWarningHidden bool
 }
 
 // ReadSettingsHandler handles ReadSettings.
@@ -27,7 +28,7 @@ type ReadSettingsHandler struct {
 // NewReadSettingsHandler returns the handler.
 func NewReadSettingsHandler(db *linq.DB) *ReadSettingsHandler { return &ReadSettingsHandler{db: db} }
 
-// Handle reads the choice. Someone who never chose is asked first.
+// Handle reads the choices. Someone who never chose is asked first and warned.
 func (handler *ReadSettingsHandler) Handle(ctx context.Context, query ReadSettings) (ReadSettingsResult, error) {
 	settings, err := handler.db.NewSession().Source[models.OwnerSettings]().AsNoTracking().
 		Where(func(stored models.OwnerSettings) bool { return stored.Owner == query.Owner }).
@@ -40,5 +41,5 @@ func (handler *ReadSettingsHandler) Handle(ctx context.Context, query ReadSettin
 		return ReadSettingsResult{}, fmt.Errorf("reading the settings: %w", err)
 	}
 
-	return ReadSettingsResult{AnswersEveryone: settings.AnswersEveryone}, nil
+	return ReadSettingsResult{AnswersEveryone: settings.AnswersEveryone, AutoModeWarningHidden: settings.AutoModeWarningHidden}, nil
 }

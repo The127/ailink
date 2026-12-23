@@ -10,7 +10,7 @@ import (
 	"github.com/The127/golinq/linq"
 )
 
-// SaveSettings stores what a person chose for their AIs in every room.
+// SaveSettings stores who can ask a person's AIs in every room.
 type SaveSettings struct {
 	Owner           string
 	AnswersEveryone bool
@@ -30,7 +30,8 @@ func NewSaveSettingsHandler(db *linq.DB, idGenerator uuid.Generator) *SaveSettin
 	return &SaveSettingsHandler{db: db, idGenerator: idGenerator}
 }
 
-// Handle stores the choice in one statement, so of two at once the later one stays.
+// Handle stores the choice in one statement, so of two at once the later one
+// stays. It leaves the person's other settings as they are.
 func (handler *SaveSettingsHandler) Handle(ctx context.Context, command SaveSettings) (SaveSettingsResult, error) {
 	id, err := newID(handler.idGenerator, "the settings")
 	if err != nil {

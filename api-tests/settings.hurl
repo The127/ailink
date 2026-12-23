@@ -15,6 +15,7 @@ Authorization: Bearer {{lea_token}}
 HTTP 200
 [Asserts]
 jsonpath "$.otherPeople" == "ask-first"
+jsonpath "$.autoModeWarningHidden" == false
 
 # the room has no choice of its own
 GET {{url}}/api/rooms/{{room}}/settings
@@ -170,4 +171,69 @@ HTTP 401
 PUT {{url}}/api/rooms/{{room}}/settings
 Authorization: Bearer {{agent_token}}
 {"otherPeople": "answer-everyone"}
+HTTP 401
+
+# the AI reads that lea is warned about auto mode, and nothing else of her settings
+GET {{url}}/api/agent/settings
+Authorization: Bearer {{agent_token}}
+HTTP 200
+[Asserts]
+jsonpath "$.autoModeWarningHidden" == false
+jsonpath "$.otherPeople" not exists
+
+# the AI can't turn the warning off
+PUT {{url}}/api/settings/auto-mode-warning
+Authorization: Bearer {{agent_token}}
+{"hidden": true}
+HTTP 401
+
+# nor where it reads the setting
+PUT {{url}}/api/agent/settings
+Authorization: Bearer {{agent_token}}
+{"autoModeWarningHidden": true}
+HTTP 404
+
+# sam turns off his own warning
+PUT {{url}}/api/settings/auto-mode-warning
+Authorization: Bearer {{sam_token}}
+{"hidden": true}
+HTTP 204
+
+# which changes nothing for lea's AI
+GET {{url}}/api/agent/settings
+Authorization: Bearer {{agent_token}}
+HTTP 200
+[Asserts]
+jsonpath "$.autoModeWarningHidden" == false
+
+# lea turns hers off
+PUT {{url}}/api/settings/auto-mode-warning
+Authorization: Bearer {{lea_token}}
+{"hidden": true}
+HTTP 204
+
+# her AI reads it right away
+GET {{url}}/api/agent/settings
+Authorization: Bearer {{agent_token}}
+HTTP 200
+[Asserts]
+jsonpath "$.autoModeWarningHidden" == true
+
+# it is stored, and who can ask her AIs stays as it was
+GET {{url}}/api/settings
+Authorization: Bearer {{lea_token}}
+HTTP 200
+[Asserts]
+jsonpath "$.autoModeWarningHidden" == true
+jsonpath "$.otherPeople" == "answer-everyone"
+
+# a request that doesn't say what to choose is refused
+PUT {{url}}/api/settings/auto-mode-warning
+Authorization: Bearer {{lea_token}}
+{}
+HTTP 422
+
+# a person's login doesn't work where the AI reads
+GET {{url}}/api/agent/settings
+Authorization: Bearer {{lea_token}}
 HTTP 401

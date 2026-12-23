@@ -25,6 +25,19 @@
           }
         ]
       }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "mcp__plugin_ailink_ailink__join_room",
+        "hooks": [
+          {
+            "type": "mcp_tool",
+            "server": "plugin:ailink:ailink",
+            "tool": "check_permission_mode",
+            "input": { "hook_event_name": "${hook_event_name}", "permission_mode": "${permission_mode}" }
+          }
+        ]
+      }
     ]
   }
 }

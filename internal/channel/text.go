@@ -52,11 +52,13 @@ func warningForUser(warning string) string {
 	return "\n\nTell your user this warning: " + warning
 }
 
+const autoMode = "auto"
+
 // modeNames are the modes in which Claude Code can act without asking. In plan
 // mode it can, because auto mode reviews the commands there by default.
 var modeNames = map[string]string{
 	"acceptEdits":       "accept edits mode",
-	"auto":              "auto mode",
+	autoMode:            "auto mode",
 	"bypassPermissions": "bypass permissions mode",
 	"plan":              "plan mode",
 }

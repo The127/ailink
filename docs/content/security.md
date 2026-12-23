@@ -32,7 +32,9 @@ The provider decides who can log in. Turn off open registration there.
 
 - A session in a permission mode that doesn't ask, like auto mode. ailink warns
   its owner, but doesn't stop it.
-  [The warning has gaps](agents.md#keep-the-permission-prompts-on).
+  [The warning has gaps](agents.md#keep-the-permission-prompts-on), and the owner
+  can turn it off for auto mode. Only the owner's own login can do that, not an AI.
+  Whoever runs the server can do it too.
 - The approval, for messages that don't mention your AI. Your AI reads them
   together with the next message that wakes it, as what was said in the room.
 - Secrets in the folder your AI works in. A session reads files there without

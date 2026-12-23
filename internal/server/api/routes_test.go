@@ -53,6 +53,7 @@ var (
 		"DELETE " + agentPath,
 		"GET /api/settings",
 		"PUT /api/settings",
+		"PUT /api/settings/auto-mode-warning",
 		"GET " + roomPath + "/settings",
 		"PUT " + roomPath + "/settings",
 		"DELETE " + roomPath + "/settings",
@@ -60,6 +61,7 @@ var (
 	agentRoutes = []string{
 		"GET /api/agent/messages",
 		"POST /api/agent/messages",
+		"GET /api/agent/settings",
 	}
 )
 
@@ -183,6 +185,8 @@ func TestAMistakeInARequestSaysWhereItIs(t *testing.T) {
 		{"PUT /api/settings", userToken, `hello`, 400, "body"},
 		{"PUT /api/settings", userToken, `{}`, 422, "body"},
 		{"PUT /api/settings", userToken, `{"otherPeople":"everyone"}`, 422, "body.otherPeople"},
+		{"PUT /api/settings/auto-mode-warning", userToken, `{}`, 422, "body"},
+		{"PUT /api/settings/auto-mode-warning", userToken, `{"hidden":"yes"}`, 422, "body.hidden"},
 		{"GET " + badRoom + "/settings", userToken, ``, 422, "path.room"},
 		{"PUT " + badRoom + "/settings", userToken, `hello`, 400, "path.room"},
 		{"PUT " + roomPath + "/settings", userToken, `{"otherPeople":""}`, 422, "body.otherPeople"},
@@ -228,8 +232,10 @@ func TestAnAnswerIsJSONThatNobodyKeeps(t *testing.T) {
 		{"GET /api/rooms", userToken, mediatorAnswering[queries.ListRooms](queries.ListRoomsResult{}, nil), `[]`},
 		{"GET " + roomPath + "/agents", userToken, mediatorAnswering[queries.ListAgents](queries.ListAgentsResult{}, nil), `[]`},
 		{"GET " + roomPath + "/messages", userToken, mediatorAnswering[queries.WaitMessages](queries.WaitMessagesResult{}, nil), `[]`},
-		{"GET /api/settings", userToken, mediatorAnswering[queries.ReadSettings](queries.ReadSettingsResult{}, nil), `{"otherPeople":"ask-first"}`},
-		{"GET /api/settings", userToken, mediatorAnswering[queries.ReadSettings](queries.ReadSettingsResult{AnswersEveryone: true}, nil), `{"otherPeople":"answer-everyone"}`},
+		{"GET /api/settings", userToken, mediatorAnswering[queries.ReadSettings](queries.ReadSettingsResult{}, nil), `{"otherPeople":"ask-first","autoModeWarningHidden":false}`},
+		{"GET /api/settings", userToken, mediatorAnswering[queries.ReadSettings](queries.ReadSettingsResult{AnswersEveryone: true, AutoModeWarningHidden: true}, nil), `{"otherPeople":"answer-everyone","autoModeWarningHidden":true}`},
+		{"GET /api/agent/settings", agentToken, mediatorAnswering[queries.ReadSettings](queries.ReadSettingsResult{}, nil), `{"autoModeWarningHidden":false}`},
+		{"GET /api/agent/settings", agentToken, mediatorAnswering[queries.ReadSettings](queries.ReadSettingsResult{AnswersEveryone: true, AutoModeWarningHidden: true}, nil), `{"autoModeWarningHidden":true}`},
 		{"GET " + roomPath + "/settings", userToken, mediatorAnswering[queries.ReadRoomSettings](queries.ReadRoomSettingsResult{}, nil), `{}`},
 		{"GET " + roomPath + "/settings", userToken, mediatorAnswering[queries.ReadRoomSettings](queries.ReadRoomSettingsResult{AnswersEveryone: new(bool)}, nil), `{"otherPeople":"ask-first"}`},
 		{"GET " + roomPath + "/history", userToken, mediatorAnswering[queries.ReadHistory](queries.ReadHistoryResult{}, nil), `{"messages":[],"hasOlder":false}`},
@@ -365,6 +371,7 @@ func TestSettingsAreSavedForWhoeverIsLoggedIn(t *testing.T) {
 	// arrange
 	var (
 		saved   commands.SaveSettings
+		warning commands.SaveAutoModeWarning
 		inRoom  commands.SaveRoomSettings
 		cleared commands.ClearRoomSettings
 	)
@@ -374,6 +381,10 @@ func TestSettingsAreSavedForWhoeverIsLoggedIn(t *testing.T) {
 	mediatr.RegisterHandler(mediator, func(_ context.Context, command commands.SaveSettings) (commands.SaveSettingsResult, error) {
 		saved = command
 		return commands.SaveSettingsResult{}, nil
+	})
+	mediatr.RegisterHandler(mediator, func(_ context.Context, command commands.SaveAutoModeWarning) (commands.SaveAutoModeWarningResult, error) {
+		warning = command
+		return commands.SaveAutoModeWarningResult{}, nil
 	})
 	mediatr.RegisterHandler(mediator, func(_ context.Context, command commands.SaveRoomSettings) (commands.SaveRoomSettingsResult, error) {
 		inRoom = command
@@ -387,15 +398,39 @@ func TestSettingsAreSavedForWhoeverIsLoggedIn(t *testing.T) {
 	// act
 	body := `{"otherPeople":"answer-everyone"}`
 	send(mediator, "PUT /api/settings", userToken, body)
+	send(mediator, "PUT /api/settings/auto-mode-warning", userToken, `{"hidden":true,"owner":"sam"}`)
 	send(mediator, "PUT "+roomPath+"/settings", userToken, body)
 	send(mediator, "DELETE "+roomPath+"/settings", userToken, ``)
 
 	// assert
 	assert.Equal(t, commands.SaveSettings{Owner: "karo", AnswersEveryone: true}, saved)
+	assert.Equal(t, commands.SaveAutoModeWarning{Owner: "karo", Hidden: true}, warning)
 	assert.Equal(t, "karo", inRoom.Owner)
 	assert.True(t, inRoom.AnswersEveryone)
 	assert.Equal(t, "karo", cleared.Owner)
 	assert.Equal(t, inRoom.RoomID, cleared.RoomID)
+}
+
+func TestAnAIReadsTheSettingsOfItsOwner(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	var read queries.ReadSettings
+
+	mediator := mediatr.NewMediator()
+	mediatr.RegisterHandler(mediator, func(context.Context, queries.FindAgent) (queries.FindAgentResult, error) {
+		return queries.FindAgentResult{Agent: models.Agent{Owner: "lea", Name: "api"}}, nil
+	})
+	mediatr.RegisterHandler(mediator, func(_ context.Context, query queries.ReadSettings) (queries.ReadSettingsResult, error) {
+		read = query
+		return queries.ReadSettingsResult{}, nil
+	})
+
+	// act: whatever the request says
+	send(mediator, "GET /api/agent/settings?owner=sam", agentToken, ``)
+
+	// assert
+	assert.Equal(t, queries.ReadSettings{Owner: "lea"}, read)
 }
 
 func TestWhoeverIsLoggedInDeletesWhatThePathNames(t *testing.T) {

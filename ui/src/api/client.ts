@@ -20,10 +20,11 @@ import {
   readMessages,
   removeAgent,
   reopenRoom,
+  saveAutoModeWarning,
   saveRoomSettings,
   saveSettings,
   type ErrorModel,
-  type Settings,
+  type SaveSettings,
 } from './generated'
 import { createClient } from './generated/client'
 
@@ -104,9 +105,10 @@ export function createApi(options: ApiOptions) {
     invite: (roomId: string, name: string) => inviteAgent({ client, path: { room: roomId }, body: { name } }),
     removeAgent: (roomId: string, agentId: string) => removeAgent({ client, path: { room: roomId, agent: agentId } }),
     settings: () => getSettings({ client }),
-    saveSettings: (settings: Settings) => saveSettings({ client, body: settings }),
+    saveSettings: (settings: SaveSettings) => saveSettings({ client, body: settings }),
+    saveAutoModeWarning: (hidden: boolean) => saveAutoModeWarning({ client, body: { hidden } }),
     roomSettings: (roomId: string) => getRoomSettings({ client, path: { room: roomId } }),
-    saveRoomSettings: (roomId: string, settings: Settings) => saveRoomSettings({ client, path: { room: roomId }, body: settings }),
+    saveRoomSettings: (roomId: string, settings: SaveSettings) => saveRoomSettings({ client, path: { room: roomId }, body: settings }),
     clearRoomSettings: (roomId: string) => clearRoomSettings({ client, path: { room: roomId } }),
   }
 }

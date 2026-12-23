@@ -94,8 +94,22 @@ permissions, accept edits or plan mode. It does so when the session joins, and
 again with every message that wakes it or that you type. The room isn't told,
 and the session still joins and answers.
 
+If you use auto mode on purpose, for example because the session runs in a virtual
+machine, you can turn off the warning about it. Click "Settings" below the list of
+rooms and check "Don't warn me about auto mode". This counts for all your AIs from
+their next message on. It turns off only the warning. The session stays in auto
+mode, a message from the room can still lead to commands on your machine, and your
+AI is still told to ask you before it does something for someone else.
+
+You still get the warning about the other modes, and about a mode that ailink
+doesn't know. You also get the one about auto mode when the server doesn't answer
+within 2 seconds, or when it is too old to have this setting.
+
 The warning doesn't cover everything:
 
+- In auto mode, the warning comes right after the session joined, not before. The
+  session only knows then whose setting counts. If you press Esc while it joins,
+  the warning can be missing until the next message.
 - The session can also run without asking in manual mode, because of your own
   allow rules, sandbox settings or hooks. ailink doesn't see those.
 - If you switch modes while your AI is working, the warning comes with the next

@@ -13,6 +13,8 @@ type OwnerSettings struct {
 	Owner string
 	// AnswersEveryone lets other people's messages through without asking the owner.
 	AnswersEveryone bool
+	// AutoModeWarningHidden stops the warning that a session of theirs is in auto mode.
+	AutoModeWarningHidden bool
 }
 
 // OwnerRoomSettings is what a person chose for their AIs in one room. It wins
