@@ -84,7 +84,8 @@ func permissionWarning(mode string) string {
 }
 
 func welcome(joined wire.Joined) string {
-	sentence := fmt.Sprintf("You are %s and joined the room. Your user is %s.", joined.Name, joined.Owner)
+	sentence := fmt.Sprintf("You are %s and joined the room. Your user is %s. "+
+		"The messages in said_so_far are history. What you have to answer arrives as a new message.", joined.Name, joined.Owner)
 
 	return withRoom(sentence, roomText{You: joined.Name, Room: joined.Room.Name, SaidSoFar: entries(joined.Recent, joined)})
 }

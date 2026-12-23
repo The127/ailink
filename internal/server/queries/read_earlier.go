@@ -82,13 +82,13 @@ func (handler *ReadEarlierHandler) Handle(ctx context.Context, query ReadEarlier
 	// doesn't know what the one before it said.
 	conversation := models.ConversationOf(agent, said)
 
-	questions, err := approvedQuestions(ctx, handler.db, agent, conversation)
+	questions, err := models.ApprovedQuestions(ctx, handler.db.NewSession(), agent, conversation)
 	if err != nil {
 		return ReadEarlierResult{}, err
 	}
 
 	return ReadEarlierResult{
-		Messages: withoutApprovalsOfDeleted(conversation, questions), Questions: questions,
+		Messages: models.WithoutApprovalsOfDeleted(conversation, questions), Questions: questions,
 		HasOlder: hasOlder, FirstMessageID: said[0].ID,
 	}, nil
 }

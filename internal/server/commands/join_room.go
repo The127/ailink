@@ -31,6 +31,9 @@ type JoinRoomResult struct {
 	Room  models.Room
 	// Recent is what was said before it came.
 	Recent []models.Message
+	// Questions holds, by ID, the questions that approvals in Recent let through
+	// to this AI.
+	Questions map[uuid.UUID]models.Message
 	// FirstMessageID is where the part of the thread starts that Recent was taken
 	// from. The AI may not see that message. It is uuid.Nil if nothing was said.
 	FirstMessageID uuid.UUID
@@ -54,9 +57,11 @@ func NewJoinRoomHandler(db *linq.DB, clock clock.Service, random random.Service,
 // reads the invite again and finds it used.
 func (handler *JoinRoomHandler) Handle(ctx context.Context, command JoinRoom) (JoinRoomResult, error) {
 	var (
-		agent  *models.Agent
-		room   *models.Room
-		thread []models.Message
+		agent     *models.Agent
+		room      *models.Room
+		thread    []models.Message
+		recent    []models.Message
+		questions map[uuid.UUID]models.Message
 	)
 
 	token := handler.random.Text()
@@ -93,9 +98,20 @@ func (handler *JoinRoomHandler) Handle(ctx context.Context, command JoinRoom) (J
 		newcomer := &models.Agent{ID: agentID, RoomID: invite.RoomID, Owner: invite.Owner, Name: invite.AgentName, SessionID: sessionID}
 		newcomer.Session.Row = agentSession
 
-		agent, err = handler.addOrReplace(ctx, session, newcomer)
+		if agent, err = handler.addOrReplace(ctx, session, newcomer); err != nil {
+			return err
+		}
 
-		return err
+		recent = models.VisibleTo(*agent, thread)
+
+		// Before the save, because an error after it would use up the code for nothing.
+		if questions, err = models.ApprovedQuestions(ctx, session, *agent, recent); err != nil {
+			return err
+		}
+
+		recent = models.WithoutApprovalsOfDeleted(recent, questions)
+
+		return nil
 	}
 
 	err = saveWithRetry(ctx, handler.db, "adding the AI", join)
@@ -109,7 +125,7 @@ func (handler *JoinRoomHandler) Handle(ctx context.Context, command JoinRoom) (J
 		return JoinRoomResult{}, err
 	}
 
-	result := JoinRoomResult{Agent: *agent, Token: token, Room: *room, Recent: models.VisibleTo(*agent, thread)}
+	result := JoinRoomResult{Agent: *agent, Token: token, Room: *room, Recent: recent, Questions: questions}
 	if len(thread) > 0 {
 		result.FirstMessageID = thread[0].ID
 	}

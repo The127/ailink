@@ -159,6 +159,23 @@ func TestANotificationSaysToAnswerInTheRoom(t *testing.T) {
 	assert.Equal(t, "karo/api", room.You)
 }
 
+// The session gets what it still has to answer in a notification.
+func TestTheWelcomeShowsAnApprovedQuestionAsHistory(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	question := &wire.Question{From: "sam", Text: "@karo/api why?"}
+	joined := karoAPI
+	joined.Recent = []wire.Message{{Author: "karo", Text: "Approved.", Approval: &wire.Approval{Agent: "karo/api", Question: question}}}
+
+	// act
+	sentence, room := written(t, welcome(joined))
+
+	// assert
+	assert.Contains(t, sentence, "The messages in said_so_far are history. What you have to answer arrives as a new message.")
+	assert.Equal(t, []entry{{From: "karo", FromYourUser: true, Text: "Approved.", ApprovedQuestion: question}}, room.SaidSoFar)
+}
+
 func TestTheWelcomeKeepsTheRoomsNameInsideItsField(t *testing.T) {
 	t.Parallel()
 
