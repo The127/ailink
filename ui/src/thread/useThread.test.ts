@@ -1,64 +1,156 @@
 import { flushPromises } from '@vue/test-utils'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { effectScope, nextTick, ref } from 'vue'
-import type { Message } from '../api'
+import type { Api, History, Message } from '../api'
 import { useThread } from './useThread'
 
 const message = (id: string, text: string): Message => ({ id, author: 'sam', text, sentAt: '2026-12-22T14:00:00Z' })
 
+const history = (hasOlder: boolean, ...ids: string[]): History => ({ hasOlder, messages: ids.map((id) => message(id, id)) })
+const emptyRoom = () => Promise.resolve(history(false))
+
 // Answers each read once from the list, then stays open like a long poll.
-function fakeReads(...replies: (Message[] | Error)[]) {
-  return vi.fn((_room: string, _after: string, signal: AbortSignal) => {
+function fakeReads<Reply>(...replies: (Reply | Error)[]) {
+  return vi.fn((_room: string, _messageId: string, signal: AbortSignal) => {
     const next = replies.shift()
     if (next instanceof Error) return Promise.reject(next)
     if (next) return Promise.resolve(next)
-    return new Promise<Message[]>((_, reject) => signal.addEventListener('abort', () => reject(new Error('aborted'))))
+    return new Promise<Reply>((_, reject) => signal.addEventListener('abort', () => reject(new Error('aborted'))))
   })
+}
+
+function open(api: Parameters<typeof useThread>[0], room = ref('r1')) {
+  const scope = effectScope()
+  onTestFinished(() => scope.stop())
+  const thread = scope.run(() => useThread(api, room))!
+  return { ...thread, ids: () => [...thread.history.value, ...thread.news.value].map((shown) => shown.id) }
 }
 
 describe('useThread', () => {
   afterEach(() => vi.useRealTimers())
 
-  it('collects messages and asks for what comes after the last one', async () => {
+  it('collects news and asks for what comes after the last one', async () => {
     const messages = fakeReads([message('3', 'one')], [message('5', 'two')])
-    const scope = effectScope()
 
-    const thread = scope.run(() => useThread({ messages }, ref('r1')))!
+    const thread = open({ history: emptyRoom, messages })
     await flushPromises()
 
-    expect(thread.messages.value.map((m) => m.text)).toEqual(['one', 'two'])
+    expect(thread.news.value.map((shown) => shown.text)).toEqual(['one', 'two'])
     expect(messages.mock.calls.map((call) => call[1])).toEqual(['', '3', '5'])
-    scope.stop()
+  })
+
+  it('starts with the newest part and waits for what comes after it', async () => {
+    const messages = fakeReads<Message[]>()
+
+    const thread = open({ history: fakeReads(history(true, '7', '8')), messages })
+    await flushPromises()
+
+    expect(thread.ids()).toEqual(['7', '8'])
+    expect(thread.older.value).toBe('some')
+    expect(messages.mock.calls.map((call) => call[1])).toEqual(['8'])
   })
 
   it('starts over in another room and stops reading the old one', async () => {
     const messages = fakeReads([message('1', 'old room')])
     const room = ref('r1')
-    const scope = effectScope()
-    const thread = scope.run(() => useThread({ messages }, room))!
+    const thread = open({ history: emptyRoom, messages }, room)
     await flushPromises()
 
     room.value = 'r2'
     await nextTick()
     await flushPromises()
 
-    expect(thread.messages.value).toEqual([])
+    expect(thread.ids()).toEqual([])
     expect(messages.mock.calls[1][2].aborted).toBe(true)
-    scope.stop()
   })
 
-  it('says that it lost the server and tries again', async () => {
+  it.each(['history', 'messages'] as const)('says that it lost the server and tries again when %s fails', async (failing) => {
     vi.useFakeTimers()
-    const messages = fakeReads(new Error('offline'), [message('1', 'back')])
-    const scope = effectScope()
-    const thread = scope.run(() => useThread({ messages }, ref('r1')))!
+    const api = {
+      history: failing === 'history' ? fakeReads(new Error('offline'), history(false, '1')) : fakeReads(history(false, '1')),
+      messages: failing === 'messages' ? fakeReads(new Error('offline'), [message('2', 'back')]) : fakeReads([message('2', 'back')]),
+    }
+    const thread = open(api)
     await vi.advanceTimersByTimeAsync(0)
     expect(thread.lost.value).toBe(true)
 
     await vi.advanceTimersByTimeAsync(2000)
 
     expect(thread.lost.value).toBe(false)
-    expect(thread.messages.value.map((m) => m.text)).toEqual(['back'])
-    scope.stop()
+    expect(thread.ids()).toEqual(['1', '2'])
+  })
+})
+
+describe('older messages', () => {
+  function later<Reply>() {
+    let resolve!: (reply: Reply) => void
+    let reject!: (reason: Error) => void
+    const promise = new Promise<Reply>((resolvePromise, rejectPromise) => {
+      resolve = resolvePromise
+      reject = rejectPromise
+    })
+    return { promise, resolve, reject }
+  }
+
+  // The older part and the news come when the test says so.
+  function longRoom(room = ref('r1')) {
+    const older = later<History>()
+    const news = later<Message[]>()
+    const parts = [Promise.resolve(history(true, '7', '8')), older.promise]
+    const otherRoom = () => Promise.resolve(history(true, 'other'))
+    const readHistory = vi.fn<Api['history']>((asked) => (asked === 'r1' ? parts.shift()! : otherRoom()))
+    const waits = [news.promise]
+    const messages = vi.fn(() => waits.shift() ?? new Promise<Message[]>(() => {}))
+    return { thread: open({ history: readHistory, messages }, room), readHistory, older, news, parts }
+  }
+
+  it('come before the others, once, also when news arrive meanwhile', async () => {
+    const { thread, readHistory, older, news } = longRoom()
+    await flushPromises()
+
+    void thread.loadOlder()
+    void thread.loadOlder()
+    expect(thread.older.value).toBe('loading')
+    news.resolve([message('9', '9')])
+    await flushPromises()
+    older.resolve(history(false, '5', '6'))
+    await flushPromises()
+
+    expect(thread.ids()).toEqual(['5', '6', '7', '8', '9'])
+    expect(thread.older.value).toBe('none')
+    expect(readHistory.mock.calls.map((call) => call[1])).toEqual(['', '7'])
+  })
+
+  it('can be asked for again after a failure', async () => {
+    const { thread, older, parts } = longRoom()
+    await flushPromises()
+    void thread.loadOlder()
+    older.reject(new Error('offline'))
+    await flushPromises()
+    expect(thread.older.value).toBe('failed')
+    expect(thread.lost.value).toBe(false)
+
+    parts.push(Promise.resolve(history(false, '6')))
+    await thread.loadOlder()
+
+    expect(thread.ids()).toEqual(['6', '7', '8'])
+    expect(thread.older.value).toBe('none')
+  })
+
+  it.each(['arrive', 'fail'])('of the room before stay out of the next one when they %s late', async (outcome) => {
+    const room = ref('r1')
+    const { thread, readHistory, older } = longRoom(room)
+    await flushPromises()
+    void thread.loadOlder()
+
+    room.value = 'r2'
+    await flushPromises()
+    if (outcome === 'arrive') older.resolve(history(false, '5', '6'))
+    else older.reject(new Error('offline'))
+    await flushPromises()
+
+    expect(readHistory.mock.calls[1][2].aborted).toBe(true)
+    expect(thread.ids()).toEqual(['other'])
+    expect(thread.older.value).toBe('some')
   })
 })

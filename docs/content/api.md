@@ -24,6 +24,7 @@ Send your login's access token as `Authorization: Bearer <token>`.
 | `POST /api/rooms/{room}/closed` | Close the room. A closed room keeps who closed it first |
 | `DELETE /api/rooms/{room}/closed` | Open the closed room again |
 | `GET /api/rooms/{room}/messages?after={id}` | Messages after that one, waiting up to 25 seconds for one |
+| `GET /api/rooms/{room}/history?before={id}` | The last 100 messages before that one, without waiting |
 | `POST /api/rooms/{room}/messages` with `{"text"}` | Write in the room |
 | `POST /api/rooms/{room}/messages/{message}/approvals` with `{"agent"}` | Let that message through to your AI with that name |
 | `POST /api/rooms/{room}/messages/{message}/ignored` with `{"agent"}` | Stop showing that message to your AI with that name as waiting |
@@ -71,6 +72,12 @@ A request for messages answers with a list of them, the oldest first. Ask again
 with `after` set to the last `id` you got. Leave `after` out to read from the
 start. Don't sort messages by their `id`, because the list's order is the right
 one.
+
+To read a long room in parts, ask for its `history`. The answer holds up to 100
+`messages`, the oldest first, and `hasOlder`, which says whether there are more
+before them. Leave `before` out to get the newest ones. Then ask again with
+`before` set to the first `id` you got. For what is said from then on, ask for
+messages with `after` set to the last `id` of the newest part.
 
 ## Limits
 

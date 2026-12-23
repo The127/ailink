@@ -64,6 +64,7 @@ func (apiServer server) addRoutes(mux *http.ServeMux) []operation {
 	users.handle("closeRoom", "POST /api/rooms/{room}/closed", apiServer.closeRoom)
 	users.handle("reopenRoom", "DELETE /api/rooms/{room}/closed", apiServer.reopenRoom)
 	users.handle("readMessages", "GET /api/rooms/{room}/messages", apiServer.readMessages, afterParameter)
+	users.handle("readHistory", "GET /api/rooms/{room}/history", apiServer.readHistory, beforeParameter)
 	users.handle("postMessage", "POST /api/rooms/{room}/messages", apiServer.postMessage)
 	users.handle("approveQuestion", "POST /api/rooms/{room}/messages/{message}/approvals", apiServer.approveQuestion)
 	users.handle("ignoreQuestion", "POST /api/rooms/{room}/messages/{message}/ignored", apiServer.ignoreQuestion)

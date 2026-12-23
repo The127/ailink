@@ -1,10 +1,11 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Agent, Message } from '../api'
+import type { OlderMessages } from './useThread'
 import MessageList from './MessageList.vue'
 
-function thread(messages: Message[], me = 'karo', agents: Agent[] = []) {
-  return { list: mount(MessageList, { props: { messages, me, agents } }) }
+function thread(history: Message[], older: OlderMessages = 'none', me = 'karo', agents: Agent[] = []) {
+  return { list: mount(MessageList, { props: { history, news: [], older, me, agents } }) }
 }
 
 describe('a message that waits', () => {
@@ -15,16 +16,16 @@ describe('a message that waits', () => {
   const notes = (list: ReturnType<typeof thread>['list']) => list.findAll('[data-waiting]').map((note) => note.text())
 
   it('says for which owners, but not for an AI that is not in the room', () => {
-    const { list } = thread([asked], 'sam', [agent('karo', 'api'), agent('lea', 'cli'), agent('lea', 'web')])
+    const { list } = thread([asked], 'none', 'sam', [agent('karo', 'api'), agent('lea', 'cli'), agent('lea', 'web')])
 
     expect(notes(list)).toEqual(['Waits until karo lets karo/api reply', 'Waits until lea lets lea/cli reply'])
   })
 
   it('stops saying so for the AI whose owner approved', async () => {
-    const { list } = thread([asked], 'sam', [agent('karo', 'api'), agent('lea', 'cli')])
+    const { list } = thread([asked], 'none', 'sam', [agent('karo', 'api'), agent('lea', 'cli')])
     const approval: Message = { id: '2', author: 'karo', text: '', sentAt: asked.sentAt, approval: { messageId: '1', agent: 'karo/api' } }
 
-    await list.setProps({ messages: [asked, approval] })
+    await list.setProps({ news: [approval] })
 
     expect(notes(list)).toEqual(['Waits until lea lets lea/cli reply'])
     expect(list.get('[data-approval]').text()).toContain('karo let karo/api reply')
@@ -77,7 +78,7 @@ describe('an approved question', () => {
     const { list } = thread([question, other])
     expect(list.find('[data-approval]').exists()).toBe(false)
 
-    await list.setProps({ messages: [question, other, approve('2', 'karo', 'karo/qwen')] })
+    await list.setProps({ news: [approve('2', 'karo', 'karo/qwen')] })
 
     expect(list.findAll('article').map((message) => message.findAll('[data-approval]').length)).toEqual([1, 0])
   })
@@ -101,7 +102,7 @@ describe('new messages while reading further up', () => {
     const log = list.get('[role="log"]').element
     Object.defineProperties(log, { scrollHeight: { value: 1000 }, clientHeight: { value: 200 } })
     log.scrollTop = scrollTop
-    await list.setProps({ messages: [say('1', 'sam'), news] })
+    await list.setProps({ news: [news] })
     await flushPromises()
     return { list, log, button: () => list.findAll('button').find((button) => button.text() === 'New messages') }
   }
@@ -178,5 +179,106 @@ describe('when the message box takes room from the thread', () => {
 
   it('stays where the reader has scrolled up to', () => {
     expect(boxGrowsAt(100).scrollTop).toBe(100)
+  })
+})
+
+describe('older messages', () => {
+  const say = (id: string, author = 'sam'): Message => ({ id, author, text: id, sentAt: '2026-12-22T12:00:00Z' })
+  const approval = (id: string): Message => ({ ...say(id), approval: { messageId: '1', agent: 'karo/api' } })
+
+  // The test browser has no layout. Here each message is 100 pixels high and 200 are in view.
+  function longThread(history: Message[], older: OlderMessages = 'some') {
+    const { list } = thread(history, older)
+    const log = list.get('[role="log"]').element
+    const lines = () => [...log.querySelectorAll('article')]
+    Object.defineProperties(log, { scrollHeight: { get: () => lines().length * 100 }, clientHeight: { value: 200 } })
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      return new DOMRect(0, lines().indexOf(this as HTMLElement) * 100 - log.scrollTop, 0, 100)
+    })
+    return { list, log, asked: () => list.emitted('loadOlder')?.length ?? 0 }
+  }
+  const five = ['5', '6', '7', '8', '9'].map((id) => say(id))
+  const button = (list: ReturnType<typeof longThread>['list'], text: string) => list.findAll('button').find((found) => found.text() === text)
+
+  afterEach(() => vi.restoreAllMocks())
+
+  it.each([0, 150])("keep the reader's place at %i pixels, also when one is their own", async (scrollTop) => {
+    const { list, log } = longThread(five)
+    log.scrollTop = scrollTop
+
+    await list.setProps({ history: [say('3', 'karo'), say('4', 'karo'), ...five] })
+    await flushPromises()
+
+    expect(log.scrollTop).toBe(scrollTop + 200)
+    expect(button(list, 'New messages')).toBeUndefined()
+  })
+
+  it('are asked for when the reader comes near the start, and not before', async () => {
+    const { list, log, asked } = longThread(five)
+    log.scrollTop = 200
+    await list.get('[role="log"]').trigger('scroll')
+    expect(asked()).toBe(0)
+
+    log.scrollTop = 199
+    await list.get('[role="log"]').trigger('scroll')
+
+    expect(asked()).toBe(1)
+  })
+
+  it('are asked for again when a part has nothing to show', async () => {
+    const { list, asked } = longThread(five)
+
+    await list.setProps({ history: [approval('4'), ...five] })
+    await flushPromises()
+
+    expect(asked()).toBe(1)
+  })
+
+  it('are asked for when the newest part has nothing to show, and then the end is in view', async () => {
+    const { list, log, asked } = longThread([], 'unknown')
+    await list.setProps({ history: [approval('9')], older: 'some' })
+    await flushPromises()
+    expect(asked()).toBe(1)
+    expect(list.text()).not.toContain('Nothing here yet')
+
+    await list.setProps({ history: [...five, approval('9')] })
+    await flushPromises()
+
+    expect(log.scrollTop).toBe(500)
+  })
+
+  it('can be asked for with a button', async () => {
+    const { list, asked } = longThread(five)
+
+    await button(list, 'Load older messages')!.trigger('click')
+
+    expect(asked()).toBe(1)
+  })
+
+  it('say when they are missing, and only the button tries again', async () => {
+    const { list, asked } = longThread(five, 'failed')
+
+    await list.get('[role="log"]').trigger('scroll')
+    expect(asked()).toBe(0)
+    expect(list.get('[role="status"]').text()).toBe("Can't load older messages.")
+    await button(list, 'Try again')!.trigger('click')
+
+    expect(asked()).toBe(1)
+  })
+
+  it('end at the start of the room', () => {
+    const { list } = longThread(five, 'none')
+
+    expect(list.text()).toContain('This is the start of the room.')
+    expect(list.find('button').exists()).toBe(false)
+  })
+
+  it('are not read out, but new ones are', async () => {
+    const { list } = longThread(five)
+
+    await list.setProps({ history: [say('4'), ...five], news: [say('10')] })
+
+    const live = list.findAll('article').map((message) => message.element.closest('[aria-live]')?.getAttribute('aria-live'))
+    expect(live).toEqual([...Array.from({ length: 6 }, () => 'off'), 'polite'])
   })
 })

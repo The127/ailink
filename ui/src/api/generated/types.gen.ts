@@ -27,6 +27,11 @@ export type Config = {
     scopes: string;
 };
 
+export type History = {
+    hasOlder: boolean;
+    messages: Array<Message>;
+};
+
 export type IgnoreQuestion = {
     agent: string;
 };
@@ -427,6 +432,38 @@ export type CloseRoomResponses = {
 };
 
 export type CloseRoomResponse = CloseRoomResponses[keyof CloseRoomResponses];
+
+export type ReadHistoryData = {
+    body?: never;
+    path: {
+        room: Uuid;
+    };
+    query?: {
+        /**
+         * The ID of the oldest message you have. Leave it out to read the newest ones.
+         */
+        before?: Uuid;
+    };
+    url: '/api/rooms/{room}/history';
+};
+
+export type ReadHistoryErrors = {
+    /**
+     * Why the request was refused, in one line
+     */
+    default: string;
+};
+
+export type ReadHistoryError = ReadHistoryErrors[keyof ReadHistoryErrors];
+
+export type ReadHistoryResponses = {
+    /**
+     * OK
+     */
+    200: History;
+};
+
+export type ReadHistoryResponse = ReadHistoryResponses[keyof ReadHistoryResponses];
 
 export type InviteAgentData = {
     body: InviteAgent;

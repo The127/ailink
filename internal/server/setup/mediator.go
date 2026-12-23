@@ -49,6 +49,7 @@ func Mediator(services Services) mediatr.Mediator {
 	mediatr.RegisterHandler(mediator, queries.NewListRoomsHandler(db).Handle)
 	mediatr.RegisterHandler(mediator, queries.NewListOpenQuestionsHandler(db).Handle)
 	mediatr.RegisterHandler(mediator, queries.NewWaitMessagesHandler(db, hub).Handle)
+	mediatr.RegisterHandler(mediator, queries.NewReadHistoryHandler(db).Handle)
 	mediatr.RegisterHandler(mediator, queries.NewWaitMentionsHandler(db, hub).Handle)
 	mediatr.RegisterHandler(mediator, queries.NewFindAgentHandler(db).Handle)
 	mediatr.RegisterHandler(mediator, queries.NewListAgentsHandler(db, hub).Handle)

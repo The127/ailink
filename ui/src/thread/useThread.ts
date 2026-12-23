@@ -1,26 +1,43 @@
-import { onScopeDispose, ref, watch, type Ref } from 'vue'
+import { computed, onScopeDispose, ref, watch, type Ref } from 'vue'
 import type { Api, Message } from '../api'
 
 const retryAfter = 2000
 
-// useThread keeps reading a room for as long as it is shown. It isn't a query,
-// because each request waits for news and adds to what is there.
-export function useThread(api: Pick<Api, 'messages'>, roomId: Ref<string>) {
-  const messages = ref<Message[]>([])
+// What is known about the messages before the ones that are loaded.
+export type OlderMessages = 'unknown' | 'some' | 'loading' | 'failed' | 'none'
+
+// useThread loads the newest part of a room, and then keeps reading it for as
+// long as it is shown. It isn't a query, because each request waits for news and
+// adds to what is there.
+export function useThread(api: Pick<Api, 'history' | 'messages'>, roomId: Ref<string>) {
+  // What was said before the room was opened. It grows at its start.
+  const history = ref<Message[]>([])
+  // What has been said since. It grows at its end.
+  const news = ref<Message[]>([])
+  const older = ref<OlderMessages>('unknown')
   const lost = ref(false)
+  const newestId = computed(() => (news.value.at(-1) ?? history.value.at(-1))?.id ?? '')
   let reading = new AbortController()
 
+  async function addHistory(room: string, signal: AbortSignal) {
+    const { messages, hasOlder } = await api.history(room, history.value[0]?.id ?? '', signal)
+    if (signal.aborted) return
+    history.value = [...messages, ...history.value]
+    older.value = hasOlder ? 'some' : 'none'
+  }
+
+  async function addNews(room: string, signal: AbortSignal) {
+    const messages = await api.messages(room, newestId.value, signal)
+    if (signal.aborted || messages.length === 0) return
+    news.value = [...news.value, ...messages]
+  }
+
   async function read(room: string, signal: AbortSignal) {
-    let after = ''
     while (!signal.aborted) {
       try {
-        const news = await api.messages(room, after, signal)
+        await (older.value === 'unknown' ? addHistory : addNews)(room, signal)
         if (signal.aborted) return
         lost.value = false
-        if (news.length > 0) {
-          messages.value = [...messages.value, ...news]
-          after = news[news.length - 1].id
-        }
       } catch {
         if (signal.aborted) return
         lost.value = true
@@ -29,12 +46,25 @@ export function useThread(api: Pick<Api, 'messages'>, roomId: Ref<string>) {
     }
   }
 
+  async function loadOlder() {
+    if (older.value !== 'some' && older.value !== 'failed') return
+    const { signal } = reading
+    older.value = 'loading'
+    try {
+      await addHistory(roomId.value, signal)
+    } catch {
+      if (!signal.aborted) older.value = 'failed'
+    }
+  }
+
   watch(
     roomId,
     (room) => {
       reading.abort()
       reading = new AbortController()
-      messages.value = []
+      history.value = []
+      news.value = []
+      older.value = 'unknown'
       lost.value = false
       void read(room, reading.signal)
     },
@@ -42,5 +72,5 @@ export function useThread(api: Pick<Api, 'messages'>, roomId: Ref<string>) {
   )
   onScopeDispose(() => reading.abort())
 
-  return { messages, lost }
+  return { history, news, newestId, older, lost, loadOlder }
 }

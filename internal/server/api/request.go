@@ -25,19 +25,21 @@ func (request requestWith[Body]) pathID(name string) (uuid.UUID, error) {
 	return id, nil
 }
 
-var afterParameter = queryParameter{name: "after", description: "The ID of the last message you have. Leave it out to read from the start."}
+var (
+	afterParameter  = queryParameter{name: "after", description: "The ID of the last message you have. Leave it out to read from the start."}
+	beforeParameter = queryParameter{name: "before", description: "The ID of the oldest message you have. Leave it out to read the newest ones."}
+)
 
-// afterID is the last message the caller has. A caller without one asks from
-// the start.
-func (request requestWith[Body]) afterID() (uuid.UUID, error) {
-	given := request.URL.Query().Get(afterParameter.name)
+// queryID reads an ID from the query. It is uuid.Nil if the caller left it out.
+func (request requestWith[Body]) queryID(parameter queryParameter) (uuid.UUID, error) {
+	given := request.URL.Query().Get(parameter.name)
 	if given == "" {
 		return uuid.Nil, nil
 	}
 
 	id, err := uuid.FromString(given)
 	if err != nil {
-		return uuid.Nil, badRequest("the after parameter is not an ID")
+		return uuid.Nil, badRequest("the " + parameter.name + " parameter is not an ID")
 	}
 
 	return id, nil

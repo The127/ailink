@@ -9,16 +9,17 @@ import WaitingQuestions from './WaitingQuestions.vue'
 
 const props = defineProps<{ roomId: string; me: string; agents: Agent[]; questions: OpenQuestion[] }>()
 const api = useApi()
-const { messages, lost } = useThread(api, toRef(props, 'roomId'))
+const { history, news, newestId, older, lost, loadOlder } = useThread(api, toRef(props, 'roomId'))
 const waiting = computed(() => props.questions.filter((question) => question.roomId === props.roomId))
 
 const readQuestionsAgain = useReadQuestionsAgain()
-watch(() => messages.value.length, readQuestionsAgain)
+watch(newestId, readQuestionsAgain)
 </script>
 
 <template>
   <p v-if="lost" class="lost" role="status">Can't reach the server. Trying again.</p>
-  <MessageList :messages="messages" :me="me" :agents="agents" />
+  <!-- The key keeps one room's place in the thread out of the next. -->
+  <MessageList :key="roomId" :history="history" :news="news" :older="older" :me="me" :agents="agents" @load-older="loadOlder" />
   <WaitingQuestions :questions="waiting" :me="me" />
   <!-- The key gives every room its own draft. -->
   <MessageComposer :key="roomId" :room-id="roomId" :agents="agents" />

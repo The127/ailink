@@ -38,7 +38,7 @@ func (apiServer server) readMentions(request requestWith[noBody]) ([]wire.Messag
 		return nil, err
 	}
 
-	afterID, err := request.afterID()
+	afterID, err := request.queryID(afterParameter)
 	if err != nil {
 		return nil, err
 	}

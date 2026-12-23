@@ -19,7 +19,7 @@ func (apiServer server) readMessages(request requestWith[noBody]) ([]wire.Messag
 		return nil, err
 	}
 
-	afterID, err := request.afterID()
+	afterID, err := request.queryID(afterParameter)
 	if err != nil {
 		return nil, err
 	}
@@ -32,6 +32,32 @@ func (apiServer server) readMessages(request requestWith[noBody]) ([]wire.Messag
 	}
 
 	return toWireList(result.Messages, toWireMessageFor(username)), nil
+}
+
+func (apiServer server) readHistory(request requestWith[noBody]) (wire.History, error) {
+	username, err := usernameFrom(request.Context())
+	if err != nil {
+		return wire.History{}, err
+	}
+
+	roomID, err := request.pathID("room")
+	if err != nil {
+		return wire.History{}, err
+	}
+
+	beforeID, err := request.queryID(beforeParameter)
+	if err != nil {
+		return wire.History{}, err
+	}
+
+	query := queries.ReadHistory{RoomID: roomID, Before: beforeID}
+
+	result, err := mediatr.Send[queries.ReadHistoryResult](request.Context(), apiServer.config.Mediator, query)
+	if err != nil {
+		return wire.History{}, err
+	}
+
+	return wire.History{Messages: toWireList(result.Messages, toWireMessageFor(username)), HasOlder: result.HasOlder}, nil
 }
 
 func (apiServer server) postMessage(request requestWith[wire.PostMessage]) (wire.Message, error) {

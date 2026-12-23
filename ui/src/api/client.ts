@@ -14,6 +14,7 @@ import {
   listRooms,
   openRoom,
   postMessage,
+  readHistory,
   readMessages,
   removeAgent,
   reopenRoom,
@@ -73,6 +74,8 @@ export function createApi(options: ApiOptions) {
     openRoom: (name: string) => openRoom({ client, body: { name } }),
     closeRoom: (roomId: string) => closeRoom({ client, path: { room: roomId } }),
     reopenRoom: (roomId: string) => reopenRoom({ client, path: { room: roomId } }),
+    history: (roomId: string, before: string, signal: AbortSignal) =>
+      readHistory({ client, path: { room: roomId }, query: { before: before || undefined }, signal }),
     messages: (roomId: string, after: string, signal: AbortSignal) =>
       readMessages({ client, path: { room: roomId }, query: { after: after || undefined }, signal }),
     post: (roomId: string, text: string) => postMessage({ client, path: { room: roomId }, body: { text } }),

@@ -11,13 +11,14 @@ describe('the questions of a room', () => {
   it('shows those of this room only, and as soon as they are asked', async () => {
     let say: (messages: Message[]) => void = () => {}
     const messages = vi.fn(() => new Promise<Message[]>((resolve) => (say = resolve)))
+    const history = vi.fn(() => Promise.resolve({ messages: [], hasOlder: false }))
     const questions = vi.fn((): Promise<OpenQuestion[]> => Promise.resolve([]))
     // Stands in for the app, which reads the questions and hands them down.
     const Shell = defineComponent(() => {
       const { data } = useQuestions()
       return () => h(RoomThread, { roomId: 'r1', me: 'karo', agents: [], questions: data.value ?? [] })
     })
-    const shell = mount(Shell, { global: withApi({ messages, questions }) })
+    const shell = mount(Shell, { global: withApi({ history, messages, questions }) })
     await flushPromises()
     expect(shell.find('section').exists()).toBe(false)
 

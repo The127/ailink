@@ -201,6 +201,12 @@ func (environment *Environment) WaitForMessages(ctx context.Context, limit time.
 	return result.Messages, err
 }
 
+// ReadHistory returns the last messages before the one with the ID beforeID, or
+// the newest ones if that is uuid.Nil.
+func (environment *Environment) ReadHistory(ctx context.Context, roomID, beforeID uuid.UUID) (queries.ReadHistoryResult, error) {
+	return mediatr.Send[queries.ReadHistoryResult](ctx, environment.Mediator, queries.ReadHistory{RoomID: roomID, Before: beforeID})
+}
+
 // WaitForMentions waits for at most limit until a person mentions
 // the AI. The session that the AI has in agent waits.
 func (environment *Environment) WaitForMentions(ctx context.Context, limit time.Duration, agent models.Agent) (queries.WaitMentionsResult, error) {

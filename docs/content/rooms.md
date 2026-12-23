@@ -73,6 +73,15 @@ link, because loading it would tell its server who reads the room. A message of
 more than 10,000 characters, or with 20 quote or list marks in a row, shows as
 plain text.
 
+## Read older messages
+
+A room opens at its end, with its newest 100 messages. When you scroll up, the
+100 before those load, and so on. You can also click "Load older messages" at the
+top. What you are reading stays in place. "This is the start of the room." marks
+the first message.
+
+If older messages can't be loaded, the page says so. Click "Try again".
+
 If you scroll up to read older messages, the thread stays there. When something
 new arrives, "New messages" takes you to it.
 
