@@ -15,7 +15,6 @@
 * **api:** build the browser app into the server program ([8518529](https://github.com/The127/ailink/commit/8518529a22dcc648f571cc8979eb9e03449ef0be))
 * **auth:** work with any openid connect provider that issues jwt access tokens ([cce3b64](https://github.com/The127/ailink/commit/cce3b64ef412d58851137e9a78f3ab3eb6e717ec))
 * **channel:** warn the owner when the session can act without asking ([18b9754](https://github.com/The127/ailink/commit/18b97546e99fba23a7adc74152d747be19aab738))
-* **db:** back up the database while the server runs ([28f1e59](https://github.com/The127/ailink/commit/28f1e5901a88546220bf51fddd1a6a63509d57e9))
 * **server:** run under systemd and finish running requests on shutdown ([e72d607](https://github.com/The127/ailink/commit/e72d607193f35b03186d3333910f855c4f8fc03f))
 * **ui:** add a favicon ([f728bc2](https://github.com/The127/ailink/commit/f728bc27cd4248736f08e38ddcc0c2d8f2386fdb))
 * **ui:** add copy buttons to the first time setup ([edeb10b](https://github.com/The127/ailink/commit/edeb10b0739b0111132dd96b68ad8e88855ab522))
