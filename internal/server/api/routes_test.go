@@ -32,6 +32,7 @@ const (
 var (
 	userRoutes = []string{
 		"GET /api/me",
+		"GET /api/version",
 		"GET /api/rooms",
 		"POST /api/rooms",
 		"POST " + roomPath + "/closed",
@@ -79,7 +80,7 @@ func send(mediator mediatr.Mediator, route, token, body string) *httptest.Respon
 	}
 
 	response := httptest.NewRecorder()
-	Handler(Config{Verifier: fakeVerifier{}, Mediator: mediator, Issuer: "https://auth.example.com", ClientID: "web", Scopes: "openid"}).
+	Handler(Config{Verifier: fakeVerifier{}, Mediator: mediator, Issuer: "https://auth.example.com", ClientID: "web", Scopes: "openid", Version: "0.4.0"}).
 		ServeHTTP(response, request)
 
 	return response
@@ -180,6 +181,7 @@ func TestAnAnswerIsJSONThatNobodyKeeps(t *testing.T) {
 	}{
 		{"GET /api/config", "", nil, `{"clientId":"web","issuer":"https://auth.example.com","scopes":"openid"}`},
 		{"GET /api/me", userToken, nil, `{"username":"karo"}`},
+		{"GET /api/version", userToken, nil, `{"version":"0.4.0"}`},
 		{"GET /api/rooms", userToken, mediatorAnswering[queries.ListRooms](queries.ListRoomsResult{}, nil), `[]`},
 		{"GET " + roomPath + "/agents", userToken, mediatorAnswering[queries.ListAgents](queries.ListAgentsResult{}, nil), `[]`},
 		{"GET " + roomPath + "/messages", userToken, mediatorAnswering[queries.WaitMessages](queries.WaitMessagesResult{}, nil), `[]`},

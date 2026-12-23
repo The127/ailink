@@ -5,6 +5,7 @@
 !main.go
 !internal/
 !ui/
+!plugin/launch/VERSION
 ui/node_modules/
 ui/dist/
 ui/coverage/

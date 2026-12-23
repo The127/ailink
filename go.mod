@@ -3,6 +3,7 @@ module ailink
 go 1.27.5
 
 require (
+	github.com/Masterminds/semver/v3 v3.5.0
 	github.com/The127/go-clock v1.0.0
 	github.com/The127/go-random v1.0.0
 	github.com/The127/golinq v0.5.0
@@ -24,7 +25,6 @@ require (
 )
 
 require (
-	github.com/Masterminds/semver/v3 v3.5.0 // indirect
 	github.com/arch-go/arch-go/v2 v2.1.2 // indirect
 	github.com/dustin/go-humanize v1.1.0 // indirect
 	github.com/fatih/color v1.19.0 // indirect

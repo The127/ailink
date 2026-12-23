@@ -94,3 +94,11 @@ type Config struct {
 type Me struct {
 	Username string `json:"username"`
 }
+
+// VersionHeader holds the version of the program that sends a request for an AI.
+const VersionHeader = "Ailink-Version"
+
+// Version is the version of the server.
+type Version struct {
+	Version string `json:"version"`
+}

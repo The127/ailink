@@ -50,7 +50,7 @@ func TestCodexRejoin(t *testing.T) {
 func TestCodexThreadsAreIsolated(t *testing.T) {
 	t.Parallel()
 	// arrange
-	lookup := codexSessions(t.Context(), "https://example.org", "/unused")
+	lookup := codexSessions(t.Context(), "0.4.0", "https://example.org", "/unused")
 	request := func(id string) *mcp.CallToolRequest {
 		return &mcp.CallToolRequest{Params: &mcp.CallToolParamsRaw{Meta: mcp.Meta{"threadId": id}}}
 	}

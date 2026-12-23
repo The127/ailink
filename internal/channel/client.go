@@ -38,13 +38,15 @@ var withoutRedirects = &http.Client{CheckRedirect: func(*http.Request, []*http.R
 
 // roomClient talks to the server as one AI.
 type roomClient struct {
+	// version is the one of this program.
+	version string
 	baseURL string
 	token   string
 }
 
-func join(ctx context.Context, baseURL, code string) (wire.Joined, error) {
+func join(ctx context.Context, version, baseURL, code string) (wire.Joined, error) {
 	var joined wire.Joined
-	return joined, roomClient{baseURL: baseURL}.call(ctx, "/api/join", wire.JoinRoom{Code: code}, &joined)
+	return joined, roomClient{version: version, baseURL: baseURL}.call(ctx, "/api/join", wire.JoinRoom{Code: code}, &joined)
 }
 
 func (client roomClient) post(ctx context.Context, text string) error {
@@ -80,6 +82,8 @@ func (client roomClient) call(ctx context.Context, path string, body, into any) 
 	if err != nil {
 		return err
 	}
+
+	request.Header.Set(wire.VersionHeader, client.version)
 
 	if client.token != "" {
 		request.Header.Set("Authorization", "Bearer "+client.token)

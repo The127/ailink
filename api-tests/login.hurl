@@ -12,6 +12,17 @@ HTTP 200
 [Asserts]
 jsonpath "$.username" == "karo"
 
+# people who are logged in can ask for the server's version
+GET {{url}}/api/version
+Authorization: Bearer {{karo_token}}
+HTTP 200
+[Asserts]
+jsonpath "$.version" matches /^\d+\.\d+\.\d+$/
+
+# strangers can't
+GET {{url}}/api/version
+HTTP 401
+
 # no token is refused
 GET {{url}}/api/me
 HTTP 401

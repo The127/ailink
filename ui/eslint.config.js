@@ -27,10 +27,11 @@ export default tseslint.config(
   ...features.map((feature) => isolated(feature, ['app', 'api/generated', ...features.filter((other) => other !== feature)])),
   isolated('design', ['app', 'api', ...features]),
   isolated('api', ['app', 'design', ...features]),
+  // The index leaves out withApi, so that the app doesn't ship what only tests use.
   {
     files: ['src/app/**/*.{ts,vue}'],
     rules: {
-      'no-restricted-imports': ['error', { patterns: [{ regex: `\\.\\./(${[...features, 'api', 'design'].join('|')})/.+(?<!\\.css)$`, message: "import from the folder's index" }, onlyInDesign] }],
+      'no-restricted-imports': ['error', { patterns: [{ regex: `\\.\\./(?!api/withApi$)(${[...features, 'api', 'design'].join('|')})/.+(?<!\\.css)$`, message: "import from the folder's index" }, onlyInDesign] }],
     },
   },
 )

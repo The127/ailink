@@ -14,7 +14,7 @@ import (
 var errThread = errors.New("missing or invalid Codex threadId in MCP metadata")
 
 // ServeCodex shares the MCP transport while keeping room credentials local to each thread.
-func ServeCodex(ctx context.Context, transport mcp.Transport, baseURL, socket string) error {
+func ServeCodex(ctx context.Context, transport mcp.Transport, version, baseURL, socket string) error {
 	if !filepath.IsAbs(socket) {
 		return errors.New("use an absolute Codex socket path")
 	}
@@ -22,11 +22,11 @@ func ServeCodex(ctx context.Context, transport mcp.Transport, baseURL, socket st
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
-	server := mcp.NewServer(&mcp.Implementation{Name: "ailink", Version: "0.0.1"}, &mcp.ServerOptions{
+	server := mcp.NewServer(&mcp.Implementation{Name: "ailink", Version: version}, &mcp.ServerOptions{
 		Instructions: strings.Replace(instructions, "in a <channel> tag", "through read_mentions", 1),
 	})
 
-	lookup := codexSessions(ctx, baseURL, socket)
+	lookup := codexSessions(ctx, version, baseURL, socket)
 
 	mcp.AddTool(server, joinRoomTool, func(ctx context.Context, r *mcp.CallToolRequest, in joinRoomInput) (*mcp.CallToolResult, any, error) {
 		s := lookup(r)
@@ -128,7 +128,7 @@ func (c *codexInbox) deliver(ctx context.Context, text string) error {
 	return ctx.Err()
 }
 
-func codexSessions(ctx context.Context, baseURL, socket string) func(*mcp.CallToolRequest) *session {
+func codexSessions(ctx context.Context, version, baseURL, socket string) func(*mcp.CallToolRequest) *session {
 	var sessions sync.Map
 
 	return func(req *mcp.CallToolRequest) *session {
@@ -140,7 +140,7 @@ func codexSessions(ctx context.Context, baseURL, socket string) func(*mcp.CallTo
 		}
 
 		value, _ := sessions.LoadOrStore(id, &session{
-			ctx: ctx, baseURL: strings.TrimSuffix(baseURL, "/"), modeSeen: true,
+			ctx: ctx, version: version, baseURL: strings.TrimSuffix(baseURL, "/"), modeSeen: true,
 			warning: warningForUser("ailink cannot verify Codex permissions. Keep approval prompts enabled."), codex: &codexInbox{thread: id, socket: socket},
 		})
 

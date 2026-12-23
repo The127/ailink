@@ -5,19 +5,29 @@ import (
 	"ailink/internal/channel"
 	"ailink/internal/server"
 	"context"
+	_ "embed"
 	"errors"
 	"flag"
+	"fmt"
+	"io"
 	"log"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
+// release is the last release. Release Please writes the file, and the plugin's
+// launcher downloads the release that it names.
+//
+//go:embed plugin/launch/VERSION
+var release string
+
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	err := run(ctx, os.Args[1:])
+	err := run(ctx, os.Args[1:], os.Stdout)
 
 	stop()
 
@@ -26,23 +36,28 @@ func main() {
 	}
 }
 
-func run(ctx context.Context, args []string) error {
-	usage := errors.New("usage: ailink serve | ailink mcp -server <url>")
+func run(ctx context.Context, args []string, output io.Writer) error {
+	version := strings.TrimSpace(release)
+
+	usage := errors.New("usage: ailink serve | ailink mcp -server <url> | ailink version")
 	if len(args) == 0 {
 		return usage
 	}
 
 	switch args[0] {
 	case "serve":
-		return server.Serve(ctx, os.Environ())
+		return server.Serve(ctx, version, os.Environ())
 	case "mcp":
-		return joinAsAI(ctx, args[1:])
+		return joinAsAI(ctx, version, args[1:])
+	case "version":
+		_, err := fmt.Fprintln(output, version)
+		return err
 	default:
 		return usage
 	}
 }
 
-func joinAsAI(ctx context.Context, args []string) error {
+func joinAsAI(ctx context.Context, version string, args []string) error {
 	flags := flag.NewFlagSet("mcp", flag.ContinueOnError)
 
 	socket := flags.String("codex-socket", "", "absolute path to the local Codex app-server socket")
@@ -57,9 +72,9 @@ func joinAsAI(ctx context.Context, args []string) error {
 	}
 
 	if *socket != "" {
-		return channel.ServeCodex(ctx, &mcp.StdioTransport{}, *serverURL, *socket)
+		return channel.ServeCodex(ctx, &mcp.StdioTransport{}, version, *serverURL, *socket)
 	}
 
 	// The plugin's launcher sets this when it couldn't check the program's signature.
-	return channel.Serve(ctx, &mcp.StdioTransport{}, *serverURL, os.Getenv("AILINK_WARNING"))
+	return channel.Serve(ctx, &mcp.StdioTransport{}, version, *serverURL, os.Getenv("AILINK_WARNING"))
 }

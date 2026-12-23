@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"net/http"
 
+	"github.com/Masterminds/semver/v3"
 	"github.com/The127/mediatr"
 )
 
@@ -25,6 +26,11 @@ type Config struct {
 	Scopes   string
 	// UI is the built browser app.
 	UI fs.FS
+	// Version is the version of the server.
+	Version string
+	// OldestProgram is the oldest program that may join a room. Without it every
+	// program may.
+	OldestProgram *semver.Version
 }
 
 // Handler serves the API under /api and the browser app everywhere else.
@@ -48,10 +54,11 @@ func (apiServer server) addRoutes(mux *http.ServeMux) []operation {
 	anyone := routeGroup{mux: mux, operations: &operations}.with(limitBody)
 	anyone.handle("getConfig", "GET /api/config", apiServer.getConfig)
 	// The invite code is the proof here, so there is no authentication.
-	anyone.handle("joinRoom", "POST /api/join", apiServer.joinRoom)
+	anyone.with(refuseOldPrograms(apiServer.config.OldestProgram)).handle("joinRoom", "POST /api/join", apiServer.joinRoom)
 
 	users := anyone.authenticatedBy(userCaller, authenticateUser(apiServer.config.Verifier))
 	users.handle("getMe", "GET /api/me", apiServer.getMe)
+	users.handle("getVersion", "GET /api/version", apiServer.getVersion)
 	users.handle("listRooms", "GET /api/rooms", apiServer.listRooms)
 	users.handle("openRoom", "POST /api/rooms", apiServer.openRoom)
 	users.handle("closeRoom", "POST /api/rooms/{room}/closed", apiServer.closeRoom)
