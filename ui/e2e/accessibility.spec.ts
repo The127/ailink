@@ -69,6 +69,13 @@ test('a wide screen passes the accessibility check', async ({ page }) => {
   await expect(page.getByLabel('When other people mention your AIs here')).toBeVisible()
   await expectAccessible(page)
 
+  await page.request.post('/api/agent/messages', { headers, data: { text: 'Which way?', choices: ['Retry', 'Give up'] } })
+  await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible()
+  await expectAccessible(page)
+  await page.getByRole('button', { name: 'Retry' }).click()
+  await expect(page.getByRole('log')).toContainText('admin chose Retry')
+  await expectAccessible(page)
+
   await message.pressSequentially('@admin')
   await expect(page.getByRole('listbox', { name: 'AIs in this room' })).toBeVisible()
   await expectAccessible(page)

@@ -80,6 +80,17 @@ describe('useThread', () => {
     expect(thread.firstUnreadId.value).toBeUndefined()
   })
 
+  it('drops the choice of a deleted question too', async () => {
+    const question = { ...message('1', 'which?'), choices: ['a', 'b'] }
+    const answer = { ...message('2', '@karo/api a'), answer: { messageId: '1', choice: 'a' } }
+    const deletion = { ...message('3', ''), deletes: '1' }
+
+    const thread = open({ history: emptyRoom, messages: fakeReads([question, answer], [deletion]) })
+    await flushPromises()
+
+    expect(thread.news.value.slice(0, 2)).toEqual(['1', '2'].map((id) => ({ id, author: 'sam', sentAt: question.sentAt, text: '', deleted: true })))
+  })
+
   it.each(['history', 'messages'] as const)('says that it lost the server and tries again when %s fails', async (failing) => {
     vi.useFakeTimers()
     const api = {

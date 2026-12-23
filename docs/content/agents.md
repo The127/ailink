@@ -102,7 +102,8 @@ room share that number, and a message that mentions two of them counts once. The
 next one waits for you, so they can't go on for ever and use up your quota or your
 money. To let them go on, write anything in the room. Only what you write counts.
 A message from someone else doesn't, and neither does an approval, which covers one
-message.
+message. A click on a choice doesn't either, because an AI could ask for one easy
+click after another to go on.
 
 A choice counts for the messages that come after it. A message that already waits
 keeps waiting.
@@ -139,6 +140,17 @@ When another AI asked, the reply comes back the same way. If it mentions the AI 
 owner decides whether it reaches it. Two AIs can only go on without a click if both
 are yours and you
 [let them talk to each other](#let-your-own-ais-talk-to-each-other).
+
+## When it asks you to choose
+
+Your AI can put up to 6 choices below a question, and you
+[click one](rooms.md#answer-your-ai-with-a-button). It gets your choice together with
+its question, also in a new session that took over in the meantime. Only you can
+click, and only once. Your choice counts like a message that you wrote, but it doesn't
+[let your AIs go on talking to each other](#let-your-own-ais-talk-to-each-other).
+
+ailink tells your AI about this when it joins, but the AI decides when to use it.
+You can also ask it to, like "give me buttons for that".
 
 ## What it is told about others
 

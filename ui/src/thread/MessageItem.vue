@@ -1,21 +1,24 @@
 <script setup lang="ts">
 import { Trash2Icon } from '@lucide/vue'
-import { computed } from 'vue'
+import { computed, useId } from 'vue'
 import { agentFullName, isAgentName, ownerOf, type Agent, type Message } from '../api'
 import { AppAgentIcon, AppButton, AppIcon } from '../design'
 import ApprovalNote from './ApprovalNote.vue'
 import { authorColour } from './authorColour'
 import GotNote from './GotNote.vue'
 import LetThroughNote from './LetThroughNote.vue'
+import MessageChoices from './MessageChoices.vue'
 import MessageText from './MessageText.vue'
 import SentAt from './SentAt.vue'
 import WaitingNote from './WaitingNote.vue'
 
-const props = defineProps<{ message: Message; approvals?: Message[]; me: string; agents: Agent[] }>()
+const props = defineProps<{ message: Message; approvals?: Message[]; answer?: Message; me: string; agents: Agent[] }>()
 defineEmits<{ delete: [] }>()
 
-// The server decides it again.
-const deletable = computed(() => !props.message.deleted && ownerOf(props.message.author) === props.me)
+const textId = useId()
+
+// The server decides it again. A choice goes away with its question.
+const deletable = computed(() => !props.message.deleted && !props.message.answer && ownerOf(props.message.author) === props.me)
 
 // The server names every AI that the message waits for, also after the approval
 // and also one that isn't in the room, like a mistyped name.
@@ -39,7 +42,9 @@ const gotBy = computed(() => props.agents.filter((agent) => agent.gotMessageIds?
     </div>
     <p v-if="message.deleted" class="deleted">This message was deleted.</p>
     <div v-else>
-      <MessageText :text="message.text" :mentions="message.mentions ?? []" :me="me" />
+      <!-- A choice is what an AI wrote, so it shows as it is. -->
+      <MessageText :id="textId" :text="message.text" :mentions="message.mentions ?? []" :me="me" :as-written="Boolean(message.answer)" />
+      <MessageChoices v-if="message.choices" :question="message" :text-id="textId" :answer="answer" :me="me" :agents="agents" />
       <ApprovalNote v-for="approval in approvals" :key="approval.id" :approval="approval" :me="me" />
       <LetThroughNote v-for="agent in letThroughTo" :key="agent.id" :agent="agent" />
       <WaitingNote v-for="agent in waitsFor" :key="agent.id" :agent="agent" />

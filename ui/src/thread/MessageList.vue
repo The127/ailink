@@ -24,6 +24,11 @@ const approvalsByQuestion = computed(() => {
   return byQuestion
 })
 
+// An answer is a message too, and shows on its question as well.
+const answersByQuestion = computed(
+  () => new Map([...props.history, ...props.news].flatMap((message) => (message.answer ? [[message.answer.messageId, message]] : []))),
+)
+
 const buttonText = computed(() => {
   if (props.older === 'failed') return 'Try again'
   return props.older === 'loading' ? 'Loading older messages' : 'Load older messages'
@@ -146,6 +151,7 @@ watch(newestId, async () => {
       <MessageLines
         :lines="historyLines"
         :approvals-by-question="approvalsByQuestion"
+        :answers-by-question="answersByQuestion"
         :first-unread-id="lineAboveId"
         :me="me"
         :agents="agents"
@@ -155,6 +161,7 @@ watch(newestId, async () => {
         aria-live="polite"
         :lines="newLines"
         :approvals-by-question="approvalsByQuestion"
+        :answers-by-question="answersByQuestion"
         :first-unread-id="lineAboveId"
         :me="me"
         :agents="agents"
