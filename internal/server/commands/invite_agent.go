@@ -43,7 +43,7 @@ func NewInviteAgentHandler(db *linq.DB, clock clock.Service, random random.Servi
 // Handle stores the invite.
 func (handler *InviteAgentHandler) Handle(ctx context.Context, command InviteAgent) (InviteAgentResult, error) {
 	code := models.NewCode(handler.random)
-	expiresAt := handler.clock.Now().Add(models.InviteLifetime)
+	expiresAt := handler.clock.Now().UTC().Add(models.InviteLifetime)
 
 	id, err := newID(handler.idGenerator, "the invite")
 	if err != nil {
