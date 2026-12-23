@@ -2,7 +2,6 @@ package api
 
 import (
 	"ailink/internal/server/models"
-	"ailink/internal/server/queries"
 	"ailink/internal/wire"
 	"encoding/json"
 	"errors"
@@ -85,48 +84,4 @@ func writeError(response http.ResponseWriter, err error) {
 		log.Print(err)
 		http.Error(response, "the server failed, see its log", http.StatusInternalServerError)
 	}
-}
-
-func toWireRoom(room models.Room) wire.Room {
-	return wire.Room{ID: room.ID, Name: room.Name, OpenedBy: room.OpenedBy, OpenedAt: room.OpenedAt}
-}
-
-func toWireRooms(rooms []models.Room) []wire.Room {
-	reply := make([]wire.Room, 0, len(rooms))
-	for _, room := range rooms {
-		reply = append(reply, toWireRoom(room))
-	}
-
-	return reply
-}
-
-func toWireMessage(message models.Message) wire.Message {
-	result := wire.Message{ID: message.ID, Author: message.Author, Text: message.Text, SentAt: message.SentAt}
-	if message.Approves != nil && message.ApprovesFor != nil {
-		result.Approval = &wire.Approval{MessageID: *message.Approves, Agent: *message.ApprovesFor}
-	}
-
-	if message.Event != nil {
-		result.Event = *message.Event
-	}
-
-	return result
-}
-
-func toWireMessages(messages []models.Message) []wire.Message {
-	reply := make([]wire.Message, 0, len(messages))
-	for _, message := range messages {
-		reply = append(reply, toWireMessage(message))
-	}
-
-	return reply
-}
-
-func toWireAgents(present []queries.Presence) []wire.Agent {
-	reply := make([]wire.Agent, 0, len(present))
-	for _, presence := range present {
-		reply = append(reply, wire.Agent{ID: presence.Agent.ID, Owner: presence.Agent.Owner, Name: presence.Agent.Name, Connected: presence.Connected})
-	}
-
-	return reply
 }

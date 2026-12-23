@@ -13,9 +13,6 @@ import (
 	"github.com/gofrs/uuid/v5"
 )
 
-// The requests an AI's session makes. What people do with their AIs is in
-// agents.go.
-
 func (apiServer server) joinRoom(response http.ResponseWriter, request *http.Request) {
 	var input wire.JoinRoom
 	if !readJSON(response, request, &input) {
@@ -30,7 +27,7 @@ func (apiServer server) joinRoom(response http.ResponseWriter, request *http.Req
 
 	writeJSON(response, wire.Joined{
 		Token: result.Token, Name: result.Agent.FullName(), Owner: result.Agent.Owner,
-		Room: toWireRoom(result.Room), Recent: toWireMessages(result.Recent),
+		Room: toWireRoom(result.Room), Recent: toWireList(result.Recent, toWireMessage),
 	})
 }
 
@@ -61,7 +58,7 @@ func (apiServer server) readMentions(response http.ResponseWriter, request *http
 		return
 	}
 
-	writeJSON(response, withQuestions(toWireMessages(result.Messages), result.Questions))
+	writeJSON(response, withQuestions(toWireList(result.Messages, toWireMessage), result.Questions))
 }
 
 func (apiServer server) postAsAgent(response http.ResponseWriter, request *http.Request, agent models.Agent) {
