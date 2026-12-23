@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref, useTemplateRef } from 'vue'
+import { onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
 import AppButton from './AppButton.vue'
 
 defineProps<{ label: string; side: 'left' | 'right' }>()
@@ -13,6 +13,8 @@ onMounted(() => {
   drawer.value?.showModal()
   opened.value = true
 })
+// Only close gives the focus back to what had it before. Removing an open dialog drops it.
+onBeforeUnmount(() => drawer.value?.close())
 </script>
 
 <template>

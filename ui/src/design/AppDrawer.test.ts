@@ -13,4 +13,13 @@ describe('AppDrawer', () => {
     expect(drawer.emitted('close')).toHaveLength(1)
     drawer.unmount()
   })
+
+  it('is closed before it goes away, because only that gives the focus back', () => {
+    const drawer = mount(AppDrawer, { props: { label: 'Rooms', side: 'left' }, attachTo: document.body })
+    const element = drawer.get('dialog').element
+
+    drawer.unmount()
+
+    expect(element.open).toBe(false)
+  })
 })

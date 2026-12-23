@@ -21,6 +21,7 @@ describe('InviteDialog', () => {
     expect(invite).toHaveBeenCalledWith('r1', 'api')
     expect(dialog.text()).toContain('ABCD-EFGH')
     expect(dialog.text()).toContain('Waiting for karo/api')
+    expect(document.activeElement).toBe(dialog.get('.say').element)
 
     await dialog.setProps({ agents: [{ id: '1', owner: 'karo', name: 'api', connected: true }] })
 
