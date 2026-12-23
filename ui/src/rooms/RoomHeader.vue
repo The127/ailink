@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { ArchiveIcon, ArchiveRestoreIcon } from '@lucide/vue'
 import { computed } from 'vue'
 import type { Room } from '../api'
-import { AppButton, useNarrowScreen } from '../design'
+import { AppButton, AppIcon, useNarrowScreen } from '../design'
 import { whenClosed, whenOpened } from './roomHistory'
 import { useCloseRoom } from './useRooms'
 
@@ -27,7 +28,7 @@ function toggle() {
       <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
     </div>
     <slot />
-    <AppButton look="quiet" @click="toggle">{{ closed ? 'Reopen room' : 'Close room' }}</AppButton>
+    <AppButton look="quiet" @click="toggle"><AppIcon :icon="closed ? ArchiveRestoreIcon : ArchiveIcon" />{{ closed ? 'Reopen room' : 'Close room' }}</AppButton>
   </header>
 </template>
 
@@ -42,5 +43,6 @@ p:not(.problem) { margin: 0; color: var(--faded); font-size: 13px; }
 .stacked .title { flex-basis: 100%; }
 .stacked h1 { font-size: 17px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .stacked p:not(.problem) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.stacked :deep(button) { min-height: 44px; }
+/* Tighter, so that all three with their icons fit on one line of a 360px wide phone. */
+.stacked :deep(button) { min-height: 44px; padding-inline: 8px; }
 </style>

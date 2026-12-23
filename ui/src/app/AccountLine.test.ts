@@ -85,6 +85,12 @@ describe('AccountLine', () => {
     expect(buttonTexts(line)).toEqual(['Sign out'])
   })
 
+  it('has an icon on "Sign out"', () => {
+    const signOut = mountLine().findAll('button').find((button) => button.text() === 'Sign out')
+
+    expect(signOut?.find('svg').exists()).toBe(true)
+  })
+
   it('stops notifications when you sign out', async () => {
     fakeNotifications()
     localStorage.setItem('ailink.notifications', 'on')

@@ -13,4 +13,14 @@ describe('MessageItem', () => {
 
     expect(item.findAll('[role="img"][aria-label="AI"]')).toHaveLength(times)
   })
+
+  it('has an icon on "Delete" that leaves its name alone', () => {
+    const message = { id: '1', author: 'karo', text: 'It works.', sentAt: '2026-12-22T12:00:00Z' }
+
+    const item = mount(MessageItem, { props: { message, me: 'karo', agents: [] } })
+    const deleteButton = item.get('button[aria-label="Delete this message by karo"]')
+
+    expect(deleteButton.text()).toBe('Delete')
+    expect(deleteButton.find('svg').exists()).toBe(true)
+  })
 })

@@ -27,6 +27,12 @@ describe('RoomsPanel', () => {
     expect(panelWith([]).get('a[href="/settings"]').text()).toBe('Settings')
   })
 
+  it('has an icon in front of every action', () => {
+    const actions = panelWith([]).findAll('.actions > *')
+
+    expect(actions.map((action) => action.findAll('svg').length)).toEqual([1, 1, 1])
+  })
+
   it('has no list of closed rooms when there are none', () => {
     expect(panelWith([openRoom]).find('details').exists()).toBe(false)
   })

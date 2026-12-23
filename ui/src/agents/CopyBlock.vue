@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { CopyIcon } from '@lucide/vue'
 import { onUnmounted, ref } from 'vue'
-import { AppButton } from '../design'
+import { AppButton, AppIcon } from '../design'
 
 const props = defineProps<{ text: string; label: string }>()
 
@@ -32,7 +33,7 @@ onUnmounted(() => clearTimeout(forget))
   <pre>{{ text }}</pre>
   <div class="copy">
     <span role="status" :class="{ problem: failed }">{{ status }}</span>
-    <AppButton :aria-label="label" @click="copy">Copy</AppButton>
+    <AppButton :aria-label="label" @click="copy"><AppIcon :icon="CopyIcon" />Copy</AppButton>
   </div>
 </template>
 

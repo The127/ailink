@@ -9,6 +9,12 @@ afterEach(() => {
 })
 
 describe('AgentSetup', () => {
+  it('has an icon on every "Copy"', () => {
+    const copyButtons = mount(AgentSetup).findAll('button[aria-label^="Copy"]')
+
+    expect(copyButtons.map((button) => button.findAll('svg').length)).toEqual([1, 1])
+  })
+
   it.each([
     [0, 'Copy the install commands'],
     [1, 'Copy the start command'],

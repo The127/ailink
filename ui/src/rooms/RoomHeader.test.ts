@@ -32,6 +32,13 @@ describe('RoomHeader', () => {
     expect(reopenRoom).toHaveBeenCalledWith('1')
   })
 
+  it('has another icon when the button reopens the room', () => {
+    const closeIcon = headerOf(openRoom).get('button svg').html()
+    const reopenIcon = headerOf(closedRoom).get('button svg').html()
+
+    expect(closeIcon).not.toBe(reopenIcon)
+  })
+
   it('says why the room was not closed', async () => {
     const header = headerOf(openRoom, { closeRoom: () => Promise.reject(new Error('the server is down')) })
 

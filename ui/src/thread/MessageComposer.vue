@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { SendIcon } from '@lucide/vue'
 import { computed, ref, toRef, useTemplateRef } from 'vue'
 import type { Agent } from '../api'
-import { AppButton, useVisibleHeight } from '../design'
+import { AppButton, AppIcon, useVisibleHeight } from '../design'
 import { continueList, type Edit } from './lists'
 import { useSuggestions } from './useSuggestions'
 import { usePostMessage } from './writeToThread'
@@ -93,7 +94,7 @@ function applyEdit(textarea: HTMLTextAreaElement, { start, end, text }: Edit) {
       <p class="unseen" role="status">
         {{ open ? `${suggestions.length === 1 ? '1 name' : `${suggestions.length} names`} suggested. Choose with the up and down arrows, then press Enter.` : '' }}
       </p>
-      <div class="row"><AppButton look="solid" type="submit" :disabled="busy">Send</AppButton></div>
+      <div class="row"><AppButton look="solid" type="submit" :disabled="busy"><AppIcon :icon="SendIcon" />Send</AppButton></div>
     </div>
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
   </form>

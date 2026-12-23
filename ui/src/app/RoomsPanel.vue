@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { MessageSquarePlusIcon, SearchIcon, SettingsIcon } from '@lucide/vue'
 import { computed } from 'vue'
 import type { Room } from '../api'
-import { AppButton, AppPanelHeading } from '../design'
+import { AppButton, AppIcon, AppPanelHeading } from '../design'
 import { ClosedRooms, RoomList } from '../rooms'
 import AccountLine from './AccountLine.vue'
 import { findShortcut } from './useFindShortcut'
@@ -23,9 +24,9 @@ const closedRooms = computed(() => (props.rooms ?? []).filter((room) => room.clo
       <ClosedRooms v-if="closedRooms.length" :rooms="closedRooms" :waiting="waiting" :current-id="currentId" :replace="replace" />
     </div>
     <div class="actions">
-      <AppButton look="quiet" @click="emit('find')">Find a room <kbd>{{ findShortcut }}</kbd></AppButton>
-      <AppButton look="quiet" @click="emit('name')">New room</AppButton>
-      <RouterLink to="/settings" :replace="replace">Settings</RouterLink>
+      <AppButton look="quiet" @click="emit('find')"><AppIcon :icon="SearchIcon" />Find a room <kbd>{{ findShortcut }}</kbd></AppButton>
+      <AppButton look="quiet" @click="emit('name')"><AppIcon :icon="MessageSquarePlusIcon" />New room</AppButton>
+      <RouterLink to="/settings" :replace="replace"><AppIcon :icon="SettingsIcon" />Settings</RouterLink>
     </div>
     <AccountLine :me="me" :logout="logout" />
   </nav>

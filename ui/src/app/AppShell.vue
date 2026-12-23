@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import { BotIcon, MessagesSquareIcon } from '@lucide/vue'
 import { computed, toRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { RoomAgents, useAgents } from '../agents'
 import { useLoadProblem } from '../api'
-import { AppButton, AppCount, AppDrawer, useAddress, useNarrowScreen } from '../design'
+import { AppButton, AppCount, AppDrawer, AppIcon, useAddress, useNarrowScreen } from '../design'
 import { FindRoomDialog, NewRoomDialog, RoomHeader, useRooms } from '../rooms'
 import { RoomChoice, SettingsPage } from '../settings'
 import { RoomThread, useQuestions } from '../thread'
@@ -82,16 +83,16 @@ function show(roomId: string) {
     <main>
       <SettingsPage v-if="showsSettings">
         <AppButton v-if="narrow" look="quiet" @click="openDrawer('rooms')">
-          Rooms <AppCount :count="waitingElsewhere" label="waiting for you" />
+          <AppIcon :icon="MessagesSquareIcon" />Rooms <AppCount :count="waitingElsewhere" label="waiting for you" />
         </AppButton>
       </SettingsPage>
       <template v-else-if="current">
         <RoomHeader :key="current.id" :room="current">
           <template v-if="narrow">
             <AppButton look="quiet" @click="openDrawer('rooms')">
-              Rooms <AppCount :count="waitingElsewhere" label="waiting for you in other rooms" />
+              <AppIcon :icon="MessagesSquareIcon" />Rooms <AppCount :count="waitingElsewhere" label="waiting for you in other rooms" />
             </AppButton>
-            <AppButton look="quiet" @click="openDrawer('agents')">AIs</AppButton>
+            <AppButton look="quiet" @click="openDrawer('agents')"><AppIcon :icon="BotIcon" />AIs</AppButton>
           </template>
         </RoomHeader>
         <RoomThread :room-id="current.id" :me="me" :agents="agents ?? []" :questions="questions ?? []" />

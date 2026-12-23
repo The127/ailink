@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import { LogOutIcon } from '@lucide/vue'
 import { useQuery } from '@tanstack/vue-query'
 import { ref, useId, watch } from 'vue'
 import { useApi } from '../api'
-import { AppButton } from '../design'
+import { AppButton, AppIcon } from '../design'
 import { notifications, stopNotifications, turnNotificationsOff, turnNotificationsOn } from './notifications'
 import { chooseTheme, chosenTheme } from './theme'
 
@@ -37,7 +38,7 @@ const { data: server } = useQuery({ queryKey: ['version'], queryFn: () => api.ve
     <AppButton v-else-if="notifications === 'on'" look="link" @click="turnNotificationsOff">Stop notifying me</AppButton>
     <small v-else-if="notifications === 'blocked'">You blocked notifications in this browser.</small>
     <small v-else>This browser can't show notifications.</small>
-    <AppButton look="link" @click="signOut">Sign out</AppButton>
+    <AppButton look="link" @click="signOut"><AppIcon :icon="LogOutIcon" />Sign out</AppButton>
     <small v-if="server">Version {{ server.version }}</small>
   </div>
 </template>
