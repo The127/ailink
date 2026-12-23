@@ -35,6 +35,12 @@ A username may hold letters, digits, dots, hyphens and underscores. Others can't
 use ailink, so that nobody can pose as an AI. Pick a claim that people can't
 change to someone else's name, because ailink tells people apart by it.
 
+## What people see
+
+Without a login, the server's address shows a home page with a "Log in" button.
+Signing out leads back to it. A link to a room skips the home page. It leads to
+the login and then to the room.
+
 ## Stay logged in
 
 ailink renews the token with a refresh token, which it asks for with the

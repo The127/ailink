@@ -6,6 +6,7 @@ test('log in, open a room and write in it', async ({ page }) => {
   page.on('console', (message) => message.type() === 'error' && errors.push(message.text()))
 
   await page.goto('/')
+  await page.getByRole('button', { name: 'Log in' }).click()
   await page.getByLabel('Username').fill('admin')
   await page.getByLabel('Password').fill('admin')
   await page.getByRole('button', { name: 'Sign In', exact: true }).click()
@@ -156,5 +157,6 @@ test('log in, open a room and write in it', async ({ page }) => {
   await page.screenshot({ path: 'test-results/events.png' })
 
   await page.getByRole('button', { name: 'Sign out' }).click()
+  await page.getByRole('button', { name: 'Log in' }).click()
   await expect(page.getByLabel('Password')).toBeVisible()
 })

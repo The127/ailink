@@ -13,6 +13,7 @@ test('after the login you are on the page you came for', async ({ page }) => {
 test('the login is renewed before the token runs out', async ({ page }) => {
   await page.clock.install()
   await page.goto('/')
+  await page.getByRole('button', { name: 'Log in' }).click()
   await page.getByLabel('Username').fill('admin')
   await page.getByLabel('Password').fill('admin')
   await page.getByRole('button', { name: 'Sign In', exact: true }).click()

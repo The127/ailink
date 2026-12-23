@@ -10,8 +10,9 @@ export interface Session {
 const callbackPath = '/auth/callback'
 
 // startSession returns once someone is logged in. Until then the browser is away
-// at the issuer, and the promise stays open.
-export async function startSession(): Promise<Session> {
+// at the issuer or shows the home page, and the promise stays open. A link to
+// anything but the start leads right to the login, because it has a destination.
+export async function startSession(showHome: (login: () => Promise<void>) => void): Promise<Session> {
   const config = await readConfig()
   const manager = new UserManager({
     authority: config.issuer,
@@ -32,7 +33,8 @@ export async function startSession(): Promise<Session> {
 
   const login = () => manager.signinRedirect({ state: location.pathname + location.search })
   if (!user || user.expired) {
-    await login()
+    if (location.pathname === '/') showHome(login)
+    else await login()
     return new Promise<never>(() => {})
   }
 
