@@ -26,7 +26,7 @@ type Invite struct {
 	Room      linq.ManyToOne[Room]
 	Owner     string
 	AgentName string
-	// ExpiresAt is in Unix seconds, so that the database can compare it.
+	// ExpiresAt is in Unix seconds.
 	ExpiresAt int64
 	Used      bool
 	Version   int
