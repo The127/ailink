@@ -45,10 +45,9 @@ func permissionWarning(mode string) string {
 // checkPermissionMode answers a hook. Claude Code shows the user what it
 // returns as systemMessage.
 func (roomSession *session) checkPermissionMode(_ context.Context, _ *mcp.CallToolRequest, input permissionModeInput) (*mcp.CallToolResult, any, error) {
-	roomSession.mutex.Lock()
-	roomSession.modeSeen = true
-	inRoom := roomSession.room != nil
-	roomSession.mutex.Unlock()
+	roomSession.rememberModeSeen()
+
+	inRoom := roomSession.currentRoom() != nil
 
 	// A session that is in no room has nothing to fear from one. The hook before
 	// join_room is the exception, as the session is about to be in one.

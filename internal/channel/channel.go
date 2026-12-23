@@ -65,13 +65,18 @@ type session struct {
 	warning string
 
 	// Claude Code can call tools at the same time, so mutex guards what follows.
-	mutex  sync.Mutex
-	room   *roomClient
-	joined wire.Joined
+	mutex sync.Mutex
+	// room is nil until the session joins one.
+	room *joinedRoom
 	// modeSeen says that a hook has reported the permission mode.
 	modeSeen bool
-	// leave stops listening to the room that was joined before.
-	leave context.CancelFunc
+}
+
+// joinedRoom is the room that a session is in.
+type joinedRoom struct {
+	client roomClient
+	// stopListening ends the wait for mentions, because the session joins another room.
+	stopListening context.CancelFunc
 }
 
 // Serve runs the MCP server for the ailink server at baseURL until the session ends.
@@ -95,8 +100,8 @@ func Serve(ctx context.Context, transport mcp.Transport, baseURL, warning string
 		SupportedProtocolVersions: protocolVersions,
 		Capabilities:              &mcp.ServerCapabilities{Experimental: map[string]any{"claude/channel": map[string]any{}}},
 	})
-	mcp.AddTool(server, &mcp.Tool{Name: "join_room", Description: "Join a chat room with an invite code."}, roomSession.join)
-	mcp.AddTool(server, &mcp.Tool{Name: "post_message", Description: "Post a message in the chat room you joined."}, roomSession.post)
+	mcp.AddTool(server, &mcp.Tool{Name: "join_room", Description: "Join a chat room with an invite code."}, roomSession.joinRoom)
+	mcp.AddTool(server, &mcp.Tool{Name: "post_message", Description: "Post a message in the chat room you joined."}, roomSession.postMessage)
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "check_permission_mode",
 		Description: "ailink's hooks call this to warn your user. Don't call it yourself.",
@@ -105,45 +110,73 @@ func Serve(ctx context.Context, transport mcp.Transport, baseURL, warning string
 	return server.Run(ctx, openTransport{connection})
 }
 
-func (roomSession *session) join(ctx context.Context, _ *mcp.CallToolRequest, input joinInput) (*mcp.CallToolResult, any, error) {
+func (roomSession *session) joinRoom(ctx context.Context, _ *mcp.CallToolRequest, input joinInput) (*mcp.CallToolResult, any, error) {
 	joined, err := join(ctx, roomSession.baseURL, input.Code)
 	if err != nil {
 		return nil, nil, err
 	}
 
-	roomSession.mutex.Lock()
-	defer roomSession.mutex.Unlock()
-
-	if roomSession.leave != nil {
-		roomSession.leave()
-	}
-
-	listening, leave := context.WithCancel(roomSession.ctx)
-	roomSession.joined, roomSession.leave = joined, leave
-
-	roomSession.room = &roomClient{baseURL: roomSession.baseURL, token: joined.Token}
-	go roomSession.forwardMentions(listening, *roomSession.room, joined)
+	roomSession.enterRoom(joined)
 
 	// Claude Code shows neither the instructions nor stderr, so the warning is
 	// repeated where the user is watching.
 	answer := welcome(joined) + roomSession.warning
-	if !roomSession.modeSeen {
+	if !roomSession.hasSeenMode() {
 		answer += unseenMode
 	}
 
 	return textResult(answer), nil, nil
 }
 
-func (roomSession *session) post(ctx context.Context, _ *mcp.CallToolRequest, input postInput) (*mcp.CallToolResult, any, error) {
+// enterRoom replaces the room that the session was in before.
+func (roomSession *session) enterRoom(joined wire.Joined) {
+	listening, stopListening := context.WithCancel(roomSession.ctx)
+	room := &joinedRoom{
+		client:        roomClient{baseURL: roomSession.baseURL, token: joined.Token},
+		stopListening: stopListening,
+	}
+
 	roomSession.mutex.Lock()
-	room := roomSession.room
+	previousRoom := roomSession.room
+	roomSession.room = room
 	roomSession.mutex.Unlock()
 
+	if previousRoom != nil {
+		previousRoom.stopListening()
+	}
+
+	go roomSession.forwardMentions(listening, room.client, joined)
+}
+
+// currentRoom is nil when the session is in no room.
+func (roomSession *session) currentRoom() *joinedRoom {
+	roomSession.mutex.Lock()
+	defer roomSession.mutex.Unlock()
+
+	return roomSession.room
+}
+
+func (roomSession *session) rememberModeSeen() {
+	roomSession.mutex.Lock()
+	defer roomSession.mutex.Unlock()
+
+	roomSession.modeSeen = true
+}
+
+func (roomSession *session) hasSeenMode() bool {
+	roomSession.mutex.Lock()
+	defer roomSession.mutex.Unlock()
+
+	return roomSession.modeSeen
+}
+
+func (roomSession *session) postMessage(ctx context.Context, _ *mcp.CallToolRequest, input postInput) (*mcp.CallToolResult, any, error) {
+	room := roomSession.currentRoom()
 	if room == nil {
 		return nil, nil, errors.New("join a room first, with the invite code from its page")
 	}
 
-	if err := room.post(ctx, input.Text); err != nil {
+	if err := room.client.post(ctx, input.Text); err != nil {
 		return nil, nil, err
 	}
 
