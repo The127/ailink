@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, toRef, useTemplateRef } from 'vue'
 import type { Agent } from '../api'
-import { AppButton } from '../design'
+import { AppButton, useVisibleHeight } from '../design'
 import { continueList, type Edit } from './lists'
 import { useSuggestions } from './useSuggestions'
 import { usePostMessage } from './writeToThread'
@@ -11,6 +11,7 @@ const props = defineProps<{ roomId: string; agents: Agent[] }>()
 const draft = ref('')
 const { mutate: send, isPending: busy, error } = usePostMessage(toRef(props, 'roomId'))
 const problem = computed(() => error.value && `Your message wasn't sent: ${error.value.message}`)
+const visibleHeight = useVisibleHeight()
 const box = useTemplateRef<HTMLTextAreaElement>('box')
 const { listId, optionId, suggestions, open, chosen, follow, leave, choose, pick, onKeydown } = useSuggestions(
   draft,
@@ -54,7 +55,7 @@ function applyEdit(textarea: HTMLTextAreaElement, { start, end, text }: Edit) {
 </script>
 
 <template>
-  <form @submit.prevent="submit">
+  <form :style="{ '--visible-height': `${visibleHeight}px` }" @submit.prevent="submit">
     <div class="box">
       <!-- It keeps the textbox role: HTML allows no combobox role on a textarea. -->
       <textarea
@@ -99,12 +100,12 @@ function applyEdit(textarea: HTMLTextAreaElement, { start, end, text }: Edit) {
 </template>
 
 <style scoped>
-form { border-top: 1px solid var(--rule); padding: 12px 24px 14px; }
+form { border-top: 1px solid var(--rule); padding: 12px 24px 14px; flex: none; }
 .box { position: relative; border: 1px solid var(--ink); border-radius: 4px; }
 .box:focus-within { box-shadow: 0 0 0 2px var(--mine); }
-textarea { display: block; width: 100%; border: 0; background: none; resize: none; padding: 10px 12px 4px; min-height: 52px; outline: none; }
+textarea { display: block; width: 100%; border: 0; background: none; resize: none; padding: 10px 12px 4px; field-sizing: content; min-height: calc(2lh + 14px); max-height: calc(var(--visible-height) * .4); outline: none; }
 .row { display: flex; justify-content: flex-end; padding: 6px 8px; }
-ul { position: absolute; bottom: calc(100% + 4px); left: 0; z-index: 1; min-width: 16em; max-width: 100%; max-height: 12em; overflow: auto; list-style: none; margin: 0; padding: 4px 0; background: var(--sheet); border: 1px solid var(--ink); border-radius: 4px; }
+ul { position: absolute; bottom: calc(100% + 4px); left: 0; z-index: 1; min-width: 16em; max-width: 100%; max-height: min(12em, var(--visible-height) * .25); overflow: auto; list-style: none; margin: 0; padding: 4px 0; background: var(--sheet); border: 1px solid var(--ink); border-radius: 4px; }
 li { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 4px 12px; cursor: pointer; }
 li[aria-selected="true"] { background: var(--well); box-shadow: inset 3px 0 var(--mine); }
 li span { font: 500 13px var(--mono); overflow-wrap: anywhere; }
