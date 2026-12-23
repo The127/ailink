@@ -57,15 +57,17 @@ type postInput struct {
 }
 
 type session struct {
+	// These are set before the first tool call and never change.
 	ctx        context.Context
 	baseURL    string
 	connection mcp.Connection
+	// warning is what the user has to hear about this program, if anything.
+	warning string
 
+	// Claude Code can call tools at the same time, so mutex guards what follows.
 	mutex  sync.Mutex
 	room   *roomClient
 	joined wire.Joined
-	// warning is what the user has to hear about this program, if anything.
-	warning string
 	// modeSeen says that a hook has reported the permission mode.
 	modeSeen bool
 	// leave stops listening to the room that was joined before.
@@ -78,11 +80,16 @@ func Serve(ctx context.Context, transport mcp.Transport, baseURL, warning string
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
+	connection, err := transport.Connect(ctx)
+	if err != nil {
+		return err
+	}
+
 	if warning != "" {
 		warning = "\n\nTell your user this warning: " + warning
 	}
 
-	roomSession := &session{ctx: ctx, baseURL: strings.TrimSuffix(baseURL, "/"), warning: warning}
+	roomSession := &session{ctx: ctx, baseURL: strings.TrimSuffix(baseURL, "/"), connection: connection, warning: warning}
 	server := mcp.NewServer(&mcp.Implementation{Name: "ailink", Version: "0.0.1"}, &mcp.ServerOptions{
 		Instructions:              instructions + warning,
 		SupportedProtocolVersions: protocolVersions,
@@ -95,7 +102,7 @@ func Serve(ctx context.Context, transport mcp.Transport, baseURL, warning string
 		Description: "ailink's hooks call this to warn your user. Don't call it yourself.",
 	}, roomSession.checkPermissionMode)
 
-	return server.Run(ctx, &capturingTransport{Transport: transport, captured: func(connection mcp.Connection) { roomSession.connection = connection }})
+	return server.Run(ctx, openTransport{connection})
 }
 
 func (roomSession *session) join(ctx context.Context, _ *mcp.CallToolRequest, input joinInput) (*mcp.CallToolResult, any, error) {
@@ -195,17 +202,12 @@ func textResult(text string) *mcp.CallToolResult {
 	return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: text}}}
 }
 
-// capturingTransport hands out the connection that the SDK opens.
-type capturingTransport struct {
-	mcp.Transport
-	captured func(mcp.Connection)
+// openTransport gives the SDK a connection that is already open, because the
+// session writes its notifications to the same one.
+type openTransport struct {
+	connection mcp.Connection
 }
 
-func (t *capturingTransport) Connect(ctx context.Context) (mcp.Connection, error) {
-	connection, err := t.Transport.Connect(ctx)
-	if err == nil {
-		t.captured(connection)
-	}
-
-	return connection, err
+func (transport openTransport) Connect(context.Context) (mcp.Connection, error) {
+	return transport.connection, nil
 }
