@@ -1,0 +1,39 @@
+package api
+
+import (
+	"ailink/internal/server/models"
+	"ailink/internal/server/queries"
+	"ailink/internal/wire"
+)
+
+// toWireList converts each item. An empty list is not nil, because nil would
+// encode as null and a client expects [].
+func toWireList[Item, WireItem any](items []Item, toWireItem func(Item) WireItem) []WireItem {
+	wireItems := make([]WireItem, 0, len(items))
+	for _, item := range items {
+		wireItems = append(wireItems, toWireItem(item))
+	}
+
+	return wireItems
+}
+
+func toWireRoom(room models.Room) wire.Room {
+	return wire.Room{ID: room.ID, Name: room.Name, OpenedBy: room.OpenedBy, OpenedAt: room.OpenedAt}
+}
+
+func toWireMessage(message models.Message) wire.Message {
+	result := wire.Message{ID: message.ID, Author: message.Author, Text: message.Text, SentAt: message.SentAt}
+	if message.Approves != nil && message.ApprovesFor != nil {
+		result.Approval = &wire.Approval{MessageID: *message.Approves, Agent: *message.ApprovesFor}
+	}
+
+	if message.Event != nil {
+		result.Event = *message.Event
+	}
+
+	return result
+}
+
+func toWireAgent(presence queries.Presence) wire.Agent {
+	return wire.Agent{ID: presence.Agent.ID, Owner: presence.Agent.Owner, Name: presence.Agent.Name, Connected: presence.Connected}
+}

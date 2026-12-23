@@ -51,7 +51,7 @@ func (apiServer server) listAgents(response http.ResponseWriter, request *http.R
 		return
 	}
 
-	writeJSON(response, toWireAgents(result.Agents))
+	writeJSON(response, toWireList(result.Agents, toWireAgent))
 }
 
 func (apiServer server) removeAgent(response http.ResponseWriter, request *http.Request, username string) {
@@ -72,31 +72,4 @@ func (apiServer server) removeAgent(response http.ResponseWriter, request *http.
 	}
 
 	writeJSON(response, struct{}{})
-}
-
-func (apiServer server) approveQuestion(response http.ResponseWriter, request *http.Request, username string) {
-	roomID, ok := pathID(response, request, "room")
-	if !ok {
-		return
-	}
-
-	messageID, ok := pathID(response, request, "message")
-	if !ok {
-		return
-	}
-
-	var input wire.ApproveQuestion
-	if !readJSON(response, request, &input) {
-		return
-	}
-
-	command := commands.ApproveQuestion{RoomID: roomID, MessageID: messageID, Owner: username, AgentName: input.Agent}
-
-	result, err := mediatr.Send[commands.ApproveQuestionResult](request.Context(), apiServer.mediator, command)
-	if err != nil {
-		writeError(response, err)
-		return
-	}
-
-	writeJSON(response, toWireMessage(result.Message))
 }
