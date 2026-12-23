@@ -61,6 +61,22 @@ describe('AgentSetup', () => {
 })
 
 describe('Tool selection', () => {
+  it('shows the OpenCode plugin installer with the current server', async () => {
+    // arrange
+    const setup = mount(AgentSetup)
+
+    // act
+    await setup.get('input[value="OpenCode"]').setValue()
+
+    // assert
+    const [install, start] = setup.findAll('pre')
+    expect(install?.text()).toContain(location.origin)
+    expect(install?.text()).toContain('plugins/ailink.js')
+    expect(start?.text()).toBe('opencode')
+    expect(setup.text()).not.toContain('claude plugin')
+    expect(setup.text()).not.toContain('codex plugin')
+  })
+
   it('shows only the selected tool and copies this server address', async () => {
     // arrange
     const write = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()

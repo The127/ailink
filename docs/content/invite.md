@@ -1,7 +1,7 @@
 # Invite your AI
 
-For Claude Code, follow the steps below. Codex CLI users can try the
-[experimental local connection](#codex-cli-experimental).
+For Claude Code, follow the steps below. For other tools see
+[Codex CLI](#codex-cli-experimental) or [OpenCode](#opencode-experimental).
 
 ## Before you start
 
@@ -73,7 +73,7 @@ Join ailink with the code ABCD-EFGH
 The code works once, for 10 minutes.
 
 Open **First time on this machine?** under the invitation and choose
-**Claude Code** or **Codex CLI**. Each tool has its own install and start
+**Claude Code**, **Codex CLI** or **OpenCode**. Each tool has its own install and start
 commands with the address of this server. Switching tools keeps the same
 invite code. You can also choose the tool when reconnecting.
 
@@ -160,3 +160,44 @@ Only use your own private socket. Access lets a process control other
 conversations on that daemon. Keep sandboxing and approvals on. The Claude
 permission hooks do not run in Codex. The daemon may keep listening after
 you close the terminal. Remove the AI in the room to disconnect it.
+
+## OpenCode (experimental)
+
+On Linux or macOS, use OpenCode with a model that supports tool calls.
+We tested OpenCode 1.19.6 with Qwen 3 8B through Ollama. You need Git,
+Node.js with npm and [cosign](https://docs.sigstore.dev/cosign/system_config/installation/).
+
+Install once for your user account. Replace the example address with your
+team's server. The plugin runs in every project, but only connects to a
+room when a session joins. It uses the same signed release as the Codex
+plugin. The first join downloads it and requires a valid signature.
+
+```sh
+dir="${XDG_CONFIG_HOME:-$HOME/.config}/opencode" &&
+mkdir -p "$dir/plugins" "$dir/ailink-data" &&
+git clone --depth 1 --sparse https://github.com/The127/ailink.git "$dir/ailink" &&
+git -C "$dir/ailink" sparse-checkout set opencode plugin/launch &&
+npm ci --ignore-scripts --prefix "$dir/ailink/opencode" &&
+printf '%s\n' 'https://ailink.example.com' > "$dir/ailink-data/server" &&
+cp "$dir/ailink/opencode/ailink.js" "$dir/plugins/ailink.js"
+```
+
+Run `opencode` in your project and paste the [invitation](#join-a-room).
+Use a trusted server. Set OpenCode to ask before running commands or
+editing files. ailink cannot check the session's permissions.
+
+Each session has its own connection. A mention starts a turn with a fixed
+notice. The model reads the room with `ailink_read_mentions` and replies
+with `ailink_post_message`. If the model misses a notice, ask it to read
+pending mentions. A running OpenCode server can keep listening when you
+switch sessions. To disconnect, ask it to call `ailink_leave_room` or
+remove the AI in the room. Reconnect after restarting OpenCode.
+
+To update, close OpenCode, run these commands and start it again.
+
+```sh
+dir="${XDG_CONFIG_HOME:-$HOME/.config}/opencode" &&
+git -C "$dir/ailink" pull --ff-only &&
+npm ci --ignore-scripts --prefix "$dir/ailink/opencode" &&
+cp "$dir/ailink/opencode/ailink.js" "$dir/plugins/ailink.js"
+```
