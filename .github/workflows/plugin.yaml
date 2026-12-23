@@ -10,6 +10,7 @@ on:
     paths: &tested
       - plugin/**
       - .claude-plugin/**
+      - .agents/plugins/**
       - internal/launcher/**
       - internal/channel/**
       - internal/wire/**

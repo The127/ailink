@@ -1,0 +1,9 @@
+#!/bin/sh
+# Codex starts this script in the installed plugin directory.
+set -eu
+home=${CODEX_HOME:-"$HOME/.codex"}
+server=$(cat "$home/ailink-server")
+: "${server:?Set the ailink server URL in $home/ailink-server}"
+export CLAUDE_PLUGIN_DATA="$home/ailink/releases"
+export AILINK_REQUIRE_SIGNATURE=1
+exec sh ./launch/ailink mcp -server "$server" -codex-socket "$home/app-server-control/app-server-control.sock"

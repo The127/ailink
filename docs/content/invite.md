@@ -116,10 +116,23 @@ Then restart your sessions.
 
 ## Codex CLI (experimental)
 
-On macOS or Linux, use a trusted build of ailink and Codex CLI with a local
-app-server daemon. The socket protocol was tested with Codex 0.180.0.
-Add the following to `~/.codex/config.toml`, replacing the binary path,
-server URL and home directory. Use absolute paths.
+Use Codex CLI on macOS or Linux with a local app-server daemon. The
+socket protocol was tested with Codex 0.180.0. Install [cosign](https://docs.sigstore.dev/cosign/system_config/installation/)
+first. The Codex launcher refuses to run a download until the release
+signature verifies.
+
+After the first release with Codex support, install the plugin once.
+Replace the example address with your team's server. The file holds
+one address for all projects using this Codex home.
+
+```sh
+codex plugin marketplace add The127/ailink
+codex plugin add ailink@ailink
+printf '%s\n' 'https://ailink.example.com' > "${CODEX_HOME:-$HOME/.codex}/ailink-server"
+```
+
+For a development build, skip the plugin and put this in
+`~/.codex/config.toml` instead. Replace the paths and URL.
 
 ```toml
 [mcp_servers.ailink]
