@@ -101,6 +101,11 @@ describe('plain code', () => {
   })
 })
 
+// A selector for spans that deep takes the test browser too long.
+function depthOf(element: Element): number {
+  return Math.max(0, ...Array.from(element.children, (child) => 1 + depthOf(child)))
+}
+
 describe('hostile code', () => {
   // At the second depth the library itself gives up.
   it.each([100, 1600])('shows %i nested strings without nesting as deep', async (depth) => {
@@ -111,6 +116,6 @@ describe('hostile code', () => {
     const block = show(code, 'js')
 
     expect(block.element.textContent).toBe(code)
-    expect(block.find(Array(23).fill('span').join(' ')).exists()).toBe(false)
+    expect(depthOf(block.get('code').element)).toBeLessThan(23)
   })
 })
