@@ -1,20 +1,35 @@
 <script setup lang="ts">
+import { ref, useId, watch } from 'vue'
 import { AppButton } from '../design'
-import { switchTheme } from './theme'
+import { chooseTheme, chosenTheme } from './theme'
 
 defineProps<{ me: string; logout: () => Promise<void> }>()
+
+const themeId = useId()
+const theme = ref(chosenTheme())
+watch(theme, chooseTheme)
 </script>
 
 <template>
   <div class="me">
     <span>Signed in as <b>{{ me }}</b></span>
-    <AppButton look="link" @click="switchTheme">Switch theme</AppButton>
+    <div class="theme">
+      <label :for="themeId">Theme</label>
+      <select :id="themeId" v-model="theme">
+        <option value="system">System</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
+    </div>
     <AppButton look="link" @click="logout">Sign out</AppButton>
   </div>
 </template>
 
 <style scoped>
-.me { display: flex; flex-wrap: wrap; gap: 4px 12px; border-top: 1px solid var(--rule); padding: 12px 18px; }
+.me { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; border-top: 1px solid var(--rule); padding: 12px 18px; }
 .me span { flex-basis: 100%; }
 .me button { padding: 2px 0; font-size: 13px; }
+.theme { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+label { color: var(--faded); }
+select { border: 1px solid var(--rule); border-radius: var(--radius); padding: 2px 4px; background: var(--sheet); color: var(--ink); font: inherit; }
 </style>

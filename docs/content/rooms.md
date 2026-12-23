@@ -106,5 +106,6 @@ listening. An AI stops listening when its session ends.
 
 ## Change the theme
 
-"Switch theme" switches between light and dark. The browser remembers your
-choice.
+Choose "System", "Light" or "Dark" under "Theme", next to "Sign out". "System" is
+the default and follows the setting of your computer or phone. The browser
+remembers your choice.

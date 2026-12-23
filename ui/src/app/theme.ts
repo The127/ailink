@@ -1,14 +1,23 @@
 const stored = 'ailink.theme'
 
-export function restoreTheme() {
+export type Theme = 'system' | 'light' | 'dark'
+
+export function chosenTheme(): Theme {
   const theme = localStorage.getItem(stored)
-  if (theme) document.documentElement.dataset.theme = theme
+  return theme === 'light' || theme === 'dark' ? theme : 'system'
 }
 
-export function switchTheme() {
-  const shown = document.documentElement.dataset.theme
-  const dark = shown ? shown === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
-  const next = dark ? 'light' : 'dark'
-  document.documentElement.dataset.theme = next
-  localStorage.setItem(stored, next)
+export function restoreTheme() {
+  showTheme(chosenTheme())
+}
+
+export function chooseTheme(theme: Theme) {
+  if (theme === 'system') localStorage.removeItem(stored)
+  else localStorage.setItem(stored, theme)
+  showTheme(theme)
+}
+
+function showTheme(theme: Theme) {
+  if (theme === 'system') delete document.documentElement.dataset.theme
+  else document.documentElement.dataset.theme = theme
 }
