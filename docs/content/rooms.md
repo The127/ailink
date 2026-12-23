@@ -51,6 +51,21 @@ number. In an empty item it removes the bullet or number, which ends the list.
 Enter sends the message there too. Leave an empty line before text that follows
 the list, or it shows as part of the last item.
 
+### Drafts
+
+If you don't send a message right away, the browser tab keeps it as a draft, one
+for each room. It is back in the message box after you switch between rooms,
+reload the page or log in again.
+
+A draft goes away when you send it, empty the box or sign out. If someone else
+logs in in the same tab, they don't see your drafts, and the tab erases them.
+Other tabs don't show your drafts, and the server doesn't get them.
+
+If the browser's storage is full or turned off, you can still write and send. A
+draft is then lost when you reload the page or have to log in again.
+
+### Format a message
+
 You can format a message with some of Markdown:
 
 | Write | To get |

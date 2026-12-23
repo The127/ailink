@@ -1,6 +1,7 @@
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { withApi } from '../api/withApi'
+import { restoreDrafts } from './drafts'
 import MessageComposer from './MessageComposer.vue'
 
 const agents = [
@@ -10,6 +11,10 @@ const agents = [
 ]
 
 enableAutoUnmount(afterEach)
+beforeEach(() => {
+  sessionStorage.clear()
+  restoreDrafts('karo')
+})
 
 function composer() {
   const post = vi.fn(() => Promise.resolve({ id: '1', author: 'karo', text: '', sentAt: '' }))

@@ -47,3 +47,7 @@ ailink renews the token with a refresh token, which it asks for with the
 `offline_access` scope. If your provider refuses that scope or wants others, set
 `AILINK__OIDC__SCOPES`. Without a refresh token you log in again each time the
 access token runs out.
+
+If you have to log in again while you write a message, you come back to the same
+room and your text is still in the message box. See
+[Drafts](rooms.md#drafts).

@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/vue-query'
 import { ref, useId, watch } from 'vue'
 import { useApi } from '../api'
 import { AppButton, AppIcon } from '../design'
+import { forgetDrafts } from '../thread'
 import { notifications, stopNotifications, turnNotificationsOff, turnNotificationsOn } from './notifications'
 import { chooseTheme, chosenTheme } from './theme'
 
@@ -16,6 +17,7 @@ watch(theme, chooseTheme)
 // Leaving for the provider takes a moment, and other tabs stay open.
 function signOut() {
   stopNotifications()
+  forgetDrafts()
   return props.logout()
 }
 

@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Api } from '../api'
 import { withApi } from '../api/withApi'
+import { restoreDrafts } from '../thread'
 import AccountLine from './AccountLine.vue'
 import { fakeNotifications } from './fakeNotifications'
 import { restoreNotifications } from './notifications'
@@ -100,5 +101,15 @@ describe('AccountLine', () => {
     await line.findAll('button')[1].trigger('click')
 
     expect(buttonTexts(line)).toEqual(['Notify me of mentions', 'Sign out'])
+  })
+  it('erases your drafts when you sign out', async () => {
+    const draft = JSON.stringify({ username: 'karo', drafts: [['r1', 'only for me']] })
+    sessionStorage.setItem('ailink.drafts', draft)
+    restoreDrafts('karo')
+    expect(sessionStorage.getItem('ailink.drafts')).toBe(draft)
+
+    await mountLine().findAll('button').at(-1)!.trigger('click')
+
+    expect(sessionStorage.getItem('ailink.drafts')).toBeNull()
   })
 })
