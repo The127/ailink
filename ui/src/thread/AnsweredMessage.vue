@@ -13,7 +13,7 @@ defineEmits<{ show: [] }>()
 </template>
 
 <style scoped>
-button { display: block; max-width: 100%; min-height: 24px; margin: 0 0 4px; padding: 0 0 0 10px; overflow: hidden; border: 0; border-left: 3px solid var(--who); background: none; color: var(--faded); font-size: 13px; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+button { display: block; max-width: 100%; min-height: 24px; margin: 0 0 4px; padding: 0 0 0 10px; overflow: hidden; border: 0; border-left: 3px solid var(--who); background: none; color: var(--faded); font-size: var(--text-small); text-align: left; text-overflow: ellipsis; white-space: nowrap; }
 button:hover { text-decoration: underline; }
 b { color: var(--who); }
 </style>

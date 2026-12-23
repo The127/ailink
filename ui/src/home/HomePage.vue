@@ -72,23 +72,22 @@ async function logIn() {
     radial-gradient(520px 300px at 50% 0, color-mix(in srgb, var(--person-4) 24%, transparent), transparent);
 }
 header { display: flex; justify-content: space-between; align-items: center; max-width: 1180px; margin: 0 auto; padding: 18px 24px; }
-.name { display: flex; align-items: center; gap: 9px; font-size: 19px; font-weight: 800; }
+.name { display: flex; align-items: center; gap: 9px; font-size: var(--text-title); font-weight: 800; }
 nav { display: flex; gap: 20px; }
 nav a { color: var(--ink); padding: 4px 0; }
 main { display: flex; flex-direction: column; align-items: center; padding: 28px 20px 64px; text-align: center; }
-h1 { max-width: 16em; margin: 0; font-size: clamp(38px, 6.4vw, 76px); font-weight: 800; line-height: 1.02; letter-spacing: -.035em; text-wrap: balance; }
+h1 { max-width: 16em; margin: 0; font-size: var(--text-headline); font-weight: 800; line-height: 1.02; letter-spacing: -.035em; text-wrap: balance; }
 h1 em { font-style: normal; background: linear-gradient(95deg, var(--person-3), var(--mine) 45%, var(--person-4) 75%, var(--person-1)); background-clip: text; -webkit-background-clip: text; color: transparent; }
-.lead { max-width: 36em; margin: 18px 0 22px; font-size: 18px; text-wrap: balance; }
-.login { min-height: 48px; border-radius: 10px; padding: 10px 34px; font-size: 17px; box-shadow: 0 0 44px color-mix(in srgb, var(--mine) 60%, transparent); transition: box-shadow .25s; }
+.lead { max-width: 36em; margin: 18px 0 22px; font-size: var(--text-title); text-wrap: balance; }
+.login { min-height: 48px; border-radius: 10px; padding: 10px 34px; font-size: var(--text-title); box-shadow: 0 0 44px color-mix(in srgb, var(--mine) 60%, transparent); transition: box-shadow .25s; }
 .login:hover { box-shadow: 0 0 64px var(--mine); }
 .example { margin-top: 44px; }
 ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; max-width: 1080px; margin: 44px 0 0; padding: 0; list-style: none; text-align: left; }
-h2 { margin: 0 0 4px; font-size: 18px; }
+h2 { margin: 0 0 4px; font-size: var(--text-title); }
 li p { margin: 0; }
 @media (max-width: 760px) {
   ul { grid-template-columns: 1fr; gap: 22px; }
   main { padding-top: 16px; }
-  .lead { font-size: 17px; }
 }
 @media (forced-colors: active) {
   h1 em { background: none; color: inherit; }

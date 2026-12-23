@@ -36,7 +36,7 @@ dialog.right { margin-left: auto; }
 dialog::backdrop { background: rgba(10, 12, 18, .45); }
 .content { display: flex; flex-direction: column; height: 100%; overflow: auto; }
 .close { display: flex; justify-content: flex-end; padding: 4px 12px 0; }
-.close button { min-width: 44px; min-height: 44px; font-size: 13px; }
+.close button { min-width: 44px; min-height: 44px; }
 @starting-style {
   dialog.left { translate: -100%; }
   dialog.right { translate: 100%; }

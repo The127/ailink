@@ -11,5 +11,5 @@ const clock = computed(() => new Date(props.time).toLocaleTimeString('en-GB', { 
 </template>
 
 <style scoped>
-time { font: 12px var(--mono); color: var(--faded); }
+time { font: var(--text-small) var(--mono); color: var(--faded); }
 </style>

@@ -29,5 +29,5 @@ a:hover { background: var(--well); }
 a[aria-current="page"] { background: var(--sheet); box-shadow: inset 3px 0 var(--ink); }
 .name { display: flex; align-items: center; gap: 8px; }
 b { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-small { color: var(--faded); font-size: 13px; }
+small { color: var(--faded); font-size: var(--text-small); }
 </style>

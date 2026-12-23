@@ -38,7 +38,7 @@ onUnmounted(() => clearTimeout(forget))
 </template>
 
 <style scoped>
-pre { margin: 6px 0; padding: 8px 10px; background: var(--well); border-radius: var(--radius); font: 12px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+pre { margin: 6px 0; padding: 8px 10px; background: var(--well); border-radius: var(--radius); font: var(--text-small)/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 .copy { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-bottom: 12px; }
 .problem { margin: 0; }
 </style>

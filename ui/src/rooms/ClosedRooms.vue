@@ -23,5 +23,5 @@ const unreadInAny = computed(() => props.rooms.some((room) => room.unread))
 
 <style scoped>
 /* It looks like the heading above the open rooms. */
-summary { margin: 14px 18px 6px; font-size: 13px; font-weight: 700; color: var(--faded); cursor: pointer; }
+summary { margin: 14px 18px 6px; font-size: var(--text-small); font-weight: 700; color: var(--faded); cursor: pointer; }
 </style>

@@ -83,14 +83,14 @@ const choices: { value: OtherPeople; meaning: string }[] = [
 
 <style scoped>
 header { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--rule); padding: 12px 24px; }
-h1 { flex: 1; margin: 0; font-size: 19px; letter-spacing: -.01em; }
+h1 { flex: 1; margin: 0; font-size: var(--text-title); letter-spacing: -.01em; }
 .page { overflow: auto; padding: 16px 24px; }
 fieldset { max-width: 60ch; margin: 0; border: 0; padding: 0; }
 fieldset + fieldset { margin-top: 24px; }
 legend { padding: 0; font-weight: 700; }
 label { display: flex; gap: 10px; align-items: baseline; padding: 8px 0; }
-small { display: block; color: var(--faded); font-size: 13px; }
-p:not(.problem) { margin: 8px 0 0; color: var(--faded); font-size: 13px; }
+small { display: block; color: var(--faded); font-size: var(--text-small); }
+p:not(.problem) { margin: 8px 0 0; color: var(--faded); font-size: var(--text-small); }
 @media (max-width: 800px) {
   header, .page { padding-left: 16px; padding-right: 16px; }
 }
