@@ -29,6 +29,16 @@ export function useSaveSettings() {
   })
 }
 
+export function useSaveAutoModeWarning() {
+  const api = useApi()
+  const queries = useQueryClient()
+  return useMutation({
+    scope: { id: 'settings' },
+    mutationFn: (hidden: boolean) => api.saveAutoModeWarning(hidden),
+    onSettled: () => queries.invalidateQueries({ queryKey: settingsKey, exact: true }),
+  })
+}
+
 export function useRoomSettings(roomId: string) {
   const api = useApi()
   return useQuery({ queryKey: roomSettingsKey(roomId), queryFn: () => api.roomSettings(roomId) })

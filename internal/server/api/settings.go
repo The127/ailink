@@ -14,6 +14,11 @@ type saveSettingsInput struct {
 	WithBody[wire.SaveSettings]
 }
 
+type saveAutoModeWarningInput struct {
+	AsUser
+	WithBody[wire.SaveAutoModeWarning]
+}
+
 type roomSettingsInput struct {
 	AsUser
 	OfRoom
@@ -31,7 +36,7 @@ func (apiServer server) getSettings(ctx context.Context, input *AsUser) (wire.Se
 		return wire.Settings{}, err
 	}
 
-	return wire.Settings{OtherPeople: toWireOtherPeople(result.AnswersEveryone)}, nil
+	return wire.Settings{OtherPeople: toWireOtherPeople(result.AnswersEveryone), AutoModeWarningHidden: result.AutoModeWarningHidden}, nil
 }
 
 func (apiServer server) saveSettings(ctx context.Context, input *saveSettingsInput) error {
@@ -41,6 +46,25 @@ func (apiServer server) saveSettings(ctx context.Context, input *saveSettingsInp
 	}
 
 	return nil
+}
+
+func (apiServer server) saveAutoModeWarning(ctx context.Context, input *saveAutoModeWarningInput) error {
+	command := commands.SaveAutoModeWarning{Owner: input.Username, Hidden: input.Body.Hidden}
+	if _, err := mediatr.Send[commands.SaveAutoModeWarningResult](ctx, apiServer.config.Mediator, command); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+// getOwnerSettings tells an AI only the settings that its program needs.
+func (apiServer server) getOwnerSettings(ctx context.Context, input *AsAgent) (wire.OwnerSettings, error) {
+	result, err := mediatr.Send[queries.ReadSettingsResult](ctx, apiServer.config.Mediator, queries.ReadSettings{Owner: input.Agent.Owner})
+	if err != nil {
+		return wire.OwnerSettings{}, err
+	}
+
+	return wire.OwnerSettings{AutoModeWarningHidden: result.AutoModeWarningHidden}, nil
 }
 
 func (apiServer server) getRoomSettings(ctx context.Context, input *roomSettingsInput) (wire.RoomSettings, error) {

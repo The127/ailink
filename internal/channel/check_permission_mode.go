@@ -3,6 +3,7 @@ package channel
 import (
 	"context"
 	"encoding/json"
+	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -19,17 +20,17 @@ type checkPermissionModeInput struct {
 	Mode  string `json:"permission_mode,omitempty"`
 }
 
+// settingsTimeout is short, because Claude Code holds back the user's prompt
+// until the hook has its answer.
+const settingsTimeout = 2 * time.Second
+
 // checkPermissionMode answers a hook. Claude Code shows the user what it
 // returns as systemMessage.
-func (roomSession *session) checkPermissionMode(_ context.Context, _ *mcp.CallToolRequest, input checkPermissionModeInput) (*mcp.CallToolResult, any, error) {
+func (roomSession *session) checkPermissionMode(ctx context.Context, _ *mcp.CallToolRequest, input checkPermissionModeInput) (*mcp.CallToolResult, any, error) {
 	roomSession.rememberModeSeen()
 
-	inRoom := roomSession.currentRoom() != nil
-
-	// A session that is in no room has nothing to fear from one. The hook before
-	// join_room is the exception, as the session is about to be in one.
 	warning := permissionWarning(input.Mode)
-	if warning == "" || (input.Event == "UserPromptSubmit" && !inRoom) {
+	if warning == "" || !roomSession.warnsOn(input) || (input.Mode == autoMode && roomSession.ownerHidAutoModeWarning(ctx)) {
 		return textResult("{}"), nil, nil
 	}
 
@@ -37,4 +38,38 @@ func (roomSession *session) checkPermissionMode(_ context.Context, _ *mcp.CallTo
 	output, _ := json.Marshal(map[string]string{"systemMessage": "ailink: " + warning})
 
 	return textResult(string(output)), nil, nil
+}
+
+// warnsOn says whether the hook is the one to warn from. Joining has a hook
+// before and after it. The one before warns in time, but the session doesn't know
+// its owner then, so auto mode, whose warning the owner can hide, has to wait for
+// the one after.
+func (roomSession *session) warnsOn(input checkPermissionModeInput) bool {
+	switch input.Event {
+	case "PreToolUse":
+		return input.Mode != autoMode
+	case "PostToolUse":
+		return input.Mode == autoMode
+	case "UserPromptSubmit":
+		// A session that is in no room has nothing to fear from one.
+		return roomSession.currentRoom() != nil
+	default:
+		return true
+	}
+}
+
+// ownerHidAutoModeWarning is only true if the server says so in time. Whatever
+// goes wrong, the owner is warned.
+func (roomSession *session) ownerHidAutoModeWarning(ctx context.Context) bool {
+	room := roomSession.currentRoom()
+	if room == nil {
+		return false
+	}
+
+	ctx, cancel := context.WithTimeout(ctx, settingsTimeout)
+	defer cancel()
+
+	settings, err := room.client.ownerSettings(ctx)
+
+	return err == nil && settings.AutoModeWarningHidden
 }

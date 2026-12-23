@@ -149,7 +149,13 @@ const (
 
 // Settings is what the caller chose for their AIs in every room.
 type Settings struct {
-	OtherPeople string `json:"otherPeople" enum:"ask-first,answer-everyone"`
+	OtherPeople           string `json:"otherPeople" enum:"ask-first,answer-everyone"`
+	AutoModeWarningHidden bool   `json:"autoModeWarningHidden"`
+}
+
+// OwnerSettings is what an AI can read of its owner's Settings.
+type OwnerSettings struct {
+	AutoModeWarningHidden bool `json:"autoModeWarningHidden"`
 }
 
 // RoomSettings is what the caller chose for their AIs in one room.

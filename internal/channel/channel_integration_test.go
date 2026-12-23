@@ -117,3 +117,35 @@ func TestASessionLosesItsAccessWhenItsOwnerStaysAway(t *testing.T) {
 	assert.Equal(t, http.StatusOK, response.StatusCode)
 	assert.Contains(t, postedAfterReturn, reason, "the owner has to invite it again")
 }
+
+func TestASessionStopsWarningAboutAutoModeWhenItsOwnerSaysSo(t *testing.T) {
+	// arrange
+	ctx := testContext(t)
+	environment, err := integrationtest.New(ctx, t.TempDir())
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = environment.Close() })
+
+	server := httptest.NewServer(api.Handler(api.Config{Mediator: environment.Mediator}))
+	t.Cleanup(server.Close)
+
+	roomID, err := environment.Room(ctx, "login fails")
+	require.NoError(t, err)
+	code, err := environment.Invite(ctx, roomID, "karo", "api")
+	require.NoError(t, err)
+
+	session := startSession(ctx, t, server.URL)
+	session.callTool("join_room", map[string]string{"code": code})
+
+	// act
+	require.NoError(t, environment.HideAutoModeWarning(ctx, "sam", true))
+
+	whenSamHidIt := session.hook("UserPromptSubmit", "auto")
+
+	require.NoError(t, environment.HideAutoModeWarning(ctx, "karo", true))
+
+	whenKaroHidIt := session.hook("UserPromptSubmit", "auto")
+
+	// assert
+	assert.Contains(t, whenSamHidIt, "this session is in auto mode")
+	assert.Contains(t, whenKaroHidIt, `"text":"{}"`)
+}

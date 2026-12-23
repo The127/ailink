@@ -1,17 +1,18 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
-import type { RoomSettings, Settings } from '../api'
+import type { RoomSettings } from '../api'
+import type { Api } from '../api/client'
 import { withApi } from '../api/withApi'
 import RoomChoice from './RoomChoice.vue'
 
 async function choiceIn(stored: RoomSettings, fails = false) {
   const answer = (change: RoomSettings) => (fails ? Promise.reject(new Error('the server is away')) : Promise.resolve(void (stored = change)))
-  const saveRoomSettings = vi.fn<(roomId: string, settings: Settings) => Promise<void>>((...[, settings]) => answer(settings))
+  const saveRoomSettings = vi.fn<Api['saveRoomSettings']>((...[, settings]) => answer(settings))
   const clearRoomSettings = vi.fn<(roomId: string) => Promise<void>>(() => answer({}))
   const wrapper = mount(RoomChoice, {
     props: { roomId: 'r1' },
     global: withApi({
-      settings: () => Promise.resolve({ otherPeople: 'ask-first' }), roomSettings: () => Promise.resolve(stored), saveRoomSettings, clearRoomSettings,
+      settings: () => Promise.resolve({ otherPeople: 'ask-first', autoModeWarningHidden: false }), roomSettings: () => Promise.resolve(stored), saveRoomSettings, clearRoomSettings,
     }),
   })
   await flushPromises()

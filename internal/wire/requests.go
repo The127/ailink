@@ -32,6 +32,12 @@ type SaveSettings struct {
 	OtherPeople string `json:"otherPeople" enum:"ask-first,answer-everyone"`
 }
 
+// SaveAutoModeWarning is whether the caller is warned that a session of theirs is
+// in auto mode.
+type SaveAutoModeWarning struct {
+	Hidden bool `json:"hidden"`
+}
+
 // JoinRoom trades an invite code for a place in the room.
 type JoinRoom struct {
 	Code string `json:"code"`

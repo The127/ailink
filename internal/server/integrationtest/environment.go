@@ -114,6 +114,18 @@ func (environment *Environment) SaveSettings(ctx context.Context, owner string, 
 	return err
 }
 
+// HideAutoModeWarning stores whether the owner isn't warned about auto mode.
+func (environment *Environment) HideAutoModeWarning(ctx context.Context, owner string, hidden bool) error {
+	_, err := mediatr.Send[commands.SaveAutoModeWarningResult](ctx, environment.Mediator, commands.SaveAutoModeWarning{Owner: owner, Hidden: hidden})
+	return err
+}
+
+// AutoModeWarningHidden returns whether the owner isn't warned about auto mode.
+func (environment *Environment) AutoModeWarningHidden(ctx context.Context, owner string) (bool, error) {
+	result, err := mediatr.Send[queries.ReadSettingsResult](ctx, environment.Mediator, queries.ReadSettings{Owner: owner})
+	return result.AutoModeWarningHidden, err
+}
+
 // SaveRoomSettings stores whether the owner's AIs answer everyone in the room.
 func (environment *Environment) SaveRoomSettings(ctx context.Context, roomID uuid.UUID, owner string, answersEveryone bool) error {
 	_, err := mediatr.Send[commands.SaveRoomSettingsResult](ctx, environment.Mediator,

@@ -136,6 +136,10 @@ export type OpenRoom = {
     name: string;
 };
 
+export type OwnerSettings = {
+    autoModeWarningHidden: boolean;
+};
+
 export type PostMessage = {
     text: string;
 };
@@ -163,11 +167,16 @@ export type RoomSettings = {
     otherPeople?: 'ask-first' | 'answer-everyone';
 };
 
+export type SaveAutoModeWarning = {
+    hidden: boolean;
+};
+
 export type SaveSettings = {
     otherPeople: 'ask-first' | 'answer-everyone';
 };
 
 export type Settings = {
+    autoModeWarningHidden: boolean;
     otherPeople: 'ask-first' | 'answer-everyone';
 };
 
@@ -229,6 +238,31 @@ export type PostAsAgentResponses = {
 };
 
 export type PostAsAgentResponse = PostAsAgentResponses[keyof PostAsAgentResponses];
+
+export type GetOwnerSettingsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/agent/settings';
+};
+
+export type GetOwnerSettingsErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type GetOwnerSettingsError = GetOwnerSettingsErrors[keyof GetOwnerSettingsErrors];
+
+export type GetOwnerSettingsResponses = {
+    /**
+     * OK
+     */
+    200: OwnerSettings;
+};
+
+export type GetOwnerSettingsResponse = GetOwnerSettingsResponses[keyof GetOwnerSettingsResponses];
 
 export type GetConfigData = {
     body?: never;
@@ -851,6 +885,31 @@ export type SaveSettingsResponses = {
 };
 
 export type SaveSettingsResponse = SaveSettingsResponses[keyof SaveSettingsResponses];
+
+export type SaveAutoModeWarningData = {
+    body: SaveAutoModeWarning;
+    path?: never;
+    query?: never;
+    url: '/api/settings/auto-mode-warning';
+};
+
+export type SaveAutoModeWarningErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type SaveAutoModeWarningError = SaveAutoModeWarningErrors[keyof SaveAutoModeWarningErrors];
+
+export type SaveAutoModeWarningResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type SaveAutoModeWarningResponse = SaveAutoModeWarningResponses[keyof SaveAutoModeWarningResponses];
 
 export type GetVersionData = {
     body?: never;

@@ -40,7 +40,7 @@ When you install it, Claude Code tells you that a hook of the plugin reads every
 prompt you send and can change the `join_room` call. ailink uses these hooks to
 [warn you about the permission mode](agents.md#keep-the-permission-prompts-on).
 They pass the mode and the hook's name to the `ailink` program on your machine,
-not your prompt, and they don't change the call.
+not your prompt, and they change neither the call nor its answer.
 
 ## Start a session
 
