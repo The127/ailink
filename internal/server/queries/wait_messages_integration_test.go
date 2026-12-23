@@ -43,7 +43,7 @@ var _ = Describe("waiting for messages", func() {
 		messages, err := environment.WaitForMessages(ctx, 2*time.Second, roomID, uuid.Nil)
 
 		Expect(err).NotTo(HaveOccurred())
-		Expect(messages).To(HaveLen(2))
+		Expect(messages).To(HaveExactElements(HaveField("Event", HaveValue(Equal(models.Joined))), HaveField("Text", "hi")))
 	})
 
 	It("lets a reader miss nothing when many post at once", func() {
@@ -55,6 +55,8 @@ var _ = Describe("waiting for messages", func() {
 			})
 		}()
 
+		var readIDs []uuid.UUID
+
 		seenIDs := map[uuid.UUID]bool{}
 		lastID := uuid.Nil
 
@@ -64,12 +66,14 @@ var _ = Describe("waiting for messages", func() {
 			Expect(err).NotTo(HaveOccurred(), "read %d of 51", len(seenIDs))
 
 			for _, message := range messages {
+				readIDs = append(readIDs, message.ID)
 				seenIDs[message.ID] = true
 				lastID = message.ID
 			}
 		}
 
 		Expect(<-posted).To(HaveEach(Succeed()))
+		Expect(readIDs).To(HaveLen(51), "it read a message twice")
 	})
 
 	It("refuses to read on from a message of another room", func() {

@@ -65,6 +65,7 @@ var _ = Describe("an AI posting", func() {
 		_, err := post()
 
 		Expect(err).To(MatchError(models.ErrNoAgent))
+		Expect(happened(roomID)).To(Equal([]string{"karo/api joined"}))
 	})
 
 	It("keeps every message when the AI posts many at once", func() {
@@ -75,7 +76,9 @@ var _ = Describe("an AI posting", func() {
 
 		Expect(errs).To(HaveEach(Succeed()))
 
-		// And the event that the AI joined.
-		Expect(thread(roomID)).To(HaveLen(21))
+		lines := happened(roomID)
+		Expect(lines).To(HaveLen(21))
+		Expect(lines[0]).To(Equal("karo/api joined"))
+		Expect(lines[1:]).To(HaveEach("karo/api: on it"))
 	})
 })

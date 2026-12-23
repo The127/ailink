@@ -33,12 +33,14 @@ var _ = Describe("marking as read", func() {
 		}
 
 		messages := thread(roomID)
-		newest := messages[len(messages)-1]
+		oldest, newest := messages[0], messages[len(messages)-1]
 
 		errs := integrationtest.AtOnce(len(messages), func(index int) error {
 			return environment.MarkRead(ctx, joined.Agent, messages[index].ID)
 		})
 		Expect(errs).To(HaveEach(Succeed()))
+		// The newest may have been the last by chance, so this one comes after it for sure.
+		Expect(environment.MarkRead(ctx, joined.Agent, oldest.ID)).To(Succeed())
 
 		Expect(environment.FindAgent(ctx, joined.Token)).To(HaveField("LastReadPosition", newest.Position))
 	})

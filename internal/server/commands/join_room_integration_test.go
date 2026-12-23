@@ -6,6 +6,7 @@ import (
 	"ailink/internal/server/commands"
 	"ailink/internal/server/integrationtest"
 	"ailink/internal/server/models"
+	"strconv"
 	"time"
 
 	"github.com/gofrs/uuid/v5"
@@ -36,7 +37,7 @@ var _ = Describe("joining a room", func() {
 
 		Expect(err).NotTo(HaveOccurred())
 		Expect(joined.Room.Name).To(Equal("login"))
-		Expect(joined.Recent).To(HaveLen(1))
+		Expect(joined.Recent).To(HaveExactElements(HaveField("Text", "nobody stays logged in")))
 		Expect(environment.FindAgent(ctx, joined.Token)).To(HaveField("FullName()", "karo/api"))
 	})
 
@@ -154,8 +155,8 @@ var _ = Describe("joining a room", func() {
 	})
 
 	It("shows the AI the last 50 messages and no events", func() {
-		for range 50 {
-			Expect(environment.Say(ctx, roomID, "sam", "x")).To(Succeed())
+		for number := range 51 {
+			Expect(environment.Say(ctx, roomID, "sam", strconv.Itoa(number))).To(Succeed())
 		}
 
 		_, err := environment.Join(ctx, roomID, "karo", "web")
@@ -166,5 +167,9 @@ var _ = Describe("joining a room", func() {
 		Expect(err).NotTo(HaveOccurred())
 		Expect(joined.Recent).To(HaveLen(50))
 		Expect(joined.Recent).To(HaveEach(HaveField("Event", BeNil())))
+		// The 51 messages are numbered from 0, so only the oldest is missing.
+		for index, message := range joined.Recent {
+			Expect(message.Text).To(Equal(strconv.Itoa(index + 1)))
+		}
 	})
 })
