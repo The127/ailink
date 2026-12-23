@@ -5,75 +5,80 @@ import (
 	"ailink/internal/server/models"
 	"ailink/internal/server/queries"
 	"ailink/internal/wire"
-	"context"
-	"errors"
 	"net/http"
 
 	"github.com/The127/mediatr"
 	"github.com/gofrs/uuid/v5"
 )
 
-func (apiServer server) joinRoom(response http.ResponseWriter, request *http.Request) {
-	var input wire.JoinRoom
-	if !readJSON(response, request, &input) {
-		return
-	}
-
-	result, err := mediatr.Send[commands.JoinRoomResult](request.Context(), apiServer.mediator, commands.JoinRoom{Code: input.Code})
+func (apiServer server) joinRoom(request *http.Request) (any, error) {
+	input, err := readJSON[wire.JoinRoom](request)
 	if err != nil {
-		writeError(response, err)
-		return
+		return nil, err
 	}
 
-	writeJSON(response, wire.Joined{
-		Token: result.Token, Name: result.Agent.FullName(), Owner: result.Agent.Owner,
-		Room: toWireRoom(result.Room), Recent: toWireList(result.Recent, toWireMessage),
-	})
+	command := commands.JoinRoom{Code: input.Code}
+
+	result, err := mediatr.Send[commands.JoinRoomResult](request.Context(), apiServer.config.Mediator, command)
+	if err != nil {
+		return nil, err
+	}
+
+	return wire.Joined{
+		Token:  result.Token,
+		Name:   result.Agent.FullName(),
+		Owner:  result.Agent.Owner,
+		Room:   toWireRoom(result.Room),
+		Recent: toWireList(result.Recent, toWireMessage),
+	}, nil
 }
 
-func (apiServer server) readMentions(response http.ResponseWriter, request *http.Request, agent models.Agent) {
-	afterID, ok := afterParameter(response, request)
-	if !ok {
-		return
+func (apiServer server) readMentions(request *http.Request) (any, error) {
+	agent, err := agentFrom(request.Context())
+	if err != nil {
+		return nil, err
+	}
+
+	afterID, err := afterParameter(request)
+	if err != nil {
+		return nil, err
 	}
 
 	// Asking for what comes after a message says that it was read.
-	read := commands.MarkRead{AgentID: agent.ID, MessageID: afterID}
-	if _, err := mediatr.Send[commands.MarkReadResult](request.Context(), apiServer.mediator, read); err != nil {
-		writeError(response, err)
-		return
+	command := commands.MarkRead{AgentID: agent.ID, MessageID: afterID}
+	if _, err := mediatr.Send[commands.MarkReadResult](request.Context(), apiServer.config.Mediator, command); err != nil {
+		return nil, err
 	}
 
-	ctx, cancel := context.WithTimeout(request.Context(), longPoll)
-	defer cancel()
+	query := queries.WaitMentions{Agent: agent}
 
-	result, err := mediatr.Send[queries.WaitMentionsResult](ctx, apiServer.mediator, queries.WaitMentions{Agent: agent})
-
-	if request.Context().Err() != nil {
-		return
+	result, err := longPoll[queries.WaitMentionsResult](request, apiServer.config.Mediator, query)
+	if err != nil {
+		return nil, err
 	}
 
-	if err != nil && !errors.Is(err, context.DeadlineExceeded) {
-		writeError(response, err)
-		return
-	}
-
-	writeJSON(response, withQuestions(toWireList(result.Messages, toWireMessage), result.Questions))
+	return withQuestions(toWireList(result.Messages, toWireMessage), result.Questions), nil
 }
 
-func (apiServer server) postAsAgent(response http.ResponseWriter, request *http.Request, agent models.Agent) {
-	text, ok := readText(response, request)
-	if !ok {
-		return
-	}
-
-	result, err := mediatr.Send[commands.PostAsAgentResult](request.Context(), apiServer.mediator, commands.PostAsAgent{Agent: agent, Text: text})
+func (apiServer server) postAsAgent(request *http.Request) (any, error) {
+	agent, err := agentFrom(request.Context())
 	if err != nil {
-		writeError(response, err)
-		return
+		return nil, err
 	}
 
-	writeJSON(response, toWireMessage(result.Message))
+	text, err := readText(request)
+	if err != nil {
+		return nil, err
+	}
+
+	command := commands.PostAsAgent{Agent: agent, Text: text}
+
+	result, err := mediatr.Send[commands.PostAsAgentResult](request.Context(), apiServer.config.Mediator, command)
+	if err != nil {
+		return nil, err
+	}
+
+	return toWireMessage(result.Message), nil
 }
 
 // withQuestions puts each approved question next to its approval, for the AI

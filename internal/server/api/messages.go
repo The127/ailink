@@ -4,90 +4,85 @@ import (
 	"ailink/internal/server/commands"
 	"ailink/internal/server/queries"
 	"ailink/internal/wire"
-	"context"
-	"errors"
 	"net/http"
-	"time"
 
 	"github.com/The127/mediatr"
 )
 
-// longPoll is how long a request for messages stays open before it returns empty.
-const longPoll = 25 * time.Second
-
-func (apiServer server) readMessages(response http.ResponseWriter, request *http.Request, _ string) {
-	roomID, ok := pathID(response, request, "room")
-	if !ok {
-		return
+func (apiServer server) readMessages(request *http.Request) (any, error) {
+	roomID, err := pathID(request, "room")
+	if err != nil {
+		return nil, err
 	}
 
-	afterID, ok := afterParameter(response, request)
-	if !ok {
-		return
+	afterID, err := afterParameter(request)
+	if err != nil {
+		return nil, err
 	}
 
-	ctx, cancel := context.WithTimeout(request.Context(), longPoll)
-	defer cancel()
+	query := queries.WaitMessages{RoomID: roomID, After: afterID}
 
-	result, err := mediatr.Send[queries.WaitMessagesResult](ctx, apiServer.mediator, queries.WaitMessages{RoomID: roomID, After: afterID})
-	// A reader that went away is not a failure.
-	if request.Context().Err() != nil {
-		return
+	result, err := longPoll[queries.WaitMessagesResult](request, apiServer.config.Mediator, query)
+	if err != nil {
+		return nil, err
 	}
 
-	if err != nil && !errors.Is(err, context.DeadlineExceeded) {
-		writeError(response, err)
-		return
-	}
-
-	writeJSON(response, toWireList(result.Messages, toWireMessage))
+	return toWireList(result.Messages, toWireMessage), nil
 }
 
-func (apiServer server) postMessage(response http.ResponseWriter, request *http.Request, username string) {
-	roomID, ok := pathID(response, request, "room")
-	if !ok {
-		return
+func (apiServer server) postMessage(request *http.Request) (any, error) {
+	username, err := usernameFrom(request.Context())
+	if err != nil {
+		return nil, err
 	}
 
-	text, ok := readText(response, request)
-	if !ok {
-		return
+	roomID, err := pathID(request, "room")
+	if err != nil {
+		return nil, err
+	}
+
+	text, err := readText(request)
+	if err != nil {
+		return nil, err
 	}
 
 	command := commands.PostMessage{RoomID: roomID, Author: username, Text: text}
 
-	result, err := mediatr.Send[commands.PostMessageResult](request.Context(), apiServer.mediator, command)
+	result, err := mediatr.Send[commands.PostMessageResult](request.Context(), apiServer.config.Mediator, command)
 	if err != nil {
-		writeError(response, err)
-		return
+		return nil, err
 	}
 
-	writeJSON(response, toWireMessage(result.Message))
+	return toWireMessage(result.Message), nil
 }
 
-func (apiServer server) approveQuestion(response http.ResponseWriter, request *http.Request, username string) {
-	roomID, ok := pathID(response, request, "room")
-	if !ok {
-		return
+func (apiServer server) approveQuestion(request *http.Request) (any, error) {
+	username, err := usernameFrom(request.Context())
+	if err != nil {
+		return nil, err
 	}
 
-	messageID, ok := pathID(response, request, "message")
-	if !ok {
-		return
+	roomID, err := pathID(request, "room")
+	if err != nil {
+		return nil, err
 	}
 
-	var input wire.ApproveQuestion
-	if !readJSON(response, request, &input) {
-		return
+	messageID, err := pathID(request, "message")
+	if err != nil {
+		return nil, err
+	}
+
+	input, err := readJSON[wire.ApproveQuestion](request)
+	if err != nil {
+		return nil, err
 	}
 
 	command := commands.ApproveQuestion{RoomID: roomID, MessageID: messageID, Owner: username, AgentName: input.Agent}
 
-	result, err := mediatr.Send[commands.ApproveQuestionResult](request.Context(), apiServer.mediator, command)
+	result, err := mediatr.Send[commands.ApproveQuestionResult](request.Context(), apiServer.config.Mediator, command)
 	if err != nil {
-		writeError(response, err)
-		return
+		return nil, err
 	}
 
-	writeJSON(response, toWireMessage(result.Message))
+	return toWireMessage(result.Message), nil
 }

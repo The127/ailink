@@ -12,64 +12,72 @@ import (
 
 var agentNamePattern = regexp.MustCompile(`^[a-z0-9-]{1,20}$`)
 
-func (apiServer server) inviteAgent(response http.ResponseWriter, request *http.Request, username string) {
-	roomID, ok := pathID(response, request, "room")
-	if !ok {
-		return
+func (apiServer server) inviteAgent(request *http.Request) (any, error) {
+	username, err := usernameFrom(request.Context())
+	if err != nil {
+		return nil, err
 	}
 
-	var input wire.InviteAgent
-	if !readJSON(response, request, &input) {
-		return
+	roomID, err := pathID(request, "room")
+	if err != nil {
+		return nil, err
+	}
+
+	input, err := readJSON[wire.InviteAgent](request)
+	if err != nil {
+		return nil, err
 	}
 
 	if !agentNamePattern.MatchString(input.Name) {
-		http.Error(response, "name it with up to 20 small letters, digits and hyphens", http.StatusBadRequest)
-		return
+		return nil, badRequest("name it with up to 20 small letters, digits and hyphens")
 	}
 
 	command := commands.InviteAgent{RoomID: roomID, Owner: username, Name: input.Name}
 
-	result, err := mediatr.Send[commands.InviteAgentResult](request.Context(), apiServer.mediator, command)
+	result, err := mediatr.Send[commands.InviteAgentResult](request.Context(), apiServer.config.Mediator, command)
 	if err != nil {
-		writeError(response, err)
-		return
+		return nil, err
 	}
 
-	writeJSON(response, wire.Invite{Code: result.Code, ExpiresAt: result.ExpiresAt})
+	return wire.Invite{Code: result.Code, ExpiresAt: result.ExpiresAt}, nil
 }
 
-func (apiServer server) listAgents(response http.ResponseWriter, request *http.Request, _ string) {
-	roomID, ok := pathID(response, request, "room")
-	if !ok {
-		return
-	}
-
-	result, err := mediatr.Send[queries.ListAgentsResult](request.Context(), apiServer.mediator, queries.ListAgents{RoomID: roomID})
+func (apiServer server) listAgents(request *http.Request) (any, error) {
+	roomID, err := pathID(request, "room")
 	if err != nil {
-		writeError(response, err)
-		return
+		return nil, err
 	}
 
-	writeJSON(response, toWireList(result.Agents, toWireAgent))
+	query := queries.ListAgents{RoomID: roomID}
+
+	result, err := mediatr.Send[queries.ListAgentsResult](request.Context(), apiServer.config.Mediator, query)
+	if err != nil {
+		return nil, err
+	}
+
+	return toWireList(result.Agents, toWireAgent), nil
 }
 
-func (apiServer server) removeAgent(response http.ResponseWriter, request *http.Request, username string) {
-	roomID, ok := pathID(response, request, "room")
-	if !ok {
-		return
+func (apiServer server) removeAgent(request *http.Request) (any, error) {
+	username, err := usernameFrom(request.Context())
+	if err != nil {
+		return nil, err
 	}
 
-	agentID, ok := pathID(response, request, "agent")
-	if !ok {
-		return
+	roomID, err := pathID(request, "room")
+	if err != nil {
+		return nil, err
+	}
+
+	agentID, err := pathID(request, "agent")
+	if err != nil {
+		return nil, err
 	}
 
 	command := commands.RemoveAgent{RoomID: roomID, AgentID: agentID, Owner: username}
-	if _, err := mediatr.Send[commands.RemoveAgentResult](request.Context(), apiServer.mediator, command); err != nil {
-		writeError(response, err)
-		return
+	if _, err := mediatr.Send[commands.RemoveAgentResult](request.Context(), apiServer.config.Mediator, command); err != nil {
+		return nil, err
 	}
 
-	writeJSON(response, struct{}{})
+	return struct{}{}, nil
 }
