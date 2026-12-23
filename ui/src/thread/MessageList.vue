@@ -97,8 +97,9 @@ watch(
 
 <template>
   <div class="frame">
-    <!-- Only what is new is read out, not the messages that were there before. -->
-    <div ref="log" class="log" role="log" aria-live="off" @scroll.passive="onScroll">
+    <!-- Only what is new is read out, not the messages that were there before.
+         Focusable, so that the keyboard can scroll the thread. -->
+    <div ref="log" class="log" role="log" aria-label="Conversation" aria-live="off" tabindex="0" @scroll.passive="onScroll">
       <p v-if="older === 'none' && historyLines.length + newLines.length === 0" class="empty">Nothing here yet. Describe the problem.</p>
       <div v-else-if="older !== 'unknown'" ref="start" class="start" tabindex="-1">
         <template v-if="older === 'none'">This is the start of the room.</template>
@@ -116,7 +117,7 @@ watch(
 
 <style scoped>
 .frame { position: relative; display: flex; flex: 1 1 6em; flex-direction: column; min-height: 0; }
-.log { flex: 1; overflow: auto; padding: 8px 0 20px; }
+.log { flex: 1; overflow: auto; padding: 8px 0 20px; outline-offset: -2px; }
 .empty { color: var(--faded); padding: 0 24px; }
 .start { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; min-height: 48px; padding: 0 24px 6px; color: var(--faded); }
 .jump { position: absolute; bottom: 12px; left: 0; right: 0; display: flex; justify-content: center; pointer-events: none; }

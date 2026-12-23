@@ -103,7 +103,7 @@ h2 { margin: 0 0 8px; border-bottom: 1px solid var(--rule); padding-bottom: 10px
 .dots i:nth-child(3) { animation-delay: .5s; }
 @keyframes think { from { opacity: .2; } to { opacity: 1; } }
 
-button { margin-top: 14px; border: 0; padding: 6px 10px; background: none; color: var(--faded); font-size: 13px; text-decoration: underline; }
+button { margin-top: 14px; border: 0; padding: 6px 10px; background: none; color: var(--ink); font-size: 13px; text-decoration: underline; }
 .paused .light, .paused .dots i { animation-play-state: paused; }
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
