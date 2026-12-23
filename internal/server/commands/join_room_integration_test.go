@@ -6,14 +6,9 @@ import (
 	"ailink/internal/server/commands"
 	"ailink/internal/server/integrationtest"
 	"ailink/internal/server/models"
-	"ailink/internal/server/queries"
-	"context"
-	"sync"
 	"time"
 
 	"github.com/gofrs/uuid/v5"
-
-	"github.com/The127/golinq/linq"
 
 	"github.com/The127/mediatr"
 	. "github.com/onsi/ginkgo/v2"
@@ -33,10 +28,6 @@ var _ = Describe("joining a room", func() {
 	join := func(code string) (commands.JoinRoomResult, error) {
 		return mediatr.Send[commands.JoinRoomResult](ctx, environment.Mediator, commands.JoinRoom{Code: code})
 	}
-	owner := func(token string) (models.Agent, error) {
-		result, err := mediatr.Send[queries.FindAgentResult](ctx, environment.Mediator, queries.FindAgent{Token: token})
-		return result.Agent, err
-	}
 
 	It("adds the AI and shows it what was said", func() {
 		Expect(environment.Say(ctx, roomID, "sam", "nobody stays logged in")).To(Succeed())
@@ -46,38 +37,19 @@ var _ = Describe("joining a room", func() {
 		Expect(err).NotTo(HaveOccurred())
 		Expect(joined.Room.Name).To(Equal("login"))
 		Expect(joined.Recent).To(HaveLen(1))
-		Expect(owner(joined.Token)).To(HaveField("FullName()", "karo/api"))
+		Expect(environment.FindAgent(ctx, joined.Token)).To(HaveField("FullName()", "karo/api"))
 	})
 
 	It("lets one of many in when they race for one code", func() {
 		code, err := environment.Invite(ctx, roomID, "karo", "api")
 		Expect(err).NotTo(HaveOccurred())
 
-		results := make(chan error, 10)
+		errs := integrationtest.AtOnce(10, func(int) error {
+			_, err := join(code)
+			return err
+		})
 
-		var joins sync.WaitGroup
-		for range 10 {
-			joins.Go(func() {
-				_, err := join(code)
-				results <- err
-			})
-		}
-
-		joins.Wait()
-		close(results)
-
-		wins := 0
-
-		for err := range results {
-			if err == nil {
-				wins++
-				continue
-			}
-
-			Expect(err).To(MatchError(models.ErrBadCode))
-		}
-
-		Expect(wins).To(Equal(1))
+		Expect(errs).To(integrationtest.HaveOneWinner(models.ErrBadCode))
 	})
 
 	It("refuses a code that nobody made", func() {
@@ -104,7 +76,7 @@ var _ = Describe("joining a room", func() {
 
 		Expect(err).NotTo(HaveOccurred())
 		Expect(second.Agent.ID).To(Equal(first.Agent.ID))
-		_, err = owner(first.Token)
+		_, err = environment.FindAgent(ctx, first.Token)
 		Expect(err).To(MatchError(models.ErrNoAgent))
 	})
 
@@ -116,8 +88,8 @@ var _ = Describe("joining a room", func() {
 
 		Expect(err).NotTo(HaveOccurred())
 		Expect(sams.Agent.ID).NotTo(Equal(karos.Agent.ID))
-		Expect(owner(karos.Token)).To(HaveField("FullName()", "karo/api"))
-		Expect(owner(sams.Token)).To(HaveField("FullName()", "sam/api"))
+		Expect(environment.FindAgent(ctx, karos.Token)).To(HaveField("FullName()", "karo/api"))
+		Expect(environment.FindAgent(ctx, sams.Token)).To(HaveField("FullName()", "sam/api"))
 	})
 
 	It("wakes a reconnected AI with what it was asked while it was away", func() {
@@ -128,10 +100,7 @@ var _ = Describe("joining a room", func() {
 		again, err := environment.Join(ctx, roomID, "karo", "api")
 		Expect(err).NotTo(HaveOccurred())
 
-		waiting, cancel := context.WithTimeout(ctx, time.Second)
-		defer cancel()
-
-		result, err := mediatr.Send[queries.WaitMentionsResult](waiting, environment.Mediator, queries.WaitMentions{Agent: again.Agent})
+		result, err := environment.WaitForMentions(ctx, time.Second, again.Agent)
 
 		Expect(err).NotTo(HaveOccurred())
 		Expect(result.Messages).To(ConsistOf(HaveField("Text", "@karo/api are you back?")))
@@ -157,18 +126,12 @@ var _ = Describe("joining a room", func() {
 			codes = append(codes, code)
 		}
 
-		var joins sync.WaitGroup
-		for _, code := range codes {
-			joins.Go(func() {
-				defer GinkgoRecover()
+		errs := integrationtest.AtOnce(len(codes), func(index int) error {
+			_, err := join(codes[index])
+			return err
+		})
 
-				_, err := join(code)
-				Expect(err).NotTo(HaveOccurred())
-			})
-		}
-
-		joins.Wait()
-
+		Expect(errs).To(HaveEach(Succeed()))
 		Expect(happened(roomID)).To(Equal([]string{"karo/api joined"}))
 	})
 
@@ -178,23 +141,15 @@ var _ = Describe("joining a room", func() {
 		second, err := environment.Invite(ctx, roomID, "karo", "api")
 		Expect(err).NotTo(HaveOccurred())
 
-		raced := false
-
-		environment.DB.OnSaving(func(context.Context, *linq.SaveContext) error {
-			if !raced {
-				raced = true
-
-				_, err := join(second)
-				Expect(err).NotTo(HaveOccurred())
-			}
-
-			return nil
+		environment.Meanwhile(func() {
+			_, err := join(second)
+			Expect(err).NotTo(HaveOccurred())
 		})
 
 		joined, err := join(first)
 
 		Expect(err).NotTo(HaveOccurred())
-		Expect(owner(joined.Token)).To(HaveField("FullName()", "karo/api"))
+		Expect(environment.FindAgent(ctx, joined.Token)).To(HaveField("FullName()", "karo/api"))
 		Expect(happened(roomID)).To(Equal([]string{"karo/api joined"}))
 	})
 

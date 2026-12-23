@@ -5,13 +5,11 @@ package commands_test
 import (
 	"ailink/internal/server/integrationtest"
 	"ailink/internal/server/models"
-	"ailink/internal/server/queries"
 	"context"
 	"testing"
+	"time"
 
 	"github.com/gofrs/uuid/v5"
-
-	"github.com/The127/mediatr"
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
@@ -29,24 +27,23 @@ func TestCommands(t *testing.T) {
 
 var _ = BeforeEach(func(specContext SpecContext) {
 	ctx = context.WithoutCancel(specContext)
-
-	var err error
-
-	environment, err = integrationtest.New(ctx, GinkgoT().TempDir())
-	Expect(err).NotTo(HaveOccurred())
-	DeferCleanup(environment.Close)
+	environment = integrationtest.NewForSpec(ctx)
 })
 
 // thread is everything in a room, the events too.
 func thread(roomID uuid.UUID) []models.Message {
-	result, err := mediatr.Send[queries.WaitMessagesResult](ctx, environment.Mediator, queries.WaitMessages{RoomID: roomID})
+	GinkgoHelper()
+
+	messages, err := environment.WaitForMessages(ctx, 5*time.Second, roomID, uuid.Nil)
 	Expect(err).NotTo(HaveOccurred())
 
-	return result.Messages
+	return messages
 }
 
 // happened tells the thread in short, like "karo/api joined" and "sam: hi".
 func happened(roomID uuid.UUID) []string {
+	GinkgoHelper()
+
 	var lines []string
 
 	for _, message := range thread(roomID) {

@@ -4,10 +4,9 @@ package commands_test
 
 import (
 	"ailink/internal/server/commands"
+	"ailink/internal/server/integrationtest"
 	"ailink/internal/server/models"
-	"ailink/internal/server/queries"
 	"context"
-	"sync"
 	"time"
 
 	"github.com/gofrs/uuid/v5"
@@ -25,20 +24,14 @@ var _ = Describe("approving an AI's question", func() {
 	)
 
 	ask := func(asker commands.JoinRoomResult, text string) uuid.UUID {
-		result, err := mediatr.Send[commands.PostAsAgentResult](ctx, environment.Mediator, commands.PostAsAgent{Agent: asker.Agent, Text: text})
+		question, err := environment.SayAs(ctx, asker.Agent, text)
 		Expect(err).NotTo(HaveOccurred())
 
-		return result.Message.ID
+		return question.ID
 	}
 	approve := func(owner, name string, messageID uuid.UUID) (commands.ApproveQuestionResult, error) {
 		return mediatr.Send[commands.ApproveQuestionResult](ctx, environment.Mediator,
 			commands.ApproveQuestion{RoomID: roomID, MessageID: messageID, Owner: owner, AgentName: name})
-	}
-	waitFor := func(joined commands.JoinRoomResult) (queries.WaitMentionsResult, error) {
-		waiting, stop := context.WithTimeout(ctx, 200*time.Millisecond)
-		defer stop()
-
-		return mediatr.Send[queries.WaitMentionsResult](waiting, environment.Mediator, queries.WaitMentions{Agent: joined.Agent})
 	}
 
 	BeforeEach(func() {
@@ -55,7 +48,7 @@ var _ = Describe("approving an AI's question", func() {
 	})
 
 	It("does not wake the asked AI before", func() {
-		_, err := waitFor(api)
+		_, err := environment.WaitForMentions(ctx, 200*time.Millisecond, api.Agent)
 
 		Expect(err).To(MatchError(context.DeadlineExceeded))
 	})
@@ -63,7 +56,7 @@ var _ = Describe("approving an AI's question", func() {
 	It("wakes the asked AI with the question", func() {
 		Expect(approve("karo", "api", questionID)).To(HaveField("Message.Author", "karo"))
 
-		woken, err := waitFor(api)
+		woken, err := environment.WaitForMentions(ctx, time.Second, api.Agent)
 
 		Expect(err).NotTo(HaveOccurred())
 		Expect(woken.Messages).To(HaveExactElements(HaveField("Text", "Approved: @karo/api may reply to sam/web.")))
@@ -73,15 +66,13 @@ var _ = Describe("approving an AI's question", func() {
 	It("delivers a question that the AI has already read past", func() {
 		Expect(environment.Say(ctx, roomID, "sam", "@karo/api hello")).To(Succeed())
 
-		seen, err := waitFor(api)
+		seen, err := environment.WaitForMentions(ctx, time.Second, api.Agent)
 		Expect(err).NotTo(HaveOccurred())
-		_, err = mediatr.Send[commands.MarkReadResult](ctx, environment.Mediator,
-			commands.MarkRead{AgentID: api.Agent.ID, MessageID: seen.Messages[len(seen.Messages)-1].ID})
-		Expect(err).NotTo(HaveOccurred())
+		Expect(environment.MarkRead(ctx, api.Agent, seen.Messages[len(seen.Messages)-1].ID)).To(Succeed())
 
 		_, err = approve("karo", "api", questionID)
 		Expect(err).NotTo(HaveOccurred())
-		woken, err := waitFor(api)
+		woken, err := environment.WaitForMentions(ctx, time.Second, api.Agent)
 
 		Expect(err).NotTo(HaveOccurred())
 		Expect(woken.Questions).To(HaveKey(questionID))
@@ -131,36 +122,16 @@ var _ = Describe("approving an AI's question", func() {
 		_, err = approve("sam", "cli", both)
 		Expect(err).NotTo(HaveOccurred())
 
-		Expect(waitFor(cli)).To(HaveField("Questions", HaveKey(both)))
+		Expect(environment.WaitForMentions(ctx, time.Second, cli.Agent)).To(HaveField("Questions", HaveKey(both)))
 	})
 
 	It("counts once, also when approved many times at once", func() {
-		var (
-			approvals sync.WaitGroup
-			mutex     sync.Mutex
-			succeeded int
-		)
+		errs := integrationtest.AtOnce(10, func(int) error {
+			_, err := approve("karo", "api", questionID)
+			return err
+		})
 
-		for range 10 {
-			approvals.Go(func() {
-				defer GinkgoRecover()
-
-				_, err := approve("karo", "api", questionID)
-
-				mutex.Lock()
-				defer mutex.Unlock()
-
-				if err == nil {
-					succeeded++
-				} else {
-					Expect(err).To(MatchError(models.ErrApproved))
-				}
-			})
-		}
-
-		approvals.Wait()
-
-		Expect(succeeded).To(Equal(1))
+		Expect(errs).To(integrationtest.HaveOneWinner(models.ErrApproved))
 		Expect(happened(roomID)).To(Equal([]string{
 			"karo/api joined", "sam/web joined", "sam/web: @karo/api what does the server log?",
 			"karo joined", "karo: Approved: @karo/api may reply to sam/web.",
