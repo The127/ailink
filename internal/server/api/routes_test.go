@@ -46,6 +46,7 @@ var (
 		"DELETE " + messagePath,
 		"POST " + messagePath + "/approvals",
 		"POST " + messagePath + "/ignored",
+		"POST " + messagePath + "/read",
 		"GET /api/questions",
 		"GET /api/mentions",
 		"POST " + roomPath + "/invites",
@@ -177,6 +178,8 @@ func TestAMistakeInARequestSaysWhereItIs(t *testing.T) {
 		{"POST " + badRoom + "/messages/x/approvals", userToken, `hello`, 400, "path.room"},
 		{"POST " + roomPath + "/messages/x/approvals", userToken, `hello`, 400, "path.message"},
 		{"POST " + messagePath + "/approvals", userToken, `hello`, 400, "body"},
+		{"POST " + badRoom + "/messages/x/read", userToken, ``, 422, "path.room"},
+		{"POST " + roomPath + "/messages/x/read", userToken, ``, 422, "path.message"},
 		{"POST " + badRoom + "/invites", userToken, `hello`, 400, "path.room"},
 		{"POST " + roomPath + "/invites", userToken, `hello`, 400, "body"},
 		{"POST " + roomPath + "/invites", userToken, `{"name":"a/b"}`, 422, "body.name"},
@@ -485,6 +488,48 @@ func TestWhoeverIsLoggedInDeletesWhatThePathNames(t *testing.T) {
 		RoomID:    uuid.Must(uuid.FromString("01a3f2c0-0000-7000-8000-000000000001")),
 		MessageID: uuid.Must(uuid.FromString("01a3f2c0-0000-7000-8000-000000000002")), DeletedBy: "karo",
 	}, got)
+}
+
+func TestWhatWasReadIsThatOfWhoeverIsLoggedIn(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	var (
+		moved  commands.MovePersonReadPosition
+		listed queries.ListRooms
+		read   queries.ReadHistory
+	)
+
+	mediator := mediatr.NewMediator()
+	mediatr.RegisterHandler(mediator, recordNothing)
+	mediatr.RegisterHandler(mediator, func(_ context.Context, command commands.MovePersonReadPosition) (commands.MovePersonReadPositionResult, error) {
+		moved = command
+		return commands.MovePersonReadPositionResult{}, nil
+	})
+	mediatr.RegisterHandler(mediator, func(_ context.Context, query queries.ListRooms) (queries.ListRoomsResult, error) {
+		listed = query
+		return queries.ListRoomsResult{Rooms: []models.RoomForPerson{{Unread: true}, {}}}, nil
+	})
+	mediatr.RegisterHandler(mediator, func(_ context.Context, query queries.ReadHistory) (queries.ReadHistoryResult, error) {
+		read = query
+		return queries.ReadHistoryResult{FirstUnreadID: &uuid.UUID{}}, nil
+	})
+
+	// act: the user is karo, whatever the body says
+	marked := send(mediator, "POST "+messagePath+"/read", userToken, `{"person":"sam","Person":"sam"}`)
+	rooms := send(mediator, "GET /api/rooms", userToken, ``)
+	history := send(mediator, "GET "+roomPath+"/history", userToken, ``)
+
+	// assert
+	assert.Equal(t, http.StatusNoContent, marked.Code)
+	assert.Equal(t, commands.MovePersonReadPosition{
+		RoomID:    uuid.Must(uuid.FromString("01a3f2c0-0000-7000-8000-000000000001")),
+		MessageID: uuid.Must(uuid.FromString("01a3f2c0-0000-7000-8000-000000000002")), Person: "karo",
+	}, moved)
+	assert.Equal(t, "karo", listed.Person)
+	assert.Equal(t, 1, strings.Count(rooms.Body.String(), `"unread":true`))
+	assert.Equal(t, "karo", read.Person)
+	assert.Contains(t, history.Body.String(), `"firstUnreadId":"00000000-0000-0000-0000-000000000000"`)
 }
 
 func TestTheNamesInABodyMayBeWrittenInAnyCase(t *testing.T) {

@@ -3,6 +3,8 @@ package queries
 import (
 	"ailink/internal/server/models"
 	"context"
+	"errors"
+	"fmt"
 
 	"github.com/gofrs/uuid/v5"
 
@@ -17,6 +19,8 @@ const historyPage = 100
 type ReadHistory struct {
 	RoomID uuid.UUID
 	Before uuid.UUID
+	// Person is who reads.
+	Person string
 }
 
 // ReadHistoryResult holds the messages, the oldest first.
@@ -24,6 +28,10 @@ type ReadHistoryResult struct {
 	Messages []models.Message
 	// HasOlder says whether the room has messages before these.
 	HasOlder bool
+	// FirstUnreadID is the oldest message that counts as unread for the person, or
+	// nil if they have read everything. It can be older than Messages. Only the
+	// newest part has it.
+	FirstUnreadID *uuid.UUID
 }
 
 // ReadHistoryHandler handles ReadHistory.
@@ -59,9 +67,55 @@ func (handler *ReadHistoryHandler) Handle(ctx context.Context, query ReadHistory
 		return ReadHistoryResult{}, err
 	}
 
+	result := ReadHistoryResult{Messages: messages}
 	if len(messages) > historyPage {
-		return ReadHistoryResult{Messages: messages[1:], HasOlder: true}, nil
+		result = ReadHistoryResult{Messages: messages[1:], HasOlder: true}
 	}
 
-	return ReadHistoryResult{Messages: messages}, nil
+	if query.Before.IsNil() {
+		// It comes after the messages. The other way round, a message that is saved in
+		// between would be one of them and not be known as unread.
+		result.FirstUnreadID, err = firstUnread(ctx, handler.db, query.RoomID, query.Person)
+	}
+
+	return result, err
+}
+
+func firstUnread(ctx context.Context, db *linq.DB, roomID uuid.UUID, person string) (*uuid.UUID, error) {
+	lastReadPosition, err := lastReadPositionOf(ctx, db, roomID, person)
+	if err != nil {
+		return nil, err
+	}
+
+	message, err := unreadAfter(db, roomID, person, lastReadPosition).First(ctx)
+	if errors.Is(err, linq.ErrNotFound) {
+		// The person has read everything.
+		return nil, nil
+	}
+
+	if err != nil {
+		return nil, fmt.Errorf("reading the first unread message: %w", err)
+	}
+
+	return &message.ID, nil
+}
+
+// unreadAfter is what counts as unread after a position, the oldest first.
+func unreadAfter(db *linq.DB, roomID uuid.UUID, person string, position int) linq.Query[models.Message] {
+	return db.Source[models.Message]().
+		Where(func(message models.Message) bool { return message.RoomID == roomID && message.Position > position }).
+		Where(models.CountsAsUnread(person)).
+		OrderBy(func(message models.Message) any { return message.Position })
+}
+
+// lastReadPositionOf is 0 for someone who has read nothing in the room.
+func lastReadPositionOf(ctx context.Context, db *linq.DB, roomID uuid.UUID, person string) (int, error) {
+	readPosition, err := db.NewSession().Source[models.PersonReadPosition]().AsNoTracking().
+		Where(func(stored models.PersonReadPosition) bool { return stored.RoomID == roomID && stored.Person == person }).
+		First(ctx)
+	if err != nil && !errors.Is(err, linq.ErrNotFound) {
+		return 0, fmt.Errorf("reading the read position: %w", err)
+	}
+
+	return readPosition.LastReadPosition, nil
 }

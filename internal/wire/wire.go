@@ -16,6 +16,9 @@ type Room struct {
 	// ClosedBy and ClosedAt are only set while the room is closed.
 	ClosedBy *string    `json:"closedBy,omitempty"`
 	ClosedAt *time.Time `json:"closedAt,omitempty"`
+	// Unread says that others wrote something that the caller hasn't read. Only
+	// the list of rooms says it.
+	Unread bool `json:"unread,omitempty"`
 }
 
 // Message is one entry in a room's thread.
@@ -47,6 +50,9 @@ type History struct {
 	Messages []Message `json:"messages"`
 	// HasOlder says whether the room has messages before these.
 	HasOlder bool `json:"hasOlder"`
+	// FirstUnreadID is the oldest message of others that the caller hasn't read. It
+	// can be older than these messages. Only the newest part of the thread has it.
+	FirstUnreadID *uuid.UUID `json:"firstUnreadId,omitempty"`
 }
 
 // EarlierMessages is a part of a room's thread, as far as an AI may see it.
