@@ -16,6 +16,13 @@ type readMentionsInput struct {
 	AfterMessage
 }
 
+type readEarlierMessagesInput struct {
+	AsAgent
+
+	// Before is required, because the newest messages may hold what the AI hasn't read yet.
+	Before uuid.UUID `query:"before" required:"true" doc:"The firstMessageId of the last answer, or the one from joining."`
+}
+
 type postAsAgentInput struct {
 	AsAgent
 	WithBody[wire.PostMessage]
@@ -35,6 +42,8 @@ func (apiServer server) joinRoom(ctx context.Context, input *WithBody[wire.JoinR
 		Owner:  result.Agent.Owner,
 		Room:   toWireRoom(result.Room),
 		Recent: toWireList(result.Recent, toWireMessage),
+
+		FirstMessageID: result.FirstMessageID,
 	}, nil
 }
 
@@ -53,6 +62,23 @@ func (apiServer server) readMentions(ctx context.Context, input *readMentionsInp
 	}
 
 	return withQuestions(toWireList(result.Messages, toWireMessage), result.Questions), nil
+}
+
+// readEarlierMessages doesn't mark anything as read, so the AI still gets what
+// it hasn't read from readMentions.
+func (apiServer server) readEarlierMessages(ctx context.Context, input *readEarlierMessagesInput) (wire.EarlierMessages, error) {
+	query := queries.ReadEarlier{SessionID: input.Agent.SessionID, Before: input.Before}
+
+	result, err := mediatr.Send[queries.ReadEarlierResult](ctx, apiServer.config.Mediator, query)
+	if err != nil {
+		return wire.EarlierMessages{}, err
+	}
+
+	return wire.EarlierMessages{
+		Messages:       withQuestions(toWireList(result.Messages, toWireMessage), result.Questions),
+		HasOlder:       result.HasOlder,
+		FirstMessageID: result.FirstMessageID,
+	}, nil
 }
 
 func (apiServer server) postAsAgent(ctx context.Context, input *postAsAgentInput) (wire.Message, error) {

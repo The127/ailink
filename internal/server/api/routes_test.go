@@ -60,6 +60,7 @@ var (
 	}
 	agentRoutes = []string{
 		"GET /api/agent/messages",
+		"GET /api/agent/history",
 		"POST /api/agent/messages",
 		"GET /api/agent/settings",
 	}
@@ -194,6 +195,8 @@ func TestAMistakeInARequestSaysWhereItIs(t *testing.T) {
 		{"GET /api/mentions?after=1", userToken, ``, 422, "query.after"},
 		{"POST /api/join", "", `hello`, 400, "body"},
 		{"GET /api/agent/messages?after=1", agentToken, ``, 422, "query.after"},
+		{"GET /api/agent/history", agentToken, ``, 422, "query.before"},
+		{"GET /api/agent/history?before=1", agentToken, ``, 422, "query.before"},
 		{"POST /api/agent/messages", agentToken, `hello`, 400, "body"},
 		{"POST /api/agent/messages", agentToken, `{"text":""}`, 422, "body.text"},
 	} {
@@ -241,6 +244,7 @@ func TestAnAnswerIsJSONThatNobodyKeeps(t *testing.T) {
 		{"GET " + roomPath + "/history", userToken, mediatorAnswering[queries.ReadHistory](queries.ReadHistoryResult{}, nil), `{"messages":[],"hasOlder":false}`},
 		{"GET /api/mentions", userToken, mediatorAnswering[queries.ListMentions](queries.ListMentionsResult{Mentions: []models.Mention{{Author: "sam", RoomName: "login", Text: "@karo the password is hunter2"}}}, nil), `{"lastMessageId":"00000000-0000-0000-0000-000000000000","mentions":[{"roomId":"00000000-0000-0000-0000-000000000000","roomName":"login","messageId":"00000000-0000-0000-0000-000000000000","author":"sam"}]}`},
 		{"GET /api/agent/messages", agentToken, mediatorAnswering[queries.WaitMentions](queries.WaitMentionsResult{}, nil), `[]`},
+		{"GET /api/agent/history?before=" + uuid.Nil.String(), agentToken, mediatorAnswering[queries.ReadEarlier](queries.ReadEarlierResult{HasOlder: true}, nil), `{"messages":[],"hasOlder":true,"firstMessageId":"00000000-0000-0000-0000-000000000000"}`},
 	} {
 		// act
 		response := send(test.mediator, test.route, test.token, ``)
@@ -278,6 +282,32 @@ func TestAnAIWaitsForMentionsInItsOwnRoom(t *testing.T) {
 
 	// assert
 	assert.Equal(t, queries.WaitMentions{SessionID: agent.SessionID, RoomID: agent.RoomID}, waited)
+}
+
+func TestAnAIReadsBackWithItsOwnSessionAndMarksNothingAsRead(t *testing.T) {
+	t.Parallel()
+
+	// arrange: nothing handles MarkRead, so marking something as read fails with a 500
+	agent := models.Agent{RoomID: uuid.Must(uuid.NewV4()), SessionID: uuid.Must(uuid.NewV4())}
+	before := uuid.Must(uuid.NewV4())
+
+	var asked queries.ReadEarlier
+
+	mediator := mediatr.NewMediator()
+	mediatr.RegisterHandler(mediator, func(context.Context, queries.FindAgent) (queries.FindAgentResult, error) {
+		return queries.FindAgentResult{Agent: agent}, nil
+	})
+	mediatr.RegisterHandler(mediator, func(_ context.Context, query queries.ReadEarlier) (queries.ReadEarlierResult, error) {
+		asked = query
+		return queries.ReadEarlierResult{}, nil
+	})
+
+	// act
+	response := send(mediator, "GET /api/agent/history?before="+before.String(), agentToken, ``)
+
+	// assert
+	assert.Equal(t, http.StatusOK, response.Code)
+	assert.Equal(t, queries.ReadEarlier{SessionID: agent.SessionID, Before: before}, asked)
 }
 
 // A program can be newer than the server and send more than it knows.
@@ -568,6 +598,23 @@ func TestAnApprovedQuestionStandsNextToItsApproval(t *testing.T) {
 
 	// act
 	response := send(mediator, "GET /api/agent/messages", agentToken, ``)
+
+	// assert
+	assert.Contains(t, response.Body.String(), `"question":{"from":"sam/web","text":"why?"}`)
+}
+
+func TestAnApprovedQuestionStandsNextToItsApprovalWhenReadingBack(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	questionID, fullName := uuid.Must(uuid.FromString("01a3f2c0-0000-7000-8000-000000000004")), "karo/api"
+	mediator := mediatorAnswering[queries.ReadEarlier](queries.ReadEarlierResult{
+		Messages:  []models.Message{{Author: "karo", Approves: &questionID, ApprovesFor: &fullName}},
+		Questions: map[uuid.UUID]models.Message{questionID: {Author: "sam/web", Text: "why?"}},
+	}, nil)
+
+	// act
+	response := send(mediator, "GET /api/agent/history?before="+questionID.String(), agentToken, ``)
 
 	// assert
 	assert.Contains(t, response.Body.String(), `"question":{"from":"sam/web","text":"why?"}`)

@@ -131,12 +131,20 @@ func (message Message) ApprovesForAnother(name string) bool {
 	return message.ApprovesFor != nil && *message.ApprovesFor != name
 }
 
-// VisibleTo drops events and deletions, which nobody said, what was deleted, the
-// AI's own messages, approvals for other AIs and what waits for its owner's
-// approval.
+// VisibleTo is what the AI may see of the thread, without its own messages, which
+// are nothing new to it.
 func VisibleTo(agent Agent, thread []Message) []Message {
+	return slices.DeleteFunc(ConversationOf(agent, thread), func(message Message) bool {
+		return message.Author == agent.FullName()
+	})
+}
+
+// ConversationOf is everything that the AI may see of the thread, with its own
+// messages. It drops events and deletions, which nobody said, what was deleted,
+// approvals for other AIs and what waits for its owner's approval.
+func ConversationOf(agent Agent, thread []Message) []Message {
 	return slices.DeleteFunc(slices.Clone(thread), func(message Message) bool {
-		return message.Event != nil || message.Deleted || message.Deletes != nil || message.Author == agent.FullName() ||
+		return message.Event != nil || message.Deleted || message.Deletes != nil ||
 			message.ApprovesForAnother(agent.FullName()) || message.Asks(agent.FullName())
 	})
 }

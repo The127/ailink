@@ -70,6 +70,13 @@ func (client roomClient) ownerSettings(ctx context.Context) (wire.OwnerSettings,
 	return settings, client.call(ctx, "/api/agent/settings", nil, &settings)
 }
 
+// earlierMessages is what the AI may see before the message with that ID.
+func (client roomClient) earlierMessages(ctx context.Context, before uuid.UUID) (wire.EarlierMessages, error) {
+	var earlier wire.EarlierMessages
+
+	return earlier, client.call(ctx, "/api/agent/history?before="+before.String(), nil, &earlier)
+}
+
 // call sends a POST if there is a body, and a GET otherwise.
 func (client roomClient) call(ctx context.Context, path string, body, into any) error {
 	method, payload := http.MethodGet, io.Reader(nil)

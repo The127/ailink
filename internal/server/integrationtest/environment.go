@@ -263,6 +263,12 @@ func (environment *Environment) ReadHistory(ctx context.Context, roomID, beforeI
 	return mediatr.Send[queries.ReadHistoryResult](ctx, environment.Mediator, queries.ReadHistory{RoomID: roomID, Before: beforeID})
 }
 
+// ReadEarlier returns what the AI may see before the message with the ID
+// beforeID. The session that the AI has in agent asks.
+func (environment *Environment) ReadEarlier(ctx context.Context, agent models.Agent, beforeID uuid.UUID) (queries.ReadEarlierResult, error) {
+	return mediatr.Send[queries.ReadEarlierResult](ctx, environment.Mediator, queries.ReadEarlier{SessionID: agent.SessionID, Before: beforeID})
+}
+
 // WaitForMentions waits for at most limit until a person mentions
 // the AI. The session that the AI has in agent waits.
 func (environment *Environment) WaitForMentions(ctx context.Context, limit time.Duration, agent models.Agent) (queries.WaitMentionsResult, error) {

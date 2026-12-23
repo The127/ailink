@@ -97,6 +97,7 @@ func (apiServer server) addRoutes(router chi.Router) huma.API {
 
 	agents := authenticatedBy(anyone, agentCaller, authenticateAgent(anyone, apiServer.config.Mediator))
 	handle(agents, "readMentions", "GET /api/agent/messages", apiServer.readMentions)
+	handle(agents, "readEarlierMessages", "GET /api/agent/history", apiServer.readEarlierMessages)
 	handle(agents, "postAsAgent", "POST /api/agent/messages", apiServer.postAsAgent)
 	handle(agents, "getOwnerSettings", "GET /api/agent/settings", apiServer.getOwnerSettings)
 

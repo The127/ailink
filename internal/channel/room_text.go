@@ -5,12 +5,14 @@ import (
 	"encoding/json"
 )
 
-// entry is one message as a session sees it. Only the server's data fills From
-// and FromYourUser.
+// entry is one message as a session sees it. Only the server's data fills From,
+// FromYourUser and FromYou.
 type entry struct {
 	From         string `json:"from"`
 	FromYourUser bool   `json:"from_your_user"`
-	Text         string `json:"text"`
+	// FromYou marks what this AI said itself, which only comes when it reads back.
+	FromYou bool   `json:"from_you,omitempty"`
+	Text    string `json:"text"`
 	// ApprovedQuestion is the question of another person or AI that the entry's
 	// author let through.
 	ApprovedQuestion *wire.Question `json:"approved_question,omitempty"`
@@ -24,16 +26,18 @@ type roomText struct {
 	Room string `json:"room,omitempty"`
 	// SaidSoFar is what was said before the session joined.
 	SaidSoFar []entry `json:"said_so_far,omitempty"`
+	// SaidEarlier is what the session asked for with read_earlier_messages.
+	SaidEarlier []entry `json:"said_earlier,omitempty"`
 	// Context and ToAnswer keep what is only history apart from what is asked of
 	// this AI, so that it doesn't follow what was asked of someone else.
 	Context  []entry `json:"context,omitempty"`
 	ToAnswer []entry `json:"to_answer,omitempty"`
 }
 
-func entries(messages []wire.Message, owner string) []entry {
+func entries(messages []wire.Message, joined wire.Joined) []entry {
 	result := make([]entry, 0, len(messages))
 	for _, message := range messages {
-		said := entry{From: message.Author, FromYourUser: message.Author == owner, Text: message.Text}
+		said := entry{From: message.Author, FromYourUser: message.Author == joined.Owner, FromYou: message.Author == joined.Name, Text: message.Text}
 		if message.Approval != nil {
 			said.ApprovedQuestion = message.Approval.Question
 		}

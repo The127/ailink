@@ -48,6 +48,14 @@ func ServeCodex(ctx context.Context, transport mcp.Transport, version, baseURL, 
 
 		return s.postMessage(ctx, r, in)
 	})
+	mcp.AddTool(server, readEarlierMessagesTool, func(ctx context.Context, r *mcp.CallToolRequest, in readEarlierMessagesInput) (*mcp.CallToolResult, any, error) {
+		s := lookup(r)
+		if s == nil {
+			return nil, nil, errThread
+		}
+
+		return s.readEarlierMessages(ctx, r, in)
+	})
 	mcp.AddTool(server, &mcp.Tool{Name: "read_mentions", Description: "Read pending ailink messages for this conversation."}, func(_ context.Context, r *mcp.CallToolRequest, _ struct{}) (*mcp.CallToolResult, any, error) {
 		s := lookup(r)
 		if s == nil {

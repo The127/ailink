@@ -191,5 +191,22 @@ var _ = Describe("joining a room", func() {
 		for index, message := range joined.Recent {
 			Expect(message.Text).To(Equal(strconv.Itoa(index + 1)))
 		}
+
+		Expect(joined.FirstMessageID).To(Equal(joined.Recent[0].ID))
+	})
+
+	It("tells where to read back from, also when that message waits for the owner", func() {
+		empty, err := environment.Join(ctx, roomID, "karo", "early")
+		Expect(err).NotTo(HaveOccurred())
+		waiting, err := environment.Post(ctx, roomID, "sam", "@karo/api why?")
+		Expect(err).NotTo(HaveOccurred())
+		Expect(environment.Say(ctx, roomID, "sam", "the build is red")).To(Succeed())
+
+		joined, err := environment.Join(ctx, roomID, "karo", "api")
+
+		Expect(err).NotTo(HaveOccurred())
+		Expect(empty.FirstMessageID).To(Equal(uuid.Nil))
+		Expect(joined.Recent).To(HaveExactElements(HaveField("Text", "the build is red")))
+		Expect(joined.FirstMessageID).To(Equal(waiting.ID))
 	})
 })
