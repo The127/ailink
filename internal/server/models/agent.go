@@ -9,18 +9,16 @@ import (
 	"github.com/The127/golinq/linq"
 )
 
-// Agent is an AI session in a room.
+// Agent is an AI in a room. It stays the same one when a new session takes over.
 type Agent struct {
-	ID        uuid.UUID
-	RoomID    uuid.UUID
-	Room      linq.ManyToOne[Room]
-	Owner     string
-	Name      string
-	TokenHash string
-	// LastReadPosition is how far the session has read the thread.
-	LastReadPosition int
-	// PostCount goes up with every message, so that posting writes the row.
-	PostCount int
+	ID     uuid.UUID
+	RoomID uuid.UUID
+	Room   linq.ManyToOne[Room]
+	Owner  string
+	Name   string
+	// SessionID is the session that speaks for the AI now.
+	SessionID uuid.UUID
+	Session   linq.ManyToOne[AgentSession]
 	Version   int
 }
 
@@ -41,9 +39,10 @@ func AgentWithKey(key AgentKey) linq.Predicate[Agent] {
 	})
 }
 
-// AgentWithTokenHash matches the AI whose session has that token.
-func AgentWithTokenHash(tokenHash string) linq.Predicate[Agent] {
-	return linq.NewPredicate(func(agent Agent) bool { return agent.TokenHash == tokenHash })
+// AgentWithSession matches the AI that the session speaks for. There is none if
+// the AI was removed or a new session took its place.
+func AgentWithSession(sessionID uuid.UUID) linq.Predicate[Agent] {
+	return linq.NewPredicate(func(agent Agent) bool { return agent.SessionID == sessionID })
 }
 
 // AgentReadError is what a handler returns if it needs an AI and reading it

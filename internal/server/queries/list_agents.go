@@ -54,7 +54,7 @@ func (handler *ListAgentsHandler) Handle(ctx context.Context, query ListAgents) 
 
 	present := make([]Presence, 0, len(agents))
 	for _, agent := range agents {
-		present = append(present, Presence{Agent: agent, Connected: handler.hub.Connected(agent.ID)})
+		present = append(present, Presence{Agent: agent, Connected: handler.hub.Connected(agent.SessionID)})
 	}
 
 	return ListAgentsResult{Agents: present}, nil

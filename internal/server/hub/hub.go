@@ -1,8 +1,9 @@
 // Package hub tells waiting requests that something changed, and remembers which
-// AIs are listening. It holds nothing that has to survive a restart.
+// sessions are listening. It holds nothing that has to survive a restart.
 package hub
 
 import (
+	"maps"
 	"sync"
 	"time"
 
@@ -11,7 +12,7 @@ import (
 	"github.com/The127/go-clock"
 )
 
-// connectedFor is how long after its last wait an AI counts as connected. It is
+// connectedFor is how long after its last wait a session counts as connected. It is
 // a little longer than a long poll.
 const connectedFor = 40 * time.Second
 
@@ -47,20 +48,25 @@ func (hub *Hub) Announce() {
 	hub.changed = make(chan struct{})
 }
 
-// Heard notes that the AI is listening now.
-func (hub *Hub) Heard(agentID uuid.UUID) {
+// Heard notes that the session is listening now.
+func (hub *Hub) Heard(sessionID uuid.UUID) {
 	hub.mutex.Lock()
 	defer hub.mutex.Unlock()
 
-	hub.lastHeard[agentID] = hub.clock.Now()
+	now := hub.clock.Now()
+	// Every reconnect brings a new session, so the old ones would pile up.
+	maps.DeleteFunc(hub.lastHeard, func(_ uuid.UUID, heard time.Time) bool { return !isRecent(heard, now) })
+	hub.lastHeard[sessionID] = now
 }
 
-// Connected reports whether the AI listened recently.
-func (hub *Hub) Connected(agentID uuid.UUID) bool {
+// Connected reports whether the session listened recently.
+func (hub *Hub) Connected(sessionID uuid.UUID) bool {
 	hub.mutex.Lock()
 	defer hub.mutex.Unlock()
 
-	heard, found := hub.lastHeard[agentID]
+	heard, found := hub.lastHeard[sessionID]
 
-	return found && hub.clock.Now().Sub(heard) < connectedFor
+	return found && isRecent(heard, hub.clock.Now())
 }
+
+func isRecent(heard, now time.Time) bool { return now.Sub(heard) < connectedFor }

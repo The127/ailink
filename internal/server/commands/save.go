@@ -13,16 +13,21 @@ import (
 // the rows as they are now. Each such conflict means that another save got
 // through, so the tries can't block each other for ever.
 //
-// An error of change passes through as it is. If the save itself fails, the
+// An error of change passes through as it is, unless it is a conflict too. If the save itself fails, the
 // error starts with action, like "removing the AI".
 func saveWithRetry(ctx context.Context, db *linq.DB, action string, change func(session *linq.Session) error) error {
 	for {
 		session := db.NewSession()
-		if err := change(session); err != nil {
+
+		err := change(session)
+		if err != nil && !errors.Is(err, linq.ErrConcurrencyConflict) {
 			return err
 		}
 
-		err := session.SaveChanges(ctx)
+		if err == nil {
+			err = session.SaveChanges(ctx)
+		}
+
 		if err == nil {
 			return nil
 		}

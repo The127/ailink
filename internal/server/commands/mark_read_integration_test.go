@@ -43,7 +43,7 @@ var _ = Describe("marking as read", func() {
 		// The newest may have been the last by chance, so this one comes after it for sure.
 		Expect(environment.MarkRead(ctx, joined.Agent, oldest.ID)).To(Succeed())
 
-		Expect(environment.FindAgent(ctx, joined.Token)).To(HaveField("LastReadPosition", newest.Position))
+		Expect(environment.FindAgent(ctx, joined.Token)).To(HaveField("Session.Row.LastReadPosition", newest.Position))
 	})
 
 	When("a new session takes the AI's place", func() {
@@ -70,7 +70,7 @@ var _ = Describe("marking as read", func() {
 
 			Expect(environment.MarkRead(ctx, joined.Agent, questionID)).To(Succeed())
 
-			Expect(environment.FindAgent(ctx, replacement.Token)).To(HaveField("LastReadPosition", joined.Agent.LastReadPosition))
+			Expect(environment.FindAgent(ctx, replacement.Token)).To(HaveField("Session.Row.LastReadPosition", joined.Agent.Session.Row.LastReadPosition))
 		})
 
 		It("ignores the old session also when it is replaced while it marks", func() {
@@ -80,7 +80,7 @@ var _ = Describe("marking as read", func() {
 
 			Expect(environment.MarkRead(ctx, joined.Agent, questionID)).To(Succeed())
 
-			Expect(environment.FindAgent(ctx, replacement.Token)).To(HaveField("LastReadPosition", joined.Agent.LastReadPosition))
+			Expect(environment.FindAgent(ctx, replacement.Token)).To(HaveField("Session.Row.LastReadPosition", joined.Agent.Session.Row.LastReadPosition))
 		})
 
 		It("still delivers the question that the old session marked", func() {

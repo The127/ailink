@@ -5,7 +5,7 @@ go 1.27.5
 require (
 	github.com/The127/go-clock v1.0.0
 	github.com/The127/go-random v1.0.0
-	github.com/The127/golinq v0.4.0
+	github.com/The127/golinq v0.5.0
 	github.com/The127/mediatr v0.0.0-20260429175653-0d3222bf1354
 	github.com/coreos/go-oidc/v3 v3.22.0
 	github.com/gofrs/uuid/v5 v5.5.1

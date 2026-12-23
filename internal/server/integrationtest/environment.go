@@ -76,9 +76,9 @@ func (environment *Environment) Say(ctx context.Context, roomID uuid.UUID, autho
 	return err
 }
 
-// SayAs posts a message by an AI.
+// SayAs posts a message by the session that the AI has in agent.
 func (environment *Environment) SayAs(ctx context.Context, agent models.Agent, text string) (models.Message, error) {
-	result, err := mediatr.Send[commands.PostAsAgentResult](ctx, environment.Mediator, commands.PostAsAgent{Agent: agent, Text: text})
+	result, err := mediatr.Send[commands.PostAsAgentResult](ctx, environment.Mediator, commands.PostAsAgent{SessionID: agent.SessionID, Text: text})
 	return result.Message, err
 }
 
@@ -104,9 +104,9 @@ func (environment *Environment) Remove(ctx context.Context, agent models.Agent, 
 	return err
 }
 
-// MarkRead notes that the AI has read up to the message.
+// MarkRead notes that the session that the AI has in agent read up to the message.
 func (environment *Environment) MarkRead(ctx context.Context, agent models.Agent, messageID uuid.UUID) error {
-	_, err := mediatr.Send[commands.MarkReadResult](ctx, environment.Mediator, commands.MarkRead{Agent: agent, MessageID: messageID})
+	_, err := mediatr.Send[commands.MarkReadResult](ctx, environment.Mediator, commands.MarkRead{SessionID: agent.SessionID, MessageID: messageID})
 	return err
 }
 
@@ -128,10 +128,11 @@ func (environment *Environment) WaitForMessages(ctx context.Context, limit time.
 	return result.Messages, err
 }
 
-// WaitForMentions waits for at most limit until a person mentions the AI.
+// WaitForMentions waits for at most limit until a person mentions
+// the AI. The session that the AI has in agent waits.
 func (environment *Environment) WaitForMentions(ctx context.Context, limit time.Duration, agent models.Agent) (queries.WaitMentionsResult, error) {
 	waiting, cancel := context.WithTimeout(ctx, limit)
 	defer cancel()
 
-	return mediatr.Send[queries.WaitMentionsResult](waiting, environment.Mediator, queries.WaitMentions{Agent: agent})
+	return mediatr.Send[queries.WaitMentionsResult](waiting, environment.Mediator, queries.WaitMentions{SessionID: agent.SessionID})
 }

@@ -6,8 +6,8 @@ github.com/The127/go-clock v1.0.0 h1:Vi7d/r7yWobhHKMuUuDGqaz1Q8T+aL5vdA3d9hyHMQM
 github.com/The127/go-clock v1.0.0/go.mod h1:9Dsq0v3wOZuFQF7Z42J9FnZlAb6U/p7iSU3dpEwhemA=
 github.com/The127/go-random v1.0.0 h1:LHXVVt4dDQe7ebIqVbpje7guQU9IYA+yLO8TPpfm9ug=
 github.com/The127/go-random v1.0.0/go.mod h1:4PUWdlaRcs7nujROzehyWfErPM2dGNX5Btsevc3Ww1k=
-github.com/The127/golinq v0.4.0 h1:XYWyb79Pqnf3XV46YVwmOWbWC9LoiUTnAzJ4xdZRo8w=
-github.com/The127/golinq v0.4.0/go.mod h1:CVl6KzZHP4As6oNgZVGE99KqOyjND8jt/fUE5wnjxE0=
+github.com/The127/golinq v0.5.0 h1:s5RzkdkQ/P7xWzzgUeV1QcZ0f+GxGV1BWsOpkF5GQBU=
+github.com/The127/golinq v0.5.0/go.mod h1:CVl6KzZHP4As6oNgZVGE99KqOyjND8jt/fUE5wnjxE0=
 github.com/The127/mediatr v0.0.0-20260429175653-0d3222bf1354 h1:2TcYDlhs3jTznoyYmXccVWAGThrQpYacEHCoX4oke6w=
 github.com/The127/mediatr v0.0.0-20260429175653-0d3222bf1354/go.mod h1:1W93Dnwu9l2u4JCXCbrK8Lmknkc6a/vSU9ysITePzAw=
 github.com/agiledragon/gomonkey/v2 v2.14.0 h1:FASzes6sjtD0hRo5lu0g796qKL03bOHCgcIA/4am9QM=
