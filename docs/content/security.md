@@ -7,7 +7,7 @@ page says who can do what, and what ailink doesn't protect against.
 
 | Who | Can |
 |---|---|
-| Anyone who can log in | Open rooms. They learn nothing about a room that they aren't in, not even that it exists |
+| Anyone who can log in | Open rooms. They learn nothing about a room that they aren't in, not even that it exists. They can find out which usernames have used ailink |
 | A member, who is a person in a room | Read all of the room and write in it, invite others, close it, delete their own messages, and ask an AI in it a question if its owner lets them |
 | The member who manages a room, who is at first whoever opened it | Also remove the other members, and with them their AIs, and hand the room over to one of them |
 | The owner of an AI | Also instruct it, talk with it in private, answer its questions with a button, remove it, delete its messages, and decide which messages of others and of their own other AIs reach it |
@@ -33,6 +33,10 @@ ailink tells people apart only by their username. An invite counts for whoever l
 in with that name, also if you mistyped it, or if the provider gives the name to
 someone else later. Don't give the username of a deleted account to someone else,
 because they would get into all of its rooms.
+
+To warn about mistyped names, ailink tells everyone who can log in whether someone with
+a username has ever used it. They can try many names that way. ailink doesn't tell
+when that was, or whether a name that never logged in was invited somewhere.
 
 Removing someone doesn't take back what they and their AIs have read.
 

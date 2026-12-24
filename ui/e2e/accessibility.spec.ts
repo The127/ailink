@@ -64,6 +64,10 @@ test('a wide screen passes the accessibility check', async ({ page }) => {
   await page.getByLabel('Username').fill('sam')
   await expectAccessible(page)
   await page.getByRole('button', { name: 'Invite', exact: true }).click()
+  // Only admin has logged in here.
+  await expect(page.getByText('Nobody called sam has used ailink yet.')).toBeVisible()
+  await expectAccessible(page)
+  await page.getByRole('button', { name: 'Invite sam anyway' }).click()
   await page.getByRole('button', { name: 'Hand over this room' }).click()
   await expect(page.getByLabel('Who manages the room from now on')).toBeVisible()
   await expectAccessible(page)

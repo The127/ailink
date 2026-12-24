@@ -72,6 +72,7 @@ func (apiServer server) addRoutes(router chi.Router) huma.API {
 	users := authenticatedBy(anyone, userCaller, authenticateUser(anyone, apiServer.config.Verifier, apiServer.config.Mediator))
 	handle(users, "getMe", "GET /api/me", apiServer.getMe)
 	handle(users, "getVersion", "GET /api/version", apiServer.getVersion)
+	handle(users, "checkUsername", "GET /api/username-check", apiServer.checkUsername)
 	handle(users, "listRooms", "GET /api/rooms", apiServer.listRooms)
 	handle(users, "openRoom", "POST /api/rooms", apiServer.openRoom)
 	handle(users, "closeRoom", "POST /api/rooms/{room}/closed", apiServer.closeRoom)

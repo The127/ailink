@@ -42,6 +42,7 @@ var (
 	userRoutes = []string{
 		"GET /api/me",
 		"GET /api/version",
+		"GET /api/username-check?username=sam",
 		"GET /api/rooms",
 		"POST /api/rooms",
 		"POST " + roomPath + "/closed",

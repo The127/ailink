@@ -10,12 +10,18 @@ export function useMembers(roomId: string) {
   return useQuery({ queryKey: membersKey(roomId), queryFn: () => api.members(roomId), refetchInterval: 5000 })
 }
 
-export function useInvitePerson(roomId: Ref<string>, onInvited: () => void) {
+// Unless told to invite them anyway, it first looks whether anyone with that name has
+// used ailink. If not, it invites nobody and calls onUnknown.
+export function useInvitePerson(roomId: Ref<string>, onInvited: () => void, onUnknown: (username: string) => void) {
   const api = useApi()
   const queries = useQueryClient()
   return useMutation({
-    mutationFn: (username: string) => api.invitePerson(roomId.value, username),
-    onSuccess: onInvited,
+    mutationFn: async ({ username, anyway }: { username: string; anyway: boolean }) => {
+      if (!anyway && !(await api.checkUsername(username)).hasUsedAilink) return false
+      await api.invitePerson(roomId.value, username)
+      return true
+    },
+    onSuccess: (invited, { username }) => (invited ? onInvited() : onUnknown(username)),
     onSettled: () => queries.invalidateQueries({ queryKey: membersKey(roomId.value) }),
   })
 }
