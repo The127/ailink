@@ -35,6 +35,7 @@ var bodies = map[string]string{
 	"ignoreQuestion":        `{"agent":"api"}`,
 	"inviteAgent":           `{"name":"cli"}`,
 	"saveRoomSettings":      `{"otherPeople":"answer-everyone"}`,
+	"postPrivateMessage":    `{"text":"let me in"}`,
 	"saveRoomOwnAgentsTalk": `{"allowed":true}`,
 }
 

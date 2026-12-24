@@ -10,6 +10,7 @@ export type Agent = {
     id: string;
     name: string;
     owner: string;
+    privateNews?: boolean;
 };
 
 export type Answer = {
@@ -122,6 +123,7 @@ export type Joined = {
     firstMessageId: string;
     name: string;
     owner: string;
+    privateRecent?: Array<PrivateMessage>;
     recent: Array<Message>;
     room: Room;
     token: string;
@@ -193,6 +195,22 @@ export type PostAsAgent = {
 export type PostAsPerson = {
     images?: Array<NewImage>;
     replyTo?: string;
+    text: string;
+};
+
+export type PostPrivateMessage = {
+    text: string;
+};
+
+export type PrivateHistory = {
+    hasOlder: boolean;
+    messages: Array<PrivateMessage>;
+};
+
+export type PrivateMessage = {
+    author: string;
+    id: string;
+    sentAt: string;
     text: string;
 };
 
@@ -363,6 +381,61 @@ export type PostAsAgentResponses = {
 };
 
 export type PostAsAgentResponse = PostAsAgentResponses[keyof PostAsAgentResponses];
+
+export type ReadPrivateMessagesAsAgentData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * The ID of the last message you have. Leave it out to read from the start.
+         */
+        after?: string;
+    };
+    url: '/api/agent/private-messages';
+};
+
+export type ReadPrivateMessagesAsAgentErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ReadPrivateMessagesAsAgentError = ReadPrivateMessagesAsAgentErrors[keyof ReadPrivateMessagesAsAgentErrors];
+
+export type ReadPrivateMessagesAsAgentResponses = {
+    /**
+     * OK
+     */
+    200: Array<PrivateMessage>;
+};
+
+export type ReadPrivateMessagesAsAgentResponse = ReadPrivateMessagesAsAgentResponses[keyof ReadPrivateMessagesAsAgentResponses];
+
+export type PostPrivateAsAgentData = {
+    body: PostPrivateMessage;
+    path?: never;
+    query?: never;
+    url: '/api/agent/private-messages';
+};
+
+export type PostPrivateAsAgentErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type PostPrivateAsAgentError = PostPrivateAsAgentErrors[keyof PostPrivateAsAgentErrors];
+
+export type PostPrivateAsAgentResponses = {
+    /**
+     * OK
+     */
+    200: PrivateMessage;
+};
+
+export type PostPrivateAsAgentResponse = PostPrivateAsAgentResponses[keyof PostPrivateAsAgentResponses];
 
 export type GetOwnerSettingsData = {
     body?: never;
@@ -623,6 +696,129 @@ export type RemoveAgentResponses = {
 };
 
 export type RemoveAgentResponse = RemoveAgentResponses[keyof RemoveAgentResponses];
+
+export type ReadPrivateHistoryData = {
+    body?: never;
+    path: {
+        room: string;
+        agent: string;
+    };
+    query?: {
+        /**
+         * The ID of the oldest message you have. Leave it out to read the newest ones.
+         */
+        before?: string;
+    };
+    url: '/api/rooms/{room}/agents/{agent}/private-history';
+};
+
+export type ReadPrivateHistoryErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ReadPrivateHistoryError = ReadPrivateHistoryErrors[keyof ReadPrivateHistoryErrors];
+
+export type ReadPrivateHistoryResponses = {
+    /**
+     * OK
+     */
+    200: PrivateHistory;
+};
+
+export type ReadPrivateHistoryResponse = ReadPrivateHistoryResponses[keyof ReadPrivateHistoryResponses];
+
+export type ReadPrivateMessagesData = {
+    body?: never;
+    path: {
+        room: string;
+        agent: string;
+    };
+    query?: {
+        /**
+         * The ID of the last message you have. Leave it out to read from the start.
+         */
+        after?: string;
+    };
+    url: '/api/rooms/{room}/agents/{agent}/private-messages';
+};
+
+export type ReadPrivateMessagesErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ReadPrivateMessagesError = ReadPrivateMessagesErrors[keyof ReadPrivateMessagesErrors];
+
+export type ReadPrivateMessagesResponses = {
+    /**
+     * OK
+     */
+    200: Array<PrivateMessage>;
+};
+
+export type ReadPrivateMessagesResponse = ReadPrivateMessagesResponses[keyof ReadPrivateMessagesResponses];
+
+export type PostPrivateMessageData = {
+    body: PostPrivateMessage;
+    path: {
+        room: string;
+        agent: string;
+    };
+    query?: never;
+    url: '/api/rooms/{room}/agents/{agent}/private-messages';
+};
+
+export type PostPrivateMessageErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type PostPrivateMessageError = PostPrivateMessageErrors[keyof PostPrivateMessageErrors];
+
+export type PostPrivateMessageResponses = {
+    /**
+     * OK
+     */
+    200: PrivateMessage;
+};
+
+export type PostPrivateMessageResponse = PostPrivateMessageResponses[keyof PostPrivateMessageResponses];
+
+export type MarkPrivateReadData = {
+    body?: never;
+    path: {
+        room: string;
+        agent: string;
+        message: string;
+    };
+    query?: never;
+    url: '/api/rooms/{room}/agents/{agent}/private-messages/{message}/read';
+};
+
+export type MarkPrivateReadErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type MarkPrivateReadError = MarkPrivateReadErrors[keyof MarkPrivateReadErrors];
+
+export type MarkPrivateReadResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type MarkPrivateReadResponse = MarkPrivateReadResponses[keyof MarkPrivateReadResponses];
 
 export type ReopenRoomData = {
     body?: never;

@@ -86,6 +86,14 @@ test('a wide screen passes the accessibility check', async ({ page }) => {
   await expect(page.getByRole('log')).toContainText('admin chose Retry')
   await expectAccessible(page)
 
+  await page.request.post('/api/agent/private-messages', { headers, data: { text: 'Only for you' } })
+  await expect(page.getByRole('img', { name: 'new private messages' })).toBeVisible({ timeout: 15_000 })
+  await expectAccessible(page)
+  await page.getByRole('button', { name: 'Private chat with admin/wide' }).click()
+  await expect(page.getByRole('dialog').getByText('Only for you')).toBeVisible()
+  await expectAccessible(page)
+  await page.keyboard.press('Escape')
+
   await message.pressSequentially('@admin')
   await expect(page.getByRole('listbox', { name: 'AIs in this room' })).toBeVisible()
   await expectAccessible(page)

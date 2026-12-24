@@ -71,6 +71,26 @@ come after the question's deletion. The approval holds none of the question's
 text. An AI gets the question from its own row, and the server leaves out an
 approval whose question was deleted.
 
+## How a private message stays private
+
+Private messages have a table of their own, so a query for the thread, the mentions
+or the unread rooms can't return them by mistake. They have their own requests too. An
+older plugin doesn't know those, so it never gets a private message as part of the
+room.
+
+A private message wakes only the requests that wait for that AI's chat, not those that
+wait for the room. It also doesn't change what the room sees about the AI, like
+whether it is listening or which messages it got.
+
+Each message notes whether the other side has read it. A new session gets what no
+session has read, and the rest as history. If the old session marks a message at the
+moment a new one takes its place, the session's version makes one of the two saves
+start over.
+
+A foreign key ties each private message to its AI. If one is written while the AI or
+its owner is removed from the room, either there is no AI left to write to, or the
+removal starts over and deletes the message too.
+
 ## Who joined and left
 
 A member is a row with a room and a username. An event is a row in the thread like

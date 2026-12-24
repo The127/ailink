@@ -43,6 +43,9 @@ type JoinRoomResult struct {
 	// FirstMessageID is where the part of the thread starts that Recent was taken
 	// from. The AI may not see that message. It is uuid.Nil if nothing was said.
 	FirstMessageID uuid.UUID
+	// PrivateRecent is what the AI and its owner said in private and what earlier
+	// sessions have read. What they haven't read comes as news.
+	PrivateRecent []models.PrivateMessage
 }
 
 // JoinRoomHandler handles JoinRoom.
@@ -70,6 +73,8 @@ func (handler *JoinRoomHandler) Handle(ctx context.Context, command JoinRoom) (J
 		questions map[uuid.UUID]models.Message
 		answered  map[uuid.UUID]models.Message
 		images    map[uuid.UUID][]models.ImageInfo
+
+		privateRecent []models.PrivateMessage
 	)
 
 	token := handler.random.Text()
@@ -111,6 +116,12 @@ func (handler *JoinRoomHandler) Handle(ctx context.Context, command JoinRoom) (J
 			return err
 		}
 
+		// If the old session marks a private message as read before the save, that
+		// raises its version, and this starts over.
+		if privateRecent, err = recentPrivateMessages(ctx, session, agent.ID); err != nil {
+			return err
+		}
+
 		// With what it said itself, which a new session of the same AI doesn't know.
 		recent = models.ConversationOf(*agent, thread)
 
@@ -144,7 +155,9 @@ func (handler *JoinRoomHandler) Handle(ctx context.Context, command JoinRoom) (J
 		return JoinRoomResult{}, err
 	}
 
-	result := JoinRoomResult{Agent: *agent, Token: token, Room: *room, Recent: recent, Questions: questions, Answered: answered, Images: images}
+	result := JoinRoomResult{
+		Agent: *agent, Token: token, Room: *room, Recent: recent, Questions: questions, Answered: answered, Images: images, PrivateRecent: privateRecent,
+	}
 	if len(thread) > 0 {
 		result.FirstMessageID = thread[0].ID
 	}
@@ -191,6 +204,25 @@ func recentThread(ctx context.Context, session *linq.Session, roomID uuid.UUID) 
 	}
 
 	return thread, nil
+}
+
+// recentPrivateMessages is the end of what was said in private without what waits
+// for the AI, the oldest first.
+func recentPrivateMessages(ctx context.Context, session *linq.Session, agentID uuid.UUID) ([]models.PrivateMessage, error) {
+	messages, err := session.Source[models.PrivateMessage]().AsNoTracking().
+		Where(func(message models.PrivateMessage) bool {
+			return message.AgentID == agentID && (message.FromAgent || message.Received)
+		}).
+		OrderByDescending(func(message models.PrivateMessage) any { return message.Position }).
+		Take(recentMessages).
+		ToList(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("reading the private chat: %w", err)
+	}
+
+	slices.Reverse(messages)
+
+	return messages, nil
 }
 
 // addOrReplace adds the AI and records that it joined. The same name in the

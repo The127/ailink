@@ -11,7 +11,7 @@ import { useRemoveAgent } from './useAgents'
 const props = defineProps<{ roomId: string; me: string; agents?: Agent[]; loadProblem?: string }>()
 
 const { mutate: remove, isPending: removing, error } = useRemoveAgent(toRef(props, 'roomId'))
-const problem = computed(() => error.value && `The AI wasn't removed: ${error.value.message}`)
+const problem = computed(() => error.value && `Removing the AI failed: ${error.value.message}`)
 
 const { shown: dialog, open, close } = useAddress('dialog')
 // The AI to reconnect. The address could name any, so only one of mine counts.
@@ -34,7 +34,7 @@ function removeOnce(agentId: string) {
 <template>
   <AppPanelHeading>AIs</AppPanelHeading>
   <p v-if="loadProblem" class="problem pad" role="status">The AIs can't be loaded: {{ loadProblem }}. Trying again.</p>
-  <AgentPanel v-if="agents" :agents="agents" :me="me" :removing="removing" @remove="removeOnce" @reconnect="reconnect" />
+  <AgentPanel v-if="agents" :agents="agents" :me="me" :removing="removing" @remove="removeOnce" @reconnect="reconnect" @chat="open(`private:${$event}`)" />
   <p v-if="problem" class="problem pad" role="alert">{{ problem }}</p>
   <div class="pad"><AppButton @click="open('invite')"><AppIcon :icon="BotPlusIcon" />Invite your AI</AppButton></div>
   <InviteDialog

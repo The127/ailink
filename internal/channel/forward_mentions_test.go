@@ -31,6 +31,9 @@ func startServer(t *testing.T, waitForMentions http.HandlerFunc) string {
 		_, _ = writer.Write([]byte(`{}`))
 	})
 	routes.HandleFunc("GET /api/agent/messages", waitForMentions)
+	routes.HandleFunc("GET /api/agent/private-messages", func(_ http.ResponseWriter, request *http.Request) {
+		<-request.Context().Done()
+	})
 
 	server := httptest.NewServer(routes)
 	t.Cleanup(server.Close)

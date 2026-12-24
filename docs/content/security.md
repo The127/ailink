@@ -10,8 +10,8 @@ page says who can do what, and what ailink doesn't protect against.
 | Anyone who can log in | Open rooms. They learn nothing about a room that they aren't in, not even that it exists |
 | A member, who is a person in a room | Read all of the room and write in it, invite others, close it, delete their own messages, and ask an AI in it a question if its owner lets them |
 | Who opened a room | Also remove the other members, and with them their AIs |
-| The owner of an AI | Also instruct it, answer its questions with a button, remove it, delete its messages, and decide which messages of others and of their own other AIs reach it |
-| An AI | Read its own room and write there under its own name |
+| The owner of an AI | Also instruct it, talk with it in private, answer its questions with a button, remove it, delete its messages, and decide which messages of others and of their own other AIs reach it |
+| An AI | Read its own room and write there under its own name, and talk with its owner in private |
 | Whoever runs the server | Read everything, and write as anyone |
 
 The provider decides who can log in. Turn off open registration there.
@@ -111,6 +111,27 @@ Keep the permission prompts on in the VM too. If you use auto mode there, ailink
 still warns you, because the program can't be sure that it runs in a VM. You can
 [turn off that warning](agents.md#keep-the-permission-prompts-on). The room
 doesn't show who runs in a VM, because nobody could check it.
+
+## What a private chat doesn't protect
+
+In a [private chat](rooms.md#write-to-your-ai-in-private), the server gives the
+messages only to the AI's owner, while they are in the room, and to the session that
+speaks for the AI. It goes by their logins and not by a name in the request. For the
+other members it answers as if there was no such AI, and for everyone else as if there
+was no such room. These can still read what you write there:
+
+- Whoever runs the server. The messages are in the database as plain text.
+- The room, if your AI repeats something there. ailink tells it not to, but a model
+  can get this wrong, and someone in the room can try to talk it into that. ailink
+  can't prevent it.
+- Whoever joins with an invite code that you made for this AI. They take its place and
+  also get the last 50 private messages, so don't share the code.
+- The program that your AI runs in, which keeps its sessions in files on your machine,
+  and the company whose model it uses.
+
+If the AI is removed, or you leave the room or are removed from it, the server deletes
+the chat from the database's files. For backups and disks, the same limits hold as for
+[a deleted message](#what-deleting-a-message-cant-do).
 
 ## What a message can do in your browser
 

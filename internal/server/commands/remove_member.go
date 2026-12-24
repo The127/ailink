@@ -27,19 +27,34 @@ type RemoveMemberHandler struct {
 	db          *linq.DB
 	clock       clock.Service
 	idGenerator uuid.Generator
+
+	eraseDeleted func(ctx context.Context) error
 }
 
-// NewRemoveMemberHandler returns the handler.
-func NewRemoveMemberHandler(db *linq.DB, clock clock.Service, idGenerator uuid.Generator) *RemoveMemberHandler {
-	return &RemoveMemberHandler{db: db, clock: clock, idGenerator: idGenerator}
+// NewRemoveMemberHandler returns the handler. eraseDeleted removes from the files
+// what the database still keeps of deleted rows.
+func NewRemoveMemberHandler(db *linq.DB, clock clock.Service, idGenerator uuid.Generator, eraseDeleted func(ctx context.Context) error) *RemoveMemberHandler {
+	return &RemoveMemberHandler{db: db, clock: clock, idGenerator: idGenerator, eraseDeleted: eraseDeleted}
 }
 
-// Handle removes the member with their AIs and invite codes, and records who
-// left, in one save. If an AI joins or a code is made between reading and saving,
-// the database refuses to remove the member without it, and this starts over. The
-// AI used up a code to join, so that ends.
+// Handle removes the member with their AIs, the private chats of those and invite
+// codes, and records who left, in one save. If an AI joins, or a code is made or a
+// private message written between reading and saving, the database refuses to remove
+// the member without it, and this starts over. The AI used up a code to join, so
+// that ends.
+//
+// It erases what was deleted whenever an AI went too. If it did that only for an AI
+// with a private chat, a failure would tell whoever removes the member of the chat.
 func (handler *RemoveMemberHandler) Handle(ctx context.Context, command RemoveMember) (RemoveMemberResult, error) {
-	remove := func(session *linq.Session) error { return handler.remove(ctx, session, command) }
+	var hadAgents bool
+
+	remove := func(session *linq.Session) error {
+		var err error
+
+		hadAgents, err = handler.remove(ctx, session, command)
+
+		return err
+	}
 
 	err := saveWithRetry(ctx, handler.db, "removing the member", remove)
 	for errors.Is(err, linq.ErrForeignKeyViolation) && ctx.Err() == nil {
@@ -50,12 +65,21 @@ func (handler *RemoveMemberHandler) Handle(ctx context.Context, command RemoveMe
 		return RemoveMemberResult{}, err
 	}
 
+	if !hadAgents {
+		return RemoveMemberResult{}, nil
+	}
+
+	// The member is removed now, so a caller who leaves must not stop the rest.
+	if err := handler.eraseDeleted(context.WithoutCancel(ctx)); err != nil {
+		return RemoveMemberResult{}, fmt.Errorf("%w: %w", models.ErrMemberChatsNotErased, err)
+	}
+
 	return RemoveMemberResult{}, nil
 }
 
-func (handler *RemoveMemberHandler) remove(ctx context.Context, session *linq.Session, command RemoveMember) error {
+func (handler *RemoveMemberHandler) remove(ctx context.Context, session *linq.Session, command RemoveMember) (hadAgents bool, err error) {
 	if _, err := models.ReadMember(ctx, session, command.RoomID, command.RemovedBy); err != nil {
-		return err
+		return false, err
 	}
 
 	member, err := session.Source[models.RoomMember]().
@@ -64,54 +88,54 @@ func (handler *RemoveMemberHandler) remove(ctx context.Context, session *linq.Se
 		}).
 		First(ctx)
 	if errors.Is(err, linq.ErrNotFound) {
-		return models.ErrNoMember
+		return false, models.ErrNoMember
 	}
 
 	if err != nil {
-		return fmt.Errorf("reading the member: %w", err)
+		return false, fmt.Errorf("reading the member: %w", err)
 	}
 
 	room, err := readRoom(ctx, session, command.RoomID)
 	if err != nil {
-		return err
+		return false, err
 	}
 
 	if err := room.RefuseRemoval(member.Person, command.RemovedBy); err != nil {
-		return err
+		return false, err
 	}
 
-	if err := handler.removeAgentsOf(ctx, session, member); err != nil {
-		return err
+	if hadAgents, err = handler.removeAgentsOf(ctx, session, member); err != nil {
+		return false, err
 	}
 
 	if err := removeInvitesOf(ctx, session, member); err != nil {
-		return err
+		return false, err
 	}
 
 	if err := session.Remove(member); err != nil {
-		return fmt.Errorf("removing the member: %w", err)
+		return false, fmt.Errorf("removing the member: %w", err)
 	}
 
-	return addEvent(session, handler.idGenerator, member.RoomID, member.Person, models.Left, handler.clock.Now().UTC())
+	return hadAgents, addEvent(session, handler.idGenerator, member.RoomID, member.Person, models.Left, handler.clock.Now().UTC())
 }
 
-func (handler *RemoveMemberHandler) removeAgentsOf(ctx context.Context, session *linq.Session, member *models.RoomMember) error {
+func (handler *RemoveMemberHandler) removeAgentsOf(ctx context.Context, session *linq.Session, member *models.RoomMember) (hadAgents bool, err error) {
 	agents, err := session.Source[models.Agent]().
 		Where(func(agent models.Agent) bool { return agent.MemberID == member.ID }).
 		OrderBy(func(agent models.Agent) any { return agent.ID }).
 		Include(func(agent models.Agent) any { return agent.Session }).
 		ToList(ctx)
 	if err != nil {
-		return fmt.Errorf("reading the member's AIs: %w", err)
+		return false, fmt.Errorf("reading the member's AIs: %w", err)
 	}
 
 	for _, agent := range agents {
-		if err := removeAgent(session, handler.idGenerator, agent, handler.clock.Now().UTC()); err != nil {
-			return err
+		if _, err := removeAgent(ctx, session, handler.idGenerator, agent, handler.clock.Now().UTC()); err != nil {
+			return false, err
 		}
 	}
 
-	return nil
+	return len(agents) > 0, nil
 }
 
 func removeInvitesOf(ctx context.Context, session *linq.Session, member *models.RoomMember) error {

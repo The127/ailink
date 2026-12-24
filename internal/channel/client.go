@@ -23,6 +23,8 @@ const mostImageBytes = 10 << 20
 var (
 	errRemoved = errors.New("the server doesn't know this session anymore")
 	errNoImage = errors.New("the server's answer is no image")
+	// errNotFound also stands for a route that an older server doesn't have.
+	errNotFound = errors.New("404 Not Found")
 )
 
 // CheckServerURL refuses a server that would get the token unencrypted.
@@ -65,6 +67,22 @@ func (client roomClient) mentions(ctx context.Context, after uuid.UUID) ([]wire.
 	var messages []wire.Message
 
 	path := "/api/agent/messages"
+	if !after.IsNil() {
+		path += "?after=" + after.String()
+	}
+
+	return messages, client.call(ctx, path, nil, &messages)
+}
+
+func (client roomClient) postPrivately(ctx context.Context, message wire.PostPrivateMessage) error {
+	return client.call(ctx, "/api/agent/private-messages", message, &wire.PrivateMessage{})
+}
+
+// privateMessages returns no messages when the server's wait ran out.
+func (client roomClient) privateMessages(ctx context.Context, after uuid.UUID) ([]wire.PrivateMessage, error) {
+	var messages []wire.PrivateMessage
+
+	path := "/api/agent/private-messages"
 	if !after.IsNil() {
 		path += "?after=" + after.String()
 	}
@@ -165,6 +183,10 @@ func refusalIn(response *http.Response) error {
 		}
 
 		return errRemoved
+	}
+
+	if response.StatusCode == http.StatusNotFound {
+		return fmt.Errorf("ailink: %w: %s", errNotFound, reasonIn(response.Body))
 	}
 
 	return fmt.Errorf("ailink: %s: %s", response.Status, reasonIn(response.Body))

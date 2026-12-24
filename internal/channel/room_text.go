@@ -90,6 +90,29 @@ type roomText struct {
 	// this AI, so that it doesn't follow what was asked of someone else.
 	Context  []entry `json:"context,omitempty"`
 	ToAnswer []entry `json:"to_answer,omitempty"`
+	// PrivateSoFar and PrivateToAnswer are what only this AI and its user see.
+	PrivateSoFar    []privateEntry `json:"private_so_far,omitempty"`
+	PrivateToAnswer []privateEntry `json:"private_to_answer,omitempty"`
+}
+
+// privateEntry is one message of the private chat. It has no ID, so that a session
+// can't reply to it in the room.
+type privateEntry struct {
+	From         string `json:"from"`
+	FromYourUser bool   `json:"from_your_user"`
+	FromYou      bool   `json:"from_you,omitempty"`
+	Text         string `json:"text"`
+}
+
+func privateEntries(messages []wire.PrivateMessage, joined wire.Joined) []privateEntry {
+	result := make([]privateEntry, 0, len(messages))
+	for _, message := range messages {
+		result = append(result, privateEntry{
+			From: message.Author, FromYourUser: message.Author == joined.Owner, FromYou: message.Author == joined.Name, Text: message.Text,
+		})
+	}
+
+	return result
 }
 
 func entries(messages []wire.Message, joined wire.Joined) []entry {

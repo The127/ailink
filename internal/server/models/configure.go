@@ -49,6 +49,16 @@ func (imageConfiguration) Configure(builder *linq.EntityBuilder[Image]) {
 	}).IsUnique()
 }
 
+type privateMessageConfiguration struct{}
+
+func (privateMessageConfiguration) Configure(builder *linq.EntityBuilder[PrivateMessage]) {
+	builder.HasKey(func(message PrivateMessage) any { return message.Position })
+	builder.HasIndex(func(message PrivateMessage) any { return message.ID }).IsUnique()
+	builder.HasIndex(func(message PrivateMessage) any {
+		return PositionInPrivateChat{AgentID: message.AgentID, Position: message.Position}
+	})
+}
+
 type agentConfiguration struct{}
 
 func (agentConfiguration) Configure(builder *linq.EntityBuilder[Agent]) {
@@ -140,6 +150,10 @@ func ConfigureModel(db *linq.DB) error {
 	}
 
 	if err := db.Apply(agentConfiguration{}); err != nil {
+		return err
+	}
+
+	if err := db.Apply(privateMessageConfiguration{}); err != nil {
 		return err
 	}
 

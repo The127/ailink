@@ -44,6 +44,7 @@ func (apiServer server) joinRoom(ctx context.Context, input *WithBody[wire.JoinR
 		Recent: withImages(withQuotes(withQuestions(toWireList(result.Recent, toWireMessage), result.Questions), result.Answered), result.Images),
 
 		FirstMessageID: result.FirstMessageID,
+		PrivateRecent:  toWireList(result.PrivateRecent, toWirePrivateMessage(result.Agent)),
 	}, nil
 }
 

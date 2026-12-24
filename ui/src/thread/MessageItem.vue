@@ -15,14 +15,14 @@ import SentAt from './SentAt.vue'
 import WaitingNote from './WaitingNote.vue'
 import { roomIdKey } from './writeToThread'
 
-const props = defineProps<{ message: Message; approvals?: Message[]; answer?: Message; me: string; agents: Agent[] }>()
+const props = defineProps<{ message: Message; approvals?: Message[]; answer?: Message; me: string; agents: Agent[]; isPrivate?: boolean }>()
 defineEmits<{ reply: []; showMessage: [messageId: string]; delete: [] }>()
 
 const textId = useId()
 const roomId = inject(roomIdKey, undefined)
 
 // The server decides it again. A choice goes away with its question.
-const deletable = computed(() => !props.message.deleted && !props.message.answer && ownerOf(props.message.author) === props.me)
+const deletable = computed(() => !props.isPrivate && !props.message.deleted && !props.message.answer && ownerOf(props.message.author) === props.me)
 
 // The server names every AI that the message waits for, also after the approval
 // and also one that isn't in the room, like a mistyped name.
@@ -38,10 +38,10 @@ const gotBy = computed(() => props.agents.filter((agent) => agent.gotMessageIds?
 </script>
 
 <template>
-  <article :style="{ '--who': authorColour(message.author, me) }">
+  <article :class="{ private: isPrivate }" :style="{ '--who': authorColour(message.author, me) }">
     <div class="who">
       <b>{{ message.author }}<AppAgentIcon v-if="isAgentName(message.author)" class="mark" /><i v-else class="mark" /></b>
-      <AppButton v-if="!message.deleted" look="link" class="action" :aria-label="`Reply to this message by ${message.author}`" @click="$emit('reply')"><AppIcon :icon="ReplyIcon" />Reply</AppButton>
+      <AppButton v-if="!message.deleted && !isPrivate" look="link" class="action" :aria-label="`Reply to this message by ${message.author}`" @click="$emit('reply')"><AppIcon :icon="ReplyIcon" />Reply</AppButton>
       <AppButton v-if="deletable" look="link" class="action" :aria-label="`Delete this message by ${message.author}`" @click="$emit('delete')"><AppIcon :icon="Trash2Icon" />Delete</AppButton>
       <SentAt :time="message.sentAt" />
     </div>
@@ -76,6 +76,9 @@ i { display: inline-block; width: 8px; height: 8px; background: var(--who); bord
   .action:not(:focus-visible) { opacity: 0; }
   article:hover .action { opacity: 1; }
 }
+/* The dialog of a private chat is as narrow as a phone. */
+.private { grid-template-columns: minmax(0, 1fr); gap: 0; }
+.private .who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-small); }
 @media (max-width: 800px) {
   article { grid-template-columns: minmax(0, 1fr); gap: 0; padding: var(--space-small) var(--space-large); }
   .who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-small); }

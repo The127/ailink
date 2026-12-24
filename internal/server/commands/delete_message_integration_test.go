@@ -277,18 +277,6 @@ var _ = Describe("deleting a message", func() {
 
 			return fmt.Sprintf("%+v", append(read, newcomer, again))
 		}
-		expectInNoFile := func(text string) {
-			GinkgoHelper()
-
-			for _, path := range environment.Files {
-				data, err := fs.ReadFile(os.DirFS(filepath.Dir(path)), filepath.Base(path))
-				if !errors.Is(err, fs.ErrNotExist) {
-					Expect(err).NotTo(HaveOccurred())
-				}
-
-				Expect(strings.Contains(string(data), text)).To(BeFalse(), "%s holds the text", path)
-			}
-		}
 
 		DescribeTable("is gone from everything that anyone reads, and from the files",
 			func(byAI bool, text string, approved bool) {

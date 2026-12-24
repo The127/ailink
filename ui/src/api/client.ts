@@ -18,12 +18,16 @@ import {
   listMentions,
   listOpenQuestions,
   listRooms,
+  markPrivateRead,
   markRoomRead,
   openRoom,
   postMessage,
+  postPrivateMessage,
   readHistory,
   readImage,
   readMessages,
+  readPrivateHistory,
+  readPrivateMessages,
   removeAgent,
   removeMember,
   reopenRoom,
@@ -124,6 +128,14 @@ export function createApi(options: ApiOptions) {
     agents: (roomId: string) => listAgents({ client, path: { room: roomId } }),
     invite: (roomId: string, name: string) => inviteAgent({ client, path: { room: roomId }, body: { name } }),
     removeAgent: (roomId: string, agentId: string) => removeAgent({ client, path: { room: roomId, agent: agentId } }),
+    privateHistory: (roomId: string, agentId: string, before: string, signal: AbortSignal) =>
+      readPrivateHistory({ client, path: { room: roomId, agent: agentId }, query: { before: before || undefined }, signal }),
+    privateMessages: (roomId: string, agentId: string, after: string, signal: AbortSignal) =>
+      readPrivateMessages({ client, path: { room: roomId, agent: agentId }, query: { after: after || undefined }, signal }),
+    postPrivately: (roomId: string, agentId: string, text: string) =>
+      postPrivateMessage({ client, path: { room: roomId, agent: agentId }, body: { text } }),
+    markPrivateRead: (roomId: string, agentId: string, messageId: string) =>
+      markPrivateRead({ client, path: { room: roomId, agent: agentId, message: messageId } }),
     settings: () => getSettings({ client }),
     saveSettings: (settings: SaveSettings) => saveSettings({ client, body: settings }),
     saveAutoModeWarning: (hidden: boolean) => saveAutoModeWarning({ client, body: { hidden } }),

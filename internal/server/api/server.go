@@ -94,6 +94,11 @@ func (apiServer server) addRoutes(router chi.Router) huma.API {
 	handle(users, "listAgents", "GET /api/rooms/{room}/agents", apiServer.listAgents)
 	handleSilently(users, "removeAgent", "DELETE /api/rooms/{room}/agents/{agent}", apiServer.removeAgent)
 
+	handle(users, "readPrivateMessages", "GET /api/rooms/{room}/agents/{agent}/private-messages", apiServer.readPrivateMessages)
+	handle(users, "readPrivateHistory", "GET /api/rooms/{room}/agents/{agent}/private-history", apiServer.readPrivateHistory)
+	handle(users, "postPrivateMessage", "POST /api/rooms/{room}/agents/{agent}/private-messages", apiServer.postPrivateMessage)
+	handleSilently(users, "markPrivateRead", "POST /api/rooms/{room}/agents/{agent}/private-messages/{message}/read", apiServer.markPrivateRead)
+
 	handle(users, "getSettings", "GET /api/settings", apiServer.getSettings)
 	handleSilently(users, "saveSettings", "PUT /api/settings", apiServer.saveSettings)
 	handleSilently(users, "saveAutoModeWarning", "PUT /api/settings/auto-mode-warning", apiServer.saveAutoModeWarning)
@@ -109,6 +114,8 @@ func (apiServer server) addRoutes(router chi.Router) huma.API {
 	handle(agents, "readEarlierMessages", "GET /api/agent/history", apiServer.readEarlierMessages)
 	handle(agents, "postAsAgent", "POST /api/agent/messages", apiServer.postAsAgent)
 	handleImage(agents, "readImageAsAgent", "GET /api/agent/images/{image}", apiServer.readImageAsAgent)
+	handle(agents, "readPrivateMessagesAsAgent", "GET /api/agent/private-messages", apiServer.readPrivateMessagesAsAgent)
+	handle(agents, "postPrivateAsAgent", "POST /api/agent/private-messages", apiServer.postPrivateAsAgent)
 	handle(agents, "getOwnerSettings", "GET /api/agent/settings", apiServer.getOwnerSettings)
 
 	ignoreUnknownFields(anyone)

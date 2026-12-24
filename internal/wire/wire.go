@@ -172,6 +172,25 @@ type Agent struct {
 	// wrote in the room, the oldest first. For an approved question it is the
 	// question.
 	GotMessageIDs []uuid.UUID `json:"gotMessageIds,omitempty"`
+	// PrivateNews says that the AI wrote something in private that the caller
+	// hasn't read. Only its owner is told.
+	PrivateNews bool `json:"privateNews,omitempty"`
+}
+
+// PrivateMessage is one entry in the chat that only an AI and its owner see.
+type PrivateMessage struct {
+	ID     uuid.UUID `json:"id"`
+	Author string    `json:"author"`
+	Text   string    `json:"text"`
+	SentAt time.Time `json:"sentAt"`
+}
+
+// PrivateHistory is a part of a private chat.
+type PrivateHistory struct {
+	// Messages are in order, the oldest first.
+	Messages []PrivateMessage `json:"messages"`
+	// HasOlder says whether the chat has messages before these.
+	HasOlder bool `json:"hasOlder"`
 }
 
 // Invite is a code for one AI session.
@@ -191,6 +210,9 @@ type Joined struct {
 	// FirstMessageID is where Recent starts, to ask for what came before it. The AI
 	// may not see that message. It is all zeros when nothing was said yet.
 	FirstMessageID uuid.UUID `json:"firstMessageId"`
+	// PrivateRecent is the end of the AI's private chat with its owner, without what
+	// no session has read yet. That comes with the next request for private messages.
+	PrivateRecent []PrivateMessage `json:"privateRecent,omitempty"`
 }
 
 // Config tells the browser where and how to log in.

@@ -4,7 +4,7 @@ import EventItem from './EventItem.vue'
 import MessageItem from './MessageItem.vue'
 import NewMessagesLine from './NewMessagesLine.vue'
 
-defineProps<{ lines: Message[]; approvalsByQuestion: Map<string, Message[]>; answersByQuestion: Map<string, Message>; me: string; agents: Agent[]; firstUnreadId?: string }>()
+defineProps<{ lines: Message[]; approvalsByQuestion: Map<string, Message[]>; answersByQuestion: Map<string, Message>; me: string; agents: Agent[]; firstUnreadId?: string; isPrivate?: boolean }>()
 defineEmits<{ reply: [message: Message]; showMessage: [messageId: string]; delete: [messageId: string] }>()
 </script>
 
@@ -21,6 +21,7 @@ defineEmits<{ reply: [message: Message]; showMessage: [messageId: string]; delet
         :answer="answersByQuestion.get(message.id)"
         :me="me"
         :agents="agents"
+        :is-private="isPrivate"
         @reply="$emit('reply', message)"
         @show-message="$emit('showMessage', $event)"
         @delete="$emit('delete', message.id)"

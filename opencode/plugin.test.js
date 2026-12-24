@@ -45,6 +45,7 @@ test("setup registers the room tools and stops listening on cleanup", async () =
     "ailink_join_room",
     "ailink_read_mentions",
     "ailink_post_message",
+    "ailink_post_private_message",
     "ailink_read_earlier_messages",
     "ailink_look_at_image",
     "ailink_leave_room",

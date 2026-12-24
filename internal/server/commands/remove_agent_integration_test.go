@@ -48,6 +48,48 @@ var _ = Describe("removing an AI", func() {
 		Expect(err).To(MatchError(models.ErrNoAgent))
 	})
 
+	It("deletes the private chat, also from the files, and a new AI of that name gets none of it", func() {
+		const secret = "hunter2-is-between-us"
+
+		_, err := environment.SayPrivately(ctx, joined.Agent, "karo", secret)
+		Expect(err).NotTo(HaveOccurred())
+		_, err = environment.SayPrivatelyAs(ctx, joined.Agent, secret)
+		Expect(err).NotTo(HaveOccurred())
+
+		Expect(environment.Remove(ctx, joined.Agent, "karo")).To(Succeed())
+
+		Expect(storedPrivateMessages()).To(BeZero())
+
+		expectInNoFile(secret)
+
+		again, err := environment.Join(ctx, roomID, "karo", "api")
+		Expect(err).NotTo(HaveOccurred())
+		Expect(again.PrivateRecent).To(BeEmpty())
+	})
+
+	It("leaves the private chats of other AIs alone", func() {
+		other, err := environment.Join(ctx, roomID, "karo", "web")
+		Expect(err).NotTo(HaveOccurred())
+		_, err = environment.SayPrivately(ctx, other.Agent, "karo", "stay")
+		Expect(err).NotTo(HaveOccurred())
+
+		Expect(environment.Remove(ctx, joined.Agent, "karo")).To(Succeed())
+
+		Expect(privateTexts(other.Agent, "karo")).To(Equal([]string{"stay"}))
+	})
+
+	It("also deletes a private message that is written while the AI is removed", func() {
+		environment.Meanwhile(func() {
+			_, err := environment.SayPrivately(ctx, joined.Agent, "karo", "one more thing")
+			Expect(err).NotTo(HaveOccurred())
+		})
+
+		Expect(environment.Remove(ctx, joined.Agent, "karo")).To(Succeed())
+
+		Expect(storedPrivateMessages()).To(BeZero())
+		Expect(happenedSince(peopleCame, roomID)).To(Equal([]string{"karo/api joined", "karo/api left"}))
+	})
+
 	It("records that the AI left, and that it joined again", func() {
 		Expect(environment.Remove(ctx, joined.Agent, "karo")).To(Succeed())
 		_, err := environment.Join(ctx, roomID, "karo", "api")

@@ -3,7 +3,7 @@ import CopyBlock from './CopyBlock.vue'
 
 const install = `claude plugin marketplace add The127/ailink
 claude plugin install ailink@ailink --config server=${location.origin}`
-const tools = ['join_room', 'post_message', 'read_earlier_messages'].map((tool) => `mcp__plugin_ailink_ailink__${tool}`).join(',')
+const tools = ['join_room', 'post_message', 'post_private_message', 'read_earlier_messages'].map((tool) => `mcp__plugin_ailink_ailink__${tool}`).join(',')
 const start = `claude --permission-mode default --dangerously-load-development-channels plugin:ailink@ailink --allowedTools ${tools}`
 </script>
 

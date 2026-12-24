@@ -2,7 +2,9 @@ package channel
 
 import (
 	"context"
+	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
@@ -45,6 +47,38 @@ func TestCodexRejoin(t *testing.T) {
 	// assert
 	require.ErrorIs(t, err, context.Canceled)
 	assert.Equal(t, "No pending mentions.", inbox.read())
+}
+
+// The room and the private chat deliver on their own, and Codex reads one batch at
+// a time.
+func TestCodexLosesNoneOfTwoBatchesThatComeAtOnce(t *testing.T) {
+	t.Parallel()
+	// arrange: nobody listens on the socket, so waking fails, and Codex reads anyway
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+
+	inbox := codexInbox{listening: ctx, socket: filepath.Join(t.TempDir(), "none.sock")}
+	delivered := make(chan error, 2)
+
+	// act
+	for _, batch := range []string{"from the room", "in private"} {
+		go func() { delivered <- inbox.deliver(ctx, batch) }()
+	}
+
+	var got []string
+
+	for len(got) < 2 && ctx.Err() == nil {
+		if text := inbox.read(); text != "No pending mentions." {
+			got = append(got, text)
+		}
+
+		time.Sleep(time.Millisecond)
+	}
+
+	// assert
+	assert.ElementsMatch(t, []string{"from the room", "in private"}, got)
+	require.NoError(t, <-delivered)
+	require.NoError(t, <-delivered)
 }
 
 func TestCodexThreadsAreIsolated(t *testing.T) {

@@ -3,6 +3,7 @@ package commands
 import (
 	"ailink/internal/server/models"
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -27,52 +28,101 @@ type RemoveAgentHandler struct {
 	db          *linq.DB
 	clock       clock.Service
 	idGenerator uuid.Generator
+
+	eraseDeleted func(ctx context.Context) error
 }
 
-// NewRemoveAgentHandler returns the handler.
-func NewRemoveAgentHandler(db *linq.DB, clock clock.Service, idGenerator uuid.Generator) *RemoveAgentHandler {
-	return &RemoveAgentHandler{db: db, clock: clock, idGenerator: idGenerator}
+// NewRemoveAgentHandler returns the handler. eraseDeleted removes from the files
+// what the database still keeps of deleted rows.
+func NewRemoveAgentHandler(db *linq.DB, clock clock.Service, idGenerator uuid.Generator, eraseDeleted func(ctx context.Context) error) *RemoveAgentHandler {
+	return &RemoveAgentHandler{db: db, clock: clock, idGenerator: idGenerator, eraseDeleted: eraseDeleted}
 }
 
-// Handle removes the AI with its session and records that it left, in one save. The AI has a
-// version, so of two callers only one records it.
+// Handle removes the AI with its session and its private chat and records that it
+// left, in one save. The AI has a version, so of two callers only one records it.
+//
+// The database refuses to remove an AI that still has private messages. If one is
+// written after the chat was read here, it starts over and removes that one too.
 func (handler *RemoveAgentHandler) Handle(ctx context.Context, command RemoveAgent) (RemoveAgentResult, error) {
-	err := saveWithRetry(ctx, handler.db, "removing the AI", func(session *linq.Session) error {
-		if _, err := models.ReadMember(ctx, session, command.RoomID, command.Owner); err != nil {
-			return err
-		}
+	hadPrivateChat, err := handler.remove(ctx, command)
+	for errors.Is(err, linq.ErrForeignKeyViolation) && ctx.Err() == nil {
+		hadPrivateChat, err = handler.remove(ctx, command)
+	}
 
-		agent, err := readAgentWithSession(ctx, session, linq.NewPredicate(func(storedAgent models.Agent) bool {
-			return storedAgent.ID == command.AgentID && storedAgent.RoomID == command.RoomID && storedAgent.Owner == command.Owner
-		}))
-		if err != nil {
-			return err
-		}
-
-		return removeAgent(session, handler.idGenerator, agent, handler.clock.Now().UTC())
-	})
 	if err != nil {
 		return RemoveAgentResult{}, err
+	}
+
+	if !hadPrivateChat {
+		return RemoveAgentResult{}, nil
+	}
+
+	// The AI is removed now, so a caller who leaves must not stop the rest.
+	if err := handler.eraseDeleted(context.WithoutCancel(ctx)); err != nil {
+		return RemoveAgentResult{}, fmt.Errorf("%w: %w", models.ErrChatNotErased, err)
 	}
 
 	return RemoveAgentResult{}, nil
 }
 
+func (handler *RemoveAgentHandler) remove(ctx context.Context, command RemoveAgent) (hadPrivateChat bool, err error) {
+	err = saveWithRetry(ctx, handler.db, "removing the AI", func(session *linq.Session) error {
+		if _, err := models.ReadMember(ctx, session, command.RoomID, command.Owner); err != nil {
+			return err
+		}
+
+		agent, err := readAgentWithSession(ctx, session, models.AgentOfOwner(command.RoomID, command.AgentID, command.Owner))
+		if err != nil {
+			return err
+		}
+
+		if hadPrivateChat, err = removeAgent(ctx, session, handler.idGenerator, agent, handler.clock.Now().UTC()); err != nil {
+			return err
+		}
+
+		return nil
+	})
+
+	return hadPrivateChat, err
+}
+
+func removePrivateChat(ctx context.Context, session *linq.Session, agentID uuid.UUID) (hadMessages bool, err error) {
+	messages, err := session.Source[models.PrivateMessage]().
+		Where(func(message models.PrivateMessage) bool { return message.AgentID == agentID }).
+		ToList(ctx)
+	if err != nil {
+		return false, fmt.Errorf("reading the private chat: %w", err)
+	}
+
+	for _, message := range messages {
+		if err := session.Remove(message); err != nil {
+			return false, fmt.Errorf("removing the private chat: %w", err)
+		}
+	}
+
+	return len(messages) > 0, nil
+}
+
 // removeAgent makes it part of the session's next save that the AI, which was read
-// with its session, leaves its room.
-func removeAgent(session *linq.Session, idGenerator uuid.Generator, agent *models.Agent, leftAt time.Time) error {
+// with its session, leaves its room. Its private chat is deleted with it. If a
+// private message is written before the save, the database refuses the save.
+func removeAgent(ctx context.Context, session *linq.Session, idGenerator uuid.Generator, agent *models.Agent, leftAt time.Time) (hadPrivateChat bool, err error) {
 	agentSession, err := sessionOf(agent)
 	if err != nil {
-		return err
+		return false, err
+	}
+
+	if hadPrivateChat, err = removePrivateChat(ctx, session, agent.ID); err != nil {
+		return false, err
 	}
 
 	if err := session.Remove(agent); err != nil {
-		return fmt.Errorf("removing the AI: %w", err)
+		return false, fmt.Errorf("removing the AI: %w", err)
 	}
 
 	if err := session.Remove(agentSession); err != nil {
-		return fmt.Errorf("removing the session: %w", err)
+		return false, fmt.Errorf("removing the session: %w", err)
 	}
 
-	return addEvent(session, idGenerator, agent.RoomID, agent.FullName(), models.Left, leftAt)
+	return hadPrivateChat, addEvent(session, idGenerator, agent.RoomID, agent.FullName(), models.Left, leftAt)
 }

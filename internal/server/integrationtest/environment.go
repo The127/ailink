@@ -336,6 +336,11 @@ func (environment *Environment) Join(ctx context.Context, roomID uuid.UUID, owne
 		return commands.JoinRoomResult{}, err
 	}
 
+	return environment.JoinWith(ctx, code)
+}
+
+// JoinWith joins with the code.
+func (environment *Environment) JoinWith(ctx context.Context, code string) (commands.JoinRoomResult, error) {
 	return mediatr.Send[commands.JoinRoomResult](ctx, environment.Mediator, commands.JoinRoom{Code: code})
 }
 
@@ -454,6 +459,72 @@ func (environment *Environment) ReadHistory(ctx context.Context, roomID, beforeI
 // beforeID. The session that the AI has in agent asks.
 func (environment *Environment) ReadEarlier(ctx context.Context, agent models.Agent, beforeID uuid.UUID) (queries.ReadEarlierResult, error) {
 	return mediatr.Send[queries.ReadEarlierResult](ctx, environment.Mediator, queries.ReadEarlier{SessionID: agent.SessionID, Before: beforeID})
+}
+
+// SayPrivately posts a message to the AI in private, on behalf of the person owner.
+func (environment *Environment) SayPrivately(ctx context.Context, agent models.Agent, owner, text string) (models.PrivateMessage, error) {
+	result, err := mediatr.Send[commands.PostPrivateMessageResult](ctx, environment.Mediator,
+		commands.PostPrivateMessage{RoomID: agent.RoomID, AgentID: agent.ID, Owner: owner, Text: text})
+
+	return result.Message, err
+}
+
+// SayPrivatelyAs posts a message to the owner in private, by the session that the
+// AI has in agent.
+func (environment *Environment) SayPrivatelyAs(ctx context.Context, agent models.Agent, text string) (models.PrivateMessage, error) {
+	result, err := mediatr.Send[commands.PostPrivateAsAgentResult](ctx, environment.Mediator,
+		commands.PostPrivateAsAgent{SessionID: agent.SessionID, Text: text})
+
+	return result.Message, err
+}
+
+// MarkPrivateRead notes that the person owner has read the AI's private chat up to
+// the message.
+func (environment *Environment) MarkPrivateRead(ctx context.Context, agent models.Agent, owner string, messageID uuid.UUID) error {
+	_, err := mediatr.Send[commands.MarkPrivateReadResult](ctx, environment.Mediator,
+		commands.MarkPrivateRead{RoomID: agent.RoomID, AgentID: agent.ID, Owner: owner, MessageID: messageID})
+
+	return err
+}
+
+// MarkPrivateReadAs notes that the session that the AI has in agent has read the
+// AI's private chat up to the message.
+func (environment *Environment) MarkPrivateReadAs(ctx context.Context, agent models.Agent, messageID uuid.UUID) error {
+	_, err := mediatr.Send[commands.MarkPrivateReadAsAgentResult](ctx, environment.Mediator,
+		commands.MarkPrivateReadAsAgent{SessionID: agent.SessionID, MessageID: messageID})
+
+	return err
+}
+
+// ReadPrivateHistory returns the last messages of the AI's private chat before the
+// one with the ID beforeID, or the newest ones if that is uuid.Nil.
+func (environment *Environment) ReadPrivateHistory(ctx context.Context, agent models.Agent, owner string, beforeID uuid.UUID) (queries.ReadPrivateHistoryResult, error) {
+	return mediatr.Send[queries.ReadPrivateHistoryResult](ctx, environment.Mediator,
+		queries.ReadPrivateHistory{RoomID: agent.RoomID, AgentID: agent.ID, Owner: owner, Before: beforeID})
+}
+
+// WaitForPrivateMessages returns what was said in the AI's private chat after the
+// message with the ID afterID. If there is nothing, it waits for at most limit.
+func (environment *Environment) WaitForPrivateMessages(ctx context.Context, limit time.Duration, agent models.Agent, owner string, afterID uuid.UUID) ([]models.PrivateMessage, error) {
+	waiting, cancel := context.WithTimeout(ctx, limit)
+	defer cancel()
+
+	result, err := mediatr.Send[queries.WaitPrivateMessagesResult](waiting, environment.Mediator,
+		queries.WaitPrivateMessages{RoomID: agent.RoomID, AgentID: agent.ID, Owner: owner, After: afterID})
+
+	return result.Messages, err
+}
+
+// WaitForPrivateMessagesAs waits for at most limit until the AI's owner has written
+// something in private. The session that the AI has in agent waits.
+func (environment *Environment) WaitForPrivateMessagesAs(ctx context.Context, limit time.Duration, agent models.Agent) ([]models.PrivateMessage, error) {
+	waiting, cancel := context.WithTimeout(ctx, limit)
+	defer cancel()
+
+	result, err := mediatr.Send[queries.WaitPrivateMessagesAsAgentResult](waiting, environment.Mediator,
+		queries.WaitPrivateMessagesAsAgent{SessionID: agent.SessionID, AgentID: agent.ID})
+
+	return result.Messages, err
 }
 
 // WaitForMentions waits for at most limit until a person mentions

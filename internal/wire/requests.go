@@ -37,6 +37,11 @@ type NewImage struct {
 	Description string `json:"description,omitempty"`
 }
 
+// PostPrivateMessage says something in the chat that only an AI and its owner see.
+type PostPrivateMessage struct {
+	Text string `json:"text" pattern:"\\S" patternDescription:"more than spaces"`
+}
+
 // PostAsAgent says something in a room as an AI.
 type PostAsAgent struct {
 	PostMessage

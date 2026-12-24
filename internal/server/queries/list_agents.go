@@ -36,6 +36,9 @@ type Presence struct {
 	// wrote in the room, the oldest first. It is empty while the session isn't
 	// connected.
 	GotMessageIDs []uuid.UUID
+	// HasPrivateNews says that the AI wrote something in private that its owner
+	// hasn't read. It is only ever set for the owner.
+	HasPrivateNews bool
 }
 
 // ListAgentsResult holds the AIs.
@@ -72,11 +75,14 @@ type gotCandidate struct {
 	ApprovesFor  *string
 }
 
-// Handle reads the AIs of the room, and in one more query what they got.
+// Handle reads the AIs of the room, in one more query what they got, and in another
+// which of the person's own have news in private.
 func (handler *ListAgentsHandler) Handle(ctx context.Context, query ListAgents) (ListAgentsResult, error) {
 	var (
 		agents     []models.Agent
 		candidates []gotCandidate
+
+		agentsWithNews []uuid.UUID
 	)
 
 	err := readAsMember(ctx, handler.db, query.RoomID, query.Person, func(ctx context.Context, transaction *linq.DB) error {
@@ -95,6 +101,11 @@ func (handler *ListAgentsHandler) Handle(ctx context.Context, query ListAgents) 
 			return fmt.Errorf("reading what the AIs got: %w", err)
 		}
 
+		agentsWithNews, err = agentsWithPrivateNews(transaction, query.RoomID, query.Person).ToList(ctx)
+		if err != nil {
+			return fmt.Errorf("reading what is new in private: %w", err)
+		}
+
 		return nil
 	})
 	if err != nil {
@@ -103,7 +114,9 @@ func (handler *ListAgentsHandler) Handle(ctx context.Context, query ListAgents) 
 
 	present := make([]Presence, 0, len(agents))
 	for _, agent := range agents {
-		presence := Presence{Agent: agent, Connected: handler.hub.Connected(agent.SessionID)}
+		presence := Presence{
+			Agent: agent, Connected: handler.hub.Connected(agent.SessionID), HasPrivateNews: slices.Contains(agentsWithNews, agent.ID),
+		}
 		if presence.Connected {
 			presence.GotMessageIDs = messagesThatWoke(agent, candidates)
 		}
@@ -112,6 +125,19 @@ func (handler *ListAgentsHandler) Handle(ctx context.Context, query ListAgents) 
 	}
 
 	return ListAgentsResult{Agents: present}, nil
+}
+
+// agentsWithPrivateNews finds the person's own AIs in the room that wrote something
+// in private that the person hasn't read.
+func agentsWithPrivateNews(db *linq.DB, roomID uuid.UUID, person string) linq.Query[uuid.UUID] {
+	return db.Source[models.Agent]().
+		Where(func(agent models.Agent) bool {
+			return agent.RoomID == roomID && agent.Owner == person &&
+				db.Source[models.PrivateMessage]().Any(func(message models.PrivateMessage) bool {
+					return message.AgentID == agent.ID && message.FromAgent && !message.Received
+				})
+		}).
+		Select(func(agent models.Agent) uuid.UUID { return agent.ID })
 }
 
 // gotCandidates finds, for every AI of the room whose session got something after

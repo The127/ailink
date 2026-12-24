@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { MessagesSquareIcon, UsersIcon } from '@lucide/vue'
-import { computed, toRef } from 'vue'
+import { computed, toRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { RoomAgents, useAgents } from '../agents'
 import { useLoadProblem } from '../api'
-import { AppButton, AppCount, AppDrawer, AppIcon, useAddress, useNarrowScreen } from '../design'
+import { AppButton, AppCount, AppDrawer, AppIcon, AppUnreadMark, useAddress, useNarrowScreen } from '../design'
 import { RoomMembers } from '../members'
 import { FindRoomDialog, NewRoomDialog, RoomHeader, useReadPosition, useReadRoomsAgain, useRooms } from '../rooms'
 import { RoomChoice, SettingsPage } from '../settings'
-import { RoomThread, useQuestions } from '../thread'
+import { PrivateChat, RoomThread, useQuestions } from '../thread'
 import RoomsPanel from './RoomsPanel.vue'
 import { useFindShortcut } from './useFindShortcut'
 import { useMentionNotifications } from './useMentionNotifications'
@@ -39,6 +39,16 @@ useMentionNotifications(currentId, (roomId) => void router.push(`/rooms/${roomId
 const agentsQuery = useAgents(toRef(() => current.value?.id))
 const agents = agentsQuery.data
 const agentsProblem = useLoadProblem(agentsQuery)
+
+// The address could name any AI, so only one of mine counts.
+const privateAgent = computed(() => agents.value?.find((agent) => agent.owner === props.me && dialog.value === `private:${agent.name}`))
+const hasPrivateNews = computed(() => agents.value?.some((agent) => agent.privateNews) ?? false)
+// The chat goes away with its AI. If the address still named it, it would open
+// again when the AI comes back.
+watch(
+  () => agents.value && dialog.value?.startsWith('private:') && !privateAgent.value,
+  (gone) => gone && closeDialog(),
+)
 
 const questions = useQuestions().data
 // How many questions wait in each room.
@@ -101,7 +111,7 @@ function show(roomId: string) {
             <AppButton look="quiet" @click="openDrawer('rooms')">
               <AppIcon :icon="MessagesSquareIcon" />Rooms <AppCount :count="waitingElsewhere" label="waiting for you in other rooms" />
             </AppButton>
-            <AppButton look="quiet" @click="openDrawer('agents')"><AppIcon :icon="UsersIcon" />People</AppButton>
+            <AppButton look="quiet" @click="openDrawer('agents')"><AppIcon :icon="UsersIcon" />People <AppUnreadMark v-if="hasPrivateNews" label="new private messages" /></AppButton>
           </template>
         </RoomHeader>
         <RoomThread :room-id="current.id" :me="me" :agents="agents ?? []" :questions="questions ?? []" @read="readUpTo(current.id, $event)" />
@@ -125,6 +135,8 @@ function show(roomId: string) {
       <RoomAgents :key="current.id" :room-id="current.id" :me="me" :agents="agents" :load-problem="agentsProblem" />
       <RoomChoice :key="current.id" :room-id="current.id" />
     </AppDrawer>
+    <!-- It comes after the drawer, so that it opens on top of it. -->
+    <PrivateChat v-if="current && privateAgent" :key="privateAgent.id" :room-id="current.id" :agent="privateAgent" :me="me" @close="closeDialog" />
     <FindRoomDialog v-if="dialog === 'find'" :rooms="rooms ?? []" @picked="show" @close="closeDialog" />
     <NewRoomDialog v-if="dialog === 'new-room'" @opened="show" @close="closeDialog" />
   </div>

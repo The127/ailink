@@ -23,3 +23,17 @@ func TestLookingForWhatTheAIsGotDoesNotReadTheWholeThread(t *testing.T) {
 	assert.Contains(t, plan, "ix_messages_room_id_position (room_id=? AND position>? AND position<?)")
 	assert.NotContains(t, plan, "SCAN")
 }
+
+func TestLookingForPrivateNewsReadsOnlyTheChatsOfTheRoom(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	planned := newPlannedDatabase(t)
+
+	// act
+	plan := planned.planOf(t, agentsWithPrivateNews(planned.database.DB, uuid.Must(uuid.NewV4()), "karo"))
+
+	// assert
+	assert.Contains(t, plan, "ix_private_messages_agent_id_position (agent_id=?")
+	assert.NotContains(t, plan, "SCAN")
+}
