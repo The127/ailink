@@ -15,6 +15,8 @@ var (
 	ErrBadCode = errors.New("that code doesn't work, ask for a new one")
 	// ErrNoMessage says that there is no message with that ID in the room.
 	ErrNoMessage = errors.New("there is no such message in the room")
+	// ErrNoImage says that there is no image with that ID, or none that the caller may see.
+	ErrNoImage = errors.New("there is no such image")
 	// ErrNoAgent says that the AI is not, or no longer, in a room.
 	ErrNoAgent = errors.New("there is no such AI in the room")
 	// ErrOwnerAway says that the AI lost its access, because its owner stayed away for too long.
@@ -34,8 +36,8 @@ var (
 	// ErrDeleted says that the message was deleted before.
 	ErrDeleted = errors.New("that message is already deleted")
 	// ErrNotErased says that the message is deleted, but that the write-ahead log of
-	// the database still holds its text.
-	ErrNotErased = errors.New("the room doesn't show the text anymore, but the server's files hold it until the next deletion or restart")
+	// the database still holds its text and images.
+	ErrNotErased = errors.New("the room doesn't show the message anymore, but the server's files hold it until the next deletion or restart")
 	// ErrNotYourMessage says that neither the person nor one of their AIs wrote the message.
 	ErrNotYourMessage = errors.New("you can only delete your own messages and those of your AIs")
 	// ErrNothingWritten says that the server wrote the entry, so there is no text to delete.

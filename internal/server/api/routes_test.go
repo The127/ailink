@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path"
 	"strings"
 	"testing"
 	"testing/synctest"
@@ -25,8 +26,11 @@ import (
 const (
 	roomPath    = "/api/rooms/01a3f2c0-0000-7000-8000-000000000001"
 	messagePath = roomPath + "/messages/01a3f2c0-0000-7000-8000-000000000002"
+	imagePath   = messagePath + "/images/01a3f2c0-0000-7000-8000-000000000004"
 	agentPath   = roomPath + "/agents/01a3f2c0-0000-7000-8000-000000000003"
 	memberPath  = roomPath + "/members/01a3f2c0-0000-7000-8000-000000000004"
+
+	agentImagePath = "/api/agent/images/01a3f2c0-0000-7000-8000-000000000004"
 
 	userToken  = "good"
 	agentToken = "agent"
@@ -48,6 +52,7 @@ var (
 		"GET " + roomPath + "/history",
 		"POST " + roomPath + "/messages",
 		"DELETE " + messagePath,
+		"GET " + imagePath,
 		"POST " + messagePath + "/approvals",
 		"POST " + messagePath + "/answers",
 		"POST " + messagePath + "/ignored",
@@ -72,6 +77,7 @@ var (
 		"GET /api/agent/history",
 		"POST /api/agent/messages",
 		"GET /api/agent/settings",
+		"GET " + agentImagePath,
 	}
 )
 
@@ -627,6 +633,7 @@ func TestWhoeverIsLoggedInActsInARoom(t *testing.T) {
 	mediatr.RegisterHandler(mediator, keeping[commands.ReopenRoom, commands.ReopenRoomResult](&sent))
 	mediatr.RegisterHandler(mediator, keeping[queries.ListAgents, queries.ListAgentsResult](&sent))
 	mediatr.RegisterHandler(mediator, keeping[queries.WaitMessages, queries.WaitMessagesResult](&sent))
+	mediatr.RegisterHandler(mediator, keeping[queries.ReadImage, queries.ReadImageResult](&sent))
 
 	roomID := uuid.Must(uuid.FromString("01a3f2c0-0000-7000-8000-000000000001"))
 	memberID := uuid.Must(uuid.FromString("01a3f2c0-0000-7000-8000-000000000004"))
@@ -638,6 +645,7 @@ func TestWhoeverIsLoggedInActsInARoom(t *testing.T) {
 	send(mediator, "DELETE "+roomPath+"/closed", userToken, ``)
 	send(mediator, "GET "+roomPath+"/agents", userToken, ``)
 	send(mediator, "GET "+roomPath+"/messages", userToken, ``)
+	send(mediator, "GET "+imagePath, userToken, ``)
 
 	// assert
 	assert.Equal(t, []any{
@@ -647,6 +655,10 @@ func TestWhoeverIsLoggedInActsInARoom(t *testing.T) {
 		commands.ReopenRoom{RoomID: roomID, ReopenedBy: "karo"},
 		queries.ListAgents{RoomID: roomID, Person: "karo"},
 		queries.WaitMessages{RoomID: roomID, Person: "karo"},
+		queries.ReadImage{
+			RoomID: roomID, MessageID: uuid.Must(uuid.FromString("01a3f2c0-0000-7000-8000-000000000002")),
+			ImageID: uuid.Must(uuid.FromString(path.Base(imagePath))), Person: "karo",
+		},
 	}, sent)
 }
 

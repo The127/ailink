@@ -45,6 +45,8 @@ func TestEveryAppPathServesTheAppWithItsPolicy(t *testing.T) {
 	assert.Equal(t, "the app", response.Body.String())
 	policy := response.Header().Get("Content-Security-Policy")
 	assert.Contains(t, policy, "connect-src 'self' https://auth.example.com;")
+	assert.Contains(t, policy, "img-src 'self' blob:;")
+	assert.Equal(t, 1, strings.Count(policy, "blob:"), "only images may come from the page's memory")
 	assert.Contains(t, policy, "frame-ancestors 'none'")
 }
 

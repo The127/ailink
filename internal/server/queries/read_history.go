@@ -34,6 +34,9 @@ type ReadHistoryResult struct {
 	FirstUnreadID *uuid.UUID
 	// Answered holds, by ID, what Messages reply to.
 	Answered map[uuid.UUID]models.Message
+	// Images holds, by the ID of their message, what is known about the images of
+	// Messages.
+	Images map[uuid.UUID][]models.ImageInfo
 }
 
 // ReadHistoryHandler handles ReadHistory.
@@ -88,6 +91,11 @@ func readHistory(ctx context.Context, db *linq.DB, query ReadHistory) (ReadHisto
 	}
 
 	result.Answered, err = models.AnsweredMessages(ctx, db.NewSession(), query.RoomID, result.Messages)
+	if err != nil {
+		return ReadHistoryResult{}, err
+	}
+
+	result.Images, err = models.ImagesOf(ctx, db, result.Messages)
 	if err != nil {
 		return ReadHistoryResult{}, err
 	}

@@ -1,10 +1,14 @@
 package api
 
 import (
+	"ailink/internal/server/models"
 	"context"
 	"encoding/json"
+	"net/http"
 	"reflect"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humachi"
@@ -13,8 +17,15 @@ import (
 	"github.com/gofrs/uuid/v5"
 )
 
-// maxBodyBytes is how long the body of a request can be.
-const maxBodyBytes = 64 << 10
+const (
+	// maxBodyBytes is how long the body of a request can be.
+	maxBodyBytes = 64 << 10
+	// maxBodyBytesWithImages also has room for the images of a message in Base64,
+	// which makes 4 bytes out of 3.
+	maxBodyBytesWithImages = maxBodyBytes + models.MostImages*(models.MostImageBytes+2)/3*4
+	// imageUploadTimeout lets someone with a slow connection send them.
+	imageUploadTimeout = 5 * time.Minute
+)
 
 // These are who has to authenticate for a route, as the API document names them.
 const (
@@ -90,13 +101,52 @@ type answered[Answer any] struct {
 func handle[Input, Answer any](
 	api huma.API, id, pattern string, handler func(ctx context.Context, input *Input) (Answer, error), middlewares ...humaMiddleware,
 ) {
-	huma.Register(api, operationFor(id, pattern, middlewares), func(ctx context.Context, input *Input) (*answered[Answer], error) {
+	register(api, operationFor(id, pattern, middlewares), handler)
+}
+
+func register[Input, Answer any](api huma.API, operation huma.Operation, handler func(ctx context.Context, input *Input) (Answer, error)) {
+	huma.Register(api, operation, func(ctx context.Context, input *Input) (*answered[Answer], error) {
 		answer, err := withCaller(ctx, input, handler)
 		if err != nil {
 			return nil, toStatusError(ctx, err)
 		}
 
 		return &answered[Answer]{Body: answer}, nil
+	})
+}
+
+// handleWithImages is like handle, for a request that can hold images.
+func handleWithImages[Input, Answer any](api huma.API, id, pattern string, handler func(ctx context.Context, input *Input) (Answer, error)) {
+	operation := operationFor(id, pattern, nil)
+	operation.MaxBodyBytes, operation.BodyReadTimeout = maxBodyBytesWithImages, imageUploadTimeout
+
+	register(api, operation, handler)
+}
+
+// imageAnswer is an image as huma wants it.
+type imageAnswer struct {
+	ContentType string `header:"Content-Type"`
+	Body        []byte
+}
+
+// handleImage adds a route that answers with an image. Its type is the one that
+// the server found out, and nosniff keeps a browser from guessing another one.
+func handleImage[Input any](api huma.API, id, pattern string, handler func(ctx context.Context, input *Input) (models.Image, error)) {
+	operation := operationFor(id, pattern, nil)
+	operation.Responses = map[string]*huma.Response{
+		strconv.Itoa(http.StatusOK): {
+			Description: "The image",
+			Content:     map[string]*huma.MediaType{"image/*": {Schema: &huma.Schema{Type: huma.TypeString, Format: "binary"}}},
+		},
+	}
+
+	huma.Register(api, operation, func(ctx context.Context, input *Input) (*imageAnswer, error) {
+		image, err := withCaller(ctx, input, handler)
+		if err != nil {
+			return nil, toStatusError(ctx, err)
+		}
+
+		return &imageAnswer{ContentType: image.ContentType, Body: image.Content}, nil
 	})
 }
 

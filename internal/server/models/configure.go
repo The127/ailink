@@ -40,6 +40,15 @@ func (roomMemberConfiguration) Configure(builder *linq.EntityBuilder[RoomMember]
 	builder.Property(func(member RoomMember) any { return member.Version }).IsVersion()
 }
 
+type imageConfiguration struct{}
+
+func (imageConfiguration) Configure(builder *linq.EntityBuilder[Image]) {
+	// Finds the images of a message, and gives each its own place.
+	builder.HasIndex(func(image Image) any {
+		return ImagePlace{MessagePosition: image.MessagePosition, Place: image.Place}
+	}).IsUnique()
+}
+
 type agentConfiguration struct{}
 
 func (agentConfiguration) Configure(builder *linq.EntityBuilder[Agent]) {
@@ -123,6 +132,10 @@ func ConfigureModel(db *linq.DB) error {
 	}
 
 	if err := db.Apply(messageConfiguration{}); err != nil {
+		return err
+	}
+
+	if err := db.Apply(imageConfiguration{}); err != nil {
 		return err
 	}
 

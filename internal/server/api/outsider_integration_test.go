@@ -3,9 +3,11 @@
 package api
 
 import (
+	"ailink/internal/server/commands"
 	"ailink/internal/server/integrationtest"
 	"ailink/internal/server/models"
 	"context"
+	"encoding/base64"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -27,7 +29,7 @@ func (tokenIsName) Username(_ context.Context, token string) (string, error) { r
 // good one a route could refuse the body before it looks at the room.
 var bodies = map[string]string{
 	"invitePerson":          `{"username":"lea"}`,
-	"postMessage":           `{"text":"let me in"}`,
+	"postMessage":           `{"text":"let me in","images":[{"content":"` + base64.StdEncoding.EncodeToString(integrationtest.Picture("let me in")) + `"}]}`,
 	"approveQuestion":       `{"agent":"api"}`,
 	"answerQuestion":        `{"choice":"Retry"}`,
 	"ignoreQuestion":        `{"agent":"api"}`,
@@ -49,8 +51,11 @@ func TestARoomDoesNotExistForSomeoneWhoIsNotInIt(t *testing.T) {
 	require.NoError(t, err)
 	joined, err := environment.Join(t.Context(), roomID, "karo", "api")
 	require.NoError(t, err)
-	question, err := environment.Post(t.Context(), roomID, "sam", "@karo/api why?")
+	posted, err := environment.PostImages(t.Context(), roomID, "sam", "@karo/api why?", commands.NewImage{Content: integrationtest.Picture("secret")})
 	require.NoError(t, err)
+
+	question := posted.Message
+	imageID := posted.Images[question.ID][0].ID
 	sam, err := environment.Member(t.Context(), roomID, "sam")
 	require.NoError(t, err)
 
@@ -61,6 +66,7 @@ func TestARoomDoesNotExistForSomeoneWhoIsNotInIt(t *testing.T) {
 	ask := func(operation *huma.Operation, roomID uuid.UUID) *httptest.ResponseRecorder {
 		path := strings.NewReplacer(
 			"{room}", roomID.String(), "{message}", question.ID.String(), "{agent}", joined.Agent.ID.String(), "{member}", sam.ID.String(),
+			"{image}", imageID.String(),
 		).Replace(operation.Path)
 		require.NotContains(t, path, "{", "the test doesn't know what to put there")
 

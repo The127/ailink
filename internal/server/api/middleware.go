@@ -12,7 +12,9 @@ func securityHeaders(issuer string) func(next http.Handler) http.Handler {
 		connect += " " + issuerURL.Scheme + "://" + issuerURL.Host
 	}
 
-	policy := "default-src 'self'; connect-src " + connect + "; base-uri 'none'; frame-ancestors 'none'; object-src 'none'"
+	// The page fetches the images of the messages with its login and shows them from
+	// its own memory, which is what blob: stands for. Nothing else may come from there.
+	policy := "default-src 'self'; img-src 'self' blob:; connect-src " + connect + "; base-uri 'none'; frame-ancestors 'none'; object-src 'none'"
 
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {

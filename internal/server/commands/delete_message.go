@@ -37,8 +37,8 @@ func NewDeleteMessageHandler(db *linq.DB, clock clock.Service, idGenerator uuid.
 	return &DeleteMessageHandler{db: db, clock: clock, idGenerator: idGenerator, eraseDeleted: eraseDeleted}
 }
 
-// Handle deletes the text and tells the room, in one save. The database refuses
-// a second one for the message, so of two callers only one tells the room, and
+// Handle deletes the text and the images and tells the room, in one save. The
+// database refuses a second one for the message, so of two callers only one tells the room, and
 // both succeed.
 //
 // An answer to a deleted question goes with it, because it holds a choice that the
@@ -47,12 +47,12 @@ func NewDeleteMessageHandler(db *linq.DB, clock clock.Service, idGenerator uuid.
 // It deletes the answer and erases the files after every call, so a caller can try
 // again if that failed.
 func (handler *DeleteMessageHandler) Handle(ctx context.Context, command DeleteMessage) (DeleteMessageResult, error) {
-	err := handler.deleteText(ctx, command)
+	err := handler.deleteWritten(ctx, command)
 	if err != nil && !errors.Is(err, models.ErrDeleted) {
 		return DeleteMessageResult{}, err
 	}
 
-	// The text is out of the thread now, so a caller who leaves must not stop the rest.
+	// The message is out of the thread now, so a caller who leaves must not stop the rest.
 	ctx = context.WithoutCancel(ctx)
 
 	// The question has no choices anymore, so no answer can come after this. One that
@@ -68,13 +68,15 @@ func (handler *DeleteMessageHandler) Handle(ctx context.Context, command DeleteM
 	return DeleteMessageResult{}, nil
 }
 
-func (handler *DeleteMessageHandler) deleteText(ctx context.Context, command DeleteMessage) error {
+// deleteWritten starts over if someone else deletes the message in between, because
+// an image that is gone can't be deleted again. Then it finds the message deleted.
+func (handler *DeleteMessageHandler) deleteWritten(ctx context.Context, command DeleteMessage) error {
 	return saveWithRetry(ctx, handler.db, "deleting the message", func(session *linq.Session) error {
-		return handler.deleteTextIn(ctx, session, command)
+		return handler.deleteWrittenIn(ctx, session, command)
 	})
 }
 
-func (handler *DeleteMessageHandler) deleteTextIn(ctx context.Context, session *linq.Session, command DeleteMessage) error {
+func (handler *DeleteMessageHandler) deleteWrittenIn(ctx context.Context, session *linq.Session, command DeleteMessage) error {
 	if err := actAsMember(ctx, session, command.RoomID, command.DeletedBy); err != nil {
 		return err
 	}
@@ -94,6 +96,10 @@ func (handler *DeleteMessageHandler) deleteTextIn(ctx context.Context, session *
 		return err
 	}
 
+	if err := handler.removeImages(ctx, session, *message); err != nil {
+		return err
+	}
+
 	id, err := newID(handler.idGenerator, "the deletion")
 	if err != nil {
 		return err
@@ -104,6 +110,29 @@ func (handler *DeleteMessageHandler) deleteTextIn(ctx context.Context, session *
 	deletion := &models.Message{ID: id, RoomID: message.RoomID, Author: command.DeletedBy, SentAt: handler.clock.Now().UTC(), Deletes: &message.ID}
 	if err := session.Add(deletion); err != nil {
 		return fmt.Errorf("storing the deletion: %w", err)
+	}
+
+	return nil
+}
+
+// removeImages makes the images' deletion part of the session's save, without
+// reading their content. Images are only stored together with their message, so
+// none can come later.
+func (handler *DeleteMessageHandler) removeImages(ctx context.Context, session *linq.Session, message models.Message) error {
+	images, err := models.ImagesOf(ctx, handler.db, []models.Message{message})
+	if err != nil {
+		return err
+	}
+
+	for _, info := range images[message.ID] {
+		image := &models.Image{ID: info.ID, MessagePosition: info.MessagePosition}
+		if err := session.Attach(image); err != nil {
+			return fmt.Errorf("deleting an image: %w", err)
+		}
+
+		if err := session.Remove(image); err != nil {
+			return fmt.Errorf("deleting an image: %w", err)
+		}
 	}
 
 	return nil

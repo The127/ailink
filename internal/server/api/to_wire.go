@@ -4,6 +4,8 @@ import (
 	"ailink/internal/server/models"
 	"ailink/internal/server/queries"
 	"ailink/internal/wire"
+
+	"github.com/gofrs/uuid/v5"
 )
 
 // toWireList converts each item. An empty list is not nil, because nil would
@@ -82,6 +84,32 @@ func toWireOpenQuestion(question models.OpenQuestion) wire.OpenQuestion {
 		RoomID: question.RoomID, MessageID: question.MessageID, Agent: question.AgentName,
 		From: question.Author, Text: question.Text, AskedAt: question.AskedAt,
 	}
+}
+
+// toWireImages returns nil for no images, because most messages have none and the
+// field is left out then.
+func toWireImages(images []models.ImageInfo) []wire.Image {
+	if len(images) == 0 {
+		return nil
+	}
+
+	return toWireList(images, func(image models.ImageInfo) wire.Image {
+		return wire.Image{ID: image.ID, Description: image.Description}
+	})
+}
+
+// withImages puts the images on their messages, and on the approved questions
+// that come with an approval.
+func withImages(messages []wire.Message, images map[uuid.UUID][]models.ImageInfo) []wire.Message {
+	for index, message := range messages {
+		messages[index].Images = toWireImages(images[message.ID])
+
+		if message.Approval != nil && message.Approval.Question != nil {
+			message.Approval.Question.Images = toWireImages(images[message.Approval.MessageID])
+		}
+	}
+
+	return messages
 }
 
 func toWireMention(mention models.Mention) wire.Mention {

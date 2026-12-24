@@ -22,6 +22,9 @@ type ListOpenQuestions struct {
 // ListOpenQuestionsResult holds the questions, the oldest first.
 type ListOpenQuestionsResult struct {
 	Questions []models.OpenQuestion
+	// Images holds, by the ID of their message, what is known about the images of
+	// Questions.
+	Images map[uuid.UUID][]models.ImageInfo
 }
 
 // ListOpenQuestionsHandler handles ListOpenQuestions.
@@ -85,11 +88,15 @@ func (handler *ListOpenQuestionsHandler) Handle(ctx context.Context, query ListO
 		return ListOpenQuestionsResult{}, fmt.Errorf("listing the open questions: %w", err)
 	}
 
-	var questions []models.OpenQuestion
+	var (
+		questions []models.OpenQuestion
+		messages  []models.Message
+	)
 
 	for _, candidate := range candidates {
-		message := models.Message{Author: candidate.Author, Text: candidate.Text, WaitsFor: candidate.WaitsFor, LetThroughTo: candidate.LetThroughTo}
+		message := models.Message{Position: candidate.Position, ID: candidate.MessageID, Author: candidate.Author, Text: candidate.Text, WaitsFor: candidate.WaitsFor, LetThroughTo: candidate.LetThroughTo}
 		if message.Asks(models.Agent{Owner: query.Owner, Name: candidate.AgentName}.FullName()) {
+			messages = append(messages, message)
 			questions = append(questions, models.OpenQuestion{
 				Position: candidate.Position, RoomID: candidate.RoomID, MessageID: candidate.MessageID, Author: candidate.Author,
 				Text: candidate.Text, AskedAt: candidate.SentAt, AgentName: candidate.AgentName,
@@ -99,5 +106,10 @@ func (handler *ListOpenQuestionsHandler) Handle(ctx context.Context, query ListO
 
 	slices.SortFunc(questions, func(first, second models.OpenQuestion) int { return cmp.Compare(first.Position, second.Position) })
 
-	return ListOpenQuestionsResult{Questions: questions}, nil
+	images, err := models.ImagesOf(ctx, handler.db, messages)
+	if err != nil {
+		return ListOpenQuestionsResult{}, err
+	}
+
+	return ListOpenQuestionsResult{Questions: questions, Images: images}, nil
 }

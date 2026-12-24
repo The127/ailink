@@ -68,6 +68,8 @@ func Mediator(services Services) mediatr.Mediator {
 	mediatr.RegisterHandler(mediator, queries.NewListMentionsHandler(db).Handle)
 	mediatr.RegisterHandler(mediator, queries.NewWaitMessagesHandler(db, hub).Handle)
 	mediatr.RegisterHandler(mediator, queries.NewReadHistoryHandler(db).Handle)
+	mediatr.RegisterHandler(mediator, queries.NewReadImageHandler(db).Handle)
+	mediatr.RegisterHandler(mediator, queries.NewReadImageAsAgentHandler(db, clock, services.OwnerLimit).Handle)
 	mediatr.RegisterHandler(mediator, queries.NewWaitMentionsHandler(db, hub, clock, services.OwnerLimit).Handle)
 	mediatr.RegisterHandler(mediator, queries.NewReadEarlierHandler(db, clock, services.OwnerLimit).Handle)
 	mediatr.RegisterHandler(mediator, queries.NewFindAgentHandler(db, clock, services.OwnerLimit).Handle)

@@ -59,20 +59,26 @@ func AnsweredVisibleTo(ctx context.Context, session *linq.Session, agent Agent, 
 		return nil, err
 	}
 
-	maps.DeleteFunc(answered, func(_ uuid.UUID, message Message) bool { return message.Deleted })
+	return onlyKnownTo(ctx, session, agent, answered)
+}
+
+// onlyKnownTo drops from the messages, which are by ID, those that the AI may not
+// see, as AnsweredVisibleTo says.
+func onlyKnownTo(ctx context.Context, session *linq.Session, agent Agent, messages map[uuid.UUID]Message) (map[uuid.UUID]Message, error) {
+	maps.DeleteFunc(messages, func(_ uuid.UUID, message Message) bool { return message.Deleted })
 
 	name := agent.FullName()
 
 	var waitingIDs []uuid.UUID
 
-	for id, message := range answered {
+	for id, message := range messages {
 		if message.Asks(name) {
 			waitingIDs = append(waitingIDs, id)
 		}
 	}
 
 	if len(waitingIDs) == 0 {
-		return answered, nil
+		return messages, nil
 	}
 
 	approvals, err := session.Source[Message]().AsNoTracking().
@@ -81,15 +87,22 @@ func AnsweredVisibleTo(ctx context.Context, session *linq.Session, agent Agent, 
 		}).
 		ToList(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("reading the approvals of the answered messages: %w", err)
+		return nil, fmt.Errorf("reading the approvals of the messages: %w", err)
 	}
 
 	for _, id := range waitingIDs {
 		approves := func(approval Message) bool { return *approval.Approves == id }
 		if !slices.ContainsFunc(approvals, approves) {
-			delete(answered, id)
+			delete(messages, id)
 		}
 	}
 
-	return answered, nil
+	return messages, nil
+}
+
+// KnownTo reports whether the AI may see the message, or got it with an approval.
+func KnownTo(ctx context.Context, session *linq.Session, agent Agent, message Message) (bool, error) {
+	known, err := onlyKnownTo(ctx, session, agent, map[uuid.UUID]Message{message.ID: message})
+
+	return len(known) > 0, err
 }

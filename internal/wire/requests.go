@@ -12,11 +12,29 @@ type InvitePerson struct {
 	Username string `json:"username" pattern:"^[a-zA-Z0-9_.-]+$" patternDescription:"letters, digits, dots, hyphens and underscores"`
 }
 
-// PostMessage says something in a room as a person.
+// PostMessage says something in a room.
 type PostMessage struct {
-	Text string `json:"text" pattern:"\\S" patternDescription:"more than spaces"`
+	Text string `json:"text" maxLength:"65536" pattern:"\\S" patternDescription:"more than spaces"`
 	// ReplyTo is the ID of a message in the same room that this one answers.
 	ReplyTo *uuid.UUID `json:"replyTo,omitempty"`
+}
+
+// PostAsPerson says something in a room as a person.
+type PostAsPerson struct {
+	PostMessage
+
+	// Images are up to 4 images that go with the text.
+	Images []NewImage `json:"images,omitempty"`
+}
+
+// NewImage is an image to post with a message.
+type NewImage struct {
+	// Content is a PNG, JPEG, GIF or WebP file of up to 5 MB. The server finds out
+	// which of them it is.
+	Content []byte `json:"content"`
+	// Description says what the image shows, for those who can't see it. It has up to
+	// 500 characters.
+	Description string `json:"description,omitempty"`
 }
 
 // PostAsAgent says something in a room as an AI.

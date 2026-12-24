@@ -6,6 +6,7 @@ import (
 	"ailink/internal/server/commands"
 	"ailink/internal/server/integrationtest"
 	"ailink/internal/server/models"
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -373,6 +374,118 @@ var _ = Describe("deleting a message", func() {
 				} else {
 					Expect(find(message.ID)).To(HaveField("Text", message.Text))
 				}
+			}
+		})
+	})
+
+	Describe("the images", func() {
+		var (
+			written commands.PostMessageResult
+			imageID uuid.UUID
+		)
+
+		inFiles := func() bool {
+			GinkgoHelper()
+
+			for _, path := range environment.Files {
+				data, err := fs.ReadFile(os.DirFS(filepath.Dir(path)), filepath.Base(path))
+				if !errors.Is(err, fs.ErrNotExist) {
+					Expect(err).NotTo(HaveOccurred())
+				}
+
+				if strings.Contains(string(data), secret) {
+					return true
+				}
+			}
+
+			return false
+		}
+
+		BeforeEach(func() {
+			picture := commands.NewImage{Content: integrationtest.Picture(secret), Description: secret}
+
+			var err error
+
+			written, err = environment.PostImages(ctx, roomID, "sam", "@karo/api look", picture, picture)
+			Expect(err).NotTo(HaveOccurred())
+
+			imageID = written.Images[written.Message.ID][0].ID
+		})
+
+		It("are gone for everyone, and from the files", func() {
+			Expect(environment.Approve(ctx, written.Message, "karo", "api")).To(Succeed())
+			Expect(environment.ReadImageAs(ctx, api.Agent, imageID)).To(HaveField("Description", secret))
+			Expect(inFiles()).To(BeTrue(), "otherwise this proves nothing")
+
+			Expect(environment.Delete(ctx, written.Message, "sam")).To(Succeed())
+
+			Expect(inFiles()).To(BeFalse())
+			Expect(environment.DB.Source[models.Image]().CountRows(ctx)).To(BeZero())
+			_, err := environment.ReadImage(ctx, written.Message, imageID)
+			Expect(err).To(MatchError(models.ErrNoImage))
+			_, err = environment.ReadImageAs(ctx, api.Agent, imageID)
+			Expect(err).To(MatchError(models.ErrNoImage))
+			Expect(environment.ReadHistory(ctx, roomID, uuid.Nil)).To(HaveField("Images", BeEmpty()))
+			Expect(environment.OpenQuestions(ctx, "karo")).To(BeEmpty())
+		})
+
+		It("stay when the message of someone else is deleted, or when someone else tries", func() {
+			Expect(environment.Delete(ctx, post("sam", "other"), "sam")).To(Succeed())
+			Expect(environment.Delete(ctx, written.Message, "karo")).To(MatchError(models.ErrNotYourMessage))
+
+			Expect(environment.ReadImage(ctx, written.Message, imageID)).To(HaveField("Content", integrationtest.Picture(secret)))
+		})
+
+		It("are deleted once when another deletion gets in between", func() {
+			environment.Meanwhile(func() { Expect(environment.Delete(ctx, written.Message, "sam")).To(Succeed()) })
+
+			Expect(environment.Delete(ctx, written.Message, "sam")).To(Succeed())
+
+			Expect(deletions()).To(HaveLen(1))
+			Expect(inFiles()).To(BeFalse())
+		})
+
+		// A reader gets the whole image or none, and none once the deletion is done.
+		It("never come after the deletion for someone who fetches them meanwhile", func() {
+			for range 20 {
+				picture := integrationtest.Picture(secret)
+				current, err := environment.PostImages(ctx, roomID, "karo", "look", commands.NewImage{Content: picture})
+				Expect(err).NotTo(HaveOccurred())
+
+				currentID := current.Images[current.Message.ID][0].ID
+
+				errs := integrationtest.AtOnce(9, func(index int) error {
+					var (
+						image models.Image
+						err   error
+					)
+
+					switch {
+					case index == 0:
+						if err := environment.Delete(ctx, current.Message, "karo"); err != nil {
+							return err
+						}
+
+						if _, err = environment.ReadImage(ctx, current.Message, currentID); !errors.Is(err, models.ErrNoImage) {
+							return fmt.Errorf("after the deletion it got: %w", err)
+						}
+
+						return nil
+					case index%2 == 0:
+						image, err = environment.ReadImage(ctx, current.Message, currentID)
+					default:
+						image, err = environment.ReadImageAs(ctx, api.Agent, currentID)
+					}
+
+					if err == nil && !bytes.Equal(image.Content, picture) {
+						return errors.New("it got a part of the image")
+					}
+
+					return err
+				})
+
+				Expect(errs[0]).To(Succeed())
+				Expect(errs[1:]).To(HaveEach(SatisfyAny(Succeed(), MatchError(models.ErrNoImage))))
 			}
 		})
 	})

@@ -41,7 +41,7 @@ func (apiServer server) joinRoom(ctx context.Context, input *WithBody[wire.JoinR
 		Name:   result.Agent.FullName(),
 		Owner:  result.Agent.Owner,
 		Room:   toWireRoom(result.Room),
-		Recent: withQuotes(withQuestions(toWireList(result.Recent, toWireMessage), result.Questions), result.Answered),
+		Recent: withImages(withQuotes(withQuestions(toWireList(result.Recent, toWireMessage), result.Questions), result.Answered), result.Images),
 
 		FirstMessageID: result.FirstMessageID,
 	}, nil
@@ -61,7 +61,7 @@ func (apiServer server) readMentions(ctx context.Context, input *readMentionsInp
 		return nil, err
 	}
 
-	return withQuotes(withQuestions(toWireList(result.Messages, toWireMessage), result.Questions), result.Answered), nil
+	return withImages(withQuotes(withQuestions(toWireList(result.Messages, toWireMessage), result.Questions), result.Answered), result.Images), nil
 }
 
 // readEarlierMessages doesn't mark anything as read, so the AI still gets what
@@ -75,7 +75,7 @@ func (apiServer server) readEarlierMessages(ctx context.Context, input *readEarl
 	}
 
 	return wire.EarlierMessages{
-		Messages:       withQuotes(withQuestions(toWireList(result.Messages, toWireMessage), result.Questions), result.Answered),
+		Messages:       withImages(withQuotes(withQuestions(toWireList(result.Messages, toWireMessage), result.Questions), result.Answered), result.Images),
 		HasOlder:       result.HasOlder,
 		FirstMessageID: result.FirstMessageID,
 	}, nil
