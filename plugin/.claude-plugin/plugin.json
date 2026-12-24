@@ -13,6 +13,12 @@
       "title": "ailink server",
       "description": "The address of your ailink server, like https://ailink.example.com",
       "required": true
+    },
+    "permissions_in_browser": {
+      "type": "boolean",
+      "title": "Allow commands from the browser",
+      "description": "Also show Claude Code's permission prompts in the browser, in every session. Whoever takes over your ailink login can then run commands on your machine",
+      "default": false
     }
   },
   "mcpServers": {
@@ -21,7 +27,8 @@
       "args": [
         "mcp",
         "-server",
-        "${user_config.server}"
+        "${user_config.server}",
+        "permissions-in-browser=${user_config.permissions_in_browser}"
       ]
     }
   },

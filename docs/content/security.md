@@ -144,11 +144,17 @@ the session starts, so neither the server nor the browser can turn it on. While 
 off, the program sends no prompt to the server and takes no answer from it, whatever
 the server sends.
 
-Note that a repository can turn it on. Its `.claude/settings.json` can set environment
-variables, also `AILINK_PERMISSIONS_IN_BROWSER`, and Claude Code
-[uses them once you trust the folder](https://code.claude.com/docs/en/settings). ailink
-doesn't tell you when that happens. Before you trust the folder of a repository, look
-for the variable in that file.
+The settings of a repository can't turn it on either. It is an option of the plugin,
+and Claude Code
+[takes those only from you or your organization](https://code.claude.com/docs/en/settings-reference#pluginconfigs):
+from your own settings, from `--settings` when you start the session, or from managed
+settings. The program doesn't use an environment variable for it, because
+`.claude/settings.json` can set those. In a Claude Code before 2.1.251, a repository
+could have a say in the option, so the program leaves it off there.
+
+Note that this doesn't protect you from a hostile repository that you trusted. Once
+you trust a folder, its hooks can run any program on your machine, and that program can
+change your settings or run commands without asking anyone.
 
 While it is on, these can allow commands on your machine:
 

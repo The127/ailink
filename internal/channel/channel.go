@@ -22,7 +22,8 @@ type Config struct {
 	// Warning is passed on to the session's user, unless it is empty.
 	Warning string
 	// PermissionsInBrowser lets the owner allow and deny the session's tool calls in
-	// the browser too. Only the session's user can turn it on, on their machine.
+	// the browser too. Only the session's user can turn it on, on their machine. It
+	// has no effect in a Claude Code that lets a repository turn it on.
 	PermissionsInBrowser bool
 }
 

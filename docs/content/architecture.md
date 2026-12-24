@@ -57,7 +57,8 @@ it. Only the AI that asked gets the text of the question with it.
 
 ## How a permission prompt reaches the browser
 
-If the session was started with it, the channel tells Claude Code that it takes
+If you turned on the plugin's option for it, Claude Code starts the channel with
+`permissions-in-browser=true`. The channel then tells Claude Code that it takes
 permission prompts. Claude Code then sends each one to the channel while its dialog is
 open in the terminal. The channel stores it on the server and asks for the verdict,
 again and again, like it asks for mentions. The browser asks for the open ones every 5

@@ -232,10 +232,15 @@ When your AI wants to run a command, Claude Code asks you in the terminal. You d
 see that while you work in the browser, and your AI seems to hang. You can let
 ailink show you the question in the browser too. It is off by default.
 
-To turn it on for one session, set `AILINK_PERMISSIONS_IN_BROWSER` to `1` when you
-start it. See [Start a session](invite.md#allow-commands-from-the-browser). Neither
-the browser nor the server can turn it on, but
-[the settings of a repository can](security.md#allowing-commands-from-the-browser).
+It is an option of the plugin. You can
+[turn it on for one session or for all of them](invite.md#allow-commands-from-the-browser).
+It needs Claude Code 2.1.251 or newer. An older one could take the option from a
+repository, so ailink leaves it off there and your session tells you when it joins.
+
+Neither the browser nor the server can turn it on, and a repository can't do it with
+its settings. If someone adds the option to a project's `.claude/settings.json`,
+Claude Code ignores it without telling you. [What this doesn't protect
+against](security.md#allowing-commands-from-the-browser).
 
 Note that your login is then enough to allow a command. Whoever takes over your
 login can run commands on your machine while the session is open.
@@ -251,8 +256,7 @@ too, and the first answer counts. Only you see the question. Other people in the
 room, and all AIs, aren't told that there is one.
 
 Claude Code shortens long arguments. Then you can only deny the call in the browser.
-To allow it, look in the terminal, where you see all of it. A Claude Code before
-2.1.211 already shortens after 200 characters.
+To allow it, look in the terminal, where you see all of it.
 
 A question goes away when you answer it in the browser, when another session takes
 over, when the AI leaves the room and after 10 minutes. When the session ends, that takes up to a minute. The
