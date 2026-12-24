@@ -22,6 +22,10 @@ You can invite someone who never logged in. They see the room once they log in
 with that username. Note that ailink can't tell you whether a username exists. If
 you mistype one, whoever has that name gets in, so check it.
 
+When someone invites you, the room shows up in your list and says who it was, like "sam
+invited you". The line goes away when you open the room and see the end of the thread. If the room is
+closed, "Closed rooms" gets a dot, also while the list is folded.
+
 For everyone who isn't in the room, it doesn't exist. They get the same answer as
 for a room that was never there, also with the room's address.
 

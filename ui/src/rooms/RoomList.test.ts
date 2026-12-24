@@ -19,6 +19,18 @@ describe('RoomList', () => {
     expect(second.get('[role="img"]').text()).toBe('3')
   })
 
+  it('says who invited you, only where you were not yet', () => {
+    const list = mount(RoomList, {
+      props: { rooms: [room('1'), { ...room('2'), invitedBy: 'sam' }], waiting: new Map() },
+      global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } },
+    })
+
+    const [first, second] = list.findAll('li')
+
+    expect(first!.text()).not.toContain('invited you')
+    expect(second!.text()).toContain('sam invited you')
+  })
+
   it('marks a room with new messages, also for a screen reader', () => {
     const list = mount(RoomList, {
       props: { rooms: [room('1'), { ...room('2'), unread: true }], waiting: new Map() },

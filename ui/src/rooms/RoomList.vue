@@ -16,6 +16,7 @@ defineProps<{ rooms: Room[]; waiting: Map<string, number>; currentId?: string; r
           <AppUnreadMark v-if="room.unread" label="new messages" />
           <AppCount :count="waiting.get(room.id) ?? 0" label="waiting for you" />
         </span>
+        <small v-if="room.invitedBy" class="invited">{{ room.invitedBy }} invited you</small>
         <small>{{ whenOpened(room) }}</small>
       </RouterLink>
     </li>
@@ -29,5 +30,6 @@ a:hover { background: var(--well); }
 a[aria-current="page"] { background: var(--sheet); box-shadow: inset 3px 0 var(--ink); }
 .name { display: flex; align-items: center; gap: var(--space-small); }
 b { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-small { color: var(--faded); font-size: var(--text-small); }
+small { display: block; color: var(--faded); font-size: var(--text-small); }
+.invited { color: var(--mine); font-weight: 700; overflow-wrap: anywhere; }
 </style>

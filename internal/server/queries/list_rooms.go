@@ -45,7 +45,13 @@ func (positions positionsInRoom) hasUnread() bool {
 	return positions.LastReadPosition == nil || *positions.NewestPosition > *positions.LastReadPosition
 }
 
-// Handle reads the rooms, and in one more query which of them are unread.
+// hasReadSince tells for a position whether the person has read that far.
+func (positions positionsInRoom) hasReadSince(position int) bool {
+	return positions.LastReadPosition != nil && *positions.LastReadPosition >= position
+}
+
+// Handle reads the rooms, in one more query how far each was read, and in another who
+// invited the person.
 func (handler *ListRoomsHandler) Handle(ctx context.Context, query ListRooms) (ListRoomsResult, error) {
 	rooms, err := handler.db.NewSession().Source[models.Room]().AsNoTracking().
 		Where(roomsOf(handler.db, query.Person)).
@@ -60,17 +66,39 @@ func (handler *ListRoomsHandler) Handle(ctx context.Context, query ListRooms) (L
 		return ListRoomsResult{}, fmt.Errorf("reading what is unread: %w", err)
 	}
 
-	unread := map[uuid.UUID]bool{}
+	memberships, err := invitedMembershipsOf(handler.db, query.Person).ToList(ctx)
+	if err != nil {
+		return ListRoomsResult{}, fmt.Errorf("reading who invited the person: %w", err)
+	}
+
+	positionsByRoom := make(map[uuid.UUID]positionsInRoom, len(positions))
 	for _, inRoom := range positions {
-		unread[inRoom.RoomID] = inRoom.hasUnread()
+		positionsByRoom[inRoom.RoomID] = inRoom
+	}
+
+	// The event that they joined is an entry of the thread too, so whoever has read the
+	// room since they came has read that far, also if nobody wrote anything.
+	invitedBy := map[uuid.UUID]*string{}
+
+	for _, membership := range memberships {
+		if !positionsByRoom[membership.RoomID].hasReadSince(membership.JoinedPosition) {
+			invitedBy[membership.RoomID] = membership.InvitedBy
+		}
 	}
 
 	result := ListRoomsResult{Rooms: make([]models.RoomForPerson, 0, len(rooms))}
 	for _, room := range rooms {
-		result.Rooms = append(result.Rooms, models.RoomForPerson{Room: room, Unread: unread[room.ID]})
+		result.Rooms = append(result.Rooms, models.RoomForPerson{
+			Room: room, Unread: positionsByRoom[room.ID].hasUnread(), InvitedBy: invitedBy[room.ID],
+		})
 	}
 
 	return result, nil
+}
+
+func invitedMembershipsOf(db *linq.DB, person string) linq.Query[models.RoomMember] {
+	return db.Source[models.RoomMember]().
+		Where(func(member models.RoomMember) bool { return member.Person == person && member.InvitedBy != nil })
 }
 
 func roomsOf(db *linq.DB, person string) linq.Predicate[models.Room] {

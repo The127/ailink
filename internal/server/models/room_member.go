@@ -21,6 +21,9 @@ type RoomMember struct {
 	// JoinedPosition is the Position of the event that they joined. It is 0 for who
 	// opened the room, because nothing was said before them.
 	JoinedPosition int
+	// InvitedBy is nil for who opened the room, and for those who came before ailink
+	// stored it.
+	InvitedBy *string
 	// Manages says that the person can remove others from the room. The database
 	// refuses a second one in a room. There is never none, because the one who
 	// manages the room can't leave, and passes it on in one transaction.

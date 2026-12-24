@@ -50,4 +50,10 @@ describe('RoomsPanel', () => {
     expect(markOn([openRoom, { ...closedRoom, ...unread }]).attributes('aria-label')).toBe('new messages in closed rooms')
     expect(markOn([{ ...openRoom, ...unread }, closedRoom]).exists()).toBe(false)
   })
+
+  it('marks the folded list when someone invited you to a closed room', () => {
+    const panel = panelWith([openRoom, { ...closedRoom, invitedBy: 'sam' }])
+
+    expect(panel.get('summary [role="img"]').attributes('aria-label')).toBe('someone invited you to a closed room')
+  })
 })

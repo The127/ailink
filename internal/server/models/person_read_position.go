@@ -34,6 +34,8 @@ type PositionInRoom struct {
 type RoomForPerson struct {
 	Room   Room
 	Unread bool
+	// InvitedBy is who invited the person, or nil once they have read the room since.
+	InvitedBy *string
 }
 
 // CountsAsUnread matches what others said. It leaves out what the person wrote,

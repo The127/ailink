@@ -29,7 +29,7 @@ func toWireRoom(room models.Room) wire.Room {
 
 func toWireRoomForPerson(room models.RoomForPerson) wire.Room {
 	result := toWireRoom(room.Room)
-	result.Unread = room.Unread
+	result.Unread, result.InvitedBy = room.Unread, room.InvitedBy
 
 	return result
 }

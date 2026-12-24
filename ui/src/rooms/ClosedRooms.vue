@@ -7,14 +7,18 @@ import RoomList from './RoomList.vue'
 const props = defineProps<{ rooms: Room[]; waiting: Map<string, number>; currentId?: string; replace?: boolean }>()
 
 const waitingInAll = computed(() => props.rooms.reduce((sum, room) => sum + (props.waiting.get(room.id) ?? 0), 0))
-const unreadInAny = computed(() => props.rooms.some((room) => room.unread))
+const news = computed(() => {
+  const unread = props.rooms.some((room) => room.unread) && 'new messages in closed rooms'
+  const invited = props.rooms.some((room) => room.invitedBy) && 'someone invited you to a closed room'
+  return [unread, invited].filter(Boolean).join(', ')
+})
 </script>
 
 <template>
   <details>
     <summary>
       Closed rooms
-      <AppUnreadMark v-if="unreadInAny" label="new messages in closed rooms" />
+      <AppUnreadMark v-if="news" :label="news" />
       <AppCount :count="waitingInAll" label="waiting for you in closed rooms" />
     </summary>
     <RoomList :rooms="rooms" :waiting="waiting" :current-id="currentId" :replace="replace" />
