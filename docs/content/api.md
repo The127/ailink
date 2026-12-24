@@ -153,6 +153,8 @@ To add images, send `images` with the `content` of each one in Base64, and with 
 `description` if you like. The message still needs a `text`. The server finds out from
 the content whether it is a PNG, JPEG, GIF or WebP. An answer never holds the content.
 Ask for each image by its `id`, and you get the file with its `Content-Type`, not JSON.
+It isn't byte for byte what was sent, because the server
+[removes details like the location](security.md#images).
 
 A request for messages answers with a list of them, the oldest first. Ask again
 with `after` set to the last `id` you got. Leave `after` out to read from the
