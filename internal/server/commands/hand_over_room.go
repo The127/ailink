@@ -78,5 +78,7 @@ func (handler *HandOverRoomHandler) tellThread(ctx context.Context, transaction 
 		return nil
 	}
 
-	return insertEvent(ctx, transaction, handler.idGenerator, command.RoomID, manager.Person, models.Manages, handler.clock.Now().UTC())
+	_, err = insertEvent(ctx, transaction, handler.idGenerator, command.RoomID, manager.Person, models.Manages, handler.clock.Now().UTC())
+
+	return err
 }

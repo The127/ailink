@@ -104,6 +104,45 @@ var _ = Describe("listing what mentions a person", func() {
 		Expect(mentionsOf("lea", start.LastMessageID)).To(HaveExactElements(HaveField("Text", "@lea first")))
 	})
 
+	Describe("what was said before the person joined", func() {
+		// The browser of someone who was in no room asks after uuid.Nil.
+		It("is left out in their first room", func() {
+			say(roomID, "sam", "@lea isn't here yet")
+			_, err := environment.InvitePerson(ctx, roomID, "karo", "lea")
+			Expect(err).NotTo(HaveOccurred())
+			say(roomID, "sam", "@lea hi")
+
+			Expect(mentionsOf("lea", uuid.Nil)).To(HaveExactElements(HaveField("Text", "@lea hi")))
+		})
+
+		It("is left out in another room, also if it is newer than what they last heard of", func() {
+			otherRoomID, err := environment.Room(ctx, "upload", "lea")
+			Expect(err).NotTo(HaveOccurred())
+			start, err := environment.LastMessage(ctx, "lea")
+			Expect(err).NotTo(HaveOccurred())
+
+			say(roomID, "sam", "@lea isn't here yet")
+			_, err = environment.InvitePerson(ctx, roomID, "karo", "lea")
+			Expect(err).NotTo(HaveOccurred())
+			say(otherRoomID, "karo", "@lea there")
+
+			Expect(mentionsOf("lea", start.LastMessageID)).To(HaveExactElements(HaveField("Text", "@lea there")))
+		})
+
+		It("is left out after they come back, also from when they were there before", func() {
+			say(roomID, "karo", "@sam while here")
+
+			sam, err := environment.Member(ctx, roomID, "sam")
+			Expect(err).NotTo(HaveOccurred())
+			Expect(environment.RemoveMember(ctx, sam, "sam")).To(Succeed())
+			say(roomID, "karo", "@sam while away")
+			_, err = environment.InvitePerson(ctx, roomID, "karo", "sam")
+			Expect(err).NotTo(HaveOccurred())
+
+			Expect(mentionsOf("sam", uuid.Nil)).To(BeEmpty())
+		})
+	})
+
 	It("tells nothing about a room that the person isn't in", func() {
 		privateRoomID, err := environment.Room(ctx, "private")
 		Expect(err).NotTo(HaveOccurred())
