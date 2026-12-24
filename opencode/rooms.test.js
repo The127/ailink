@@ -18,7 +18,13 @@ function fixture(t) {
       capabilities: { tools: {} }, instructions: "Use post_message and read_earlier_messages.",
     })
     const number = servers.push(server)
-    server.setRequestHandler(CallToolRequestSchema, async ({ params }) => ({
+    server.setRequestHandler(CallToolRequestSchema, async ({ params }) => params.name === "look_at_image" ? {
+      isError: params.arguments.image_id === "gone",
+      content: [
+        { type: "text", text: params.arguments.image_id },
+        ...params.arguments.image_id === "gone" ? [] : [{ type: "image", mimeType: "image/png", data: "cGl4ZWxz" }],
+      ],
+    } : ({
       isError: params.arguments.code === "expired",
       content: [{ type: "text", text: [number, params.name, params.arguments.reply_to, params.arguments.choices?.join()].filter(Boolean).join(":") }],
     }))
@@ -65,6 +71,7 @@ function fixture(t) {
     },
     read: id => run(hooks.tool.ailink_read_mentions, {}, id),
     post: (id, more) => run(hooks.tool.ailink_post_message, { text: "answer", ...more }, id),
+    lookAt: (id, image_id) => run(hooks.tool.ailink_look_at_image, { image_id }, id),
     readEarlier: id => run(hooks.tool.ailink_read_earlier_messages, {}, id),
     notify: (index, content) => servers[index].notification({
       method: "notifications/claude/channel", params: { content },
@@ -130,6 +137,22 @@ test("a session reads back in the room it joined", async t => {
   // assert
   assert.match(instructions, /Use ailink_post_message and ailink_read_earlier_messages\./)
   assert.equal(await readEarlier("second"), "2:read_earlier_messages")
+})
+
+test("a session gets an image of the room as a file", async t => {
+  // arrange
+  const { join, lookAt } = fixture(t)
+  await join("one")
+
+  // act
+  const content = await lookAt("one", "7")
+
+  // assert
+  assert.deepEqual(content, [
+    { type: "text", text: "7" },
+    { type: "file", mime: "image/png", uri: "data:image/png;base64,cGl4ZWxz" },
+  ])
+  await assert.rejects(lookAt("one", "gone"), /gone/)
 })
 
 test("a question reaches the room with its choices", async t => {

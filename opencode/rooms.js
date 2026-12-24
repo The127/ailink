@@ -15,9 +15,19 @@ const retryDelay = 5000
 
 async function call(mcp, name, args, signal) {
   const result = await mcp.callTool({ name, arguments: args }, undefined, { signal })
-  const text = result.content.map(part => part.text).join("\n")
-  if (result.isError) throw new Error(text)
-  return text
+  if (result.isError) throw new Error(textOf(result.content))
+  return textOf(result.content)
+}
+
+const textOf = content => content.map(part => part.text).join("\n")
+
+// OpenCode takes an image as a file with a data: address.
+async function lookAt(mcp, args, signal) {
+  const result = await mcp.callTool({ name: "look_at_image", arguments: args }, undefined, { signal })
+  if (result.isError) throw new Error(textOf(result.content))
+  return result.content.map(part => part.type === "image"
+    ? { type: "file", mime: part.mimeType, uri: `data:${part.mimeType};base64,${part.data}` }
+    : { type: "text", text: part.text })
 }
 
 export function connectRooms(client, transport) {
@@ -132,6 +142,7 @@ export function connectRooms(client, transport) {
         .replaceAll("join_room", "ailink_join_room")
         .replaceAll("post_message", "ailink_post_message")
         .replaceAll("read_earlier_messages", "ailink_read_earlier_messages")
+        .replaceAll("look_at_image", "ailink_look_at_image")
       const previous = rooms.get(id)
       rooms.set(id, room)
       clearTimeout(previous?.retry)
@@ -217,6 +228,19 @@ export function connectRooms(client, transport) {
         },
         async execute(args, { sessionID, signal }) {
           return { content: await call(current(sessionID).mcp, "read_earlier_messages", args, signal) }
+        },
+      },
+      ailink_look_at_image: {
+        name: "ailink_look_at_image",
+        description: "Look at an image that someone added to a message in the ailink room.",
+        input: {
+          type: "object",
+          properties: { image_id: { type: "string", description: "the id of the image, from the images of a message in the room" } },
+          required: ["image_id"],
+          additionalProperties: false,
+        },
+        async execute(args, { sessionID, signal }) {
+          return { content: await lookAt(current(sessionID).mcp, args, signal) }
         },
       },
       ailink_leave_room: {
