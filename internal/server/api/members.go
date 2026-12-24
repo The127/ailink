@@ -2,6 +2,7 @@ package api
 
 import (
 	"ailink/internal/server/commands"
+	"ailink/internal/server/models"
 	"ailink/internal/server/queries"
 	"ailink/internal/wire"
 	"context"
@@ -23,6 +24,12 @@ type removeMemberInput struct {
 	MemberID uuid.UUID `path:"member"`
 }
 
+type handOverRoomInput struct {
+	AsUser
+	OfRoom
+	WithBody[wire.HandOverRoom]
+}
+
 func (apiServer server) listMembers(ctx context.Context, input *inRoomInput) ([]wire.Member, error) {
 	query := queries.ListMembers{RoomID: input.RoomID, Person: input.Username}
 
@@ -31,7 +38,12 @@ func (apiServer server) listMembers(ctx context.Context, input *inRoomInput) ([]
 		return nil, err
 	}
 
-	return toWireList(result.Members, toWireMember), nil
+	return toWireList(result.Members, func(member models.RoomMember) wire.Member {
+		wireMember := toWireMember(member)
+		wireMember.Away = member.Manages && result.ManagerAway
+
+		return wireMember
+	}), nil
 }
 
 func (apiServer server) invitePerson(ctx context.Context, input *invitePersonInput) (wire.Member, error) {
@@ -48,6 +60,24 @@ func (apiServer server) invitePerson(ctx context.Context, input *invitePersonInp
 func (apiServer server) removeMember(ctx context.Context, input *removeMemberInput) error {
 	command := commands.RemoveMember{RoomID: input.RoomID, MemberID: input.MemberID, RemovedBy: input.Username}
 	if _, err := mediatr.Send[commands.RemoveMemberResult](ctx, apiServer.config.Mediator, command); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func (apiServer server) handOverRoom(ctx context.Context, input *handOverRoomInput) error {
+	command := commands.HandOverRoom{RoomID: input.RoomID, MemberID: input.Body.MemberID, HandedOverBy: input.Username}
+	if _, err := mediatr.Send[commands.HandOverRoomResult](ctx, apiServer.config.Mediator, command); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func (apiServer server) takeOverRoom(ctx context.Context, input *inRoomInput) error {
+	command := commands.TakeOverRoom{RoomID: input.RoomID, Person: input.Username}
+	if _, err := mediatr.Send[commands.TakeOverRoomResult](ctx, apiServer.config.Mediator, command); err != nil {
 		return err
 	}
 

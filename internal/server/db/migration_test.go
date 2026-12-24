@@ -538,6 +538,79 @@ func TestPrivateMessagesFromBeforeTheyCouldBeDeletedStay(t *testing.T) {
 	}
 }
 
+func TestWhoOpenedARoomManagesItAfterTheUpdate(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	path := filepath.Join(t.TempDir(), "ailink.db")
+	before, err := os.ReadFile("testdata/before_uuids.sql")
+	require.NoError(t, err)
+	connection, err := sql.Open("sqlite", "file:"+path+"?_pragma=foreign_keys(1)")
+	require.NoError(t, err)
+	connection.SetMaxOpenConns(1)
+	_, err = connection.ExecContext(t.Context(), string(before))
+	require.NoError(t, err)
+
+	migrator := migrate.NewMigrator(connection, sqlite.Dialect{}, migrate.Registered())
+	require.NoError(t, migrator.Update(t.Context(), "20261224225522_add_image_sizes"))
+	// pia opened a room and hasn't been there since ailink stores when people use it.
+	// max has a stored time, tom only read, and eve was invited and never came.
+	_, err = connection.ExecContext(t.Context(), `
+		DELETE FROM owners;
+		INSERT INTO owners (name, last_used_at) VALUES ('max', 5);
+		INSERT INTO rooms (id, name, opened_by, opened_at, version)
+		VALUES ('01a3f2c0-0000-7000-8000-000000000001', 'deploy hangs', 'pia', '2026-12-23 12:00:00 +0000 UTC', 1);
+		INSERT INTO room_members (id, room_id, person, version)
+		VALUES ('01a3f2c0-0000-7000-8000-000000000002', '01a3f2c0-0000-7000-8000-000000000001', 'eve', 1),
+			('01a3f2c0-0000-7000-8000-000000000003', '01a3f2c0-0000-7000-8000-000000000001', 'max', 1),
+			('01a3f2c0-0000-7000-8000-000000000004', '01a3f2c0-0000-7000-8000-000000000001', 'pia', 1),
+			('01a3f2c0-0000-7000-8000-000000000005', '01a3f2c0-0000-7000-8000-000000000001', 'tom', 1);
+		INSERT INTO messages (id, room_id, author, text, sent_at, event)
+		VALUES ('01a3f2c0-0000-7000-8000-000000000006', '01a3f2c0-0000-7000-8000-000000000001', 'eve', '', '2026-12-23 12:01:00 +0000 UTC', 'joined');
+		INSERT INTO person_read_positions (id, room_id, person, last_read_position)
+		VALUES ('01a3f2c0-0000-7000-8000-000000000007', '01a3f2c0-0000-7000-8000-000000000001', 'tom', 1)`)
+	require.NoError(t, err)
+
+	earliest := time.Now().Unix()
+
+	// act: there, back and there again
+	errForth := migrator.Update(t.Context(), "20261224233710_add_room_managers")
+	errBack := migrator.Update(t.Context(), "20261224225522_add_image_sizes")
+
+	require.NoError(t, connection.Close())
+
+	database, err := db.Open(t.Context(), path)
+
+	// assert
+	require.NoError(t, errForth)
+	require.NoError(t, errBack)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = database.Close() })
+
+	managers, err := database.NewSession().Source[models.RoomMember]().AsNoTracking().
+		Where(func(member models.RoomMember) bool { return member.Manages }).
+		Include(func(member models.RoomMember) any { return member.Room }).ToList(t.Context())
+	require.NoError(t, err)
+	require.Len(t, managers, 3, "one for each room")
+
+	for _, manager := range managers {
+		assert.Equal(t, manager.Room.Row.OpenedBy, manager.Person, manager.Room.Row.Name)
+	}
+
+	owners, err := database.Source[models.Owner]().ToList(t.Context())
+	require.NoError(t, err)
+
+	lastUses := map[string]int64{}
+	for _, owner := range owners {
+		lastUses[owner.Name] = owner.LastUsedAt
+	}
+
+	assert.GreaterOrEqual(t, lastUses["pia"], earliest, "nobody can take over her room right after the update")
+	assert.Contains(t, lastUses, "tom")
+	assert.EqualValues(t, 5, lastUses["max"], "a stored time stays")
+	assert.NotContains(t, lastUses, "eve", "an invite is no use")
+}
+
 // split tells the events from what was said.
 func split(thread []models.Message) (events, said []models.Message) {
 	for _, message := range thread {

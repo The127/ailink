@@ -29,6 +29,7 @@ func (tokenIsName) Username(_ context.Context, token string) (string, error) { r
 // good one a route could refuse the body before it looks at the room.
 var bodies = map[string]string{
 	"invitePerson":            `{"username":"lea"}`,
+	"handOverRoom":            `{"memberId":"01a3f2c0-0000-7000-8000-000000000001"}`,
 	"postMessage":             `{"text":"let me in","images":[{"content":"` + base64.StdEncoding.EncodeToString(integrationtest.Picture("let me in")) + `"}]}`,
 	"approveQuestion":         `{"agent":"api"}`,
 	"answerQuestion":          `{"choice":"Retry"}`,

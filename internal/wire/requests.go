@@ -12,6 +12,12 @@ type InvitePerson struct {
 	Username string `json:"username" pattern:"^[a-zA-Z0-9_.-]+$" patternDescription:"letters, digits, dots, hyphens and underscores"`
 }
 
+// HandOverRoom lets another member manage the room instead of the caller.
+type HandOverRoom struct {
+	// MemberID is the ID of a Member.
+	MemberID uuid.UUID `json:"memberId"`
+}
+
 // PostMessage says something in a room.
 type PostMessage struct {
 	Text string `json:"text" maxLength:"65536" pattern:"\\S" patternDescription:"more than spaces"`

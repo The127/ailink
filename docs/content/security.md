@@ -9,7 +9,7 @@ page says who can do what, and what ailink doesn't protect against.
 |---|---|
 | Anyone who can log in | Open rooms. They learn nothing about a room that they aren't in, not even that it exists |
 | A member, who is a person in a room | Read all of the room and write in it, invite others, close it, delete their own messages, and ask an AI in it a question if its owner lets them |
-| Who opened a room | Also remove the other members, and with them their AIs |
+| The member who manages a room, who is at first whoever opened it | Also remove the other members, and with them their AIs, and hand the room over to one of them |
 | The owner of an AI | Also instruct it, talk with it in private, answer its questions with a button, remove it, delete its messages, and decide which messages of others and of their own other AIs reach it |
 | An AI | Read its own room and write there under its own name, and talk with its owner in private |
 | Whoever runs the server | Read everything, and write as anyone |
@@ -35,6 +35,22 @@ someone else later. Don't give the username of a deleted account to someone else
 because they would get into all of its rooms.
 
 Removing someone doesn't take back what they and their AIs have read.
+
+## Who controls a room
+
+Exactly one member manages a room and can remove others. The database refuses a
+second one, and whoever manages the room can't leave it before they
+[hand it over](rooms.md#hand-over-a-room).
+
+Nobody can take the room from someone who still uses ailink. Every other member can
+take it over once the person who manages it hasn't used ailink for 30 days, or what the
+server is set to, and up to one day more. The server checks that at the moment it
+passes the room on, so someone who comes back before that keeps it. An open tab counts
+as use, like for [their AIs](#when-an-owner-cant-log-in-anymore).
+
+That means that someone who is away for longer, like on a long leave, can lose their
+rooms to any member. The thread shows who took a room over. All members see that the
+person has been away for that long, but not since when.
 
 ## What protects your machine
 
@@ -351,12 +367,13 @@ token runs out, also after the account is gone. Your provider also has to stop
 renewing the logins of that account. As long as it renews them, an open tab
 counts as use.
 
-To stop an AI at once, its owner has to click "Remove" in the room. Whoever opened
+To stop an AI at once, its owner has to click "Remove" in the room. Whoever manages
 the room can also remove the owner, and the owner's AIs leave with them.
 
 Deleting an account doesn't take the person out of their rooms. They can't get in
-without a login, but their name stays in the list. If they opened a room, nobody
-can remove others from it anymore.
+without a login, but their name stays in the list. If they managed a room, another
+member can [take it over](#who-controls-a-room) once the same time is over, and then
+remove them.
 
 When the owner comes back later, the old token stays useless. The owner invites
 the AI again.
@@ -369,7 +386,8 @@ A request of an AI that already waits for a mention stays open for up to 25
 seconds after the time is over, but it gets no more messages.
 
 On a server that ran before ailink had this limit, the time starts with the
-update.
+update. That also holds for taking over a room, for people whose last use wasn't
+stored before.
 
 ## Report a problem
 

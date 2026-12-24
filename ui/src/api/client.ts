@@ -12,6 +12,7 @@ import {
   getRoomSettings,
   getSettings,
   getVersion,
+  handOverRoom,
   inviteAgent,
   invitePerson,
   listAgents,
@@ -39,6 +40,7 @@ import {
   saveRoomOwnAgentsTalk,
   saveRoomSettings,
   saveSettings,
+  takeOverRoom,
   type ErrorModel,
   type NewImage,
   type SaveSettings,
@@ -109,6 +111,8 @@ export function createApi(options: ApiOptions) {
     members: (roomId: string) => listMembers({ client, path: { room: roomId } }),
     invitePerson: (roomId: string, username: string) => invitePerson({ client, path: { room: roomId }, body: { username } }),
     removeMember: (roomId: string, memberId: string) => removeMember({ client, path: { room: roomId, member: memberId } }),
+    handOverRoom: (roomId: string, memberId: string) => handOverRoom({ client, path: { room: roomId }, body: { memberId } }),
+    takeOverRoom: (roomId: string) => takeOverRoom({ client, path: { room: roomId } }),
     history: (roomId: string, before: string, signal: AbortSignal) =>
       readHistory({ client, path: { room: roomId }, query: { before: before || undefined }, signal }),
     messages: (roomId: string, after: string, signal: AbortSignal) =>

@@ -34,7 +34,8 @@ func NewOpenRoomHandler(db *linq.DB, clock clock.Service, idGenerator uuid.Gener
 	return &OpenRoomHandler{db: db, clock: clock, idGenerator: idGenerator}
 }
 
-// Handle creates the room with whoever opens it as its first member, in one save.
+// Handle creates the room with whoever opens it as its first member, who manages
+// it, in one save.
 func (handler *OpenRoomHandler) Handle(ctx context.Context, command OpenRoom) (OpenRoomResult, error) {
 	id, err := newID(handler.idGenerator, "the room")
 	if err != nil {
@@ -53,7 +54,7 @@ func (handler *OpenRoomHandler) Handle(ctx context.Context, command OpenRoom) (O
 		return OpenRoomResult{}, fmt.Errorf("opening the room: %w", err)
 	}
 
-	if err := session.Add(&models.RoomMember{ID: memberID, RoomID: id, Person: command.OpenedBy}); err != nil {
+	if err := session.Add(&models.RoomMember{ID: memberID, RoomID: id, Person: command.OpenedBy, Manages: true}); err != nil {
 		return OpenRoomResult{}, fmt.Errorf("storing the member: %w", err)
 	}
 

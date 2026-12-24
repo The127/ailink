@@ -48,7 +48,7 @@ var _ = Describe("removing a member", func() {
 	}
 
 	Describe("who may", func() {
-		It("is the person, and who opened the room", func() {
+		It("is the person, and who manages the room", func() {
 			lea, err := environment.InvitePerson(ctx, roomID, "karo", "lea")
 			Expect(err).NotTo(HaveOccurred())
 
@@ -67,8 +67,8 @@ var _ = Describe("removing a member", func() {
 			Expect(environment.Members(ctx, roomID, "karo")).To(HaveLen(3))
 		})
 
-		It("is nobody for the person who opened the room", func() {
-			Expect(environment.RemoveMember(ctx, karo, "karo")).To(MatchError(models.ErrOpenerStays))
+		It("is nobody for the person who manages the room", func() {
+			Expect(environment.RemoveMember(ctx, karo, "karo")).To(MatchError(models.ErrManagerStays))
 			Expect(environment.Members(ctx, roomID, "karo")).To(HaveLen(2))
 		})
 
@@ -78,6 +78,24 @@ var _ = Describe("removing a member", func() {
 
 			Expect(environment.RemoveMember(ctx, sam, "lea")).To(Equal(models.ErrNoRoom))
 			Expect(environment.RemoveMember(ctx, noRoom, "lea")).To(Equal(models.ErrNoRoom))
+		})
+	})
+
+	Describe("while the room is passed on", func() {
+		It("doesn't let someone leave who manages the room now", func() {
+			environment.Meanwhile(func() { Expect(environment.HandOver(ctx, sam, "karo")).To(Succeed()) })
+
+			Expect(environment.RemoveMember(ctx, sam, "sam")).To(MatchError(models.ErrManagerStays))
+			Expect(managersOf(roomID)).To(Equal([]string{"sam"}))
+		})
+
+		It("removes nobody for someone who doesn't manage the room anymore", func() {
+			lea, err := environment.InvitePerson(ctx, roomID, "karo", "lea")
+			Expect(err).NotTo(HaveOccurred())
+			environment.Meanwhile(func() { Expect(environment.HandOver(ctx, sam, "karo")).To(Succeed()) })
+
+			Expect(environment.RemoveMember(ctx, lea, "karo")).To(MatchError(models.ErrNotYourRoom))
+			Expect(environment.Members(ctx, roomID, "sam")).To(HaveLen(3))
 		})
 	})
 

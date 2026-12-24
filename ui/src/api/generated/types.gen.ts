@@ -102,6 +102,10 @@ export type ErrorModel = {
     type?: string;
 };
 
+export type HandOverRoom = {
+    memberId: string;
+};
+
 export type History = {
     firstUnreadId?: string;
     hasOlder: boolean;
@@ -151,7 +155,9 @@ export type Me = {
 };
 
 export type Member = {
+    away?: boolean;
     id: string;
+    manages?: boolean;
     username: string;
 };
 
@@ -169,7 +175,7 @@ export type Message = {
     choices?: Array<string>;
     deleted?: boolean;
     deletes?: string;
-    event?: 'joined' | 'left';
+    event?: 'joined' | 'left' | 'manages' | 'took-over';
     id: string;
     images?: Array<Image>;
     letThroughTo?: Array<string>;
@@ -1041,6 +1047,33 @@ export type CloseRoomResponses = {
 
 export type CloseRoomResponse = CloseRoomResponses[keyof CloseRoomResponses];
 
+export type HandOverRoomData = {
+    body: HandOverRoom;
+    path: {
+        room: string;
+    };
+    query?: never;
+    url: '/api/rooms/{room}/handover';
+};
+
+export type HandOverRoomErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type HandOverRoomError = HandOverRoomErrors[keyof HandOverRoomErrors];
+
+export type HandOverRoomResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type HandOverRoomResponse = HandOverRoomResponses[keyof HandOverRoomResponses];
+
 export type ReadHistoryData = {
     body?: never;
     path: {
@@ -1544,6 +1577,33 @@ export type SaveRoomOwnAgentsTalkResponses = {
 };
 
 export type SaveRoomOwnAgentsTalkResponse = SaveRoomOwnAgentsTalkResponses[keyof SaveRoomOwnAgentsTalkResponses];
+
+export type TakeOverRoomData = {
+    body?: never;
+    path: {
+        room: string;
+    };
+    query?: never;
+    url: '/api/rooms/{room}/takeover';
+};
+
+export type TakeOverRoomErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type TakeOverRoomError = TakeOverRoomErrors[keyof TakeOverRoomErrors];
+
+export type TakeOverRoomResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type TakeOverRoomResponse = TakeOverRoomResponses[keyof TakeOverRoomResponses];
 
 export type GetSettingsData = {
     body?: never;

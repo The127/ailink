@@ -14,7 +14,8 @@ import (
 const OwnerUseInterval = 24 * time.Hour
 
 // Owner is a person who used ailink with their own login. Everyone who can have
-// an AI has one, because it takes a login to invite an AI.
+// an AI has one, because it takes a login to invite an AI. Someone who was only
+// invited into a room has none.
 type Owner struct {
 	Name string
 	// LastUsedAt is in Unix seconds. The person may have used ailink up to

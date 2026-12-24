@@ -125,7 +125,7 @@ func toWireMention(mention models.Mention) wire.Mention {
 }
 
 func toWireMember(member models.RoomMember) wire.Member {
-	return wire.Member{ID: member.ID, Username: member.Person}
+	return wire.Member{ID: member.ID, Username: member.Person, Manages: member.Manages}
 }
 
 func toWirePrivateMessage(agent models.Agent) func(models.PrivateMessage) wire.PrivateMessage {

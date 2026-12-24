@@ -35,6 +35,8 @@ func (roomMemberConfiguration) Configure(builder *linq.EntityBuilder[RoomMember]
 	builder.HasIndex(func(member RoomMember) any {
 		return PersonInRoom{RoomID: member.RoomID, Person: member.Person}
 	}).IsUnique()
+	// One person at most manages a room.
+	builder.HasIndex(func(member RoomMember) any { return member.RoomID }).IsUnique().HasFilter("manages")
 	// Finds the rooms of one person.
 	builder.HasIndex(func(member RoomMember) any { return member.Person })
 	builder.Property(func(member RoomMember) any { return member.Version }).IsVersion()

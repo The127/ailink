@@ -43,6 +43,10 @@ func NewRemoveMemberHandler(db *linq.DB, clock clock.Service, idGenerator uuid.G
 // the member without it, and this starts over. The AI used up a code to join, so
 // that ends.
 //
+// If the room is passed on in between, the versions of the two members show it, and
+// this starts over too. Nobody is removed by someone who doesn't manage the room
+// anymore, and a room never loses the person who manages it.
+//
 // It erases what was deleted whenever an AI went too. If it did that only for an AI
 // with a private chat or a permission request, a failure would tell whoever removes
 // the member of it.
@@ -79,7 +83,8 @@ func (handler *RemoveMemberHandler) Handle(ctx context.Context, command RemoveMe
 }
 
 func (handler *RemoveMemberHandler) remove(ctx context.Context, session *linq.Session, command RemoveMember) (hadAgents bool, err error) {
-	if _, err := models.ReadMember(ctx, session, command.RoomID, command.RemovedBy); err != nil {
+	remover, err := models.ReadMember(ctx, session, command.RoomID, command.RemovedBy)
+	if err != nil {
 		return false, err
 	}
 
@@ -96,13 +101,15 @@ func (handler *RemoveMemberHandler) remove(ctx context.Context, session *linq.Se
 		return false, fmt.Errorf("reading the member: %w", err)
 	}
 
-	room, err := readRoom(ctx, session, command.RoomID)
-	if err != nil {
+	if err := remover.RefuseRemovalOf(*member); err != nil {
 		return false, err
 	}
 
-	if err := room.RefuseRemoval(member.Person, command.RemovedBy); err != nil {
-		return false, err
+	// Removing the member checks their version already.
+	if remover.ID != member.ID {
+		if err := session.RaiseVersion(remover); err != nil {
+			return false, fmt.Errorf("raising the version of the membership: %w", err)
+		}
 	}
 
 	if hadAgents, err = handler.removeAgentsOf(ctx, session, member); err != nil {

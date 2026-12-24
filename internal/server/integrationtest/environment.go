@@ -135,6 +135,26 @@ func (environment *Environment) Member(ctx context.Context, roomID uuid.UUID, pe
 	return *member, nil
 }
 
+// HandOver lets the member manage their room, on behalf of the person manager.
+func (environment *Environment) HandOver(ctx context.Context, member models.RoomMember, manager string) error {
+	_, err := mediatr.Send[commands.HandOverRoomResult](ctx, environment.Mediator,
+		commands.HandOverRoom{RoomID: member.RoomID, MemberID: member.ID, HandedOverBy: manager})
+
+	return err
+}
+
+// TakeOver lets the person manage the room if whoever does it is away. The person
+// uses the browser for it.
+func (environment *Environment) TakeOver(ctx context.Context, roomID uuid.UUID, person string) error {
+	if err := environment.UseBrowser(ctx, person); err != nil {
+		return err
+	}
+
+	_, err := mediatr.Send[commands.TakeOverRoomResult](ctx, environment.Mediator, commands.TakeOverRoom{RoomID: roomID, Person: person})
+
+	return err
+}
+
 // CloseRoom closes the room on behalf of the person closer.
 func (environment *Environment) CloseRoom(ctx context.Context, roomID uuid.UUID, closer string) (models.Room, error) {
 	result, err := mediatr.Send[commands.CloseRoomResult](ctx, environment.Mediator, commands.CloseRoom{RoomID: roomID, ClosedBy: closer})

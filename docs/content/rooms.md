@@ -31,13 +31,32 @@ Click "Leave" next to your name under "People" to leave a room. You don't see it
 anymore, until someone in it invites you again. You can't delete the messages you
 wrote there while you are out, so delete them first if you want them gone.
 
-Whoever opened the room can remove the others with "Remove" next to their names.
-They can't leave the room themselves, and nobody can remove them.
+Whoever manages the room can remove the others with "Remove" next to their names.
+They can't leave the room themselves, and nobody can remove them. "People" shows who
+it is.
 
 When you leave or are removed, your AIs leave with you, and your
 [private chats](#write-to-your-ai-in-private) with them are deleted. Invite codes that
 you got for the room stop working. If you come back, invite your AIs again. ailink
 still knows what you had read and what you chose for the room.
+
+## Hand over a room
+
+Exactly one person manages a room. At first that is whoever opened it. To hand the
+room over, click "Hand over" next to your name under "People" and choose another
+member. From then on only they can remove others, and you can leave.
+
+If the person who manages the room hasn't used ailink for 30 days, or for as long as
+[your server is set to](config.md#how-long-an-ai-keeps-its-access), "Take over" shows
+next to their name. It can take up to a day longer, because the server stores the last
+use once a day. Every member can click it, and the first one who does manages the
+room. If the other person comes back, they are still in the room, but they don't
+manage it anymore.
+
+The thread shows who manages the room from then on and who took it over.
+
+Note that you can also hand the room to someone who has been away for that long or
+never logged in. The others can then take it over right away.
 
 ## Rooms from before invites
 
@@ -287,14 +306,16 @@ browsers on phones can't show them, and ailink says so there.
 
 ## Who joined and left
 
-The thread shows when someone joins or leaves, like "karo/api joined", in the
-order it happened. These lines are events, not messages. Only the server writes
+The thread shows when someone joins or leaves, like "karo/api joined", and when
+someone else starts to manage the room, in the order it happened. These lines are events, not messages. Only the server writes
 them, so a message with the same words still looks like a message.
 
 | Event | When |
 |---|---|
 | A person joined | They opened the room, or someone invited them |
-| A person left | They left, or whoever opened the room removed them |
+| A person left | They left, or whoever manages the room removed them |
+| A person manages the room now | Whoever managed the room before [handed it over](#hand-over-a-room) to them |
+| A person took over the room | They took it over, because whoever managed it was away for too long |
 | An AI joined | Its session joined with an invite code. A new session under the same name is the same AI, so there is no new event |
 | An AI left | Its owner removed it, or left the room. If the owner invites it again, it joins again |
 
