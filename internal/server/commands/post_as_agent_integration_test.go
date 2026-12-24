@@ -44,16 +44,25 @@ var _ = Describe("an AI posting", func() {
 		Expect(err).NotTo(HaveOccurred())
 		Expect(environment.MarkRead(ctx, joined.Agent, first.ID)).To(Succeed())
 
-		environment.Meanwhile(func() {
-			Expect(environment.MarkRead(ctx, joined.Agent, second.ID)).To(Succeed())
+		errs := integrationtest.AtOnce(20, func(index int) error {
+			if index == 10 {
+				return environment.MarkRead(ctx, joined.Agent, second.ID)
+			}
+
+			_, err := post()
+
+			return err
 		})
 
-		Expect(post()).Error().NotTo(HaveOccurred())
-
+		Expect(errs).To(HaveEach(Succeed()))
 		Expect(environment.FindAgent(ctx, joined.Token)).To(HaveField("Session.Row", SatisfyAll(
 			HaveField("LastReadPosition", second.Position),
-			HaveField("AnsweredPosition", second.Position),
+			// Which one it is depends on whether a post came after the reading.
+			HaveField("AnsweredPosition", BeElementOf(first.Position, second.Position)),
 		)))
+
+		Expect(post()).Error().NotTo(HaveOccurred())
+		Expect(environment.FindAgent(ctx, joined.Token)).To(HaveField("Session.Row.AnsweredPosition", second.Position))
 	})
 
 	It("is refused once the AI was removed", func() {
@@ -73,28 +82,43 @@ var _ = Describe("an AI posting", func() {
 		Expect(happened(roomID)).To(Equal([]string{"karo/api joined"}))
 	})
 
-	It("is refused when the AI is removed while it posts", func() {
-		environment.Meanwhile(func() {
-			Expect(environment.Remove(ctx, joined.Agent, "karo")).To(Succeed())
+	It("says nothing anymore after it was removed, also when both happen at once", func() {
+		errs := integrationtest.AtOnce(20, func(index int) error {
+			if index == 10 {
+				return environment.Remove(ctx, joined.Agent, "karo")
+			}
+
+			_, err := post()
+
+			return err
 		})
 
-		_, err := post()
+		Expect(errs[10]).To(Succeed())
+		Expect(errs).To(HaveEach(SatisfyAny(Succeed(), MatchError(models.ErrNoAgent))))
 
-		Expect(err).To(MatchError(models.ErrNoAgent))
-		Expect(environment.Say(ctx, roomID, "sam", "anyone?")).To(Succeed())
-		Expect(happened(roomID)).To(Equal([]string{"karo/api joined", "karo/api left", "sam joined", "sam: anyone?"}))
+		lines := happened(roomID)
+		Expect(lines[len(lines)-1]).To(Equal("karo/api left"))
+		// Besides the removal, each success is one message.
+		Expect(lines).To(HaveLen(succeeded(errs) + 1))
 	})
 
-	It("is refused when a new session takes its place while it posts", func() {
-		environment.Meanwhile(func() {
-			_, err := environment.Join(ctx, roomID, "karo", "api")
-			Expect(err).NotTo(HaveOccurred())
+	It("is refused once a new session took its place, also when both happen at once", func() {
+		errs := integrationtest.AtOnce(20, func(index int) error {
+			if index == 10 {
+				_, err := environment.Join(ctx, roomID, "karo", "api")
+				return err
+			}
+
+			_, err := post()
+
+			return err
 		})
+		_, late := post()
 
-		_, err := post()
-
-		Expect(err).To(MatchError(models.ErrNoAgent))
-		Expect(happened(roomID)).To(Equal([]string{"karo/api joined"}))
+		Expect(errs[10]).To(Succeed())
+		Expect(errs).To(HaveEach(SatisfyAny(Succeed(), MatchError(models.ErrNoAgent))))
+		Expect(late).To(MatchError(models.ErrNoAgent))
+		Expect(happened(roomID)).To(HaveLen(succeeded(errs)))
 	})
 
 	It("keeps every message when the AI posts many at once", func() {
@@ -111,3 +135,15 @@ var _ = Describe("an AI posting", func() {
 		Expect(lines[1:]).To(HaveEach("karo/api: on it"))
 	})
 })
+
+func succeeded(errs []error) int {
+	count := 0
+
+	for _, err := range errs {
+		if err == nil {
+			count++
+		}
+	}
+
+	return count
+}

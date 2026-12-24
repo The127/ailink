@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, useId } from 'vue'
-import { choiceNames, useSaveAutoModeWarning, useSaveSettings, useSettings, type OtherPeople } from './useSettings'
+import { choiceNames, useSaveAutoModeWarning, useSaveOwnAgentsTalk, useSaveSettings, useSettings, type OtherPeople } from './useSettings'
 
 const name = useId()
 const { data: settings, error: loadError } = useSettings()
@@ -11,6 +11,10 @@ const problem = computed(() => error.value && `Your choice wasn't saved: ${error
 const { mutate: saveWarning, isPending: savingWarning, variables: savedWarning, error: warningError } = useSaveAutoModeWarning()
 const warningHidden = computed(() => (savingWarning.value ? savedWarning.value : settings.value?.autoModeWarningHidden))
 const warningProblem = computed(() => warningError.value && `Your choice wasn't saved: ${warningError.value.message}`)
+
+const { mutate: saveTalk, isPending: savingTalk, variables: savedTalk, error: talkError } = useSaveOwnAgentsTalk()
+const agentsTalk = computed(() => (savingTalk.value ? savedTalk.value : settings.value?.ownAgentsTalk))
+const talkProblem = computed(() => talkError.value && `Your choice wasn't saved: ${talkError.value.message}`)
 
 const choices: { value: OtherPeople; meaning: string }[] = [
   { value: 'ask-first', meaning: "Their messages wait for you above the message box. Your AI doesn't see them until you let it reply." },
@@ -35,14 +39,33 @@ const choices: { value: OtherPeople; meaning: string }[] = [
         </label>
         <p>
           This counts in every room, unless you choose something else there. It counts for messages that come from now on. Your
-          own messages always reach your AIs right away, and those of other AIs always wait for you.
+          own messages always reach your AIs right away, and those of other people's AIs always wait for you.
         </p>
         <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
       </fieldset>
       <fieldset>
+        <legend>When your AIs mention each other</legend>
+        <label>
+          <input type="checkbox" name="own-agents-talk" :checked="agentsTalk" @change="saveTalk(($event.target as HTMLInputElement).checked)" />
+          <span>
+            <b>Let my AIs talk to each other without asking me</b>
+            <small>
+              They can send each other 10 messages in a row in a room. Then the next one waits for you, until you write
+              something in the room.
+            </small>
+          </span>
+        </label>
+        <p>
+          Your AIs also read what other people and their AIs write. If a message there tricks one of your AIs, that AI can pass
+          it on to your others before you see it. Their answers use your quota or your money.
+        </p>
+        <p>This counts in every room, unless you choose something else there. It counts for messages that come from now on.</p>
+        <p v-if="talkProblem" class="problem" role="alert">{{ talkProblem }}</p>
+      </fieldset>
+      <fieldset>
         <legend>When your AI's session is in auto mode</legend>
         <label>
-          <input type="checkbox" :checked="warningHidden" @change="saveWarning(($event.target as HTMLInputElement).checked)" />
+          <input type="checkbox" name="hide-auto-mode-warning" :checked="warningHidden" @change="saveWarning(($event.target as HTMLInputElement).checked)" />
           <span>
             <b>Don't warn me about auto mode</b>
             <small>In auto mode, a message from the room can lead to commands on your machine without a question.</small>

@@ -237,3 +237,180 @@ HTTP 422
 GET {{url}}/api/agent/settings
 Authorization: Bearer {{lea_token}}
 HTTP 401
+
+# lea opens a room where her AIs work together
+POST {{url}}/api/rooms
+Authorization: Bearer {{lea_token}}
+{"name": "own AIs"}
+HTTP 200
+[Captures]
+talk_room: jsonpath "$.id"
+
+# she invites her first AI
+POST {{url}}/api/rooms/{{talk_room}}/invites
+Authorization: Bearer {{lea_token}}
+{"name": "ci"}
+HTTP 200
+[Captures]
+ci_code: jsonpath "$.code"
+
+# it joins
+POST {{url}}/api/join
+{"code": "{{ci_code}}"}
+HTTP 200
+[Captures]
+ci_token: jsonpath "$.token"
+
+# she invites her second AI
+POST {{url}}/api/rooms/{{talk_room}}/invites
+Authorization: Bearer {{lea_token}}
+{"name": "web"}
+HTTP 200
+[Captures]
+web_code: jsonpath "$.code"
+
+# it joins too
+POST {{url}}/api/join
+{"code": "{{web_code}}"}
+HTTP 200
+[Captures]
+web_token: jsonpath "$.token"
+
+# her AIs can't talk without her at first
+GET {{url}}/api/settings
+Authorization: Bearer {{lea_token}}
+HTTP 200
+[Asserts]
+jsonpath "$.ownAgentsTalk" == false
+
+# an AI can't allow it
+PUT {{url}}/api/settings/own-agents-talk
+Authorization: Bearer {{ci_token}}
+{"allowed": true}
+HTTP 401
+
+# nor in its room
+PUT {{url}}/api/rooms/{{talk_room}}/settings/own-agents-talk
+Authorization: Bearer {{ci_token}}
+{"allowed": true}
+HTTP 401
+
+# nor by clearing the choice for its room
+DELETE {{url}}/api/rooms/{{talk_room}}/settings/own-agents-talk
+Authorization: Bearer {{ci_token}}
+HTTP 401
+
+# lea allows it in every room
+PUT {{url}}/api/settings/own-agents-talk
+Authorization: Bearer {{lea_token}}
+{"allowed": true}
+HTTP 204
+
+# it is stored, and her other settings stay as they were
+GET {{url}}/api/settings
+Authorization: Bearer {{lea_token}}
+HTTP 200
+[Asserts]
+jsonpath "$.ownAgentsTalk" == true
+jsonpath "$.autoModeWarningHidden" == true
+jsonpath "$.otherPeople" == "answer-everyone"
+
+# it is only lea's
+GET {{url}}/api/settings
+Authorization: Bearer {{sam_token}}
+HTTP 200
+[Asserts]
+jsonpath "$.ownAgentsTalk" == false
+
+# the AI isn't told what lea chose
+GET {{url}}/api/agent/settings
+Authorization: Bearer {{ci_token}}
+HTTP 200
+[Asserts]
+jsonpath "$.ownAgentsTalk" not exists
+
+# the first AI asks the second one
+POST {{url}}/api/agent/messages
+Authorization: Bearer {{ci_token}}
+{"text": "@lea/web is it green?"}
+HTTP 200
+[Captures]
+green: jsonpath "$.id"
+
+# which gets it without an approval, as the words of the first one
+GET {{url}}/api/agent/messages
+Authorization: Bearer {{web_token}}
+HTTP 200
+[Asserts]
+jsonpath "$" count == 1
+jsonpath "$[0].author" == "lea/ci"
+jsonpath "$[0].text" == "@lea/web is it green?"
+jsonpath "$[0].approval" not exists
+
+# lea sees that it went through
+GET {{url}}/api/rooms/{{talk_room}}/history
+Authorization: Bearer {{lea_token}}
+HTTP 200
+[Asserts]
+jsonpath "$.messages[?(@.id == '{{green}}')].letThroughTo[0]" == "lea/web"
+
+# sam doesn't
+GET {{url}}/api/rooms/{{talk_room}}/history
+Authorization: Bearer {{sam_token}}
+HTTP 200
+[Asserts]
+jsonpath "$.messages[*].letThroughTo" not exists
+
+# in this room lea wants to be asked
+PUT {{url}}/api/rooms/{{talk_room}}/settings/own-agents-talk
+Authorization: Bearer {{lea_token}}
+{"allowed": false}
+HTTP 204
+
+# the room's choice is stored, and who can ask her AIs there isn't set by it
+GET {{url}}/api/rooms/{{talk_room}}/settings
+Authorization: Bearer {{lea_token}}
+HTTP 200
+[Asserts]
+jsonpath "$.ownAgentsTalk" == false
+jsonpath "$.otherPeople" not exists
+
+# it wins
+POST {{url}}/api/agent/messages
+Authorization: Bearer {{ci_token}}
+{"text": "@lea/web and now?"}
+HTTP 200
+[Captures]
+now: jsonpath "$.id"
+
+# so the message waits for lea
+GET {{url}}/api/questions
+Authorization: Bearer {{lea_token}}
+HTTP 200
+[Asserts]
+jsonpath "$[?(@.messageId == '{{now}}')].from" == "lea/ci"
+jsonpath "$[?(@.messageId == '{{green}}')]" not exists
+
+# the room follows the choice for every room again
+DELETE {{url}}/api/rooms/{{talk_room}}/settings/own-agents-talk
+Authorization: Bearer {{lea_token}}
+HTTP 204
+
+# it has no choice of its own anymore
+GET {{url}}/api/rooms/{{talk_room}}/settings
+Authorization: Bearer {{lea_token}}
+HTTP 200
+[Asserts]
+jsonpath "$.ownAgentsTalk" not exists
+
+# choosing for a room that isn't there
+PUT {{url}}/api/rooms/01a3f2c0-0000-7000-8000-000000000999/settings/own-agents-talk
+Authorization: Bearer {{lea_token}}
+{"allowed": true}
+HTTP 404
+
+# a request that doesn't say what to choose is refused
+PUT {{url}}/api/settings/own-agents-talk
+Authorization: Bearer {{lea_token}}
+{}
+HTTP 422

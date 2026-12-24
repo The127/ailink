@@ -55,6 +55,9 @@ func Mediator(services Services) mediatr.Mediator {
 	mediatr.RegisterHandler(mediator, commands.NewSaveAutoModeWarningHandler(db, idGenerator).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewSaveRoomSettingsHandler(db, idGenerator).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewClearRoomSettingsHandler(db).Handle)
+	mediatr.RegisterHandler(mediator, commands.NewSaveOwnAgentsTalkHandler(db, idGenerator).Handle)
+	mediatr.RegisterHandler(mediator, commands.NewSaveRoomOwnAgentsTalkHandler(db, idGenerator).Handle)
+	mediatr.RegisterHandler(mediator, commands.NewClearRoomOwnAgentsTalkHandler(db).Handle)
 
 	mediatr.RegisterHandler(mediator, queries.NewListRoomsHandler(db).Handle)
 	mediatr.RegisterHandler(mediator, queries.NewListOpenQuestionsHandler(db).Handle)

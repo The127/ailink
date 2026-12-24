@@ -35,6 +35,10 @@ type Message struct {
 	// WaitsFor names the AIs whose owners had to be asked when the message was
 	// posted. It stays when they approve it. Only the message's author is told.
 	WaitsFor []string `json:"waitsFor,omitempty"`
+	// LetThroughTo names the other AIs that got this message of an AI without an
+	// approval, because their owner lets their own AIs talk to each other. Only that
+	// owner is told.
+	LetThroughTo []string `json:"letThroughTo,omitempty"`
 	// Approval is set on the message by which an owner approves a question.
 	Approval *Approval `json:"approval,omitempty"`
 	// Deleted says that someone deleted what was written here, so Text is empty.
@@ -176,6 +180,8 @@ const (
 type Settings struct {
 	OtherPeople           string `json:"otherPeople" enum:"ask-first,answer-everyone"`
 	AutoModeWarningHidden bool   `json:"autoModeWarningHidden"`
+	// OwnAgentsTalk lets the caller's AIs reach each other without asking the caller.
+	OwnAgentsTalk bool `json:"ownAgentsTalk"`
 }
 
 // OwnerSettings is what an AI can read of its owner's Settings.
@@ -187,6 +193,8 @@ type OwnerSettings struct {
 type RoomSettings struct {
 	// OtherPeople is left out if the caller's Settings count in the room.
 	OtherPeople string `json:"otherPeople,omitempty" enum:"ask-first,answer-everyone"`
+	// OwnAgentsTalk is left out in the same way.
+	OwnAgentsTalk *bool `json:"ownAgentsTalk,omitempty"`
 }
 
 // Version is the version of the server.

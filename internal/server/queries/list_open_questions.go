@@ -44,8 +44,10 @@ type openQuestionCandidate struct {
 	Author    string
 	Text      string
 	WaitsFor  string
-	SentAt    time.Time
-	AgentName string
+	// LetThroughTo, like WaitsFor, is what Asks decides by.
+	LetThroughTo string
+	SentAt       time.Time
+	AgentName    string
 }
 
 // Handle reads the messages that may ask one of the owner's AIs, and keeps those
@@ -75,7 +77,7 @@ func (handler *ListOpenQuestionsHandler) Handle(ctx context.Context, query ListO
 		Select(func(pair agentAndMessage) openQuestionCandidate {
 			return openQuestionCandidate{
 				Position: pair.Right.Position, RoomID: pair.Right.RoomID, MessageID: pair.Right.ID, Author: pair.Right.Author,
-				Text: pair.Right.Text, WaitsFor: pair.Right.WaitsFor, SentAt: pair.Right.SentAt, AgentName: pair.Left.Name,
+				Text: pair.Right.Text, WaitsFor: pair.Right.WaitsFor, LetThroughTo: pair.Right.LetThroughTo, SentAt: pair.Right.SentAt, AgentName: pair.Left.Name,
 			}
 		}).
 		ToList(ctx)
@@ -86,7 +88,7 @@ func (handler *ListOpenQuestionsHandler) Handle(ctx context.Context, query ListO
 	var questions []models.OpenQuestion
 
 	for _, candidate := range candidates {
-		message := models.Message{Author: candidate.Author, Text: candidate.Text, WaitsFor: candidate.WaitsFor}
+		message := models.Message{Author: candidate.Author, Text: candidate.Text, WaitsFor: candidate.WaitsFor, LetThroughTo: candidate.LetThroughTo}
 		if message.Asks(models.Agent{Owner: query.Owner, Name: candidate.AgentName}.FullName()) {
 			questions = append(questions, models.OpenQuestion{
 				Position: candidate.Position, RoomID: candidate.RoomID, MessageID: candidate.MessageID, Author: candidate.Author,

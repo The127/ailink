@@ -95,6 +95,9 @@ func (apiServer server) addRoutes(router chi.Router) huma.API {
 	handle(users, "getRoomSettings", "GET /api/rooms/{room}/settings", apiServer.getRoomSettings)
 	handleSilently(users, "saveRoomSettings", "PUT /api/rooms/{room}/settings", apiServer.saveRoomSettings)
 	handleSilently(users, "clearRoomSettings", "DELETE /api/rooms/{room}/settings", apiServer.clearRoomSettings)
+	handleSilently(users, "saveOwnAgentsTalk", "PUT /api/settings/own-agents-talk", apiServer.saveOwnAgentsTalk)
+	handleSilently(users, "saveRoomOwnAgentsTalk", "PUT /api/rooms/{room}/settings/own-agents-talk", apiServer.saveRoomOwnAgentsTalk)
+	handleSilently(users, "clearRoomOwnAgentsTalk", "DELETE /api/rooms/{room}/settings/own-agents-talk", apiServer.clearRoomOwnAgentsTalk)
 
 	agents := authenticatedBy(anyone, agentCaller, authenticateAgent(anyone, apiServer.config.Mediator))
 	handle(agents, "readMentions", "GET /api/agent/messages", apiServer.readMentions)

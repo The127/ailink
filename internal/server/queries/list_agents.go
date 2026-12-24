@@ -58,14 +58,16 @@ type agentInRoom = linq.Pair[models.Agent, models.Message]
 
 // gotCandidate is a message that the AI's session got and that may have woken it.
 type gotCandidate struct {
-	AgentID     uuid.UUID
-	Position    int
-	MessageID   uuid.UUID
-	Author      string
-	Text        string
-	WaitsFor    string
-	Approves    *uuid.UUID
-	ApprovesFor *string
+	AgentID   uuid.UUID
+	Position  int
+	MessageID uuid.UUID
+	Author    string
+	Text      string
+	WaitsFor  string
+	// LetThroughTo, like WaitsFor, is what Asks and Wakes decide by.
+	LetThroughTo string
+	Approves     *uuid.UUID
+	ApprovesFor  *string
 }
 
 // Handle reads the AIs of the room, and in one more query what they got.
@@ -126,7 +128,7 @@ func gotCandidates(db *linq.DB, roomID uuid.UUID, gotSince int64) linq.Query[got
 		Select(func(pair agentInRoom) gotCandidate {
 			return gotCandidate{
 				AgentID: pair.Left.ID, Position: pair.Right.Position, MessageID: pair.Right.ID, Author: pair.Right.Author, Text: pair.Right.Text,
-				WaitsFor: pair.Right.WaitsFor, Approves: pair.Right.Approves, ApprovesFor: pair.Right.ApprovesFor,
+				WaitsFor: pair.Right.WaitsFor, LetThroughTo: pair.Right.LetThroughTo, Approves: pair.Right.Approves, ApprovesFor: pair.Right.ApprovesFor,
 			}
 		})
 }
@@ -139,7 +141,7 @@ func messagesThatWoke(agent models.Agent, candidates []gotCandidate) []uuid.UUID
 	for _, candidate := range candidates {
 		message := models.Message{
 			Position: candidate.Position, ID: candidate.MessageID, Author: candidate.Author, Text: candidate.Text,
-			WaitsFor: candidate.WaitsFor, Approves: candidate.Approves, ApprovesFor: candidate.ApprovesFor,
+			WaitsFor: candidate.WaitsFor, LetThroughTo: candidate.LetThroughTo, Approves: candidate.Approves, ApprovesFor: candidate.ApprovesFor,
 		}
 		if candidate.AgentID == agent.ID && models.Wakes(agent, models.VisibleTo(agent, []models.Message{message})) {
 			got = append(got, message)

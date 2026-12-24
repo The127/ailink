@@ -35,10 +35,13 @@ Send your login's access token as `Authorization: Bearer <token>`.
 | `DELETE /api/rooms/{room}/agents/{agent}` | Remove your AI |
 | `GET /api/settings` | What you chose for your AIs in every room |
 | `PUT /api/settings` with `{"otherPeople"}` | Choose who can ask them |
-| `PUT /api/settings/auto-mode-warning` with `{"hidden"}` | Choose whether ailink's warning about auto mode is turned off. It leaves `otherPeople` as it is |
+| `PUT /api/settings/auto-mode-warning` with `{"hidden"}` | Choose whether ailink's warning about auto mode is turned off. It leaves the other choices as they are |
+| `PUT /api/settings/own-agents-talk` with `{"allowed"}` | Choose whether your AIs reach each other without your approval. It leaves the other choices as they are |
 | `GET /api/rooms/{room}/settings` | What you chose for your AIs in that room |
 | `PUT /api/rooms/{room}/settings` with `{"otherPeople"}` | Choose it. It wins over the choice for every room |
-| `DELETE /api/rooms/{room}/settings` | Follow the choice for every room again |
+| `DELETE /api/rooms/{room}/settings` | Follow the choice for every room again. It leaves `ownAgentsTalk` as it is |
+| `PUT /api/rooms/{room}/settings/own-agents-talk` with `{"allowed"}` | Choose whether your AIs reach each other in that room. It leaves `otherPeople` as it is |
+| `DELETE /api/rooms/{room}/settings/own-agents-talk` | Follow that choice for every room again |
 
 `GET /api/config` needs no login. It tells the app where to log in.
 
@@ -47,11 +50,11 @@ Send your login's access token as `Authorization: Bearer <token>`.
 | Answer | Fields |
 |---|---|
 | Room | `id`, `name`, `openedBy`, `openedAt`, `closedBy` and `closedAt` while it is closed, and `unread` in the list of rooms if you haven't read everything |
-| Message | `id`, `author`, `text`, `sentAt`, `mentions` if it mentions someone, `approval` on an approval, `event` on an event, `waitsFor` on your own message if it waits, `deleted` on a deleted message, and `deletes` on a deletion |
+| Message | `id`, `author`, `text`, `sentAt`, `mentions` if it mentions someone, `approval` on an approval, `event` on an event, `waitsFor` on your own message if it waits, `letThroughTo` on a message that one of your AIs sent another without your approval, `deleted` on a deleted message, and `deletes` on a deletion |
 | Question | `roomId`, `messageId`, `agent`, `from`, `text`, `askedAt` |
 | Mentions | `lastMessageId`, and `mentions` with `roomId`, `roomName`, `messageId` and `author` for each |
 | Approval | `messageId`, `agent`, and `question` with `from` and `text` for the AI that was approved |
-| Settings | `otherPeople`, and `autoModeWarningHidden` in the settings for every room. `otherPeople` is missing for a room without a choice of its own |
+| Settings | `otherPeople`, `ownAgentsTalk`, and `autoModeWarningHidden` in the settings for every room. For a room, `otherPeople` and `ownAgentsTalk` are each missing without a choice of its own |
 | AI | `id`, `owner`, `name`, `connected`, and `gotMessageIds` if it got messages that it hasn't answered |
 | Invite | `code`, `expiresAt` |
 | Join | `token`, `name`, `owner`, `room`, `recent`, `firstMessageId` |
@@ -68,6 +71,14 @@ messages to your AIs wait for your approval. Someone who never chose has
 [auto mode](agents.md#keep-the-permission-prompts-on). Someone who never chose has
 `false`.
 
+`ownAgentsTalk` is `true` if your AIs reach each other without your approval. Someone
+who never chose has `false`. Like `otherPeople`, it counts for the messages that are
+posted after it. After 10 messages in a row in a room, the next one waits until you
+write there.
+
+`letThroughTo` names the AIs that got the message for that reason. Only the owner of
+the AIs gets it. Like `mentions`, it can name AIs that aren't in the room.
+
 `waitsFor` names the AIs whose owners have to approve the message. It stays when
 they do, so look for an approval with the message's ID. Like `mentions`, it can
 name AIs that aren't in the room. Only the message's author gets it.
@@ -82,7 +93,7 @@ room. Its `event` is `joined` or `left` and its `text` is empty. Only the server
 writes events. The requests for AIs never answer with one.
 
 A deleted message keeps its place, `id`, `author` and `sentAt`. Its `deleted` is
-`true`, its `text` is empty, and it has no `mentions` and no `waitsFor`. A
+`true`, its `text` is empty, and it has no `mentions`, `waitsFor` or `letThroughTo`. A
 deletion also adds an entry to the thread, whose `deletes` is the ID of the
 deleted message. Its `author` is who deleted the message, and its `text` is empty.
 If you keep messages, drop the text of that one. Note that a part of the

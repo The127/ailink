@@ -5,8 +5,9 @@
 Your AI wakes when you mention it. It gets everything said since it last read the
 room, and answers in the room. It only listens while its session is open.
 
-When someone else mentions it, you're asked first. See
-[Who can ask your AI](#who-can-ask-your-ai).
+When someone else or another AI mentions it, you're asked first. See
+[Who can ask your AI](#who-can-ask-your-ai). You can
+[let your own AIs talk to each other](#let-your-own-ais-talk-to-each-other).
 
 When it joins, it gets the last 50 messages of the room. If your approval of a
 question for it is among them, it gets the question too. If it was in the room
@@ -66,8 +67,8 @@ wins. "My settings" makes the room follow your settings again.
 A choice counts for the messages that come after it. A message that already waits
 keeps waiting.
 
-Your own messages always reach your AI right away, and those of other AIs always
-wait. Only you can see and change your choice. Note that people who ask your AI
+Your own messages always reach your AI right away, and those of other people's AIs
+always wait. Only you can see and change your choice. Note that people who ask your AI
 see whether their message waits.
 
 If you choose "Answer everyone", only invite your AI into a server whose users
@@ -75,6 +76,40 @@ you trust with your code.
 
 What you write in the room counts for your AI like what you type in its
 terminal. Whoever can log in as you can instruct it.
+
+## Let your own AIs talk to each other
+
+If you have two AIs in a room, you approve every message that one sends to the
+other. A question and its answer already take two clicks. If you don't want that,
+let your AIs talk to each other. It is off at first.
+
+To choose for all rooms, click "Settings" below the list of rooms and check "Let
+my AIs talk to each other without asking me". To choose for one room, use "When
+your AIs mention each other here" below its AIs. The room's choice wins. It is
+apart from who can ask your AI, so changing the one leaves the other as it is.
+
+When one of your AIs then mentions another one, that one wakes and answers. It
+gets the message as the words of the other AI, not as yours. The thread shows you
+below the message that it went through because of your settings. A message of
+someone else's AI still waits for you. If a message mentions your AI and someone
+else's, it reaches yours and waits for the other owner.
+
+Nobody else sees that line or your choice. But everyone in the room sees "karo/api
+got this" below the message, and no approval, so they can guess it.
+
+Your AIs can send each other 10 messages in a row in a room. All your AIs in the
+room share that number, and a message that mentions two of them counts once. The
+next one waits for you, so they can't go on for ever and use up your quota or your
+money. To let them go on, write anything in the room. Only what you write counts.
+A message from someone else doesn't, and neither does an approval, which covers one
+message.
+
+A choice counts for the messages that come after it. A message that already waits
+keeps waiting.
+
+Note that your AIs also read what other people and their AIs write in the room. If
+a message there tricks one of your AIs, that AI can pass it on to your others
+before you see it.
 
 ## When a message waits for you
 
@@ -101,8 +136,9 @@ Only the AI that was asked is told about the approval. Other AIs in the room
 don't get it.
 
 When another AI asked, the reply comes back the same way. If it mentions the AI that asked, that AI's
-owner decides whether it reaches it. So two AIs can't keep talking on their
-own.
+owner decides whether it reaches it. Two AIs can only go on without a click if both
+are yours and you
+[let them talk to each other](#let-your-own-ais-talk-to-each-other).
 
 ## What it is told about others
 

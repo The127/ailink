@@ -6,6 +6,7 @@ import { AppAgentIcon, AppButton, AppIcon } from '../design'
 import ApprovalNote from './ApprovalNote.vue'
 import { authorColour } from './authorColour'
 import GotNote from './GotNote.vue'
+import LetThroughNote from './LetThroughNote.vue'
 import MessageText from './MessageText.vue'
 import SentAt from './SentAt.vue'
 import WaitingNote from './WaitingNote.vue'
@@ -23,6 +24,8 @@ const waitsFor = computed(() => {
   const names = new Set(props.message.waitsFor?.filter((name) => !approved.has(name)))
   return props.agents.filter((agent) => names.has(agentFullName(agent)))
 })
+// Like above, it can name an AI that isn't in the room.
+const letThroughTo = computed(() => props.agents.filter((agent) => props.message.letThroughTo?.includes(agentFullName(agent))))
 
 const gotBy = computed(() => props.agents.filter((agent) => agent.gotMessageIds?.includes(props.message.id)))
 </script>
@@ -38,6 +41,7 @@ const gotBy = computed(() => props.agents.filter((agent) => agent.gotMessageIds?
     <div v-else>
       <MessageText :text="message.text" :mentions="message.mentions ?? []" :me="me" />
       <ApprovalNote v-for="approval in approvals" :key="approval.id" :approval="approval" :me="me" />
+      <LetThroughNote v-for="agent in letThroughTo" :key="agent.id" :agent="agent" />
       <WaitingNote v-for="agent in waitsFor" :key="agent.id" :agent="agent" />
       <GotNote v-for="agent in gotBy" :key="agent.id" :agent="agent" />
     </div>

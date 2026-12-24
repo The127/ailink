@@ -5,14 +5,15 @@ import type { Api } from '../api/client'
 import { withApi } from '../api/withApi'
 import SettingsPage from './SettingsPage.vue'
 
-const neverChose: Settings = { otherPeople: 'ask-first', autoModeWarningHidden: false }
+const neverChose: Settings = { otherPeople: 'ask-first', autoModeWarningHidden: false, ownAgentsTalk: false }
 
 async function page(settings: () => Promise<Settings>, saves: Partial<Api> = {}) {
   const wrapper = mount(SettingsPage, { global: withApi({ settings, ...saves }) })
   await flushPromises()
   const chosen = () => wrapper.findAll<HTMLInputElement>('input[type="radio"]').filter((input) => input.element.checked).map((input) => input.element.value)
-  const hideWarning = () => wrapper.get<HTMLInputElement>('input[type="checkbox"]')
-  return { wrapper, chosen, hideWarning }
+  const hideWarning = () => wrapper.get<HTMLInputElement>('input[name="hide-auto-mode-warning"]')
+  const letAgentsTalk = () => wrapper.get<HTMLInputElement>('input[name="own-agents-talk"]')
+  return { wrapper, chosen, hideWarning, letAgentsTalk }
 }
 
 describe('SettingsPage', () => {
@@ -72,6 +73,34 @@ describe('SettingsPage', () => {
 
     expect(wrapper.get('[role="alert"]').text()).toBe("Your choice wasn't saved: the server is away")
     expect(hideWarning().element.checked).toBe(false)
+  })
+
+  it('lets your AIs talk to each other once you choose it, and saves only that', async () => {
+    let stored = neverChose
+    const saveOwnAgentsTalk = vi.fn<Api['saveOwnAgentsTalk']>((allowed) => Promise.resolve(void (stored = { ...stored, ownAgentsTalk: allowed })))
+    const saveSettings = vi.fn<Api['saveSettings']>()
+    const { letAgentsTalk } = await page(() => Promise.resolve(stored), { saveOwnAgentsTalk, saveSettings })
+    expect(letAgentsTalk().element.checked).toBe(false)
+
+    await letAgentsTalk().setValue(true)
+    await flushPromises()
+
+    expect(saveOwnAgentsTalk).toHaveBeenCalledExactlyOnceWith(true)
+    expect(letAgentsTalk().element.checked).toBe(true)
+    expect(saveSettings).not.toHaveBeenCalled()
+  })
+
+  it('shows that your AIs still ask you when saving that fails', async () => {
+    const { wrapper, letAgentsTalk } = await page(
+      () => Promise.resolve(neverChose),
+      { saveOwnAgentsTalk: () => Promise.reject(new Error('the server is away')) },
+    )
+
+    await letAgentsTalk().setValue(true)
+    await flushPromises()
+
+    expect(wrapper.get('[role="alert"]').text()).toBe("Your choice wasn't saved: the server is away")
+    expect(letAgentsTalk().element.checked).toBe(false)
   })
 
   it('offers no choice when it does not know yours', async () => {

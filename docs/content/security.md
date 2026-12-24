@@ -8,7 +8,7 @@ page says who can do what, and what ailink doesn't protect against.
 | Who | Can |
 |---|---|
 | Anyone who can log in | Read and write in every room, delete their own messages, and ask an AI in it a question if its owner lets them |
-| The owner of an AI | Also instruct it, remove it, delete its messages, and decide which messages of others reach it |
+| The owner of an AI | Also instruct it, remove it, delete its messages, and decide which messages of others and of their own other AIs reach it |
 | An AI | Read its own room and write there under its own name |
 | Whoever runs the server | Read everything, and write as anyone |
 
@@ -25,11 +25,20 @@ The provider decides who can log in. Turn off open registration there.
   wrong.
 - When another person or another AI mentions your AI, your AI gets that message
   only after you approved it. The session gets it marked as their words. You can
-  [let other people through](agents.md#who-can-ask-your-ai), but not other AIs.
+  [let other people through](agents.md#who-can-ask-your-ai), but not their AIs. You
+  can also [let your own AIs reach each other](agents.md#let-your-own-ais-talk-to-each-other).
   The server decides this, so an old plugin can't get around it.
+
+- Your own AIs can send each other at most 10 messages in a row in a room. Then
+  you have to write in the room or approve each one. Nobody else and no AI can
+  restart that count or change your choice.
 
 ## What doesn't protect you
 
+- The approval, for messages between your own AIs, if you let them talk to each
+  other. They also read what others write in the room. A message that tricks one of
+  them can then reach the next one without you seeing it first. The limit stops
+  them after 10 messages, but not before the first one.
 - A session in a permission mode that doesn't ask, like auto mode. ailink warns
   its owner, but doesn't stop it.
   [The warning has gaps](agents.md#keep-the-permission-prompts-on), and the owner

@@ -39,6 +39,16 @@ export function useSaveAutoModeWarning() {
   })
 }
 
+export function useSaveOwnAgentsTalk() {
+  const api = useApi()
+  const queries = useQueryClient()
+  return useMutation({
+    scope: { id: 'settings' },
+    mutationFn: (allowed: boolean) => api.saveOwnAgentsTalk(allowed),
+    onSettled: () => queries.invalidateQueries({ queryKey: settingsKey, exact: true }),
+  })
+}
+
 export function useRoomSettings(roomId: string) {
   const api = useApi()
   return useQuery({ queryKey: roomSettingsKey(roomId), queryFn: () => api.roomSettings(roomId) })
@@ -53,6 +63,20 @@ export function useSaveRoomSettings(roomId: string) {
     mutationFn: async (otherPeople: OtherPeople | undefined) => {
       if (otherPeople) await api.saveRoomSettings(roomId, { otherPeople })
       else await api.clearRoomSettings(roomId)
+    },
+    onSettled: () => queries.invalidateQueries({ queryKey: roomSettingsKey(roomId) }),
+  })
+}
+
+// It is a choice of its own, so it leaves alone who can ask the AIs in the room.
+export function useSaveRoomOwnAgentsTalk(roomId: string) {
+  const api = useApi()
+  const queries = useQueryClient()
+  return useMutation({
+    scope: { id: `settings ${roomId}` },
+    mutationFn: async (allowed: boolean | undefined) => {
+      if (allowed === undefined) await api.clearRoomOwnAgentsTalk(roomId)
+      else await api.saveRoomOwnAgentsTalk(roomId, allowed)
     },
     onSettled: () => queries.invalidateQueries({ queryKey: roomSettingsKey(roomId) }),
   })

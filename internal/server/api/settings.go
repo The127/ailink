@@ -19,6 +19,17 @@ type saveAutoModeWarningInput struct {
 	WithBody[wire.SaveAutoModeWarning]
 }
 
+type saveOwnAgentsTalkInput struct {
+	AsUser
+	WithBody[wire.SaveOwnAgentsTalk]
+}
+
+type saveRoomOwnAgentsTalkInput struct {
+	AsUser
+	OfRoom
+	WithBody[wire.SaveOwnAgentsTalk]
+}
+
 type roomSettingsInput struct {
 	AsUser
 	OfRoom
@@ -36,7 +47,9 @@ func (apiServer server) getSettings(ctx context.Context, input *AsUser) (wire.Se
 		return wire.Settings{}, err
 	}
 
-	return wire.Settings{OtherPeople: toWireOtherPeople(result.AnswersEveryone), AutoModeWarningHidden: result.AutoModeWarningHidden}, nil
+	return wire.Settings{
+		OtherPeople: toWireOtherPeople(result.AnswersEveryone), AutoModeWarningHidden: result.AutoModeWarningHidden, OwnAgentsTalk: result.OwnAgentsTalk,
+	}, nil
 }
 
 func (apiServer server) saveSettings(ctx context.Context, input *saveSettingsInput) error {
@@ -75,11 +88,12 @@ func (apiServer server) getRoomSettings(ctx context.Context, input *roomSettings
 		return wire.RoomSettings{}, err
 	}
 
-	if result.AnswersEveryone == nil {
-		return wire.RoomSettings{}, nil
+	settings := wire.RoomSettings{OwnAgentsTalk: result.OwnAgentsTalk}
+	if result.AnswersEveryone != nil {
+		settings.OtherPeople = toWireOtherPeople(*result.AnswersEveryone)
 	}
 
-	return wire.RoomSettings{OtherPeople: toWireOtherPeople(*result.AnswersEveryone)}, nil
+	return settings, nil
 }
 
 func (apiServer server) saveRoomSettings(ctx context.Context, input *saveRoomSettingsInput) error {
@@ -94,6 +108,33 @@ func (apiServer server) saveRoomSettings(ctx context.Context, input *saveRoomSet
 func (apiServer server) clearRoomSettings(ctx context.Context, input *roomSettingsInput) error {
 	command := commands.ClearRoomSettings{RoomID: input.RoomID, Owner: input.Username}
 	if _, err := mediatr.Send[commands.ClearRoomSettingsResult](ctx, apiServer.config.Mediator, command); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func (apiServer server) saveOwnAgentsTalk(ctx context.Context, input *saveOwnAgentsTalkInput) error {
+	command := commands.SaveOwnAgentsTalk{Owner: input.Username, Allowed: input.Body.Allowed}
+	if _, err := mediatr.Send[commands.SaveOwnAgentsTalkResult](ctx, apiServer.config.Mediator, command); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func (apiServer server) saveRoomOwnAgentsTalk(ctx context.Context, input *saveRoomOwnAgentsTalkInput) error {
+	command := commands.SaveRoomOwnAgentsTalk{RoomID: input.RoomID, Owner: input.Username, Allowed: input.Body.Allowed}
+	if _, err := mediatr.Send[commands.SaveRoomOwnAgentsTalkResult](ctx, apiServer.config.Mediator, command); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func (apiServer server) clearRoomOwnAgentsTalk(ctx context.Context, input *roomSettingsInput) error {
+	command := commands.ClearRoomOwnAgentsTalk{RoomID: input.RoomID, Owner: input.Username}
+	if _, err := mediatr.Send[commands.ClearRoomOwnAgentsTalkResult](ctx, apiServer.config.Mediator, command); err != nil {
 		return err
 	}
 
