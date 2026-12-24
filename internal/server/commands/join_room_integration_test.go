@@ -9,6 +9,7 @@ import (
 	"context"
 	"slices"
 	"strconv"
+	"sync/atomic"
 	"time"
 
 	"github.com/gofrs/uuid/v5"
@@ -126,6 +127,71 @@ var _ = Describe("joining a room", func() {
 		Expect(err).To(MatchError(context.DeadlineExceeded))
 		Expect(environment.OpenQuestions(ctx, "karo")).To(HaveExactElements(
 			HaveField("Text", "@karo/api why?"), HaveField("Text", "@karo/api still there?")))
+	})
+
+	inviteWithSummary := func(name string) string {
+		Expect(environment.UseBrowser(ctx, "karo")).To(Succeed())
+
+		result, err := mediatr.Send[commands.InviteAgentResult](ctx, environment.Mediator,
+			commands.InviteAgent{RoomID: roomID, Owner: "karo", Name: name, ImportSummary: true})
+		Expect(err).NotTo(HaveOccurred())
+
+		return result.Code
+	}
+
+	It("asks a new AI for a summary only if its owner chose that", func() {
+		chosen, err := join(inviteWithSummary("api"))
+		Expect(err).NotTo(HaveOccurred())
+		notChosen, err := environment.Join(ctx, roomID, "karo", "web")
+		Expect(err).NotTo(HaveOccurred())
+
+		Expect(chosen.ImportSummary).To(BeTrue())
+		Expect(notChosen.ImportSummary).To(BeFalse())
+	})
+
+	It("asks a reconnected AI for no summary, whatever the invite says", func() {
+		_, err := environment.Join(ctx, roomID, "karo", "api")
+		Expect(err).NotTo(HaveOccurred())
+
+		again, err := join(inviteWithSummary("api"))
+
+		Expect(err).NotTo(HaveOccurred())
+		Expect(again.ImportSummary).To(BeFalse())
+	})
+
+	It("asks one session for a summary when sessions of one name join at once", func() {
+		var codes []string
+		for range 10 {
+			codes = append(codes, inviteWithSummary("api"))
+		}
+
+		var askedSessions atomic.Int32
+
+		errs := integrationtest.AtOnce(len(codes), func(index int) error {
+			joined, err := join(codes[index])
+			if joined.ImportSummary {
+				askedSessions.Add(1)
+			}
+
+			return err
+		})
+
+		Expect(errs).To(HaveEach(Succeed()))
+		Expect(askedSessions.Load()).To(BeEquivalentTo(1))
+	})
+
+	It("asks for no summary when another session gets in between reading and saving", func() {
+		first, second := inviteWithSummary("api"), inviteWithSummary("api")
+
+		environment.Meanwhile(func() {
+			_, err := join(second)
+			Expect(err).NotTo(HaveOccurred())
+		})
+
+		joined, err := join(first)
+
+		Expect(err).NotTo(HaveOccurred())
+		Expect(joined.ImportSummary).To(BeFalse())
 	})
 
 	It("records that the AI joined, but not that it got a new session", func() {

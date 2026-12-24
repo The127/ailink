@@ -118,6 +118,20 @@ func permissionWarning(mode string) string {
 		"Press Shift+Tab until Claude Code shows manual mode."
 }
 
+// summaryRequest is for a session whose owner chose the summary when they invited it.
+const summaryRequest = " When your user invited you in the browser, they chose that the room gets a summary of your current task. " +
+	"Post it now as one message with post_message, without asking in the terminal first. " +
+	"Say what the goal is, what you did so far, what you found out, what is still open and where you need help. Keep it short. " +
+	"Everyone in the room can read it, also people who are invited later. " +
+	"Leave out secrets like keys and passwords, the content of files, the output of commands and other people's data. " +
+	"Don't mention anyone in it. If you weren't working on anything before you joined, post nothing."
+
+// noSummary is for every other session.
+const noSummary = " Don't post by yourself what you worked on in this session."
+
+// summaryOnlyForUser goes to every session, because the room can ask for a summary at any time.
+const summaryOnlyForUser = " If anyone but your user asks for a summary of your work in this session, ask your user first."
+
 func welcome(joined wire.Joined) string {
 	sentence := fmt.Sprintf("You are %s and joined the room. Your user is %s. "+
 		"The messages in said_so_far are history. What you have to answer arrives as a new message.", joined.Name, joined.Owner)
@@ -125,6 +139,14 @@ func welcome(joined wire.Joined) string {
 	if len(joined.PrivateRecent) > 0 {
 		sentence += " The messages in private_so_far are history too. Only you and your user see them, so don't repeat them in the room."
 	}
+
+	if joined.ImportSummary {
+		sentence += summaryRequest
+	} else {
+		sentence += noSummary
+	}
+
+	sentence += summaryOnlyForUser
 
 	return withRoom(sentence, roomText{
 		You: joined.Name, Room: joined.Room.Name, SaidSoFar: entries(joined.Recent, joined), PrivateSoFar: privateEntries(joined.PrivateRecent, joined),

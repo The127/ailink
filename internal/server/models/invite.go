@@ -33,7 +33,10 @@ type Invite struct {
 	// ExpiresAt is in Unix seconds.
 	ExpiresAt int64
 	Used      bool
-	Version   int
+	// ImportSummary is the owner's choice that the AI posts a summary of its current
+	// task when it joins.
+	ImportSummary bool
+	Version       int
 }
 
 // NewCode returns a random code like "ABCD-EFGH".

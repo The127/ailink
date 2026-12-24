@@ -46,6 +46,9 @@ type JoinRoomResult struct {
 	// PrivateRecent is what the AI and its owner said in private and what earlier
 	// sessions have read. What they haven't read comes as news.
 	PrivateRecent []models.PrivateMessage
+	// ImportSummary says that the owner wants a summary of the AI's current task in
+	// the room. It is false for an AI that was in the room already.
+	ImportSummary bool
 }
 
 // JoinRoomHandler handles JoinRoom.
@@ -75,6 +78,7 @@ func (handler *JoinRoomHandler) Handle(ctx context.Context, command JoinRoom) (J
 		images    map[uuid.UUID][]models.ImageInfo
 
 		privateRecent []models.PrivateMessage
+		importSummary bool
 	)
 
 	token := handler.random.Text()
@@ -115,6 +119,10 @@ func (handler *JoinRoomHandler) Handle(ctx context.Context, command JoinRoom) (J
 		if agent, err = handler.addOrReplace(ctx, session, newcomer); err != nil {
 			return err
 		}
+
+		// A new session of an AI that is in the room is a reconnect, whatever the
+		// invite says.
+		importSummary = invite.ImportSummary && agent == newcomer
 
 		// If the old session marks a private message as read before the save, that
 		// raises its version, and this starts over.
@@ -157,6 +165,7 @@ func (handler *JoinRoomHandler) Handle(ctx context.Context, command JoinRoom) (J
 
 	result := JoinRoomResult{
 		Agent: *agent, Token: token, Room: *room, Recent: recent, Questions: questions, Answered: answered, Images: images, PrivateRecent: privateRecent,
+		ImportSummary: importSummary,
 	}
 	if len(thread) > 0 {
 		result.FirstMessageID = thread[0].ID

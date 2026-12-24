@@ -213,6 +213,9 @@ type Joined struct {
 	// PrivateRecent is the end of the AI's private chat with its owner, without what
 	// no session has read yet. That comes with the next request for private messages.
 	PrivateRecent []PrivateMessage `json:"privateRecent,omitempty"`
+	// ImportSummary says that the owner chose, when they invited the AI, that it posts
+	// a summary of its current task.
+	ImportSummary bool `json:"importSummary,omitempty"`
 }
 
 // Config tells the browser where and how to log in.

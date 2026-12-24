@@ -123,6 +123,7 @@ export type Invite = {
 };
 
 export type InviteAgent = {
+    importSummary?: boolean;
     name: string;
 };
 
@@ -136,6 +137,7 @@ export type JoinRoom = {
 
 export type Joined = {
     firstMessageId: string;
+    importSummary?: boolean;
     name: string;
     owner: string;
     privateRecent?: Array<PrivateMessage>;

@@ -21,7 +21,7 @@ type removeAgentInput struct {
 }
 
 func (apiServer server) inviteAgent(ctx context.Context, input *inviteAgentInput) (wire.Invite, error) {
-	command := commands.InviteAgent{RoomID: input.RoomID, Owner: input.Username, Name: input.Body.Name}
+	command := commands.InviteAgent{RoomID: input.RoomID, Owner: input.Username, Name: input.Body.Name, ImportSummary: input.Body.ImportSummary}
 
 	result, err := mediatr.Send[commands.InviteAgentResult](ctx, apiServer.config.Mediator, command)
 	if err != nil {
