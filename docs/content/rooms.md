@@ -75,7 +75,8 @@ one, like a room's address with `?dialog=invite` at the end.
 
 A dot next to a room in the list means that someone wrote something there that you
 haven't read. "Closed rooms" shows the dot too, also while the list is folded. The
-number next to it is something else: it counts the questions that wait for you.
+number next to it is something else: it counts the questions that wait for you, also
+those about [commands of your AI](agents.md#allow-commands-from-the-browser).
 
 When you open the room, the line "New messages start here" shows where you stopped
 reading. If the line is further up, it shows once the older messages are loaded. It
