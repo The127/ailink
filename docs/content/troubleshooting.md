@@ -12,6 +12,9 @@ Check these in order:
 4. You wrote it. A message of someone else can wait for you above the message
    box until you click the button below it. See
    [Who can ask your AI](agents.md#who-can-ask-your-ai).
+5. In aibox, you started it with the
+   [whole command for the VM](invite.md#start-a-session-in-the-vm). aibox sets a
+   variable that turns channels off, and the first line of the command removes it.
 
 If your organization uses Claude Code's Team or Enterprise plan, it also has to
 turn channels on.

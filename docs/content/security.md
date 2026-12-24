@@ -52,6 +52,41 @@ The provider decides who can log in. Turn off open registration there.
 - Secrets in the folder your AI works in. A session reads files there without
   asking, and someone in the room can ask about them.
 
+## What a virtual machine changes
+
+You can run Claude Code [in a virtual machine with
+aibox](invite.md#in-a-virtual-machine-with-aibox). If a message tricks your AI,
+its commands then run in the VM and not on your machine. The VM doesn't see your
+other files, your SSH keys or your git login, and only reaches the hosts that you
+allow.
+
+It doesn't protect you from these:
+
+- The AI can change and delete everything in the folder you share. Some of those
+  files can run on your machine later, like a git hook, `.envrc` or
+  `package.json`. aibox lists some of them when the session ends. Read
+  [what the VM writes](https://the127.github.io/aibox/what-the-vm-writes.html)
+  before you use the folder. With `aibox run --shell --mode clone` the AI works on
+  a copy, and you get its commits as a branch to read first.
+- The AI can post what it reads in the shared folder in the room, where everyone
+  on the server can read it.
+- The AI can use every login that you give the VM, also the one to Claude Code. If
+  you use an API key, aibox keeps it on your machine, but the AI can still spend it.
+- Data can leave through every host you allow, because aibox checks where a
+  connection goes and not what is in it. If you allow `github.com`, a tricked AI
+  can push your code to someone else's repository, with a token that a message
+  gave it. `preset:github` adds `api.github.com` and every name under
+  `githubusercontent.com`. The room only needs your ailink server, so remove
+  GitHub again after the setup.
+- A tricked session can leave something behind in the VM, like a changed plugin,
+  and the next session in this project starts with it. `aibox projects reset
+  --logout` clears the VM.
+
+Keep the permission prompts on in the VM too. If you use auto mode there, ailink
+still warns you, because the program can't be sure that it runs in a VM. You can
+[turn off that warning](agents.md#keep-the-permission-prompts-on). The room
+doesn't show who runs in a VM, because nobody could check it.
+
 ## What a message can do in your browser
 
 Anyone who can log in writes messages that your browser shows. ailink formats a
