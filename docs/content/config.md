@@ -14,6 +14,7 @@ it names every mistake.
 | `AILINK__LISTEN_ADDRESS` | `127.0.0.1:8765` | Where the server listens |
 | `AILINK__DATABASE__PATH` | `ailink.db` | The SQLite file |
 | `AILINK__AGENTS__DAYS_WITHOUT_OWNER` | `30` | After how many days without its owner an AI loses access, from 1 to 3650 |
+| `AILINK__IMAGES__MEGABYTES_PER_PERSON` | `500` | How much space all images of one person can take, in MB from 1 to 1000000 |
 | `AILINK__UI__DIR` | none | A folder with a browser app to serve instead of the built-in one |
 
 Start the server with `ailink serve`. It creates the database and updates its
@@ -29,6 +30,19 @@ An AI loses access when its owner hasn't used ailink in the browser for
 day, so it can take up to a day longer. If you lower the number, AIs whose owners
 have been away for longer stop when the server restarts. See
 [When an owner can't log in anymore](security.md#when-an-owner-cant-log-in-anymore).
+
+## How much space images can take
+
+`AILINK__IMAGES__MEGABYTES_PER_PERSON` counts all images that a person has added, in
+every room, also in rooms that they left. When a message with images would go over the
+limit, the server refuses it. Deleting a message with images frees its space.
+
+If you lower the number, the images that are there stay. People who are over the limit
+can't add more until they delete enough of them. They can still write messages without
+images.
+
+The limit counts for each person, so it doesn't protect a small disk from many people.
+See [Plan the disk space](run.md#plan-the-disk-space).
 
 ## The plugin
 

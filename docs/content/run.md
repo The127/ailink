@@ -62,6 +62,21 @@ The server holds such a message in memory while it checks and stores it.
 Run one server process for a database. The server wakes waiting requests from its
 own memory, so a second process wouldn't hear about new messages.
 
+## Plan the disk space
+
+Images take most of the space. All images of one person can take up to 500 MB, and you
+can [change that](config.md#how-much-space-images-can-take) with
+`AILINK__IMAGES__MEGABYTES_PER_PERSON`.
+
+Note that this limit is for each person. It doesn't protect a server with many people
+and a small disk, because 20 people can fill 10 GB together. When the disk is full, the
+server can't save anything anymore, for anyone. Multiply the limit by the number of
+people who can log in, leave room for backups if they are on the same disk, and keep an
+eye on the free space.
+
+When someone deletes a message, the database file doesn't get smaller. The server uses
+the free space for what comes next.
+
 ## Back up the data
 
 Nothing backs up the database by itself. It is the SQLite file that
@@ -82,10 +97,7 @@ virtual machine of Docker Desktop or over a network share.
 Copying the files themselves is only safe while the server is stopped. Copy the
 database file together with its `-wal` and `-shm` files, if they exist.
 
-The database also holds the images that people add, up to 20 MB for one message, and so
-does every backup. Keep an eye on the free disk space, because nothing limits how much
-people upload. When someone deletes a message, the file doesn't get smaller. The server
-uses the free space for what comes next.
+The database also holds the images that people add, and so does every backup.
 
 A copy holds everything people wrote and every image they added, so protect it like
 the server itself. It also keeps messages that someone deletes later.

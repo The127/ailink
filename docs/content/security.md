@@ -221,8 +221,10 @@ Content-Security-Policy allows images that the page made itself (`blob:`).
 ailink doesn't change an image, so a photo keeps what the camera wrote into it, like the
 place, the time and the device. Everyone in the room can get that.
 
-There is no limit on how much one person can upload in total. Someone who can log in can
-fill the server's disk.
+All images of one person together can take only
+[a limited space](config.md#how-much-space-images-can-take), 500 MB by default. Two
+uploads at the same time can't get past the limit either. It doesn't limit all people
+together, so many of them can still fill a small disk. It also doesn't count text.
 
 ## What deleting a message can't do
 
