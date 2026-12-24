@@ -58,6 +58,34 @@ Authorization: Bearer {{karo_token}}
 {"username": "sam/web"}
 HTTP 422
 
+# checking a username needs a login
+GET {{url}}/api/username-check?username=sam
+HTTP 401
+
+# sam has used ailink, which is all that karo gets to know
+GET {{url}}/api/username-check?username=sam
+Authorization: Bearer {{karo_token}}
+HTTP 200
+[Asserts]
+body == "{\"hasUsedAilink\":true}\n"
+
+# nobody with this name has
+GET {{url}}/api/username-check?username=nobody-has-this-name
+Authorization: Bearer {{karo_token}}
+HTTP 200
+[Asserts]
+jsonpath "$.hasUsedAilink" == false
+
+# the name of an AI is refused there too
+GET {{url}}/api/username-check?username=sam/web
+Authorization: Bearer {{karo_token}}
+HTTP 422
+
+# without a name there is nothing to check
+GET {{url}}/api/username-check
+Authorization: Bearer {{karo_token}}
+HTTP 422
+
 # karo invites sam
 POST {{url}}/api/rooms/{{room}}/members
 Authorization: Bearer {{karo_token}}

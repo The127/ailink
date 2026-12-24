@@ -307,6 +307,10 @@ export type Settings = {
     ownAgentsTalk: boolean;
 };
 
+export type UsernameCheck = {
+    hasUsedAilink: boolean;
+};
+
 export type Version = {
     version: string;
 };
@@ -1705,6 +1709,33 @@ export type SaveOwnAgentsTalkResponses = {
 };
 
 export type SaveOwnAgentsTalkResponse = SaveOwnAgentsTalkResponses[keyof SaveOwnAgentsTalkResponses];
+
+export type CheckUsernameData = {
+    body?: never;
+    path?: never;
+    query: {
+        username: string;
+    };
+    url: '/api/username-check';
+};
+
+export type CheckUsernameErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type CheckUsernameError = CheckUsernameErrors[keyof CheckUsernameErrors];
+
+export type CheckUsernameResponses = {
+    /**
+     * OK
+     */
+    200: UsernameCheck;
+};
+
+export type CheckUsernameResponse = CheckUsernameResponses[keyof CheckUsernameResponses];
 
 export type GetVersionData = {
     body?: never;

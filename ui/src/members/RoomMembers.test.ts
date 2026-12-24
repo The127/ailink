@@ -18,9 +18,10 @@ beforeAll(() => {
 
 // The people of a room that karo manages, as the person me sees them.
 async function people(me: string, api: Partial<Api> = {}, address = '/') {
+  const checkUsername = () => Promise.resolve({ hasUsedAilink: true })
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: { render: () => null } }] })
   await router.push(address)
-  const { plugins, provide } = withApi({ members: () => Promise.resolve(everyone), ...api })
+  const { plugins, provide } = withApi({ members: () => Promise.resolve(everyone), checkUsername, ...api })
   const panel = mount(RoomMembers, {
     props: { roomId: 'r1', me },
     global: { plugins: [...plugins, router], provide },
@@ -207,6 +208,41 @@ describe('inviting a person', () => {
     expect(invitePerson).toHaveBeenCalledExactlyOnceWith('r1', 'sam')
     expect(panel.find('dialog').exists()).toBe(false)
     expect(panel.findAll('li b').map((name) => name.text())).toEqual(['karo', 'sam'])
+  })
+
+  it('asks before it invites a name that nobody has used ailink with', async () => {
+    const checkUsername = vi.fn(() => Promise.resolve({ hasUsedAilink: false }))
+    const invitePerson = vi.fn(() => Promise.resolve(everyone[1]!))
+    const { panel, click } = await people('karo', { checkUsername, invitePerson }, '/?dialog=invite-person')
+
+    await panel.get('dialog input').setValue('smam')
+    for (let presses = 0; presses < 2; presses++) {
+      await panel.get('dialog form').trigger('submit')
+      await flushPromises()
+    }
+
+    expect(invitePerson).not.toHaveBeenCalled()
+    expect(panel.get('dialog [role="alert"]').text()).toContain('Nobody called smam has used ailink yet.')
+
+    await click('dialog button', 'Invite smam anyway')
+    expect(invitePerson).toHaveBeenCalledExactlyOnceWith('r1', 'smam')
+    expect(panel.find('dialog').exists()).toBe(false)
+  })
+
+  it('takes the question back when the name is changed', async () => {
+    const checkUsername = vi.fn((username: string) => Promise.resolve({ hasUsedAilink: username === 'sam' }))
+    const invitePerson = vi.fn(() => Promise.resolve(everyone[1]!))
+    const { panel } = await people('karo', { checkUsername, invitePerson }, '/?dialog=invite-person')
+
+    await panel.get('dialog input').setValue('smam')
+    await panel.get('dialog form').trigger('submit')
+    await flushPromises()
+    await panel.get('dialog input').setValue('sam')
+    expect(panel.find('dialog [role="alert"]').exists()).toBe(false)
+    await panel.get('dialog form').trigger('submit')
+    await flushPromises()
+
+    expect(invitePerson).toHaveBeenCalledExactlyOnceWith('r1', 'sam')
   })
 
   it('asks once when it is submitted twice, and says why when it fails', async () => {

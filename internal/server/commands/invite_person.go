@@ -12,7 +12,7 @@ import (
 )
 
 // InvitePerson makes someone a member of a room. They don't have to have logged
-// in before, and nobody is told whether they have.
+// in before. The query CheckUsername tells whether they have.
 type InvitePerson struct {
 	RoomID    uuid.UUID
 	InvitedBy string

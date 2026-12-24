@@ -17,6 +17,12 @@ type invitePersonInput struct {
 	WithBody[wire.InvitePerson]
 }
 
+type checkUsernameInput struct {
+	AsUser
+
+	Checked string `query:"username" required:"true" pattern:"^[a-zA-Z0-9_.-]+$" patternDescription:"letters, digits, dots, hyphens and underscores"`
+}
+
 type removeMemberInput struct {
 	AsUser
 	OfRoom
@@ -82,4 +88,13 @@ func (apiServer server) takeOverRoom(ctx context.Context, input *inRoomInput) er
 	}
 
 	return nil
+}
+
+func (apiServer server) checkUsername(ctx context.Context, input *checkUsernameInput) (wire.UsernameCheck, error) {
+	result, err := mediatr.Send[queries.CheckUsernameResult](ctx, apiServer.config.Mediator, queries.CheckUsername{Username: input.Checked})
+	if err != nil {
+		return wire.UsernameCheck{}, err
+	}
+
+	return wire.UsernameCheck{HasUsedAilink: result.HasUsedAilink}, nil
 }

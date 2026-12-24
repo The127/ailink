@@ -173,6 +173,12 @@ type Member struct {
 	Away bool `json:"away,omitempty"`
 }
 
+// UsernameCheck says whether an invite would reach someone.
+type UsernameCheck struct {
+	// HasUsedAilink says that someone with that name has logged in at some time.
+	HasUsedAilink bool `json:"hasUsedAilink"`
+}
+
 // Agent is an AI in a room.
 type Agent struct {
 	ID        uuid.UUID `json:"id"`

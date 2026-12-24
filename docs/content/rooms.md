@@ -19,8 +19,13 @@ then read all that was said in the room, also before they came, and write in it.
 They can also invite others.
 
 You can invite someone who never logged in. They see the room once they log in
-with that username. Note that ailink can't tell you whether a username exists. If
-you mistype one, whoever has that name gets in, so check it.
+with that username. If nobody with that name has ever used ailink, the page says so and
+asks whether to invite them anyway. Check the name then, because you may have mistyped
+it. Note that the page can't warn you if you mistype a name and someone else has used
+ailink with it. They get in and can read everything.
+
+On a server that was updated, ailink may not know someone who only logged in long ago
+and did nothing.
 
 When someone invites you, the room shows up in your list and says who it was, like "sam
 invited you". The line goes away when you open the room and see the end of the thread. If the room is

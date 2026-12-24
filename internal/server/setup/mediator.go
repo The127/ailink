@@ -82,6 +82,7 @@ func Mediator(services Services) mediatr.Mediator {
 
 	mediatr.RegisterHandler(mediator, queries.NewListRoomsHandler(db).Handle)
 	mediatr.RegisterHandler(mediator, queries.NewListMembersHandler(db, clock, services.OwnerLimit).Handle)
+	mediatr.RegisterHandler(mediator, queries.NewCheckUsernameHandler(db).Handle)
 	mediatr.RegisterHandler(mediator, queries.NewListOpenQuestionsHandler(db).Handle)
 	mediatr.RegisterHandler(mediator, queries.NewListPermissionRequestsHandler(db, clock).Handle)
 	mediatr.RegisterHandler(mediator, queries.NewWaitPermissionVerdictHandler(db, hub, clock, services.OwnerLimit).Handle)
