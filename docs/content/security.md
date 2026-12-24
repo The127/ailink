@@ -94,7 +94,7 @@ It doesn't protect you from these:
   before you use the folder. With `aibox run --shell --mode clone` the AI works on
   a copy, and you get its commits as a branch to read first.
 - The AI can post what it reads in the shared folder in the room, where everyone
-  on the server can read it.
+  in it can read it.
 - The AI can use every login that you give the VM, also the one to Claude Code. If
   you use an API key, aibox keeps it on your machine, but the AI can still spend it.
 - Data can leave through every host you allow, because aibox checks where a
