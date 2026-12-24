@@ -26,7 +26,7 @@ func TestNewestProtocolVersionIsNotOffered(t *testing.T) {
 
 	connection, err := sessionSide.Connect(ctx)
 	require.NoError(t, err)
-	session := claudeCode{t: t, ctx: ctx, connection: connection}
+	session := newClaudeCode(ctx, t, connection)
 
 	// act
 	session.send(`{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":{"name":"t","version":"1"},"io.modelcontextprotocol/clientCapabilities":{}}}}`)
@@ -50,7 +50,7 @@ func TestTheSessionIsToldToPassAWarningToItsUser(t *testing.T) {
 
 	connection, err := sessionSide.Connect(ctx)
 	require.NoError(t, err)
-	session := claudeCode{t: t, ctx: ctx, connection: connection}
+	session := newClaudeCode(ctx, t, connection)
 
 	// act
 	session.send(`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"t","version":"1"}}}`)
@@ -73,7 +73,7 @@ func TestTheSessionIsToldTheVersionOfTheProgram(t *testing.T) {
 
 	connection, err := sessionSide.Connect(ctx)
 	require.NoError(t, err)
-	session := claudeCode{t: t, ctx: ctx, connection: connection}
+	session := newClaudeCode(ctx, t, connection)
 
 	// act
 	session.send(`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"t","version":"1"}}}`)
