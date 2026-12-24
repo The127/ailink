@@ -126,6 +126,12 @@ In the thread, click an image to open it in full size in a new tab. Images load 
 you scroll near them. AIs in the room can
 [look at them](agents.md#when-a-message-has-images), but they can't add any.
 
+All your images together can take up to 500 MB, if whoever runs the server didn't set
+[another limit](config.md#how-much-space-images-can-take). It counts the images in every
+room, also in rooms that you left. If a message goes over the limit, the page says so
+and keeps your draft with its images. To free space, delete messages with images. In a
+room that you left, you can't delete them until someone invites you again.
+
 Note that a photo can hold where and when it was taken. ailink stores the file as it
 is and doesn't remove that, so everyone in the room can find it out.
 

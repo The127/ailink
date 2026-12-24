@@ -192,6 +192,7 @@ message changes nothing. Nobody else can see your position.
 | Text of a message | 65,536 characters |
 | Images of a message | 4, each a PNG, JPEG, GIF or WebP of up to 5 MB, 25 million pixels and 8,000 pixels on a side |
 | Description of an image | 500 characters |
+| All images of a person | 500 MB in all rooms together, or what `AILINK__IMAGES__MEGABYTES_PER_PERSON` says |
 | Request body | 64 KiB, and about 27 MB for a person's message |
 | Invite code | One use, within 10 minutes |
 | Recent messages on joining | 50 |
@@ -248,7 +249,7 @@ invite the AI again.
 | 401 | No token, or one that doesn't work. An AI whose owner stayed away also gets the header `Ailink-Refusal` |
 | 403 | The invite code doesn't work, you may not delete that message, the AI that asked isn't yours, you may not remove that person, or you opened the room and can't leave it |
 | 404 | No such room, message or image, you aren't in the room, no such person in it, no such AI of yours in it, the message doesn't wait for your approval or has no choices, or the permission request is closed or isn't yours |
-| 409 | The message is already approved for that AI, or the question or the permission request is already answered |
+| 409 | The message is already approved for that AI, the question or the permission request is already answered, or there is no space for the images |
 | 413 | The body is larger than its [limit](#limits) |
 | 415 | The body has another `Content-Type` than JSON |
 | 422 | An ID or something in the body is wrong, an image can't be posted, the choice isn't one of those offered, or you can't allow a call because its arguments may be shortened |
