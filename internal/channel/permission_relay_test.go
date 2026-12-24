@@ -197,6 +197,45 @@ func TestASessionThatDidNotTurnItOnSendsNothingAndTakesNoVerdict(t *testing.T) {
 	assert.Zero(t, questions.Load())
 }
 
+func TestItStaysOffInAClaudeCodeThatLetsARepositoryTurnItOn(t *testing.T) {
+	t.Parallel()
+
+	for _, version := range []string{"2.1.206", "2.1.250", "2.1.251-beta.1", "latest", ""} {
+		t.Run(version, func(t *testing.T) {
+			t.Parallel()
+
+			// arrange
+			server := startPermissionServer(t, answering(`{"verdict":"allow"}`))
+			session, _ := startWithPermissions(testContext(t), t, server.url, version, true)
+			welcome := session.join()
+
+			// act
+			session.openPermissionDialog("abcde", `{ "command": "ls" }`)
+
+			// assert
+			assert.Contains(t, welcome, "update Claude Code to 2.1.251 or newer")
+			assert.True(t, session.hearsNothing())
+			assert.Empty(t, server.asked)
+		})
+	}
+}
+
+func TestItWorksFromTheFirstClaudeCodeThatKeepsRepositoriesOut(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	server := startPermissionServer(t, answering(`{"verdict":"allow"}`))
+	session, _ := startWithPermissions(testContext(t), t, server.url, "2.1.251", true)
+	welcome := session.join()
+
+	// act
+	session.openPermissionDialog("abcde", `{ "command": "ls" }`)
+
+	// assert
+	assert.Contains(t, session.receive(), `"behavior":"allow"`)
+	assert.NotContains(t, welcome, "update Claude Code")
+}
+
 func TestASessionInNoRoomAsksInTheTerminalOnly(t *testing.T) {
 	t.Parallel()
 

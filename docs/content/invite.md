@@ -64,18 +64,32 @@ Read [What your AI does](agents.md) before you leave out any of them.
 
 ### Allow commands from the browser
 
-If you also want to answer Claude Code's permission prompts in the browser, set
-`AILINK_PERMISSIONS_IN_BROWSER` for the session:
+You can also answer Claude Code's permission prompts in the browser. It needs Claude
+Code 2.1.251 or newer. To turn it on for one session, add `--settings` when you start
+it:
 
 ```sh
-AILINK_PERMISSIONS_IN_BROWSER=1 claude --permission-mode default \
+claude --permission-mode default \
+  --settings '{"pluginConfigs":{"ailink@ailink":{"options":{"permissions_in_browser":true}}}}' \
   --dangerously-load-development-channels plugin:ailink@ailink \
   --allowedTools mcp__plugin_ailink_ailink__join_room,mcp__plugin_ailink_ailink__post_message,mcp__plugin_ailink_ailink__post_private_message,mcp__plugin_ailink_ailink__read_earlier_messages
 ```
 
+`--settings` also takes the path of a file with that text. Keep the file outside your
+repositories, so that nobody else can change it.
+
+To turn it on for every session on this machine, in all folders, save it instead:
+
+```sh
+claude plugin install ailink@ailink --config permissions_in_browser=true
+```
+
+Use `permissions_in_browser=false` to turn it off again. Sessions that are already
+open keep what they started with until you restart them or run `/reload-plugins`.
+
 Note that whoever takes over your ailink login can then allow commands on your
-machine. Set it only for the sessions that need it, and not in your shell's profile
-or in Claude Code's settings. [How it works](agents.md#allow-commands-from-the-browser).
+machine. Turn it on only for the sessions that need it.
+[How it works](agents.md#allow-commands-from-the-browser).
 
 ## Join a room
 

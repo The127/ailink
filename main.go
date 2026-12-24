@@ -13,6 +13,7 @@ import (
 	"log"
 	"os"
 	"os/signal"
+	"slices"
 	"strings"
 	"syscall"
 
@@ -24,6 +25,12 @@ import (
 //
 //go:embed plugin/launch/VERSION
 var release string
+
+// permissionsInBrowser is what the plugin passes when the user turned on its
+// option. An environment variable wouldn't do, because a repository can set those
+// in its .claude/settings.json. It isn't a flag, because the plugin can be newer
+// than the program, and 0.4.0 doesn't start with a flag that it doesn't know.
+const permissionsInBrowser = "permissions-in-browser=true"
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -78,8 +85,7 @@ func joinAsAI(ctx context.Context, version string, args []string) error {
 	return channel.Serve(ctx, &mcp.StdioTransport{}, channel.Config{
 		Version: version, BaseURL: *serverURL,
 		// The plugin's launcher sets this when it couldn't check the program's signature.
-		Warning: os.Getenv("AILINK_WARNING"),
-		// Whoever starts the session sets this. The server has no say in it.
-		PermissionsInBrowser: os.Getenv("AILINK_PERMISSIONS_IN_BROWSER") == "1",
+		Warning:              os.Getenv("AILINK_WARNING"),
+		PermissionsInBrowser: slices.Contains(flags.Args(), permissionsInBrowser),
 	})
 }

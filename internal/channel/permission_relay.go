@@ -49,6 +49,9 @@ type relayingConnection struct {
 	// clientVersion is the one of Claude Code, once it has introduced itself. Only
 	// Read uses it, which the SDK never calls twice at once.
 	clientVersion string
+	// userTurnedItOn is false until Claude Code has introduced itself as a version
+	// in which no repository can turn the relay on.
+	userTurnedItOn bool
 }
 
 func newRelayingConnection(connection mcp.Connection, roomSession *session) *relayingConnection {
@@ -75,8 +78,17 @@ func (connection *relayingConnection) Read(ctx context.Context) (jsonrpc.Message
 		case "initialize":
 			connection.clientVersion = clientVersionIn(sent.Params)
 
+			connection.userTurnedItOn = keepsOptionsFromRepositories(connection.clientVersion)
+			if !connection.userTurnedItOn {
+				connection.relay.roomSession.warning += ignoredPermissionsWarning
+			}
+
 			return message, nil
 		case "notifications/claude/channel/permission_request":
+			if !connection.userTurnedItOn {
+				continue
+			}
+
 			var request permissionRequest
 			if err := json.Unmarshal(sent.Params, &request); err != nil {
 				log.Printf("reading a permission request: %v", err)
@@ -102,6 +114,19 @@ func clientVersionIn(initializeParams json.RawMessage) string {
 	_ = json.Unmarshal(initializeParams, &introduction)
 
 	return introduction.ClientInfo.Version
+}
+
+// ignoresConfigFolderOfRepositories is the first Claude Code in which a
+// repository can neither set a plugin's options, which 2.1.207 stopped, nor choose
+// the folder that Claude Code reads the user's settings from.
+var ignoresConfigFolderOfRepositories = semver.MustParse("2.1.251")
+
+// keepsOptionsFromRepositories says whether a plugin's option can only come from
+// the user or their organization. If that isn't certain, it is false.
+func keepsOptionsFromRepositories(clientVersion string) bool {
+	version, err := semver.NewVersion(clientVersion)
+
+	return err == nil && !version.LessThan(ignoresConfigFolderOfRepositories)
 }
 
 // start asks the owner in the room that the session is in now. Without a room,

@@ -82,6 +82,11 @@ var errNotInRoom = errors.New("join a room first, with the invite code from its 
 var unseenModeWarning = warningForUser("ailink can't see this session's permission mode, " +
 	"so it won't warn them when the session can act without asking. Hooks may be turned off.")
 
+// ignoredPermissionsWarning is for a session of an old Claude Code whose option is on.
+var ignoredPermissionsWarning = warningForUser("ailink shows no permission prompts in the browser, although that is turned on. " +
+	"In this version of Claude Code, a repository could have turned it on. " +
+	"To use it, update Claude Code to 2.1.251 or newer and restart the session.")
+
 // warningForUser goes at the end of another text.
 func warningForUser(warning string) string {
 	return "\n\nTell your user this warning: " + warning

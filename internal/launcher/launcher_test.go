@@ -54,17 +54,25 @@ var built = func() func(t *testing.T) []byte {
 		t.Helper()
 
 		if data == nil {
-			path := filepath.Join(t.TempDir(), binaryName())
-			output, err := exec.CommandContext(t.Context(), "go", "build", "-o", path, repository).CombinedOutput() //nolint:gosec // the test makes these itself
-			require.NoError(t, err, string(output))
-
-			data, err = os.ReadFile(path) //nolint:gosec // the test makes these itself
-			require.NoError(t, err)
+			data = buildProgram(t, repository)
 		}
 
 		return data
 	}
 }()
+
+func buildProgram(t *testing.T, source string) []byte {
+	t.Helper()
+
+	path := filepath.Join(t.TempDir(), binaryName())
+	output, err := exec.CommandContext(t.Context(), "go", "build", "-o", path, source).CombinedOutput() //nolint:gosec // the test makes these itself
+	require.NoError(t, err, string(output))
+
+	data, err := os.ReadFile(path) //nolint:gosec // the test makes these itself
+	require.NoError(t, err)
+
+	return data
+}
 
 // release serves a release like GitHub does, and counts the downloads.
 func release(t *testing.T, binary []byte, checksummed []byte) (base string, downloads *atomic.Int32) {
@@ -122,7 +130,7 @@ const noCosign = "cosign-that-is-not-installed"
 
 // launch starts the plugin's script the way Claude Code does, asks it to
 // initialize and returns the first line it answers.
-func launch(t *testing.T, base, data, cosignPath string) (answer string, problems string) {
+func launch(t *testing.T, base, data, cosignPath string, arguments ...string) (answer string, problems string) {
 	t.Helper()
 
 	script, err := filepath.Abs(filepath.Join(repository, "plugin", "launch", "ailink"))
@@ -135,7 +143,8 @@ func launch(t *testing.T, base, data, cosignPath string) (answer string, problem
 	ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
 	defer cancel()
 
-	command := exec.CommandContext(ctx, script, "mcp", "-server", "http://localhost:1") //nolint:gosec // the test makes these itself
+	arguments = append([]string{"mcp", "-server", "http://localhost:1"}, arguments...)
+	command := exec.CommandContext(ctx, script, arguments...) //nolint:gosec // the test makes these itself
 
 	command.Env = append(os.Environ(), "CLAUDE_PLUGIN_DATA="+data, "AILINK_DOWNLOAD_BASE="+base, "AILINK_COSIGN="+cosignPath)
 
@@ -242,21 +251,28 @@ func TestThePluginAndItsLaunchersAgreeOnTheVersion(t *testing.T) {
 	assert.Equal(t, version(t), manifest.Version)
 }
 
-func TestPermissionsAreInTheBrowserOnlyIfTheSessionWasStartedWithThem(t *testing.T) {
+func TestPermissionsAreInTheBrowserOnlyIfThePluginsOptionIsOn(t *testing.T) {
 	const capability = "claude/channel/permission"
 
 	base, _ := release(t, built(t), built(t))
 	data := t.TempDir()
 
-	for value, want := range map[string]bool{"": false, "0": false, "true": false, "1": true} {
-		// arrange
-		t.Setenv("AILINK_PERMISSIONS_IN_BROWSER", value)
+	// A repository can set environment variables, so they must not count.
+	t.Setenv("AILINK_PERMISSIONS_IN_BROWSER", "1")
 
+	for argument, want := range map[string]bool{
+		"":                               false,
+		"permissions-in-browser=":        false,
+		"permissions-in-browser=false":   false,
+		"permissions-in-browser=1":       false,
+		"permissions-in-browser=true":    true,
+		"permissions-in-browser=${user}": false,
+	} {
 		// act
-		answer, problems := launch(t, base, data, noCosign)
+		answer, problems := launch(t, base, data, noCosign, argument)
 
 		// assert
 		require.Contains(t, answer, "claude/channel", "stderr %s", problems)
-		assert.Equal(t, want, strings.Contains(answer, capability), "with %q", value)
+		assert.Equal(t, want, strings.Contains(answer, capability), "with %q", argument)
 	}
 }
