@@ -136,6 +136,18 @@ A command checks that the person is in the room in the transaction that does its
 work, or raises the version of the member row in the same save. That way nobody can
 do anything in a room after they were removed.
 
+## Who manages a room
+
+One member row of each room is marked as the one who manages it. A unique index
+refuses a second one. To pass the room on, one transaction takes the mark from one row
+and puts it on another, which also raises the versions of both. If someone is removed
+or leaves at that moment, the save that removes them finds another version, starts over
+and checks again who manages the room. That way a room never has nobody, and the mark
+never goes to someone who left.
+
+To take a room over, the statement that takes the mark away also looks up the last use
+of the person who has it. If they came back before it, it changes nothing.
+
 ## When an owner stays away
 
 Every request with a person's login goes through one middleware, which stores when

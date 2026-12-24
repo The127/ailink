@@ -39,7 +39,7 @@ type Message struct {
 	Approves    *uuid.UUID
 	ApprovesFor *string
 	// Event is set on what the server writes itself, when Author joins or leaves
-	// the room. Nothing a person or an AI sends can set it, so an event can't be
+	// the room, or starts to manage it. Nothing a person or an AI sends can set it, so an event can't be
 	// faked, and it has no Text.
 	Event *string
 	// Deleted says that someone deleted what was written here. Text, WaitsFor,
@@ -64,6 +64,12 @@ type Message struct {
 const (
 	Joined = "joined"
 	Left   = "left"
+	// Manages says that Author manages the room from now on, because whoever did
+	// it before handed it over.
+	Manages = "manages"
+	// TookOver says that Author manages the room from now on, because whoever did it
+	// before was away for too long.
+	TookOver = "took-over"
 )
 
 // Approval is what there is only one of for each question and AI.

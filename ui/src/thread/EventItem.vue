@@ -5,11 +5,18 @@ import { authorColour } from './authorColour'
 import SentAt from './SentAt.vue'
 
 defineProps<{ message: Message; me: string }>()
+
+const whatHappened: Record<NonNullable<Message['event']>, string> = {
+  joined: 'joined',
+  left: 'left',
+  manages: 'manages the room now',
+  'took-over': 'took over the room',
+}
 </script>
 
 <template>
   <p data-event :style="{ '--who': authorColour(message.author, me) }">
-    <b>{{ message.author }}<AppAgentIcon v-if="isAgentName(message.author)" /></b> {{ message.event }}
+    <b>{{ message.author }}<AppAgentIcon v-if="isAgentName(message.author)" /></b> {{ message.event && whatHappened[message.event] }}
     <SentAt :time="message.sentAt" />
   </p>
 </template>

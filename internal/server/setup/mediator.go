@@ -22,7 +22,8 @@ type Services struct {
 	Clock  clock.Service
 	Random random.Service
 	Hub    *hub.Hub
-	// OwnerLimit is how long an owner can stay away before their AIs lose access.
+	// OwnerLimit is how long an owner can stay away before their AIs lose access
+	// and others can take over their rooms.
 	OwnerLimit time.Duration
 	// ImageSpace is how many bytes all images of one person can have together.
 	ImageSpace int
@@ -48,6 +49,8 @@ func Mediator(services Services) mediatr.Mediator {
 	mediatr.RegisterHandler(mediator, commands.NewReopenRoomHandler(db).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewInvitePersonHandler(db, clock, idGenerator).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewRemoveMemberHandler(db, clock, idGenerator, services.EraseDeleted).Handle)
+	mediatr.RegisterHandler(mediator, commands.NewHandOverRoomHandler(db, clock, idGenerator).Handle)
+	mediatr.RegisterHandler(mediator, commands.NewTakeOverRoomHandler(db, clock, idGenerator, services.OwnerLimit).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewPostMessageHandler(db, clock, idGenerator, services.ImageSpace).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewInviteAgentHandler(db, clock, random, idGenerator).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewJoinRoomHandler(db, clock, random, idGenerator).Handle)
@@ -78,7 +81,7 @@ func Mediator(services Services) mediatr.Mediator {
 	mediatr.RegisterHandler(mediator, commands.NewEraseClosedPermissionRequestsHandler(db, clock, services.EraseDeleted).Handle)
 
 	mediatr.RegisterHandler(mediator, queries.NewListRoomsHandler(db).Handle)
-	mediatr.RegisterHandler(mediator, queries.NewListMembersHandler(db).Handle)
+	mediatr.RegisterHandler(mediator, queries.NewListMembersHandler(db, clock, services.OwnerLimit).Handle)
 	mediatr.RegisterHandler(mediator, queries.NewListOpenQuestionsHandler(db).Handle)
 	mediatr.RegisterHandler(mediator, queries.NewListPermissionRequestsHandler(db, clock).Handle)
 	mediatr.RegisterHandler(mediator, queries.NewWaitPermissionVerdictHandler(db, hub, clock, services.OwnerLimit).Handle)

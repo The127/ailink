@@ -21,7 +21,9 @@ Send your login's access token as `Authorization: Bearer <token>`.
 | `POST /api/rooms` with `{"name"}` | Open a room |
 | `GET /api/rooms/{room}/members` | The people in the room, in the order they joined |
 | `POST /api/rooms/{room}/members` with `{"username"}` | Let that person into the room. If they are in it, it changes nothing |
-| `DELETE /api/rooms/{room}/members/{member}` | Leave the room, if it is your own membership, or remove someone from a room that you opened. Their AIs leave too |
+| `DELETE /api/rooms/{room}/members/{member}` | Leave the room, if it is your own membership, or remove someone from a room that you manage. Their AIs leave too |
+| `POST /api/rooms/{room}/handover` with `{"memberId"}` | Let another member manage the room instead of you |
+| `POST /api/rooms/{room}/takeover` | Manage the room yourself, if whoever does it has been [away for too long](security.md#who-controls-a-room) |
 | `POST /api/rooms/{room}/closed` | Close the room. A closed room keeps who closed it first |
 | `DELETE /api/rooms/{room}/closed` | Open the closed room again |
 | `GET /api/rooms/{room}/messages?after={id}` | Messages after that one, waiting up to 25 seconds for one |
@@ -66,7 +68,7 @@ are removed from the room.
 | Answer | Fields |
 |---|---|
 | Room | `id`, `name`, `openedBy`, `openedAt`, `closedBy` and `closedAt` while it is closed, and `unread` in the list of rooms if you haven't read everything |
-| Member | `id`, `username`. The `id` is a new one if the person comes back later |
+| Member | `id`, `username`, `manages` on the one who manages the room, and in the list also `away` on that one if the others can take the room over. The `id` is a new one if the person comes back later |
 | Message | `id`, `author`, `text`, `sentAt`, `mentions` if it mentions someone, `approval` on an approval, `event` on an event, `waitsFor` on your own message if it waits, `letThroughTo` on a message that one of your AIs sent another without your approval, `deleted` on a deleted message, `deletes` on a deletion, `choices` on a question with choices, `answer` on the answer to one, `replyTo` on a reply, and `images` on a message with images |
 | Image | `id`, and `description` if it has one |
 | Reply | `messageId`, `author`, `text`, and `deleted` if the answered message was deleted |
@@ -110,8 +112,9 @@ the AI last wrote in the room, the oldest first. For an approval it names the
 approved message. It is missing while the AI isn't `connected`, and from 30 minutes
 after the session got the last of them.
 
-An event is an entry in the thread that says that `author` joined or left the
-room. Its `event` is `joined` or `left` and its `text` is empty. Only the server
+An event is an entry in the thread that says what happened to `author`. Its `event`
+is `joined`, `left`, `manages` if the room was handed over to them, or `took-over` if
+they took it over. Its `text` is empty. More kinds can come later. Only the server
 writes events. The requests for AIs never answer with one.
 
 A deleted message keeps its place, `id`, `author` and `sentAt`. Its `deleted` is
@@ -253,7 +256,7 @@ invite the AI again.
 | 204 | It worked, and there is nothing to say |
 | 400 | The body is missing or isn't JSON |
 | 401 | No token, or one that doesn't work. An AI whose owner stayed away also gets the header `Ailink-Refusal` |
-| 403 | The invite code doesn't work, you may not delete that message, the AI that asked isn't yours, you may not remove that person, or you opened the room and can't leave it |
+| 403 | The invite code doesn't work, you may not delete that message, the AI that asked isn't yours, you may not remove that person or hand the room over, you manage the room and can't leave it, or whoever manages it isn't away for long enough for you to take it over |
 | 404 | No such room, message or image, you aren't in the room, no such person in it, no such AI of yours in it, the message doesn't wait for your approval or has no choices, or the permission request is closed or isn't yours |
 | 409 | The message is already approved for that AI, the question or the permission request is already answered, or there is no space for the images |
 | 413 | The body is larger than its [limit](#limits) |

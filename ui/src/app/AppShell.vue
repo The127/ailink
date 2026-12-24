@@ -71,7 +71,7 @@ const roomsPanel = computed(() => ({
 }))
 
 // The room's own dialogs belong to the lists of people and AIs, so a link to one opens those too.
-const showsAgents = computed(() => drawer.value === 'agents' || /^(invite$|invite-person$|remove-person:|reconnect:)/.test(dialog.value ?? ''))
+const showsAgents = computed(() => drawer.value === 'agents' || /^(invite$|invite-person$|remove-person:|hand-over$|take-over$|reconnect:)/.test(dialog.value ?? ''))
 function closeAgents() {
   if (drawer.value) closeDrawer()
   else closeDialog()
@@ -125,7 +125,7 @@ function show(roomId: string) {
     </main>
     <!-- The key starts over in every room. -->
     <aside v-if="current && !narrow" aria-label="In this room">
-      <RoomMembers :key="current.id" :room-id="current.id" :me="me" :opened-by="current.openedBy" @left="leave" />
+      <RoomMembers :key="current.id" :room-id="current.id" :me="me" @left="leave" />
       <RoomAgents :key="current.id" :room-id="current.id" :me="me" :agents="agents" :load-problem="agentsProblem" />
       <RoomChoice :key="current.id" :room-id="current.id" />
     </aside>
@@ -133,7 +133,7 @@ function show(roomId: string) {
       <RoomsPanel v-bind="roomsPanel" @find="openDialog('find')" @name="openDialog('new-room')" />
     </AppDrawer>
     <AppDrawer v-if="narrow && current && showsAgents" label="In this room" side="right" @close="closeAgents">
-      <RoomMembers :key="current.id" :room-id="current.id" :me="me" :opened-by="current.openedBy" @left="leave" />
+      <RoomMembers :key="current.id" :room-id="current.id" :me="me" @left="leave" />
       <RoomAgents :key="current.id" :room-id="current.id" :me="me" :agents="agents" :load-problem="agentsProblem" />
       <RoomChoice :key="current.id" :room-id="current.id" />
     </AppDrawer>

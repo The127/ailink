@@ -29,9 +29,10 @@ type Message struct {
 	SentAt time.Time `json:"sentAt"`
 	// Mentions names the people and AIs that Text addresses, like "sam" or "karo/api".
 	Mentions []string `json:"mentions,omitempty"`
-	// Event is "joined" or "left" on what the server writes when Author joins or
-	// leaves the room. Such an entry has no Text.
-	Event string `json:"event,omitempty" enum:"joined,left"`
+	// Event is set on what the server writes when something happens to Author. They
+	// joined or left the room, manage it from now on because it was handed to them, or
+	// took it over from someone who stayed away. Such an entry has no Text.
+	Event string `json:"event,omitempty" enum:"joined,left,manages,took-over"`
 	// WaitsFor names the AIs whose owners had to be asked when the message was
 	// posted. It stays when they approve it. Only the message's author is told.
 	WaitsFor []string `json:"waitsFor,omitempty"`
@@ -160,6 +161,13 @@ type Mention struct {
 type Member struct {
 	ID       uuid.UUID `json:"id"`
 	Username string    `json:"username"`
+	// Manages says that the person can remove others from the room and hand it over.
+	// Exactly one member does.
+	Manages bool `json:"manages,omitempty"`
+	// Away is only ever set for the member who manages the room. It says that they
+	// haven't used ailink for so long that every other member can take the room over.
+	// Only the list of members says it.
+	Away bool `json:"away,omitempty"`
 }
 
 // Agent is an AI in a room.

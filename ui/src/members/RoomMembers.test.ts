@@ -6,7 +6,7 @@ import { withApi } from '../api/withApi'
 import { RoomMembers } from '.'
 
 const everyone: Member[] = [
-  { id: '1', username: 'karo' },
+  { id: '1', username: 'karo', manages: true },
   { id: '2', username: 'sam' },
   { id: '3', username: 'lea' },
 ]
@@ -16,13 +16,13 @@ beforeAll(() => {
   HTMLDialogElement.prototype.showModal ??= () => {}
 })
 
-// The people of a room that karo opened, as the person me sees them.
+// The people of a room that karo manages, as the person me sees them.
 async function people(me: string, api: Partial<Api> = {}, address = '/') {
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: { render: () => null } }] })
   await router.push(address)
   const { plugins, provide } = withApi({ members: () => Promise.resolve(everyone), ...api })
   const panel = mount(RoomMembers, {
-    props: { roomId: 'r1', me, openedBy: 'karo' },
+    props: { roomId: 'r1', me },
     global: { plugins: [...plugins, router], provide },
   })
   onTestFinished(() => panel.unmount())
@@ -38,14 +38,14 @@ const labels = (panel: Awaited<ReturnType<typeof people>>['panel']) =>
   panel.findAll('li button').map((button) => button.attributes('aria-label'))
 
 describe('the people in a room', () => {
-  it('can be removed by who opened the room, who stays', async () => {
+  it('can be removed by who manages the room, who can only hand it over', async () => {
     const { panel } = await people('karo')
 
     expect(panel.findAll('li b').map((name) => name.text())).toEqual(['karo', 'sam', 'lea'])
-    expect(labels(panel)).toEqual(['Remove sam', 'Remove lea'])
+    expect(labels(panel)).toEqual(['Hand over this room', 'Remove sam', 'Remove lea'])
   })
 
-  it('can only leave if they did not open the room', async () => {
+  it('can only leave if they do not manage the room', async () => {
     const { panel } = await people('sam')
 
     expect(labels(panel)).toEqual(['Leave this room'])
@@ -121,6 +121,74 @@ it('tells the page when you left', async () => {
 
   expect(removeMember).toHaveBeenCalledExactlyOnceWith('r1', '2')
   expect(panel.emitted('left')).toHaveLength(1)
+})
+
+describe('handing over the room', () => {
+  it('sends who was chosen, offers only the others, and closes', async () => {
+    const handOverRoom = vi.fn(() => Promise.resolve(undefined as never))
+    const { panel, click } = await people('karo', { handOverRoom })
+
+    await click('button', 'Hand over')
+    expect(panel.findAll('dialog option:not(:disabled)').map((option) => option.text())).toEqual(['sam', 'lea'])
+    await panel.get('dialog select').setValue('3')
+    await panel.get('dialog form').trigger('submit')
+    await flushPromises()
+
+    expect(handOverRoom).toHaveBeenCalledExactlyOnceWith('r1', '3')
+    expect(panel.find('dialog').exists()).toBe(false)
+  })
+
+  it('says why when it fails', async () => {
+    const handOverRoom = () => Promise.reject(new Error('there is no such person in the room'))
+    const { panel } = await people('karo', { handOverRoom }, '/?dialog=hand-over')
+
+    await panel.get('dialog select').setValue('3')
+    await panel.get('dialog form').trigger('submit')
+    await flushPromises()
+
+    expect(panel.get('dialog [role="alert"]').text()).toBe("The room wasn't handed over: there is no such person in the room")
+  })
+
+  it("isn't offered to the others, or when nobody else is there", async () => {
+    const { panel: ofSam } = await people('sam', {}, '/?dialog=hand-over')
+    const { panel: alone } = await people('karo', { members: () => Promise.resolve(everyone.slice(0, 1)) }, '/?dialog=hand-over')
+
+    expect(ofSam.find('dialog').exists()).toBe(false)
+    expect(alone.find('dialog').exists()).toBe(false)
+    expect(labels(alone)).toEqual([])
+  })
+})
+
+describe('taking over the room', () => {
+  const karoAway = [{ ...everyone[0]!, away: true }, ...everyone.slice(1)]
+
+  it('asks first, and is only offered while the manager is away', async () => {
+    const takeOverRoom = vi.fn(() => Promise.resolve(undefined as never))
+    const members = vi.fn(() => Promise.resolve(karoAway))
+    const { panel, click } = await people('sam', { members, takeOverRoom })
+
+    await click('li button', 'Take over')
+    expect(panel.get('dialog').text()).toContain("karo hasn't used ailink for a long time")
+    expect(takeOverRoom).not.toHaveBeenCalled()
+    members.mockResolvedValue([{ id: '1', username: 'karo' }, { id: '2', username: 'sam', manages: true }])
+    await click('dialog button', 'Take over')
+
+    expect(takeOverRoom).toHaveBeenCalledExactlyOnceWith('r1')
+    expect(panel.find('dialog').exists()).toBe(false)
+    expect(labels(panel)).toEqual(['Remove karo', 'Hand over this room'])
+  })
+
+  it('says that the manager is back, if they come while the dialog is open', async () => {
+    const members = vi.fn(() => Promise.resolve(karoAway))
+    const takeOverRoom = () => Promise.reject(new Error('too late'))
+    const { panel, click } = await people('sam', { members, takeOverRoom }, '/?dialog=take-over')
+
+    members.mockResolvedValue(everyone)
+    await click('dialog button', 'Take over')
+
+    expect(panel.get('dialog').text()).toContain('karo was here again, so nobody can take over the room.')
+    expect(panel.findAll('dialog button').map((button) => button.text())).toEqual(['Cancel'])
+  })
 })
 
 describe('inviting a person', () => {

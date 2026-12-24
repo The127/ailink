@@ -60,16 +60,7 @@ func (handler *InvitePersonHandler) Handle(ctx context.Context, command InvitePe
 			return nil
 		}
 
-		joined, err := newEvent(handler.idGenerator, command.RoomID, command.Person, models.Joined, handler.clock.Now().UTC())
-		if err != nil {
-			return err
-		}
-
-		if err := insert(ctx, transaction, joined); err != nil {
-			return fmt.Errorf("storing the event: %w", err)
-		}
-
-		return nil
+		return insertEvent(ctx, transaction, handler.idGenerator, command.RoomID, command.Person, models.Joined, handler.clock.Now().UTC())
 	})
 	if err != nil {
 		return InvitePersonResult{}, err

@@ -10,4 +10,15 @@ describe('EventItem', () => {
 
     expect(item.findAll('[role="img"][aria-label="AI"]')).toHaveLength(1)
   })
+
+  it.each([
+    ['manages', 'sam manages the room now'],
+    ['took-over', 'sam took over the room'],
+  ] as const)('says in words what %s means', (event, words) => {
+    const message = { id: '1', author: 'sam', text: '', sentAt: '2026-12-22T12:00:00Z', event }
+
+    const item = mount(EventItem, { props: { message, me: 'karo' } })
+
+    expect(item.text()).toContain(words)
+  })
 })

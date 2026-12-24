@@ -18,8 +18,39 @@ type RoomMember struct {
 	RoomID uuid.UUID
 	Room   linq.ManyToOne[Room]
 	Person string
-	// Version makes a save fail if it counts on a member who is removed meanwhile.
+	// Manages says that the person can remove others from the room. The database
+	// refuses a second one in a room. There is never none, because the one who
+	// manages the room can't leave, and passes it on in one transaction.
+	Manages bool
+	// Version makes a save fail if it counts on a member who is removed meanwhile,
+	// or who starts or stops managing the room.
 	Version int
+}
+
+// RefuseRemovalOf returns why the member may not take the other one, who can be
+// themselves, out of the room, or nil if they may. The save has to check the
+// versions of both, because the room can be passed on in between.
+func (member RoomMember) RefuseRemovalOf(removed RoomMember) error {
+	switch {
+	case !member.Manages && member.ID != removed.ID:
+		return ErrNotYourRoom
+	case removed.Manages:
+		return ErrManagerStays
+	default:
+		return nil
+	}
+}
+
+// ManagerAway matches the member who manages the room, if they haven't used ailink
+// after awaySince. OwnerAwaySince tells that time. Someone without a stored use
+// counts as away. It is one condition, so that a manager who comes back at that
+// moment either keeps the room or was away.
+func ManagerAway(db *linq.DB, roomID uuid.UUID, awaySince int64) linq.Predicate[RoomMember] {
+	return linq.NewPredicate(func(member RoomMember) bool {
+		return member.RoomID == roomID && member.Manages && !db.Source[Owner]().Any(func(owner Owner) bool {
+			return owner.Name == member.Person && owner.LastUsedAt > awaySince
+		})
+	})
 }
 
 // ReadMember reads that the person is in the room. Without that it says that

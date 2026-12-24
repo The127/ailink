@@ -30,3 +30,23 @@ export function useRemoveMember(roomId: Ref<string>, onRemoved: (memberId: strin
     onSettled: () => queries.invalidateQueries({ queryKey: membersKey(roomId.value) }),
   })
 }
+
+export function useHandOverRoom(roomId: Ref<string>, onHandedOver: () => void) {
+  const api = useApi()
+  const queries = useQueryClient()
+  return useMutation({
+    mutationFn: (memberId: string) => api.handOverRoom(roomId.value, memberId),
+    onSuccess: onHandedOver,
+    onSettled: () => queries.invalidateQueries({ queryKey: membersKey(roomId.value) }),
+  })
+}
+
+export function useTakeOverRoom(roomId: Ref<string>, onTakenOver: () => void) {
+  const api = useApi()
+  const queries = useQueryClient()
+  return useMutation({
+    mutationFn: () => api.takeOverRoom(roomId.value),
+    onSuccess: onTakenOver,
+    onSettled: () => queries.invalidateQueries({ queryKey: membersKey(roomId.value) }),
+  })
+}

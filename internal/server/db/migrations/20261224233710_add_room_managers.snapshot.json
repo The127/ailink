@@ -1,0 +1,903 @@
+{
+  "tables": [
+    {
+      "name": "agent_sessions",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid"
+        },
+        {
+          "name": "token_hash",
+          "type": "string"
+        },
+        {
+          "name": "last_read_position",
+          "type": "int"
+        },
+        {
+          "name": "last_read_at",
+          "type": "bigint"
+        },
+        {
+          "name": "answered_position",
+          "type": "int"
+        },
+        {
+          "name": "ended",
+          "type": "bool"
+        },
+        {
+          "name": "version",
+          "type": "int"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "indexes": [
+        {
+          "name": "ix_agent_sessions_token_hash",
+          "columns": [
+            "token_hash"
+          ],
+          "unique": true
+        }
+      ]
+    },
+    {
+      "name": "agents",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid"
+        },
+        {
+          "name": "room_id",
+          "type": "uuid"
+        },
+        {
+          "name": "owner",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "member_id",
+          "type": "uuid"
+        },
+        {
+          "name": "session_id",
+          "type": "uuid"
+        },
+        {
+          "name": "version",
+          "type": "int"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "indexes": [
+        {
+          "name": "ix_agents_member_id",
+          "columns": [
+            "member_id"
+          ]
+        },
+        {
+          "name": "ix_agents_room_id_owner_name",
+          "columns": [
+            "room_id",
+            "owner",
+            "name"
+          ],
+          "unique": true
+        },
+        {
+          "name": "ix_agents_session_id",
+          "columns": [
+            "session_id"
+          ],
+          "unique": true
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "fk_agents_member_id_room_members",
+          "columns": [
+            "member_id"
+          ],
+          "refTable": "room_members",
+          "refColumns": [
+            "id"
+          ]
+        },
+        {
+          "name": "fk_agents_room_id_rooms",
+          "columns": [
+            "room_id"
+          ],
+          "refTable": "rooms",
+          "refColumns": [
+            "id"
+          ]
+        },
+        {
+          "name": "fk_agents_session_id_agent_sessions",
+          "columns": [
+            "session_id"
+          ],
+          "refTable": "agent_sessions",
+          "refColumns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ignored_questions",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid"
+        },
+        {
+          "name": "message_position",
+          "type": "int"
+        },
+        {
+          "name": "agent_full_name",
+          "type": "string"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "indexes": [
+        {
+          "name": "ix_ignored_questions_message_position_agent_full_name",
+          "columns": [
+            "message_position",
+            "agent_full_name"
+          ],
+          "unique": true
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "fk_ignored_questions_message_position_messages",
+          "columns": [
+            "message_position"
+          ],
+          "refTable": "messages",
+          "refColumns": [
+            "position"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "images",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid"
+        },
+        {
+          "name": "message_position",
+          "type": "int"
+        },
+        {
+          "name": "place",
+          "type": "int"
+        },
+        {
+          "name": "content_type",
+          "type": "string"
+        },
+        {
+          "name": "description",
+          "type": "string"
+        },
+        {
+          "name": "content",
+          "type": "bytes"
+        },
+        {
+          "name": "person",
+          "type": "string"
+        },
+        {
+          "name": "size",
+          "type": "int"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "indexes": [
+        {
+          "name": "ix_images_message_position_place",
+          "columns": [
+            "message_position",
+            "place"
+          ],
+          "unique": true
+        },
+        {
+          "name": "ix_images_person_size",
+          "columns": [
+            "person",
+            "size"
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "fk_images_message_position_messages",
+          "columns": [
+            "message_position"
+          ],
+          "refTable": "messages",
+          "refColumns": [
+            "position"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "invites",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid"
+        },
+        {
+          "name": "code_hash",
+          "type": "string"
+        },
+        {
+          "name": "room_id",
+          "type": "uuid"
+        },
+        {
+          "name": "owner",
+          "type": "string"
+        },
+        {
+          "name": "agent_name",
+          "type": "string"
+        },
+        {
+          "name": "member_id",
+          "type": "uuid"
+        },
+        {
+          "name": "expires_at",
+          "type": "bigint"
+        },
+        {
+          "name": "used",
+          "type": "bool"
+        },
+        {
+          "name": "import_summary",
+          "type": "bool"
+        },
+        {
+          "name": "version",
+          "type": "int"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "indexes": [
+        {
+          "name": "ix_invites_code_hash",
+          "columns": [
+            "code_hash"
+          ],
+          "unique": true
+        },
+        {
+          "name": "ix_invites_member_id",
+          "columns": [
+            "member_id"
+          ]
+        },
+        {
+          "name": "ix_invites_room_id",
+          "columns": [
+            "room_id"
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "fk_invites_member_id_room_members",
+          "columns": [
+            "member_id"
+          ],
+          "refTable": "room_members",
+          "refColumns": [
+            "id"
+          ]
+        },
+        {
+          "name": "fk_invites_room_id_rooms",
+          "columns": [
+            "room_id"
+          ],
+          "refTable": "rooms",
+          "refColumns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "messages",
+      "columns": [
+        {
+          "name": "position",
+          "type": "int",
+          "identity": true
+        },
+        {
+          "name": "id",
+          "type": "uuid"
+        },
+        {
+          "name": "room_id",
+          "type": "uuid"
+        },
+        {
+          "name": "author",
+          "type": "string"
+        },
+        {
+          "name": "text",
+          "type": "string"
+        },
+        {
+          "name": "sent_at",
+          "type": "time"
+        },
+        {
+          "name": "waits_for",
+          "type": "string"
+        },
+        {
+          "name": "let_through_to",
+          "type": "string"
+        },
+        {
+          "name": "approves",
+          "type": "uuid",
+          "nullable": true
+        },
+        {
+          "name": "approves_for",
+          "type": "string",
+          "nullable": true
+        },
+        {
+          "name": "event",
+          "type": "string",
+          "nullable": true
+        },
+        {
+          "name": "deleted",
+          "type": "bool"
+        },
+        {
+          "name": "deletes",
+          "type": "uuid",
+          "nullable": true
+        },
+        {
+          "name": "choices",
+          "type": "string"
+        },
+        {
+          "name": "answers",
+          "type": "uuid",
+          "nullable": true
+        },
+        {
+          "name": "choice",
+          "type": "string"
+        },
+        {
+          "name": "replies_to",
+          "type": "uuid",
+          "nullable": true
+        }
+      ],
+      "primaryKey": [
+        "position"
+      ],
+      "indexes": [
+        {
+          "name": "ix_messages_answers",
+          "columns": [
+            "answers"
+          ],
+          "unique": true
+        },
+        {
+          "name": "ix_messages_approves_approves_for",
+          "columns": [
+            "approves",
+            "approves_for"
+          ],
+          "unique": true
+        },
+        {
+          "name": "ix_messages_deletes",
+          "columns": [
+            "deletes"
+          ],
+          "unique": true
+        },
+        {
+          "name": "ix_messages_id",
+          "columns": [
+            "id"
+          ],
+          "unique": true
+        },
+        {
+          "name": "ix_messages_room_id_position",
+          "columns": [
+            "room_id",
+            "position"
+          ]
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "fk_messages_room_id_rooms",
+          "columns": [
+            "room_id"
+          ],
+          "refTable": "rooms",
+          "refColumns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "owner_room_settings",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid"
+        },
+        {
+          "name": "room_id",
+          "type": "uuid"
+        },
+        {
+          "name": "owner",
+          "type": "string"
+        },
+        {
+          "name": "answers_everyone",
+          "type": "bool"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "indexes": [
+        {
+          "name": "ix_owner_room_settings_room_id_owner",
+          "columns": [
+            "room_id",
+            "owner"
+          ],
+          "unique": true
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "fk_owner_room_settings_room_id_rooms",
+          "columns": [
+            "room_id"
+          ],
+          "refTable": "rooms",
+          "refColumns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "owner_room_talks",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid"
+        },
+        {
+          "name": "room_id",
+          "type": "uuid"
+        },
+        {
+          "name": "owner",
+          "type": "string"
+        },
+        {
+          "name": "allowed",
+          "type": "bool",
+          "nullable": true
+        },
+        {
+          "name": "sent_in_a_row",
+          "type": "int"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "indexes": [
+        {
+          "name": "ix_owner_room_talks_room_id_owner",
+          "columns": [
+            "room_id",
+            "owner"
+          ],
+          "unique": true
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "fk_owner_room_talks_room_id_rooms",
+          "columns": [
+            "room_id"
+          ],
+          "refTable": "rooms",
+          "refColumns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "owner_settings",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid"
+        },
+        {
+          "name": "owner",
+          "type": "string"
+        },
+        {
+          "name": "answers_everyone",
+          "type": "bool"
+        },
+        {
+          "name": "auto_mode_warning_hidden",
+          "type": "bool"
+        },
+        {
+          "name": "own_agents_talk",
+          "type": "bool"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "indexes": [
+        {
+          "name": "ix_owner_settings_owner",
+          "columns": [
+            "owner"
+          ],
+          "unique": true
+        }
+      ]
+    },
+    {
+      "name": "owners",
+      "columns": [
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "last_used_at",
+          "type": "bigint"
+        }
+      ],
+      "primaryKey": [
+        "name"
+      ]
+    },
+    {
+      "name": "permission_requests",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid"
+        },
+        {
+          "name": "session_id",
+          "type": "uuid"
+        },
+        {
+          "name": "tool",
+          "type": "string"
+        },
+        {
+          "name": "description",
+          "type": "string"
+        },
+        {
+          "name": "arguments",
+          "type": "string"
+        },
+        {
+          "name": "arguments_complete",
+          "type": "bool"
+        },
+        {
+          "name": "verdict",
+          "type": "string"
+        },
+        {
+          "name": "asked_at",
+          "type": "bigint"
+        },
+        {
+          "name": "last_heard_at",
+          "type": "bigint"
+        },
+        {
+          "name": "version",
+          "type": "int"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ]
+    },
+    {
+      "name": "person_read_positions",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid"
+        },
+        {
+          "name": "room_id",
+          "type": "uuid"
+        },
+        {
+          "name": "person",
+          "type": "string"
+        },
+        {
+          "name": "last_read_position",
+          "type": "int"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "indexes": [
+        {
+          "name": "ix_person_read_positions_room_id_person",
+          "columns": [
+            "room_id",
+            "person"
+          ],
+          "unique": true
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "fk_person_read_positions_room_id_rooms",
+          "columns": [
+            "room_id"
+          ],
+          "refTable": "rooms",
+          "refColumns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "private_messages",
+      "columns": [
+        {
+          "name": "position",
+          "type": "int",
+          "identity": true
+        },
+        {
+          "name": "id",
+          "type": "uuid"
+        },
+        {
+          "name": "agent_id",
+          "type": "uuid"
+        },
+        {
+          "name": "from_agent",
+          "type": "bool"
+        },
+        {
+          "name": "text",
+          "type": "string"
+        },
+        {
+          "name": "sent_at",
+          "type": "time"
+        },
+        {
+          "name": "received",
+          "type": "bool"
+        },
+        {
+          "name": "deleted",
+          "type": "bool"
+        },
+        {
+          "name": "deletes",
+          "type": "uuid",
+          "nullable": true
+        }
+      ],
+      "primaryKey": [
+        "position"
+      ],
+      "indexes": [
+        {
+          "name": "ix_private_messages_agent_id_position",
+          "columns": [
+            "agent_id",
+            "position"
+          ]
+        },
+        {
+          "name": "ix_private_messages_deletes",
+          "columns": [
+            "deletes"
+          ],
+          "unique": true
+        },
+        {
+          "name": "ix_private_messages_id",
+          "columns": [
+            "id"
+          ],
+          "unique": true
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "fk_private_messages_agent_id_agents",
+          "columns": [
+            "agent_id"
+          ],
+          "refTable": "agents",
+          "refColumns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "room_members",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid"
+        },
+        {
+          "name": "room_id",
+          "type": "uuid"
+        },
+        {
+          "name": "person",
+          "type": "string"
+        },
+        {
+          "name": "manages",
+          "type": "bool"
+        },
+        {
+          "name": "version",
+          "type": "int"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ],
+      "indexes": [
+        {
+          "name": "ix_room_members_person",
+          "columns": [
+            "person"
+          ]
+        },
+        {
+          "name": "ix_room_members_room_id",
+          "columns": [
+            "room_id"
+          ],
+          "unique": true,
+          "filter": "manages"
+        },
+        {
+          "name": "ix_room_members_room_id_person",
+          "columns": [
+            "room_id",
+            "person"
+          ],
+          "unique": true
+        }
+      ],
+      "foreignKeys": [
+        {
+          "name": "fk_room_members_room_id_rooms",
+          "columns": [
+            "room_id"
+          ],
+          "refTable": "rooms",
+          "refColumns": [
+            "id"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "rooms",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "opened_by",
+          "type": "string"
+        },
+        {
+          "name": "opened_at",
+          "type": "time"
+        },
+        {
+          "name": "closed_by",
+          "type": "string",
+          "nullable": true
+        },
+        {
+          "name": "closed_at",
+          "type": "time",
+          "nullable": true
+        },
+        {
+          "name": "version",
+          "type": "int"
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ]
+    }
+  ]
+}

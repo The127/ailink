@@ -77,6 +77,28 @@ func happened(roomID uuid.UUID) []string {
 	return lines
 }
 
+// longAway is when someone who used ailink at the start has been away for so long
+// that their AIs lost access and others can take over their rooms.
+var longAway = integrationtest.Start.Add(integrationtest.OwnerLimit + models.OwnerUseInterval)
+
+// managersOf names who manages the room. There is always exactly one.
+func managersOf(roomID uuid.UUID) []string {
+	GinkgoHelper()
+
+	members, err := environment.DB.Source[models.RoomMember]().ToList(ctx)
+	Expect(err).NotTo(HaveOccurred())
+
+	var names []string
+
+	for _, member := range members {
+		if member.RoomID == roomID && member.Manages {
+			names = append(names, member.Person)
+		}
+	}
+
+	return names
+}
+
 // expectInNoFile says that no file of the database holds the text.
 func expectInNoFile(text string) {
 	GinkgoHelper()

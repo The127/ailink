@@ -7,10 +7,13 @@ var (
 	ErrNoRoom = errors.New("there is no such room")
 	// ErrNoMember says that nobody in the room has that ID, or no longer.
 	ErrNoMember = errors.New("there is no such person in the room")
-	// ErrNotYourRoom says that someone who didn't open the room tried to remove another person.
-	ErrNotYourRoom = errors.New("only the person who opened the room can remove others")
-	// ErrOpenerStays says that the person who opened the room can't leave it.
-	ErrOpenerStays = errors.New("the person who opened the room can't leave it")
+	// ErrNotYourRoom says that someone who doesn't manage the room tried to remove
+	// another person or to hand the room over.
+	ErrNotYourRoom = errors.New("only the person who manages the room can do that")
+	// ErrManagerStays says that the person who manages the room can't leave it.
+	ErrManagerStays = errors.New("the person who manages the room can't leave it before they hand it over")
+	// ErrManagerNotAway says that nobody can take the room over.
+	ErrManagerNotAway = errors.New("the person who manages the room hasn't been away for long enough")
 	// ErrBadCode says that an invite code is unknown, used or too old.
 	ErrBadCode = errors.New("that code doesn't work, ask for a new one")
 	// ErrNoMessage says that there is no message with that ID in the room.

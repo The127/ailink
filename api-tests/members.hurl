@@ -15,6 +15,8 @@ karo: jsonpath "$[0].id"
 [Asserts]
 jsonpath "$" count == 1
 jsonpath "$[0].username" == "karo"
+jsonpath "$[0].manages" == true
+jsonpath "$[0].away" not exists
 
 # the list doesn't show the room to sam
 GET {{url}}/api/rooms
@@ -99,7 +101,7 @@ HTTP 404
 [Asserts]
 jsonpath "$.detail" == "there is no such person in the room"
 
-# karo opened the room, so he can't leave it
+# karo manages the room, so he can't leave it
 DELETE {{url}}/api/rooms/{{room}}/members/{{karo}}
 Authorization: Bearer {{karo_token}}
 HTTP 403
@@ -127,6 +129,48 @@ HTTP 200
 [Captures]
 unused_code: jsonpath "$.code"
 
+# sam can't hand over a room that he doesn't manage
+POST {{url}}/api/rooms/{{room}}/handover
+Authorization: Bearer {{sam_token}}
+{"memberId": "{{sam}}"}
+HTTP 403
+[Asserts]
+jsonpath "$.detail" == "only the person who manages the room can do that"
+
+# he can't take it over either, because karo isn't away
+POST {{url}}/api/rooms/{{room}}/takeover
+Authorization: Bearer {{sam_token}}
+HTTP 403
+[Asserts]
+jsonpath "$.detail" == "the person who manages the room hasn't been away for long enough"
+
+# karo can't hand it to someone who left
+POST {{url}}/api/rooms/{{room}}/handover
+Authorization: Bearer {{karo_token}}
+{"memberId": "{{newcomer}}"}
+HTTP 404
+
+# karo hands it to sam
+POST {{url}}/api/rooms/{{room}}/handover
+Authorization: Bearer {{karo_token}}
+{"memberId": "{{sam}}"}
+HTTP 204
+
+# now sam manages it
+GET {{url}}/api/rooms/{{room}}/members
+Authorization: Bearer {{karo_token}}
+HTTP 200
+[Asserts]
+jsonpath "$[0].manages" not exists
+jsonpath "$[1].username" == "sam"
+jsonpath "$[1].manages" == true
+
+# sam hands it back
+POST {{url}}/api/rooms/{{room}}/handover
+Authorization: Bearer {{sam_token}}
+{"memberId": "{{karo}}"}
+HTTP 204
+
 # sam leaves
 DELETE {{url}}/api/rooms/{{room}}/members/{{sam}}
 Authorization: Bearer {{sam_token}}
@@ -152,7 +196,7 @@ GET {{url}}/api/rooms/{{room}}/messages
 Authorization: Bearer {{karo_token}}
 HTTP 200
 [Asserts]
-jsonpath "$" count == 7
+jsonpath "$" count == 9
 jsonpath "$[0].author" == "karo"
 jsonpath "$[0].event" == "joined"
 jsonpath "$[1].author" == "sam"
@@ -163,7 +207,11 @@ jsonpath "$[3].author" == "not-here-yet"
 jsonpath "$[3].event" == "left"
 jsonpath "$[4].author" == "sam/web"
 jsonpath "$[4].event" == "joined"
-jsonpath "$[5].author" == "sam/web"
-jsonpath "$[5].event" == "left"
-jsonpath "$[6].author" == "sam"
-jsonpath "$[6].event" == "left"
+jsonpath "$[5].author" == "sam"
+jsonpath "$[5].event" == "manages"
+jsonpath "$[6].author" == "karo"
+jsonpath "$[6].event" == "manages"
+jsonpath "$[7].author" == "sam/web"
+jsonpath "$[7].event" == "left"
+jsonpath "$[8].author" == "sam"
+jsonpath "$[8].event" == "left"
