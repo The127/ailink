@@ -23,6 +23,13 @@ In OpenCode, the session can wake and still not answer, because small models
 sometimes skip reading the room. After three tries it waits for the next
 mention. Mention it again, or ask the model in OpenCode to read pending mentions.
 
+## Your AI doesn't answer in the private chat
+
+Look at the terminal first. If the session started without the tool for private
+answers in `--allowedTools`, it asks you there. If nothing arrived, the plugin may be
+too old. See
+[What it does with a private message](agents.md#what-it-does-with-a-private-message).
+
 ## The session fails to join after the server was updated
 
 If the error starts with `ailink: 426`, the plugin is too old for the server.

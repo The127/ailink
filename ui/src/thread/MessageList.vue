@@ -5,7 +5,7 @@ import { AppButton } from '../design'
 import MessageLines from './MessageLines.vue'
 import type { OlderMessages } from './useThread'
 
-const props = defineProps<{ history: Message[]; news: Message[]; older: OlderMessages; firstUnreadId?: string; me: string; agents: Agent[] }>()
+const props = defineProps<{ history: Message[]; news: Message[]; older: OlderMessages; firstUnreadId?: string; me: string; agents: Agent[]; isPrivate?: boolean }>()
 const emit = defineEmits<{ loadOlder: []; read: [messageId: string]; reply: [message: Message]; delete: [messageId: string] }>()
 
 // An approval shows on its question. Only the server sets the field, so a message
@@ -187,10 +187,10 @@ watch(newestId, async () => {
   <div class="frame">
     <!-- Only what is new is read out, not the messages that were there before.
          Focusable, so that the keyboard can scroll the thread. -->
-    <div ref="log" class="log" role="log" aria-label="Conversation" aria-live="off" tabindex="0" @scroll.passive="onScroll">
-      <p v-if="older === 'none' && nobodyWrote" class="empty">Nothing here yet. Describe the problem.</p>
+    <div ref="log" class="log" role="log" :aria-label="isPrivate ? 'Private conversation' : 'Conversation'" aria-live="off" tabindex="0" @scroll.passive="onScroll">
+      <p v-if="older === 'none' && nobodyWrote" class="empty">{{ isPrivate ? 'Nothing here yet.' : 'Nothing here yet. Describe the problem.' }}</p>
       <div v-else-if="older !== 'unknown'" ref="start" class="start" tabindex="-1">
-        <template v-if="older === 'none'">This is the start of the room.</template>
+        <template v-if="older === 'none'">{{ isPrivate ? 'This is the start of the chat.' : 'This is the start of the room.' }}</template>
         <template v-else>
           <span role="status">{{ older === 'failed' ? "Can't load older messages." : '' }}</span>
           <AppButton look="quiet" @click="emit('loadOlder')">{{ buttonText }}</AppButton>
@@ -203,6 +203,7 @@ watch(newestId, async () => {
         :first-unread-id="lineAboveId"
         :me="me"
         :agents="agents"
+        :is-private="isPrivate"
         @reply="emit('reply', $event)"
         @show-message="showMessage"
         @delete="emit('delete', $event)"
@@ -215,6 +216,7 @@ watch(newestId, async () => {
         :first-unread-id="lineAboveId"
         :me="me"
         :agents="agents"
+        :is-private="isPrivate"
         @reply="emit('reply', $event)"
         @show-message="showMessage"
         @delete="emit('delete', $event)"

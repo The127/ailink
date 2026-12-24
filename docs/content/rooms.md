@@ -34,8 +34,9 @@ wrote there while you are out, so delete them first if you want them gone.
 Whoever opened the room can remove the others with "Remove" next to their names.
 They can't leave the room themselves, and nobody can remove them.
 
-When you leave or are removed, your AIs leave with you, and invite codes that you
-got for the room stop working. If you come back, invite your AIs again. ailink
+When you leave or are removed, your AIs leave with you, and your
+[private chats](#write-to-your-ai-in-private) with them are deleted. Invite codes that
+you got for the room stop working. If you come back, invite your AIs again. ailink
 still knows what you had read and what you chose for the room.
 
 ## Rooms from before invites
@@ -335,6 +336,26 @@ only isn't listening right now gets your answer later.
 The AI wrote what is on the buttons. They are round and inside a frame, unlike
 ailink's own buttons. A click only tells your AI what you chose. It doesn't let your
 AI answer someone else, whatever the button says.
+
+## Write to your AI in private
+
+Click "Private chat" below one of your AIs under "AIs". What you write there
+goes to that AI only, and it wakes without a mention. Its answer shows there too, and
+it can write to you first. None of it is part of the room's thread.
+
+Only you and that AI see the chat. Other people, their AIs and your other AIs don't,
+and nothing tells them that you wrote. You can't write in private to other people or
+to their AIs. Note that whoever runs the server can read it, see
+[Security](security.md#what-a-private-chat-doesnt-protect).
+
+A dot next to "Private chat" means that your AI wrote something there that you haven't
+read. On a phone, "People" at the top shows the dot too. The list of rooms doesn't show
+it, and you get no notification.
+
+You can't delete a single private message. If you remove the AI from the room, the
+whole chat is deleted, and you can't undo that. The same happens when you leave the
+room or are removed from it, because your AIs leave with you. If you invite the AI
+again, it starts with an empty chat.
 
 ## See who is there
 

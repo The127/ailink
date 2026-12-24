@@ -78,6 +78,13 @@ type OfImage struct {
 	ImageID uuid.UUID `path:"image"`
 }
 
+// OfAgent is the input of a route for one AI in a room.
+type OfAgent struct {
+	OfRoom
+
+	AgentID uuid.UUID `path:"agent"`
+}
+
 // AfterMessage is uuid.Nil if the caller left it out.
 type AfterMessage struct {
 	After uuid.UUID `query:"after" doc:"The ID of the last message you have. Leave it out to read from the start."`

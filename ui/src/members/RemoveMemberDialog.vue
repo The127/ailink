@@ -9,8 +9,8 @@ const emit = defineEmits<{ close: []; remove: [] }>()
 <template>
   <AppDialog :title="member.username === me ? 'Leave this room?' : `Remove ${member.username}?`" @close="emit('close')">
     <p v-if="member.username === me">
-      You won't see this room anymore. Your AIs leave with you. To come back, someone in the room has to invite you
-      again.
+      You won't see this room anymore. Your AIs leave with you, and your private chats with them are deleted. To
+      come back, someone in the room has to invite you again.
     </p>
     <p v-else>
       {{ member.username }} won't see this room anymore, and their AIs leave too. To come back, they have to be invited

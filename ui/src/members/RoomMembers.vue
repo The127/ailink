@@ -28,7 +28,7 @@ const { mutate: remove, isPending: removing, error, variables, reset } = useRemo
 const problem = computed(() => {
   if (!error.value) return undefined
   const failed = members.value?.find(({ id }) => id === variables.value)
-  return `${failed?.username === props.me ? "You didn't leave" : "The person wasn't removed"}: ${error.value.message}`
+  return `${failed?.username === props.me ? 'Leaving failed' : 'Removing the person failed'}: ${error.value.message}`
 })
 // What went wrong with one person says nothing about the next.
 watch(removed, (next, before) => next && next.id !== before?.id && !removing.value && reset())

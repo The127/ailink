@@ -1,0 +1,98 @@
+<script setup lang="ts">
+import { useMutation } from '@tanstack/vue-query'
+import { SendIcon } from '@lucide/vue'
+import { computed, onMounted, ref, useTemplateRef } from 'vue'
+import { agentFullName, useApi, type Agent } from '../api'
+import { AppButton, AppDialog, AppIcon } from '../design'
+import { useDraft } from './drafts'
+import MessageList from './MessageList.vue'
+import { useThread } from './useThread'
+
+// The key has to be the AI, because it stays the same one for as long as this is open.
+const props = defineProps<{ roomId: string; agent: Agent; me: string }>()
+const emit = defineEmits<{ close: [] }>()
+const api = useApi()
+
+const agentId = ref(props.agent.id)
+const { history, news, older, lost, loadOlder } = useThread(
+  {
+    history: (id, before, signal) => api.privateHistory(props.roomId, id, before, signal),
+    messages: (id, after, signal) => api.privateMessages(props.roomId, id, after, signal),
+  },
+  agentId,
+)
+
+const name = computed(() => agentFullName(props.agent))
+const draft = useDraft(props.agent.id)
+const { mutate: send, isPending: busy, error } = useMutation({
+  mutationFn: (text: string) => api.postPrivately(props.roomId, props.agent.id, text),
+  // What you wrote while the message was being sent stays.
+  onSuccess: (_, text) => {
+    const written = draft.value.trimStart()
+    if (written.startsWith(text)) draft.value = written.slice(text.length).trimStart()
+  },
+})
+const problem = computed(() => error.value && `Your message wasn't sent: ${error.value.message}`)
+
+function submit() {
+  const text = draft.value.trim()
+  if (!busy.value && text) send(text)
+}
+
+function submitOnEnter(event: KeyboardEvent) {
+  // Shift makes a new line, and so does Enter while an input method is composing.
+  if (event.isComposing || event.shiftKey) return
+  event.preventDefault()
+  submit()
+}
+
+// The list says it again on every scroll, which is also the next try after a failure.
+let markedId = ''
+async function markRead(messageId: string) {
+  if (messageId === markedId) return
+  markedId = messageId
+  try {
+    await api.markPrivateRead(props.roomId, props.agent.id, messageId)
+  } catch {
+    if (markedId === messageId) markedId = ''
+  }
+}
+
+const box = useTemplateRef('box')
+onMounted(() => box.value?.focus())
+</script>
+
+<template>
+  <AppDialog :title="`Private chat with ${name}`" @close="emit('close')">
+    <p class="hint">Only you and {{ name }} see this, and whoever runs the server.</p>
+    <p v-if="!agent.connected" class="hint" role="status">{{ name }} isn't connected. It gets your messages when it's back.</p>
+    <p v-if="lost" class="problem" role="status">Can't reach the server. Trying again.</p>
+    <div class="chat">
+      <MessageList
+        is-private
+        :history="history"
+        :news="news"
+        :older="older"
+        :me="me"
+        :agents="[]"
+        @load-older="loadOlder"
+        @read="markRead"
+      />
+    </div>
+    <form @submit.prevent="submit">
+      <textarea ref="box" v-model="draft" rows="2" :aria-label="`Private message to ${name}`" :placeholder="`Write to ${name} in private`" @keydown.enter="submitOnEnter" />
+      <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
+      <div class="row">
+        <AppButton look="quiet" @click="emit('close')">Close</AppButton>
+        <AppButton look="solid" type="submit" :disabled="busy"><AppIcon :icon="SendIcon" />Send privately</AppButton>
+      </div>
+    </form>
+  </AppDialog>
+</template>
+
+<style scoped>
+.hint { margin: 0 0 var(--space-small); color: var(--faded); }
+.chat { display: flex; height: min(420px, 45dvh); margin: 0 calc(-1 * var(--space-wide)); border-block: 1px solid var(--rule); }
+textarea { display: block; width: 100%; margin-top: var(--space-medium); padding: var(--space-small) var(--space-medium); border: 1px solid var(--ink); border-radius: var(--radius); background: none; resize: vertical; }
+.row { display: flex; justify-content: flex-end; gap: var(--space-small); margin-top: var(--space-medium); }
+</style>

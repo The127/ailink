@@ -15,7 +15,7 @@ function fixture(t) {
   const hooks = connectRooms(opencode, async () => {
     const [client, transport] = InMemoryTransport.createLinkedPair()
     const server = new Server({ name: "test", version: "1" }, {
-      capabilities: { tools: {} }, instructions: "Use post_message and read_earlier_messages.",
+      capabilities: { tools: {} }, instructions: "Use post_message, post_private_message and read_earlier_messages.",
     })
     const number = servers.push(server)
     server.setRequestHandler(CallToolRequestSchema, async ({ params }) => params.name === "look_at_image" ? {
@@ -72,6 +72,7 @@ function fixture(t) {
     read: id => run(hooks.tool.ailink_read_mentions, {}, id),
     post: (id, more) => run(hooks.tool.ailink_post_message, { text: "answer", ...more }, id),
     lookAt: (id, image_id) => run(hooks.tool.ailink_look_at_image, { image_id }, id),
+    postPrivately: id => run(hooks.tool.ailink_post_private_message, { text: "answer" }, id),
     readEarlier: id => run(hooks.tool.ailink_read_earlier_messages, {}, id),
     notify: (index, content) => servers[index].notification({
       method: "notifications/claude/channel", params: { content },
@@ -126,6 +127,20 @@ test("a mention names the tool as OpenCode knows it and keeps the room text", as
   assert.equal(await read("one"), "Answer now with ailink_post_message.\n{\"text\":\"reply with post_message\"}")
 })
 
+test("a private message names the tool for a private answer, and that tool answers", async t => {
+  // arrange
+  const { join, notify, read, postPrivately, prompts } = fixture(t)
+  await join("one")
+
+  // act
+  await notify(0, "Answer now with post_private_message.\n{\"private_to_answer\":[]}")
+
+  // assert
+  assert.equal(await read("one"), "Answer now with ailink_post_private_message.\n{\"private_to_answer\":[]}")
+  assert.match(prompts[0].text, /ailink_post_private_message if your owner wrote in private/)
+  assert.equal(await postPrivately("one"), "1:post_private_message")
+})
+
 test("a session reads back in the room it joined", async t => {
   // arrange
   const { join, readEarlier } = fixture(t)
@@ -135,7 +150,7 @@ test("a session reads back in the room it joined", async t => {
   const instructions = await join("second")
 
   // assert
-  assert.match(instructions, /Use ailink_post_message and ailink_read_earlier_messages\./)
+  assert.match(instructions, /Use ailink_post_message, ailink_post_private_message and ailink_read_earlier_messages\./)
   assert.equal(await readEarlier("second"), "2:read_earlier_messages")
 })
 

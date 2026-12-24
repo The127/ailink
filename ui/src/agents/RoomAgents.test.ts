@@ -32,7 +32,7 @@ describe('removing an AI', () => {
     await panel.get('[data-remove]').trigger('click')
     await flushPromises()
 
-    expect(panel.get('[role="alert"]').text()).toBe("The AI wasn't removed: the server is down")
+    expect(panel.get('[role="alert"]').text()).toBe("Removing the AI failed: the server is down")
     expect(panel.get<HTMLButtonElement>('[data-remove]').element.disabled).toBe(false)
   })
 })
@@ -41,6 +41,32 @@ it('has an icon on "Invite your AI"', () => {
   const invite = panelWith(vi.fn()).findAll('button').find((button) => button.text() === 'Invite your AI')
 
   expect(invite?.find('svg').exists()).toBe(true)
+})
+
+describe('a private chat', () => {
+  const others = [...agents, { id: '2', owner: 'sam', name: 'web', connected: true }]
+
+  it('opens for your own AIs only', async () => {
+    const panel = panelWith(vi.fn())
+    await panel.setProps({ agents: others })
+
+    const buttons = panel.findAll('[data-chat]')
+    await buttons[0].trigger('click')
+    await flushPromises()
+
+    expect(buttons.map((button) => button.attributes('aria-label'))).toEqual(['Private chat with karo/api'])
+    expect(panel.vm.$route.query.dialog).toBe('private:api')
+  })
+
+  it('has a mark while the AI has news', async () => {
+    const panel = panelWith(vi.fn())
+    const mark = () => panel.find('[aria-label="new private messages"]').exists()
+    expect(mark()).toBe(false)
+
+    await panel.setProps({ agents: [{ ...agents[0], privateNews: true }] })
+
+    expect(mark()).toBe(true)
+  })
 })
 
 describe('the list of AIs', () => {

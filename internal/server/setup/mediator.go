@@ -37,15 +37,19 @@ func Mediator(services Services) mediatr.Mediator {
 	// One generator, so that IDs made in the same millisecond still sort by age.
 	idGenerator := uuid.NewGenWithOptions(uuid.WithEpochFunc(clock.Now), uuid.WithRandomReader(random.Reader()))
 
+	// An ID made in the same millisecond as another one counts up from it. With a
+	// generator of their own, private messages don't show in the IDs of a room.
+	privateIDGenerator := uuid.NewGenWithOptions(uuid.WithEpochFunc(clock.Now), uuid.WithRandomReader(random.Reader()))
+
 	mediatr.RegisterHandler(mediator, commands.NewOpenRoomHandler(db, clock, idGenerator).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewCloseRoomHandler(db, clock).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewReopenRoomHandler(db).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewInvitePersonHandler(db, clock, idGenerator).Handle)
-	mediatr.RegisterHandler(mediator, commands.NewRemoveMemberHandler(db, clock, idGenerator).Handle)
+	mediatr.RegisterHandler(mediator, commands.NewRemoveMemberHandler(db, clock, idGenerator, services.EraseDeleted).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewPostMessageHandler(db, clock, idGenerator).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewInviteAgentHandler(db, clock, random, idGenerator).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewJoinRoomHandler(db, clock, random, idGenerator).Handle)
-	mediatr.RegisterHandler(mediator, commands.NewRemoveAgentHandler(db, clock, idGenerator).Handle)
+	mediatr.RegisterHandler(mediator, commands.NewRemoveAgentHandler(db, clock, idGenerator, services.EraseDeleted).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewPostAsAgentHandler(db, clock, idGenerator, services.OwnerLimit).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewApproveQuestionHandler(db, clock, idGenerator).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewAnswerQuestionHandler(db, clock, idGenerator).Handle)
@@ -53,6 +57,10 @@ func Mediator(services Services) mediatr.Mediator {
 	mediatr.RegisterHandler(mediator, commands.NewDeleteMessageHandler(db, clock, idGenerator, services.EraseDeleted).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewMarkReadHandler(db, clock).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewMovePersonReadPositionHandler(db, idGenerator).Handle)
+	mediatr.RegisterHandler(mediator, commands.NewPostPrivateMessageHandler(db, clock, privateIDGenerator).Handle)
+	mediatr.RegisterHandler(mediator, commands.NewPostPrivateAsAgentHandler(db, clock, privateIDGenerator, services.OwnerLimit).Handle)
+	mediatr.RegisterHandler(mediator, commands.NewMarkPrivateReadHandler(db).Handle)
+	mediatr.RegisterHandler(mediator, commands.NewMarkPrivateReadAsAgentHandler(db).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewRecordOwnerUseHandler(db, clock, services.OwnerLimit).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewSaveSettingsHandler(db, idGenerator).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewSaveAutoModeWarningHandler(db, idGenerator).Handle)
@@ -74,6 +82,9 @@ func Mediator(services Services) mediatr.Mediator {
 	mediatr.RegisterHandler(mediator, queries.NewReadEarlierHandler(db, clock, services.OwnerLimit).Handle)
 	mediatr.RegisterHandler(mediator, queries.NewFindAgentHandler(db, clock, services.OwnerLimit).Handle)
 	mediatr.RegisterHandler(mediator, queries.NewListAgentsHandler(db, hub, clock).Handle)
+	mediatr.RegisterHandler(mediator, queries.NewWaitPrivateMessagesHandler(db, hub).Handle)
+	mediatr.RegisterHandler(mediator, queries.NewReadPrivateHistoryHandler(db).Handle)
+	mediatr.RegisterHandler(mediator, queries.NewWaitPrivateMessagesAsAgentHandler(db, hub, clock, services.OwnerLimit).Handle)
 	mediatr.RegisterHandler(mediator, queries.NewReadSettingsHandler(db).Handle)
 	mediatr.RegisterHandler(mediator, queries.NewReadRoomSettingsHandler(db).Handle)
 

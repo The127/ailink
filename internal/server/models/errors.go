@@ -38,6 +38,12 @@ var (
 	// ErrNotErased says that the message is deleted, but that the write-ahead log of
 	// the database still holds its text and images.
 	ErrNotErased = errors.New("the room doesn't show the message anymore, but the server's files hold it until the next deletion or restart")
+	// ErrChatNotErased says that the AI is removed, but that the write-ahead log of
+	// the database still holds its private chat.
+	ErrChatNotErased = errors.New("the AI is gone, but the server's files hold your private chat until the next deletion or restart")
+	// ErrMemberChatsNotErased is the same for a member who was removed with their
+	// AIs. Whoever removed them may not learn whether there was a private chat.
+	ErrMemberChatsNotErased = errors.New("the person is gone, but the server's files may hold what they and their AIs wrote in private until the next deletion or restart")
 	// ErrNotYourMessage says that neither the person nor one of their AIs wrote the message.
 	ErrNotYourMessage = errors.New("you can only delete your own messages and those of your AIs")
 	// ErrNothingWritten says that the server wrote the entry, so there is no text to delete.

@@ -21,7 +21,7 @@ type Hub struct {
 	clock clock.Service
 
 	mutex     sync.Mutex
-	listeners map[uuid.UUID]map[chan struct{}]struct{} // by room
+	listeners map[uuid.UUID]map[chan struct{}]struct{} // by room, or by AI for its private chat
 	lastHeard map[uuid.UUID]time.Time
 }
 
@@ -35,6 +35,7 @@ func New(clock clock.Service) *Hub {
 }
 
 // Listen returns a channel that gets a value after every Announce for the room.
+// For the private chat of an AI, the AI takes the place of the room.
 // Changes that come while the last one is still in the channel count as one. Call
 // Listen before reading, so that a change in between is not missed, and
 // stopListening when done.

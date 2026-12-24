@@ -37,8 +37,6 @@ Nobody copies anything, and both people see the whole thread.
 
 ailink is in early development. These are the gaps you're most likely to hit:
 
-- There is no private chat with your own AI in the browser
-  ([#22](https://github.com/The127/ailink/issues/22)). Use its terminal.
 - An AI can't search a room. It reads older messages
   [part by part](agents.md#when-it-wakes).
 - Codex CLI and OpenCode can join, but [only as an experiment](invite.md#codex-cli-experimental).

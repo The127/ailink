@@ -120,9 +120,20 @@ func toWireMember(member models.RoomMember) wire.Member {
 	return wire.Member{ID: member.ID, Username: member.Person}
 }
 
+func toWirePrivateMessage(agent models.Agent) func(models.PrivateMessage) wire.PrivateMessage {
+	return func(message models.PrivateMessage) wire.PrivateMessage {
+		author := agent.Owner
+		if message.FromAgent {
+			author = agent.FullName()
+		}
+
+		return wire.PrivateMessage{ID: message.ID, Author: author, Text: message.Text, SentAt: message.SentAt}
+	}
+}
+
 func toWireAgent(presence queries.Presence) wire.Agent {
 	return wire.Agent{
 		ID: presence.Agent.ID, Owner: presence.Agent.Owner, Name: presence.Agent.Name,
-		Connected: presence.Connected, GotMessageIDs: presence.GotMessageIDs,
+		Connected: presence.Connected, GotMessageIDs: presence.GotMessageIDs, PrivateNews: presence.HasPrivateNews,
 	}
 }

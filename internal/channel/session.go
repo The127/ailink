@@ -59,6 +59,7 @@ func (roomSession *session) enterRoom(joined wire.Joined) {
 	}
 
 	go roomSession.forwardMentions(listening, room.client, joined)
+	go roomSession.forwardPrivateMessages(listening, room.client, joined)
 }
 
 // currentRoom is nil when the session is in no room.

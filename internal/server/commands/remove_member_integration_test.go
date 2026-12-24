@@ -6,6 +6,8 @@ import (
 	"ailink/internal/server/commands"
 	"ailink/internal/server/integrationtest"
 	"ailink/internal/server/models"
+	"context"
+	"errors"
 	"strconv"
 
 	"github.com/gofrs/uuid/v5"
@@ -105,6 +107,100 @@ var _ = Describe("removing a member", func() {
 		Expect(environment.FindAgent(ctx, api.Token)).Error().NotTo(HaveOccurred())
 		Expect(joinWith(unused)).Error().To(MatchError(models.ErrBadCode))
 		Expect(happenedSince(peopleCame, roomID)).To(Equal([]string{"sam/web joined", "karo/api joined", "sam/web left", "sam left"}))
+	})
+
+	Describe("with a private chat", func() {
+		const secret = "hunter2-is-between-us"
+
+		var web commands.JoinRoomResult
+
+		BeforeEach(func() {
+			var err error
+
+			web, err = environment.Join(ctx, roomID, "sam", "web")
+			Expect(err).NotTo(HaveOccurred())
+			_, err = environment.SayPrivately(ctx, web.Agent, "sam", secret)
+			Expect(err).NotTo(HaveOccurred())
+			_, err = environment.SayPrivatelyAs(ctx, web.Agent, secret)
+			Expect(err).NotTo(HaveOccurred())
+		})
+
+		It("deletes it, also from the files, and nobody else's", func() {
+			api, err := environment.Join(ctx, roomID, "karo", "api")
+			Expect(err).NotTo(HaveOccurred())
+			_, err = environment.SayPrivately(ctx, api.Agent, "karo", "stay")
+			Expect(err).NotTo(HaveOccurred())
+
+			Expect(environment.RemoveMember(ctx, sam, "karo")).To(Succeed())
+
+			expectInNoFile(secret)
+			Expect(storedPrivateMessages()).To(Equal(1))
+			Expect(privateTexts(api.Agent, "karo")).To(Equal([]string{"stay"}))
+		})
+
+		It("starts empty when the person and the AI come back", func() {
+			Expect(environment.RemoveMember(ctx, sam, "sam")).To(Succeed())
+			_, err := environment.ReadPrivateHistory(ctx, web.Agent, "sam", uuid.Nil)
+			Expect(err).To(MatchError(models.ErrNoRoom))
+
+			_, err = environment.InvitePerson(ctx, roomID, "karo", "sam")
+			Expect(err).NotTo(HaveOccurred())
+			again, err := environment.Join(ctx, roomID, "sam", "web")
+			Expect(err).NotTo(HaveOccurred())
+
+			Expect(again.PrivateRecent).To(BeEmpty())
+			Expect(privateTexts(again.Agent, "sam")).To(BeEmpty())
+			_, err = environment.ReadPrivateHistory(ctx, web.Agent, "sam", uuid.Nil)
+			Expect(err).To(MatchError(models.ErrNoAgent))
+		})
+
+		It("also deletes a message that is written between reading and saving", func() {
+			environment.Meanwhile(func() {
+				_, err := environment.SayPrivatelyAs(ctx, web.Agent, "one more thing")
+				Expect(err).NotTo(HaveOccurred())
+			})
+
+			Expect(environment.RemoveMember(ctx, sam, "karo")).To(Succeed())
+
+			Expect(storedPrivateMessages()).To(BeZero())
+			Expect(happenedSince(peopleCame, roomID)).To(Equal([]string{"sam/web joined", "sam/web left", "sam left"}))
+		})
+
+		It("leaves nothing behind when both write at the same moment", func() {
+			errs := integrationtest.AtOnce(21, func(index int) error {
+				var err error
+
+				switch {
+				case index == 10:
+					err = environment.RemoveMember(ctx, sam, "karo")
+				case index < 10:
+					_, err = environment.SayPrivately(ctx, web.Agent, "sam", secret)
+				default:
+					_, err = environment.SayPrivatelyAs(ctx, web.Agent, secret)
+				}
+
+				return err
+			})
+
+			Expect(errs[10]).To(Succeed())
+			Expect(errs[:10]).To(HaveEach(SatisfyAny(Succeed(), MatchError(models.ErrNoRoom))))
+			Expect(errs[11:]).To(HaveEach(SatisfyAny(Succeed(), MatchError(models.ErrNoAgent))))
+			Expect(storedPrivateMessages()).To(BeZero())
+			expectInNoFile(secret)
+		})
+	})
+
+	It("doesn't tell whether there was a private chat when the files can't be erased", func() {
+		_, err := environment.Join(ctx, roomID, "sam", "web")
+		Expect(err).NotTo(HaveOccurred())
+
+		errBusy := errors.New("another program is reading")
+		failing := commands.NewRemoveMemberHandler(environment.DB, environment.Clock, uuid.NewGen(), func(context.Context) error { return errBusy })
+
+		_, err = failing.Handle(ctx, commands.RemoveMember{RoomID: roomID, MemberID: sam.ID, RemovedBy: "karo"})
+
+		Expect(err).To(And(MatchError(models.ErrMemberChatsNotErased), MatchError(errBusy)))
+		expectNoAgentsAndCodes()
 	})
 
 	It("leaves the person in their other rooms", func() {

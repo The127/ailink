@@ -305,3 +305,31 @@ func TestAMessageAndAnApprovedQuestionNameTheirImages(t *testing.T) {
 	assert.Equal(t, want, room.Context[0].Images)
 	assert.Equal(t, want, room.ToAnswer[0].ApprovedQuestion.Images)
 }
+
+func TestAPrivateMessageIsMarkedAsPrivate(t *testing.T) {
+	t.Parallel()
+
+	// act
+	sentence, room := written(t, privateNotificationText([]wire.PrivateMessage{{ID: questionID, Author: "karo", Text: "between us"}}, karoAPI))
+
+	// assert
+	assert.Contains(t, sentence, "post_private_message")
+	assert.Equal(t, roomText{You: "karo/api", PrivateToAnswer: []privateEntry{{From: "karo", FromYourUser: true, Text: "between us"}}}, room)
+}
+
+func TestANewSessionLearnsWhatWasSaidInPrivateApartFromTheRoom(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	joined := karoAPI
+	joined.Recent = []wire.Message{{Author: "sam", Text: "it's red"}}
+	joined.PrivateRecent = []wire.PrivateMessage{{Author: "karo", Text: "between us"}, {Author: "karo/api", Text: "ok"}}
+
+	// act
+	sentence, room := written(t, welcome(joined))
+
+	// assert
+	assert.Contains(t, sentence, "private_so_far")
+	assert.Equal(t, []entry{{From: "sam", Text: "it's red"}}, room.SaidSoFar)
+	assert.Equal(t, []privateEntry{{From: "karo", FromYourUser: true, Text: "between us"}, {From: "karo/api", FromYou: true, Text: "ok"}}, room.PrivateSoFar)
+}

@@ -7,7 +7,6 @@ import (
 	"context"
 
 	"github.com/The127/mediatr"
-	"github.com/gofrs/uuid/v5"
 )
 
 type inviteAgentInput struct {
@@ -18,9 +17,7 @@ type inviteAgentInput struct {
 
 type removeAgentInput struct {
 	AsUser
-	OfRoom
-
-	AgentID uuid.UUID `path:"agent"`
+	OfAgent
 }
 
 func (apiServer server) inviteAgent(ctx context.Context, input *inviteAgentInput) (wire.Invite, error) {

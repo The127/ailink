@@ -43,6 +43,7 @@ func newServer(roomSession *session) *mcp.Server {
 
 	mcp.AddTool(server, joinRoomTool, roomSession.joinRoom)
 	mcp.AddTool(server, postMessageTool, roomSession.postMessage)
+	mcp.AddTool(server, postPrivateMessageTool, roomSession.postPrivateMessage)
 	mcp.AddTool(server, readEarlierMessagesTool, roomSession.readEarlierMessages)
 	mcp.AddTool(server, lookAtImageTool, roomSession.lookAtImage)
 	mcp.AddTool(server, checkPermissionModeTool, roomSession.checkPermissionMode)

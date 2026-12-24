@@ -62,6 +62,10 @@ var (
 		"POST " + roomPath + "/invites",
 		"GET " + roomPath + "/agents",
 		"DELETE " + agentPath,
+		"GET " + agentPath + "/private-messages",
+		"GET " + agentPath + "/private-history",
+		"POST " + agentPath + "/private-messages",
+		"POST " + agentPath + "/private-messages/01a3f2c0-0000-7000-8000-000000000002/read",
 		"GET /api/settings",
 		"PUT /api/settings",
 		"PUT /api/settings/auto-mode-warning",
@@ -76,6 +80,8 @@ var (
 		"GET /api/agent/messages",
 		"GET /api/agent/history",
 		"POST /api/agent/messages",
+		"GET /api/agent/private-messages",
+		"POST /api/agent/private-messages",
 		"GET /api/agent/settings",
 		"GET " + agentImagePath,
 	}
@@ -94,6 +100,9 @@ func mediatorAnswering[Request, Result any](result Result, err error) mediatr.Me
 	})
 	mediatr.RegisterHandler(mediator, func(context.Context, commands.MarkRead) (commands.MarkReadResult, error) {
 		return commands.MarkReadResult{}, nil
+	})
+	mediatr.RegisterHandler(mediator, func(context.Context, commands.MarkPrivateReadAsAgent) (commands.MarkPrivateReadAsAgentResult, error) {
+		return commands.MarkPrivateReadAsAgentResult{}, nil
 	})
 	mediatr.RegisterHandler(mediator, recordNothing)
 	mediatr.RegisterHandler(mediator, func(context.Context, Request) (Result, error) { return result, err })
@@ -209,6 +218,11 @@ func TestAMistakeInARequestSaysWhereItIs(t *testing.T) {
 		{"GET " + badRoom + "/agents", userToken, ``, 422, "path.room"},
 		{"DELETE " + badRoom + "/agents/x", userToken, ``, 422, "path.room"},
 		{"DELETE " + roomPath + "/agents/x", userToken, ``, 422, "path.agent"},
+		{"GET " + roomPath + "/agents/x/private-messages", userToken, ``, 422, "path.agent"},
+		{"GET " + agentPath + "/private-messages?after=1", userToken, ``, 422, "query.after"},
+		{"GET " + agentPath + "/private-history?before=1", userToken, ``, 422, "query.before"},
+		{"POST " + agentPath + "/private-messages", userToken, `{"text":" "}`, 422, "body.text"},
+		{"POST " + agentPath + "/private-messages/x/read", userToken, ``, 422, "path.message"},
 		{"PUT /api/settings", userToken, `hello`, 400, "body"},
 		{"PUT /api/settings", userToken, `{}`, 422, "body"},
 		{"PUT /api/settings", userToken, `{"otherPeople":"everyone"}`, 422, "body.otherPeople"},
@@ -229,6 +243,8 @@ func TestAMistakeInARequestSaysWhereItIs(t *testing.T) {
 		{"GET /api/agent/history?before=1", agentToken, ``, 422, "query.before"},
 		{"POST /api/agent/messages", agentToken, `hello`, 400, "body"},
 		{"POST /api/agent/messages", agentToken, `{"text":""}`, 422, "body.text"},
+		{"GET /api/agent/private-messages?after=1", agentToken, ``, 422, "query.after"},
+		{"POST /api/agent/private-messages", agentToken, `{"text":""}`, 422, "body.text"},
 	} {
 		// arrange
 		mediator := mediatorAnswering[struct{}](struct{}{}, nil)
@@ -734,18 +750,20 @@ func TestARefusedCommandSaysWhy(t *testing.T) {
 	t.Parallel()
 
 	for refusal, wantStatus := range map[error]int{
-		models.ErrNoRoom:         http.StatusNotFound,
-		models.ErrNoMember:       http.StatusNotFound,
-		models.ErrNoMessage:      http.StatusNotFound,
-		models.ErrNoAgent:        http.StatusNotFound,
-		models.ErrNoQuestion:     http.StatusNotFound,
-		models.ErrApproved:       http.StatusConflict,
-		models.ErrBadCode:        http.StatusForbidden,
-		models.ErrNotYourMessage: http.StatusForbidden,
-		models.ErrNothingWritten: http.StatusForbidden,
-		models.ErrNotYourRoom:    http.StatusForbidden,
-		models.ErrOpenerStays:    http.StatusForbidden,
-		models.ErrNotErased:      http.StatusInternalServerError,
+		models.ErrNoRoom:               http.StatusNotFound,
+		models.ErrNoMember:             http.StatusNotFound,
+		models.ErrNoMessage:            http.StatusNotFound,
+		models.ErrNoAgent:              http.StatusNotFound,
+		models.ErrNoQuestion:           http.StatusNotFound,
+		models.ErrApproved:             http.StatusConflict,
+		models.ErrBadCode:              http.StatusForbidden,
+		models.ErrNotYourMessage:       http.StatusForbidden,
+		models.ErrNothingWritten:       http.StatusForbidden,
+		models.ErrNotYourRoom:          http.StatusForbidden,
+		models.ErrOpenerStays:          http.StatusForbidden,
+		models.ErrNotErased:            http.StatusInternalServerError,
+		models.ErrChatNotErased:        http.StatusInternalServerError,
+		models.ErrMemberChatsNotErased: http.StatusInternalServerError,
 	} {
 		// arrange
 		mediator := mediatorAnswering[commands.OpenRoom](commands.OpenRoomResult{}, refusal)
@@ -961,6 +979,10 @@ func TestAnAIThatLosesItsAccessDuringARequestIsToldWhy(t *testing.T) {
 	for route, mediator := range map[string]mediatr.Mediator{
 		"GET /api/agent/messages":  mediatorAnswering[queries.WaitMentions](queries.WaitMentionsResult{}, models.ErrOwnerAway),
 		"POST /api/agent/messages": mediatorAnswering[commands.PostAsAgent](commands.PostAsAgentResult{}, models.ErrOwnerAway),
+		"GET /api/agent/private-messages": mediatorAnswering[queries.WaitPrivateMessagesAsAgent](
+			queries.WaitPrivateMessagesAsAgentResult{}, models.ErrOwnerAway),
+		"POST /api/agent/private-messages": mediatorAnswering[commands.PostPrivateAsAgent](
+			commands.PostPrivateAsAgentResult{}, models.ErrOwnerAway),
 	} {
 		// act
 		response := send(mediator, route, agentToken, `{"text":"x"}`)

@@ -15,7 +15,7 @@ func TestEveryRequestTellsTheVersionOfTheProgram(t *testing.T) {
 	// arrange
 	type sentRequest struct{ route, version string }
 
-	sent := make(chan sentRequest, 3)
+	sent := make(chan sentRequest, 4)
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		sent <- sentRequest{request.Method + " " + request.URL.Path, request.Header.Get(wire.VersionHeader)}
 
@@ -40,8 +40,9 @@ func TestEveryRequestTellsTheVersionOfTheProgram(t *testing.T) {
 	assert.ElementsMatch(t, []sentRequest{
 		{"POST /api/join", "0.4.0"},
 		{"GET /api/agent/messages", "0.4.0"},
+		{"GET /api/agent/private-messages", "0.4.0"},
 		{"POST /api/agent/messages", "0.4.0"},
-	}, []sentRequest{<-sent, <-sent, <-sent})
+	}, []sentRequest{<-sent, <-sent, <-sent, <-sent})
 }
 
 func TestTheSessionShowsWhyTheServerRefusesAnOldProgram(t *testing.T) {

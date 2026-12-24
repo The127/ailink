@@ -48,6 +48,14 @@ func ServeCodex(ctx context.Context, transport mcp.Transport, version, baseURL, 
 
 		return s.postMessage(ctx, r, in)
 	})
+	mcp.AddTool(server, postPrivateMessageTool, func(ctx context.Context, r *mcp.CallToolRequest, in postPrivateMessageInput) (*mcp.CallToolResult, any, error) {
+		s := lookup(r)
+		if s == nil {
+			return nil, nil, errThread
+		}
+
+		return s.postPrivateMessage(ctx, r, in)
+	})
 	mcp.AddTool(server, readEarlierMessagesTool, func(ctx context.Context, r *mcp.CallToolRequest, in readEarlierMessagesInput) (*mcp.CallToolResult, any, error) {
 		s := lookup(r)
 		if s == nil {
@@ -79,10 +87,13 @@ func ServeCodex(ctx context.Context, transport mcp.Transport, version, baseURL, 
 // Keep one batch until the agent reads it. The room holds later mentions.
 type codexInbox struct {
 	thread, socket string
-	mu             sync.Mutex
-	listening      context.Context
-	pending        string
-	consumed       chan struct{}
+	// delivering is held until the agent has read a batch, so that one from the room
+	// and one from the private chat don't replace each other.
+	delivering sync.Mutex
+	mu         sync.Mutex
+	listening  context.Context
+	pending    string
+	consumed   chan struct{}
 }
 
 func (c *codexInbox) reset(ctx context.Context) {
@@ -111,6 +122,9 @@ func (c *codexInbox) read() string {
 }
 
 func (c *codexInbox) deliver(ctx context.Context, text string) error {
+	c.delivering.Lock()
+	defer c.delivering.Unlock()
+
 	c.mu.Lock()
 	if c.listening != ctx || ctx.Err() != nil {
 		c.mu.Unlock()

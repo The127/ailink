@@ -64,9 +64,11 @@ func (roomSession *session) tellLeft(ctx context.Context, reason string) {
 	}
 }
 
-func waitBeforeRetry(ctx context.Context) {
+func waitBeforeRetry(ctx context.Context) { waitFor(ctx, retryDelay) }
+
+func waitFor(ctx context.Context, delay time.Duration) {
 	select {
-	case <-time.After(retryDelay):
+	case <-time.After(delay):
 	case <-ctx.Done():
 	}
 }

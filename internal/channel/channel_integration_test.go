@@ -188,3 +188,55 @@ func TestASessionStopsWarningAboutAutoModeWhenItsOwnerSaysSo(t *testing.T) {
 	assert.Contains(t, whenSamHidIt, "this session is in auto mode")
 	assert.Contains(t, whenKaroHidIt, `"text":"{}"`)
 }
+
+func TestASessionTalksWithItsUserInPrivate(t *testing.T) {
+	// arrange
+	ctx := testContext(t)
+	environment, err := integrationtest.New(ctx, t.TempDir())
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = environment.Close() })
+
+	server := httptest.NewServer(api.Handler(api.Config{Mediator: environment.Mediator}))
+	t.Cleanup(server.Close)
+
+	roomID, err := environment.Room(ctx, "login fails")
+	require.NoError(t, err)
+	earlier, err := environment.Join(ctx, roomID, "karo", "api")
+	require.NoError(t, err)
+	code, err := environment.Invite(ctx, roomID, "karo", "api")
+	require.NoError(t, err)
+
+	read, err := environment.SayPrivately(ctx, earlier.Agent, "karo", "you know this")
+	require.NoError(t, err)
+	require.NoError(t, environment.MarkPrivateReadAs(ctx, earlier.Agent, read.ID))
+
+	session := startSession(ctx, t, server.URL)
+
+	// act
+	joined := session.callTool("join_room", map[string]string{"code": code})
+
+	_, err = environment.SayPrivately(ctx, earlier.Agent, "karo", "and this is new")
+	require.NoError(t, err)
+
+	told := session.receive()
+	answered := session.callTool("post_private_message", map[string]string{"text": "only for you"})
+
+	// assert
+	assert.Contains(t, joined, "you know this")
+	assert.Contains(t, told, "private_to_answer")
+	assert.Contains(t, told, "and this is new")
+	assert.NotContains(t, told, "you know this", "it was told before")
+	assert.Contains(t, answered, "sent to your user in private")
+
+	history, err := environment.ReadPrivateHistory(ctx, earlier.Agent, "karo", uuid.Nil)
+	require.NoError(t, err)
+	require.Len(t, history.Messages, 3)
+	assert.True(t, history.Messages[2].FromAgent)
+
+	room, err := environment.ReadHistory(ctx, roomID, uuid.Nil)
+	require.NoError(t, err)
+
+	for _, message := range room.Messages {
+		assert.NotContains(t, message.Text, "only for you")
+	}
+}

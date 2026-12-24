@@ -97,7 +97,7 @@ describe('removing a person', () => {
 
     await click('dialog button', 'Remove')
 
-    expect(panel.get('dialog [role="alert"]').text()).toBe("The person wasn't removed: the server is down")
+    expect(panel.get('dialog [role="alert"]').text()).toBe("Removing the person failed: the server is down")
   })
 
   it.each([
