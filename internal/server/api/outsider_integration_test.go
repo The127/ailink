@@ -28,15 +28,16 @@ func (tokenIsName) Username(_ context.Context, token string) (string, error) { r
 // bodies are good requests for the routes that need one, by operation. Without a
 // good one a route could refuse the body before it looks at the room.
 var bodies = map[string]string{
-	"invitePerson":          `{"username":"lea"}`,
-	"postMessage":           `{"text":"let me in","images":[{"content":"` + base64.StdEncoding.EncodeToString(integrationtest.Picture("let me in")) + `"}]}`,
-	"approveQuestion":       `{"agent":"api"}`,
-	"answerQuestion":        `{"choice":"Retry"}`,
-	"ignoreQuestion":        `{"agent":"api"}`,
-	"inviteAgent":           `{"name":"cli"}`,
-	"saveRoomSettings":      `{"otherPeople":"answer-everyone"}`,
-	"postPrivateMessage":    `{"text":"let me in"}`,
-	"saveRoomOwnAgentsTalk": `{"allowed":true}`,
+	"invitePerson":            `{"username":"lea"}`,
+	"postMessage":             `{"text":"let me in","images":[{"content":"` + base64.StdEncoding.EncodeToString(integrationtest.Picture("let me in")) + `"}]}`,
+	"approveQuestion":         `{"agent":"api"}`,
+	"answerQuestion":          `{"choice":"Retry"}`,
+	"ignoreQuestion":          `{"agent":"api"}`,
+	"inviteAgent":             `{"name":"cli"}`,
+	"saveRoomSettings":        `{"otherPeople":"answer-everyone"}`,
+	"postPrivateMessage":      `{"text":"let me in"}`,
+	"saveRoomOwnAgentsTalk":   `{"allowed":true}`,
+	"answerPermissionRequest": `{"verdict":"allow"}`,
 }
 
 // This finds a new route by itself. If the route needs a body, add it to bodies.
@@ -60,14 +61,18 @@ func TestARoomDoesNotExistForSomeoneWhoIsNotInIt(t *testing.T) {
 	sam, err := environment.Member(t.Context(), roomID, "sam")
 	require.NoError(t, err)
 
-	missingRoomID := uuid.Must(uuid.NewV7())
+	permissionRequestID, err := environment.AskPermission(t.Context(), joined.Agent, "secret", true)
+	require.NoError(t, err)
+
+	// A route without a room in its path gets the ID of something in the room instead.
+	missingRoomID, missingRequestID := uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7())
 	config := Config{Verifier: tokenIsName{}, Mediator: environment.Mediator}
 	handler := Handler(config)
 
-	ask := func(operation *huma.Operation, roomID uuid.UUID) *httptest.ResponseRecorder {
+	ask := func(operation *huma.Operation, roomID, permissionRequestID uuid.UUID) *httptest.ResponseRecorder {
 		path := strings.NewReplacer(
 			"{room}", roomID.String(), "{message}", question.ID.String(), "{agent}", joined.Agent.ID.String(), "{member}", sam.ID.String(),
-			"{image}", imageID.String(),
+			"{image}", imageID.String(), "{request}", permissionRequestID.String(),
 		).Replace(operation.Path)
 		require.NotContains(t, path, "{", "the test doesn't know what to put there")
 
@@ -89,7 +94,7 @@ func TestARoomDoesNotExistForSomeoneWhoIsNotInIt(t *testing.T) {
 	routeCount := 0
 
 	for path, described := range (server{config: config}).addRoutes(chi.NewRouter()).OpenAPI().Paths {
-		if !strings.Contains(path, "{room}") {
+		if !strings.Contains(path, "{") || strings.HasPrefix(path, "/api/agent/") {
 			continue
 		}
 
@@ -101,11 +106,16 @@ func TestARoomDoesNotExistForSomeoneWhoIsNotInIt(t *testing.T) {
 			routeCount++
 
 			// act
-			hidden, missing := ask(operation, roomID), ask(operation, missingRoomID)
+			hidden, missing := ask(operation, roomID, permissionRequestID), ask(operation, missingRoomID, missingRequestID)
+
+			want := models.ErrNoRoom
+			if !strings.Contains(path, "{room}") {
+				want = models.ErrNoPermissionRequest
+			}
 
 			// assert
 			assert.Equal(t, http.StatusNotFound, hidden.Code, operation.OperationID)
-			assert.Equal(t, models.ErrNoRoom.Error(), detailOf(t, hidden), operation.OperationID)
+			assert.Equal(t, want.Error(), detailOf(t, hidden), operation.OperationID)
 			assert.Equal(t, missing.Code, hidden.Code, operation.OperationID)
 			assert.Equal(t, missing.Body.String(), hidden.Body.String(), operation.OperationID)
 			assert.Equal(t, missing.Header(), hidden.Header(), operation.OperationID)
@@ -117,6 +127,10 @@ func TestARoomDoesNotExistForSomeoneWhoIsNotInIt(t *testing.T) {
 	after, err := environment.ReadHistory(t.Context(), roomID, uuid.Nil)
 	require.NoError(t, err)
 	assert.Equal(t, before, after, "a refused request changed the room")
+
+	waiting, err := environment.PermissionRequests(t.Context(), "karo")
+	require.NoError(t, err)
+	assert.Len(t, waiting, 1, "a refused request answered for the owner")
 }
 
 // These routes answer for all rooms at once.
@@ -130,7 +144,9 @@ func TestTheAnswersForAllRoomsLeaveOutARoomThatThePersonIsNotIn(t *testing.T) {
 
 	roomID, err := environment.Room(t.Context(), "secret", "sam", "lea")
 	require.NoError(t, err)
-	_, err = environment.Join(t.Context(), roomID, "lea", "api")
+	joined, err := environment.Join(t.Context(), roomID, "lea", "api")
+	require.NoError(t, err)
+	permissionRequestID, err := environment.AskPermission(t.Context(), joined.Agent, "ls", true)
 	require.NoError(t, err)
 	question, err := environment.Post(t.Context(), roomID, "sam", "@lea @lea/api why?")
 	require.NoError(t, err)
@@ -150,15 +166,17 @@ func TestTheAnswersForAllRoomsLeaveOutARoomThatThePersonIsNotIn(t *testing.T) {
 	require.Contains(t, ask("/api/rooms"), roomID.String())
 	require.Contains(t, ask("/api/questions"), question.ID.String())
 	require.Contains(t, ask("/api/mentions"), question.ID.String())
+	require.Contains(t, ask("/api/permission-requests"), permissionRequestID.String())
 
 	lea, err := environment.Member(t.Context(), roomID, "lea")
 	require.NoError(t, err)
 	require.NoError(t, environment.RemoveMember(t.Context(), lea, "karo"))
 
 	for path, want := range map[string]string{
-		"/api/rooms":     "[]\n",
-		"/api/questions": "[]\n",
-		"/api/mentions":  `{"lastMessageId":"` + uuid.Nil.String() + `","mentions":[]}` + "\n",
+		"/api/rooms":               "[]\n",
+		"/api/questions":           "[]\n",
+		"/api/permission-requests": "[]\n",
+		"/api/mentions":            `{"lastMessageId":"` + uuid.Nil.String() + `","mentions":[]}` + "\n",
 		"/api/mentions?after=" + question.ID.String(): `{"lastMessageId":"` + uuid.Nil.String() + `","mentions":[]}` + "\n",
 	} {
 		// act

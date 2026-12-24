@@ -190,17 +190,130 @@ var _ = Describe("removing a member", func() {
 		})
 	})
 
-	It("doesn't tell whether there was a private chat when the files can't be erased", func() {
-		_, err := environment.Join(ctx, roomID, "sam", "web")
-		Expect(err).NotTo(HaveOccurred())
+	Describe("whose AI waits for a permission", func() {
+		var web models.Agent
 
+		BeforeEach(func() {
+			joined, err := environment.Join(ctx, roomID, "sam", "web")
+			Expect(err).NotTo(HaveOccurred())
+
+			web = joined.Agent
+		})
+
+		DescribeTable("closes the request and erases it at once, whoever removes them",
+			func(remover string) {
+				requestID := askPermission(web)
+
+				Expect(environment.RemoveMember(ctx, sam, remover)).To(Succeed())
+
+				Expect(storedPermissionRequests()).To(BeEmpty())
+				expectInNoFile(askedSecret)
+				Expect(environment.PermissionRequests(ctx, "sam")).To(BeEmpty())
+				Expect(environment.AnswerPermission(ctx, requestID, "sam", true)).To(MatchError(models.ErrNoPermissionRequest))
+				expectNoVerdict(web, requestID, models.ErrNoAgent)
+			},
+			Entry("when they leave", "sam"),
+			Entry("when they are removed", "karo"),
+		)
+
+		It("leaves that of others alone", func() {
+			api := rejoin(roomID)
+			kept := askPermission(api)
+			askPermission(web)
+
+			Expect(environment.RemoveMember(ctx, sam, "karo")).To(Succeed())
+
+			Expect(environment.PermissionRequests(ctx, "karo")).To(HaveExactElements(HaveField("Request.ID", kept)))
+		})
+
+		It("gives nothing to someone who comes back", func() {
+			requestID := askPermission(web)
+
+			Expect(environment.RemoveMember(ctx, sam, "sam")).To(Succeed())
+
+			_, err := environment.InvitePerson(ctx, roomID, "karo", "sam")
+			Expect(err).NotTo(HaveOccurred())
+			again, err := environment.Join(ctx, roomID, "sam", "web")
+			Expect(err).NotTo(HaveOccurred())
+
+			Expect(environment.PermissionRequests(ctx, "sam")).To(BeEmpty())
+			Expect(environment.AnswerPermission(ctx, requestID, "sam", true)).To(MatchError(models.ErrNoPermissionRequest))
+			expectNoVerdict(again.Agent, requestID, models.ErrNoPermissionRequest)
+		})
+
+		It("also closes a request that comes between reading and saving", func() {
+			environment.Meanwhile(func() { askPermission(web) })
+
+			Expect(environment.RemoveMember(ctx, sam, "karo")).To(Succeed())
+
+			Expect(storedPermissionRequests()).To(BeEmpty())
+			expectInNoFile(askedSecret)
+		})
+
+		It("doesn't take an answer when they are removed in between", func() {
+			requestID := askPermission(web)
+
+			environment.Meanwhile(func() { Expect(environment.RemoveMember(ctx, sam, "karo")).To(Succeed()) })
+
+			Expect(environment.AnswerPermission(ctx, requestID, "sam", true)).To(MatchError(models.ErrNoPermissionRequest))
+			Expect(storedPermissionRequests()).To(BeEmpty())
+			expectNoVerdict(web, requestID, models.ErrNoAgent)
+		})
+
+		It("leaves nothing behind when it asks and gets answers at the same moment", func() {
+			requestID := askPermission(web)
+
+			errs := integrationtest.AtOnce(31, func(index int) error {
+				var err error
+
+				switch {
+				case index == 10:
+					err = environment.RemoveMember(ctx, sam, "karo")
+				case index < 10:
+					err = environment.AnswerPermission(ctx, requestID, "sam", true)
+				case index < 20:
+					err = environment.KeepPermissionRequestOpen(ctx, web, requestID)
+				default:
+					_, err = environment.AskPermission(ctx, web, askedCommand, true)
+				}
+
+				return err
+			})
+
+			Expect(errs[10]).To(Succeed())
+			Expect(errs[:10]).To(HaveEach(SatisfyAny(Succeed(), MatchError(models.ErrAnswered), MatchError(models.ErrNoPermissionRequest))))
+			Expect(errs[11:20]).To(HaveEach(SatisfyAny(Succeed(), MatchError(models.ErrNoPermissionRequest))))
+			Expect(errs[20:]).To(HaveEach(SatisfyAny(Succeed(), MatchError(models.ErrNoAgent))))
+			Expect(storedPermissionRequests()).To(BeEmpty())
+			expectInNoFile(askedSecret)
+			expectNoVerdict(web, requestID, models.ErrNoAgent)
+		})
+	})
+
+	It("says the same with and without a private chat or permission request when the files can't be erased", func() {
 		errBusy := errors.New("another program is reading")
 		failing := commands.NewRemoveMemberHandler(environment.DB, environment.Clock, uuid.NewGen(), func(context.Context) error { return errBusy })
 
-		_, err = failing.Handle(ctx, commands.RemoveMember{RoomID: roomID, MemberID: sam.ID, RemovedBy: "karo"})
+		for _, prepare := range []func(web models.Agent){
+			func(models.Agent) {},
+			func(web models.Agent) {
+				_, err := environment.SayPrivately(ctx, web, "sam", "between us")
+				Expect(err).NotTo(HaveOccurred())
+			},
+			func(web models.Agent) { askPermission(web) },
+		} {
+			web, err := environment.Join(ctx, roomID, "sam", "web")
+			Expect(err).NotTo(HaveOccurred())
+			prepare(web.Agent)
 
-		Expect(err).To(And(MatchError(models.ErrMemberChatsNotErased), MatchError(errBusy)))
-		expectNoAgentsAndCodes()
+			_, err = failing.Handle(ctx, commands.RemoveMember{RoomID: roomID, MemberID: sam.ID, RemovedBy: "karo"})
+
+			Expect(err).To(And(MatchError(models.ErrMemberChatsNotErased), MatchError(errBusy)))
+			expectNoAgentsAndCodes()
+
+			sam, err = environment.InvitePerson(ctx, roomID, "karo", "sam")
+			Expect(err).NotTo(HaveOccurred())
+		}
 	})
 
 	It("leaves the person in their other rooms", func() {

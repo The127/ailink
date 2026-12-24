@@ -17,6 +17,7 @@ import (
 	"log"
 	"net"
 	"os"
+	"sync"
 	"time"
 
 	"github.com/Masterminds/semver/v3"
@@ -54,12 +55,13 @@ func Serve(ctx context.Context, version string, environ []string) error {
 	defer func() { _ = database.Close() }()
 
 	clockService := clock.NewSystemClock()
+	mediator := setup.Mediator(setup.Services{
+		DB: database.DB, Clock: clockService, Random: random.NewCryptoRandom(), Hub: hub.New(clockService),
+		OwnerLimit:   time.Duration(settings.Agents.DaysWithoutOwner) * 24 * time.Hour,
+		EraseDeleted: database.EraseDeleted,
+	})
 	handler := api.Handler(api.Config{
-		Mediator: setup.Mediator(setup.Services{
-			DB: database.DB, Clock: clockService, Random: random.NewCryptoRandom(), Hub: hub.New(clockService),
-			OwnerLimit:   time.Duration(settings.Agents.DaysWithoutOwner) * 24 * time.Hour,
-			EraseDeleted: database.EraseDeleted,
-		}),
+		Mediator: mediator,
 		Verifier: verifier,
 		Issuer:   settings.OIDC.Issuer,
 		ClientID: settings.OIDC.ClientID,
@@ -83,6 +85,18 @@ func Serve(ctx context.Context, version string, environ []string) error {
 	}
 
 	defer func() { _ = notifier.Close() }()
+
+	erasing, stopErasing := context.WithCancel(ctx)
+
+	var background sync.WaitGroup
+
+	background.Go(func() { eraseRegularly(erasing, mediator, eraseInterval) })
+
+	// Before the database closes.
+	defer func() {
+		stopErasing()
+		background.Wait()
+	}()
 
 	log.Printf("ailink on http://%s", listener.Addr())
 

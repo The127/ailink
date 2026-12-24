@@ -4,6 +4,7 @@ import (
 	"ailink/internal/server/models"
 	"ailink/internal/server/queries"
 	"ailink/internal/wire"
+	"time"
 
 	"github.com/gofrs/uuid/v5"
 )
@@ -110,6 +111,13 @@ func withImages(messages []wire.Message, images map[uuid.UUID][]models.ImageInfo
 	}
 
 	return messages
+}
+
+func toWirePermissionRequest(owned models.OwnedPermissionRequest) wire.PermissionRequest {
+	return wire.PermissionRequest{
+		ID: owned.Request.ID, RoomID: owned.RoomID, Agent: owned.AgentName, Tool: owned.Request.Tool, Description: owned.Request.Description,
+		Arguments: owned.Request.Arguments, ArgumentsComplete: owned.Request.ArgumentsComplete, AskedAt: time.Unix(owned.Request.AskedAt, 0).UTC(),
+	}
 }
 
 func toWireMention(mention models.Mention) wire.Mention {

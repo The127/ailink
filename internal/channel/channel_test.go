@@ -20,7 +20,9 @@ func TestNewestProtocolVersionIsNotOffered(t *testing.T) {
 	defer cancel()
 
 	sessionSide, serverSide := mcp.NewInMemoryTransports()
-	go func() { _ = channel.Serve(ctx, serverSide, "0.4.0", "http://127.0.0.1:0", "") }()
+	go func() {
+		_ = channel.Serve(ctx, serverSide, channel.Config{Version: "0.4.0", BaseURL: "http://127.0.0.1:0"})
+	}()
 
 	connection, err := sessionSide.Connect(ctx)
 	require.NoError(t, err)
@@ -42,7 +44,9 @@ func TestTheSessionIsToldToPassAWarningToItsUser(t *testing.T) {
 	defer cancel()
 
 	sessionSide, serverSide := mcp.NewInMemoryTransports()
-	go func() { _ = channel.Serve(ctx, serverSide, "0.4.0", "http://127.0.0.1:0", "the download is unchecked") }()
+	go func() {
+		_ = channel.Serve(ctx, serverSide, channel.Config{Version: "0.4.0", BaseURL: "http://127.0.0.1:0", Warning: "the download is unchecked"})
+	}()
 
 	connection, err := sessionSide.Connect(ctx)
 	require.NoError(t, err)
@@ -63,7 +67,9 @@ func TestTheSessionIsToldTheVersionOfTheProgram(t *testing.T) {
 	ctx := testContext(t)
 	sessionSide, serverSide := mcp.NewInMemoryTransports()
 
-	go func() { _ = channel.Serve(ctx, serverSide, "0.4.0", "http://127.0.0.1:0", "") }()
+	go func() {
+		_ = channel.Serve(ctx, serverSide, channel.Config{Version: "0.4.0", BaseURL: "http://127.0.0.1:0"})
+	}()
 
 	connection, err := sessionSide.Connect(ctx)
 	require.NoError(t, err)

@@ -19,6 +19,10 @@ export type Answer = {
     question?: string;
 };
 
+export type AnswerPermissionRequest = {
+    verdict: 'allow' | 'deny';
+};
+
 export type AnswerQuestion = {
     choice: string;
 };
@@ -31,6 +35,17 @@ export type Approval = {
 
 export type ApproveQuestion = {
     agent: string;
+};
+
+export type AskPermission = {
+    arguments: string;
+    argumentsComplete: boolean;
+    description: string;
+    tool: string;
+};
+
+export type AskedPermission = {
+    id: string;
 };
 
 export type Config = {
@@ -184,6 +199,21 @@ export type OpenRoom = {
 
 export type OwnerSettings = {
     autoModeWarningHidden: boolean;
+};
+
+export type PermissionRequest = {
+    agent: string;
+    arguments: string;
+    argumentsComplete: boolean;
+    askedAt: string;
+    description: string;
+    id: string;
+    roomId: string;
+    tool: string;
+};
+
+export type PermissionVerdict = {
+    verdict?: 'allow' | 'deny';
 };
 
 export type PostAsAgent = {
@@ -382,6 +412,58 @@ export type PostAsAgentResponses = {
 
 export type PostAsAgentResponse = PostAsAgentResponses[keyof PostAsAgentResponses];
 
+export type AskPermissionData = {
+    body: AskPermission;
+    path?: never;
+    query?: never;
+    url: '/api/agent/permission-requests';
+};
+
+export type AskPermissionErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type AskPermissionError = AskPermissionErrors[keyof AskPermissionErrors];
+
+export type AskPermissionResponses = {
+    /**
+     * OK
+     */
+    200: AskedPermission;
+};
+
+export type AskPermissionResponse = AskPermissionResponses[keyof AskPermissionResponses];
+
+export type WaitPermissionVerdictData = {
+    body?: never;
+    path: {
+        request: string;
+    };
+    query?: never;
+    url: '/api/agent/permission-requests/{request}/verdict';
+};
+
+export type WaitPermissionVerdictErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type WaitPermissionVerdictError = WaitPermissionVerdictErrors[keyof WaitPermissionVerdictErrors];
+
+export type WaitPermissionVerdictResponses = {
+    /**
+     * OK
+     */
+    200: PermissionVerdict;
+};
+
+export type WaitPermissionVerdictResponse = WaitPermissionVerdictResponses[keyof WaitPermissionVerdictResponses];
+
 export type ReadPrivateMessagesAsAgentData = {
     body?: never;
     path?: never;
@@ -566,6 +648,58 @@ export type ListMentionsResponses = {
 };
 
 export type ListMentionsResponse = ListMentionsResponses[keyof ListMentionsResponses];
+
+export type ListPermissionRequestsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/permission-requests';
+};
+
+export type ListPermissionRequestsErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ListPermissionRequestsError = ListPermissionRequestsErrors[keyof ListPermissionRequestsErrors];
+
+export type ListPermissionRequestsResponses = {
+    /**
+     * OK
+     */
+    200: Array<PermissionRequest>;
+};
+
+export type ListPermissionRequestsResponse = ListPermissionRequestsResponses[keyof ListPermissionRequestsResponses];
+
+export type AnswerPermissionRequestData = {
+    body: AnswerPermissionRequest;
+    path: {
+        request: string;
+    };
+    query?: never;
+    url: '/api/permission-requests/{request}/verdict';
+};
+
+export type AnswerPermissionRequestErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type AnswerPermissionRequestError = AnswerPermissionRequestErrors[keyof AnswerPermissionRequestErrors];
+
+export type AnswerPermissionRequestResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type AnswerPermissionRequestResponse = AnswerPermissionRequestResponses[keyof AnswerPermissionRequestResponses];
 
 export type ListOpenQuestionsData = {
     body?: never;

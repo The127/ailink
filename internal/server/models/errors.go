@@ -33,16 +33,20 @@ var (
 	ErrNotYourAI = errors.New("only the owner of the AI that asked can choose")
 	// ErrAnswered says that someone chose before.
 	ErrAnswered = errors.New("that question is already answered")
+	// ErrNoPermissionRequest says that the caller has no such request, or that it isn't open anymore.
+	ErrNoPermissionRequest = errors.New("your AI doesn't wait for that permission here anymore")
+	// ErrNotAllShown says that the owner can't allow a call that they don't see all of.
+	ErrNotAllShown = errors.New("you don't see all of what your AI wants to do here, so you can only allow it in the terminal")
 	// ErrDeleted says that the message was deleted before.
 	ErrDeleted = errors.New("that message is already deleted")
 	// ErrNotErased says that the message is deleted, but that the write-ahead log of
 	// the database still holds its text and images.
 	ErrNotErased = errors.New("the room doesn't show the message anymore, but the server's files hold it until the next deletion or restart")
 	// ErrChatNotErased says that the AI is removed, but that the write-ahead log of
-	// the database still holds its private chat.
-	ErrChatNotErased = errors.New("the AI is gone, but the server's files hold your private chat until the next deletion or restart")
+	// the database still holds its private chat or what it wanted to do.
+	ErrChatNotErased = errors.New("the AI is gone, but the server's files may hold your private chat and what the AI wanted to do until the next deletion or restart")
 	// ErrMemberChatsNotErased is the same for a member who was removed with their
-	// AIs. Whoever removed them may not learn whether there was a private chat.
+	// AIs. Whoever removed them may not learn whether there was anything.
 	ErrMemberChatsNotErased = errors.New("the person is gone, but the server's files may hold what they and their AIs wrote in private until the next deletion or restart")
 	// ErrNotYourMessage says that neither the person nor one of their AIs wrote the message.
 	ErrNotYourMessage = errors.New("you can only delete your own messages and those of your AIs")

@@ -75,6 +75,11 @@ func joinAsAI(ctx context.Context, version string, args []string) error {
 		return channel.ServeCodex(ctx, &mcp.StdioTransport{}, version, *serverURL, *socket)
 	}
 
-	// The plugin's launcher sets this when it couldn't check the program's signature.
-	return channel.Serve(ctx, &mcp.StdioTransport{}, version, *serverURL, os.Getenv("AILINK_WARNING"))
+	return channel.Serve(ctx, &mcp.StdioTransport{}, channel.Config{
+		Version: version, BaseURL: *serverURL,
+		// The plugin's launcher sets this when it couldn't check the program's signature.
+		Warning: os.Getenv("AILINK_WARNING"),
+		// Whoever starts the session sets this. The server has no say in it.
+		PermissionsInBrowser: os.Getenv("AILINK_PERMISSIONS_IN_BROWSER") == "1",
+	})
 }

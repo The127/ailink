@@ -6,6 +6,8 @@ import (
 	"ailink/internal/server/commands"
 	"ailink/internal/server/integrationtest"
 	"ailink/internal/server/models"
+	"context"
+	"errors"
 
 	"github.com/gofrs/uuid/v5"
 
@@ -88,6 +90,31 @@ var _ = Describe("removing an AI", func() {
 
 		Expect(storedPrivateMessages()).To(BeZero())
 		Expect(happenedSince(peopleCame, roomID)).To(Equal([]string{"karo/api joined", "karo/api left"}))
+	})
+
+	It("deletes what the AI wants to do, also from the files, and leaves that of other AIs alone", func() {
+		other, err := environment.Join(ctx, roomID, "karo", "web")
+		Expect(err).NotTo(HaveOccurred())
+		askPermission(joined.Agent)
+		kept, err := environment.AskPermission(ctx, other.Agent, "ls", true)
+		Expect(err).NotTo(HaveOccurred())
+
+		Expect(environment.Remove(ctx, joined.Agent, "karo")).To(Succeed())
+
+		Expect(storedPermissionRequests()).To(HaveExactElements(HaveField("ID", kept)))
+		expectInNoFile(askedSecret)
+	})
+
+	It("says that the files may still hold what the AI wanted to do", func() {
+		askPermission(joined.Agent)
+
+		errBusy := errors.New("another program is reading")
+		failing := commands.NewRemoveAgentHandler(environment.DB, environment.Clock, uuid.NewGen(), func(context.Context) error { return errBusy })
+
+		_, err := failing.Handle(ctx, commands.RemoveAgent{RoomID: roomID, AgentID: joined.Agent.ID, Owner: "karo"})
+
+		Expect(err).To(And(MatchError(models.ErrChatNotErased), MatchError(errBusy)))
+		Expect(storedPermissionRequests()).To(BeEmpty())
 	})
 
 	It("records that the AI left, and that it joined again", func() {
