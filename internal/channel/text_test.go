@@ -286,3 +286,22 @@ func TestAnApprovedQuestionHasTheIDToReplyToAndWhatItAnswers(t *testing.T) {
 		},
 	}}, room.ToAnswer)
 }
+
+func TestAMessageAndAnApprovedQuestionNameTheirImages(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	shown := []wire.Image{{ID: answeredID, Description: "the error dialog"}, {ID: replyID}}
+	asked := &wire.Question{From: "sam", Text: "@karo/api why?", Images: shown}
+
+	// act
+	_, room := written(t, notificationText([]wire.Message{
+		{Author: "sam", Text: "look", Images: shown},
+		{Author: "karo", Text: "Approved: @karo/api", Approval: &wire.Approval{MessageID: questionID, Agent: "karo/api", Question: asked}},
+	}, karoAPI))
+
+	// assert
+	want := []image{{ID: answeredID, Description: "the error dialog"}, {ID: replyID}}
+	assert.Equal(t, want, room.Context[0].Images)
+	assert.Equal(t, want, room.ToAnswer[0].ApprovedQuestion.Images)
+}
