@@ -159,13 +159,19 @@ func (environment *Environment) Post(ctx context.Context, roomID uuid.UUID, auth
 	return result.Message, err
 }
 
-// Picture is a PNG that holds the mark somewhere in the file, so that a spec can
-// look for it. It is larger than a page of the database.
+// Picture is a PNG that holds the mark in its pixels, so that a spec can look for it
+// in a file. It is larger than a page of the database.
 func Picture(mark string) []byte {
+	row := []byte(strings.Repeat(mark, 1_000/len(mark)+1))
+	picture := image.NewGray(image.Rect(0, 0, len(row), 10))
+
+	for y := range picture.Rect.Dy() {
+		copy(picture.Pix[y*picture.Stride:], row)
+	}
+
 	var file bytes.Buffer
-	// Writing to memory can't fail.
-	_ = png.Encode(&file, image.NewGray(image.Rect(0, 0, 1, 1)))
-	file.WriteString(strings.Repeat(mark, 10_000/len(mark)+1))
+	// Without compression the mark is readable. Writing to memory can't fail.
+	_ = (&png.Encoder{CompressionLevel: png.NoCompression}).Encode(&file, picture)
 
 	return file.Bytes()
 }

@@ -11,7 +11,13 @@ dependenciesRules:
     shouldOnlyDependsOn:
       internal:
         - '^ailink/internal/server/models$'
+        - '^ailink/internal/server/imagefile$'
         - '^ailink/internal/wire$'
+
+  - package: '^ailink/internal/server/imagefile$'
+    shouldOnlyDependsOn:
+      internal:
+        - '^ailink/internal/server/imagefile$'
 
   - package: '^ailink/internal/server/hub$'
     shouldOnlyDependsOn:

@@ -132,8 +132,11 @@ room, also in rooms that you left. If a message goes over the limit, the page sa
 and keeps your draft with its images. To free space, delete messages with images. In a
 room that you left, you can't delete them until someone invites you again.
 
-Note that a photo can hold where and when it was taken. ailink stores the file as it
-is and doesn't remove that, so everyone in the room can find it out.
+A photo from a phone often holds where, when and with which device it was taken. The
+server removes that before it stores the image. The picture itself doesn't change, and
+a rotation, a color profile and an animation stay. See
+[what else stays in a file](security.md#images). Note that everyone in the room still
+gets what you can see in the picture, like a street sign.
 
 ### Drafts
 

@@ -35,7 +35,7 @@ var _ = Describe("an image of a message", func() {
 
 	imageID := func() uuid.UUID { return written.Images[written.Message.ID][0].ID }
 
-	It("comes back as it was sent, with the type that the server found out", func() {
+	It("comes back with its pixels as they were sent, and with the type that the server found out", func() {
 		image, err := environment.ReadImage(ctx, written.Message, imageID())
 
 		Expect(err).NotTo(HaveOccurred())
