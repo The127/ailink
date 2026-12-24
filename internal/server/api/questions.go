@@ -2,6 +2,7 @@ package api
 
 import (
 	"ailink/internal/server/commands"
+	"ailink/internal/server/models"
 	"ailink/internal/server/queries"
 	"ailink/internal/wire"
 	"context"
@@ -35,7 +36,12 @@ func (apiServer server) listOpenQuestions(ctx context.Context, input *AsUser) ([
 		return nil, err
 	}
 
-	return toWireList(result.Questions, toWireOpenQuestion), nil
+	return toWireList(result.Questions, func(question models.OpenQuestion) wire.OpenQuestion {
+		wireQuestion := toWireOpenQuestion(question)
+		wireQuestion.Images = toWireImages(result.Images[question.MessageID])
+
+		return wireQuestion
+	}), nil
 }
 
 func (apiServer server) approveQuestion(ctx context.Context, input *approveQuestionInput) (wire.Message, error) {

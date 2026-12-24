@@ -3,14 +3,17 @@
 package commands_test
 
 import (
+	"ailink/internal/server/commands"
 	"ailink/internal/server/integrationtest"
 	"ailink/internal/server/models"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
 
 	"github.com/gofrs/uuid/v5"
 
+	"github.com/The127/golinq/linq"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 )
@@ -262,6 +265,102 @@ var _ = Describe("posting a message", func() {
 			Expect(environment.Delete(ctx, reply, "karo")).To(Succeed())
 
 			Expect(thread(roomID)).To(ContainElement(And(HaveField("ID", reply.ID), HaveField("RepliesTo", BeNil()))))
+		})
+	})
+
+	Describe("with images", func() {
+		It("keeps them in their order", func() {
+			written, err := environment.PostImages(ctx, roomID, "sam", "look",
+				commands.NewImage{Content: integrationtest.Picture("a"), Description: "first"},
+				commands.NewImage{Content: integrationtest.Picture("b"), Description: "second"})
+
+			Expect(err).NotTo(HaveOccurred())
+			Expect(written.Images[written.Message.ID]).To(HaveExactElements(HaveField("Description", "first"), HaveField("Description", "second")))
+		})
+
+		It("stores nothing if one of them is refused", func() {
+			picture := commands.NewImage{Content: integrationtest.Picture("a")}
+
+			_, errNoImage := environment.PostImages(ctx, roomID, "sam", "look", picture, commands.NewImage{Content: []byte("<svg/>")})
+			_, errTooMany := environment.PostImages(ctx, roomID, "sam", "look", picture, picture, picture, picture, picture)
+			_, errNoRoom := environment.PostImages(ctx, uuid.Must(uuid.NewV7()), "sam", "look", picture)
+
+			Expect(errNoImage).To(MatchError(models.ErrBadImage))
+			Expect(errTooMany).To(MatchError(models.ErrBadImage))
+			Expect(errNoRoom).To(MatchError(models.ErrNoRoom))
+			Expect(happened(roomID)).To(HaveEach(HaveSuffix(" joined")))
+			Expect(environment.DB.Source[models.Image]().CountRows(ctx)).To(BeZero())
+		})
+
+		It("stores none for someone outside the room", func() {
+			_, err := environment.PostImages(ctx, roomID, "eve", "look", commands.NewImage{Content: integrationtest.Picture("a")})
+
+			Expect(err).To(Equal(models.ErrNoRoom))
+			Expect(environment.DB.Source[models.Image]().CountRows(ctx)).To(BeZero())
+		})
+
+		It("stores none after its author was removed, also when both happen at once", func() {
+			sam, err := environment.Member(ctx, roomID, "sam")
+			Expect(err).NotTo(HaveOccurred())
+
+			errs := integrationtest.AtOnce(10, func(index int) error {
+				if index == 5 {
+					return environment.RemoveMember(ctx, sam, "karo")
+				}
+
+				_, err := environment.PostImages(ctx, roomID, "sam", "look", commands.NewImage{Content: integrationtest.Picture("a")})
+
+				return err
+			})
+
+			Expect(errs[5]).To(Succeed())
+			Expect(errs).To(HaveEach(SatisfyAny(Succeed(), MatchError(models.ErrNoRoom))))
+
+			posted := 0
+
+			for index, err := range errs {
+				if index != 5 && err == nil {
+					posted++
+				}
+			}
+
+			Expect(environment.DB.Source[models.Image]().CountRows(ctx)).To(BeEquivalentTo(posted))
+
+			lines := happened(roomID)
+			Expect(lines[len(lines)-1]).To(Equal("sam left"))
+		})
+
+		// The two are saved in one transaction. A reader who saw the message alone
+		// would never hear of its images, because readers only ask for what is new.
+		It("never shows the message without them, also to someone who reads meanwhile", func() {
+			for range 20 {
+				const sent = 4
+
+				errs := integrationtest.AtOnce(8, func(index int) error {
+					if index < sent {
+						_, err := environment.PostImages(ctx, roomID, "sam", "look", commands.NewImage{Content: integrationtest.Picture("a")})
+						return err
+					}
+
+					history, err := environment.ReadHistory(ctx, roomID, uuid.Nil)
+					for _, message := range history.Messages {
+						if message.Event == nil && len(history.Images[message.ID]) != 1 {
+							return errors.New("a message came without its image")
+						}
+					}
+
+					return err
+				})
+
+				Expect(errs).To(HaveEach(Succeed()))
+			}
+		})
+
+		It("has no image without a message, because the database refuses it", func() {
+			session := environment.DB.NewSession()
+			Expect(session.Add(&models.Image{ID: uuid.Must(uuid.NewV7()), MessagePosition: 999, Content: []byte{}})).To(Succeed())
+
+			Expect(session.SaveChanges(ctx)).To(MatchError(linq.ErrForeignKeyViolation))
 		})
 	})
 })

@@ -37,6 +37,9 @@ type JoinRoomResult struct {
 	// Answered holds, by ID, what Recent and Questions reply to, as far as the AI
 	// may see it.
 	Answered map[uuid.UUID]models.Message
+	// Images holds, by the ID of their message, what is known about the images of
+	// Recent and Questions.
+	Images map[uuid.UUID][]models.ImageInfo
 	// FirstMessageID is where the part of the thread starts that Recent was taken
 	// from. The AI may not see that message. It is uuid.Nil if nothing was said.
 	FirstMessageID uuid.UUID
@@ -66,6 +69,7 @@ func (handler *JoinRoomHandler) Handle(ctx context.Context, command JoinRoom) (J
 		recent    []models.Message
 		questions map[uuid.UUID]models.Message
 		answered  map[uuid.UUID]models.Message
+		images    map[uuid.UUID][]models.ImageInfo
 	)
 
 	token := handler.random.Text()
@@ -117,7 +121,13 @@ func (handler *JoinRoomHandler) Handle(ctx context.Context, command JoinRoom) (J
 
 		recent = models.WithoutApprovalsOfDeleted(*agent, recent, questions)
 
-		answered, err = models.AnsweredVisibleTo(ctx, session, *agent, models.WithQuestions(recent, questions))
+		said := models.WithQuestions(recent, questions)
+
+		if answered, err = models.AnsweredVisibleTo(ctx, session, *agent, said); err != nil {
+			return err
+		}
+
+		images, err = models.ImagesOf(ctx, handler.db, said)
 
 		return err
 	}
@@ -134,7 +144,7 @@ func (handler *JoinRoomHandler) Handle(ctx context.Context, command JoinRoom) (J
 		return JoinRoomResult{}, err
 	}
 
-	result := JoinRoomResult{Agent: *agent, Token: token, Room: *room, Recent: recent, Questions: questions, Answered: answered}
+	result := JoinRoomResult{Agent: *agent, Token: token, Room: *room, Recent: recent, Questions: questions, Answered: answered, Images: images}
 	if len(thread) > 0 {
 		result.FirstMessageID = thread[0].ID
 	}

@@ -24,6 +24,9 @@ type WaitMessagesResult struct {
 	Messages []models.Message
 	// Answered holds, by ID, what Messages reply to.
 	Answered map[uuid.UUID]models.Message
+	// Images holds, by the ID of their message, what is known about the images of
+	// Messages.
+	Images map[uuid.UUID][]models.ImageInfo
 }
 
 // WaitMessagesHandler handles WaitMessages.
@@ -66,6 +69,11 @@ func (handler *WaitMessagesHandler) Handle(ctx context.Context, query WaitMessag
 			}
 
 			result.Answered, err = models.AnsweredMessages(ctx, transaction.NewSession(), query.RoomID, result.Messages)
+			if err != nil {
+				return err
+			}
+
+			result.Images, err = models.ImagesOf(ctx, transaction, result.Messages)
 
 			return err
 		})

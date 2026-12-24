@@ -96,6 +96,11 @@ export type IgnoreQuestion = {
     agent: string;
 };
 
+export type Image = {
+    description?: string;
+    id: string;
+};
+
 export type Invite = {
     code: string;
     expiresAt: string;
@@ -147,6 +152,7 @@ export type Message = {
     deletes?: string;
     event?: 'joined' | 'left';
     id: string;
+    images?: Array<Image>;
     letThroughTo?: Array<string>;
     mentions?: Array<string>;
     replyTo?: Reply;
@@ -155,10 +161,16 @@ export type Message = {
     waitsFor?: Array<string>;
 };
 
+export type NewImage = {
+    content: string;
+    description?: string;
+};
+
 export type OpenQuestion = {
     agent: string;
     askedAt: string;
     from: string;
+    images?: Array<Image>;
     messageId: string;
     roomId: string;
     text: string;
@@ -178,13 +190,15 @@ export type PostAsAgent = {
     text: string;
 };
 
-export type PostMessage = {
+export type PostAsPerson = {
+    images?: Array<NewImage>;
     replyTo?: string;
     text: string;
 };
 
 export type Question = {
     from: string;
+    images?: Array<Image>;
     replyTo?: Reply;
     text: string;
 };
@@ -267,6 +281,33 @@ export type ReadEarlierMessagesResponses = {
 };
 
 export type ReadEarlierMessagesResponse = ReadEarlierMessagesResponses[keyof ReadEarlierMessagesResponses];
+
+export type ReadImageAsAgentData = {
+    body?: never;
+    path: {
+        image: string;
+    };
+    query?: never;
+    url: '/api/agent/images/{image}';
+};
+
+export type ReadImageAsAgentErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ReadImageAsAgentError = ReadImageAsAgentErrors[keyof ReadImageAsAgentErrors];
+
+export type ReadImageAsAgentResponses = {
+    /**
+     * The image
+     */
+    200: Blob | File;
+};
+
+export type ReadImageAsAgentResponse = ReadImageAsAgentResponses[keyof ReadImageAsAgentResponses];
 
 export type ReadMentionsData = {
     body?: never;
@@ -811,7 +852,7 @@ export type ReadMessagesResponses = {
 export type ReadMessagesResponse = ReadMessagesResponses[keyof ReadMessagesResponses];
 
 export type PostMessageData = {
-    body: PostMessage;
+    body: PostAsPerson;
     path: {
         room: string;
     };
@@ -948,6 +989,35 @@ export type IgnoreQuestionResponses = {
 };
 
 export type IgnoreQuestionResponse = IgnoreQuestionResponses[keyof IgnoreQuestionResponses];
+
+export type ReadImageData = {
+    body?: never;
+    path: {
+        room: string;
+        message: string;
+        image: string;
+    };
+    query?: never;
+    url: '/api/rooms/{room}/messages/{message}/images/{image}';
+};
+
+export type ReadImageErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ReadImageError = ReadImageErrors[keyof ReadImageErrors];
+
+export type ReadImageResponses = {
+    /**
+     * The image
+     */
+    200: Blob | File;
+};
+
+export type ReadImageResponse = ReadImageResponses[keyof ReadImageResponses];
 
 export type MarkRoomReadData = {
     body?: never;

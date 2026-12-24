@@ -29,6 +29,9 @@ type WaitMentionsResult struct {
 	// Answered holds, by ID, what Messages and Questions reply to, as far as the
 	// AI may see it.
 	Answered map[uuid.UUID]models.Message
+	// Images holds, by the ID of their message, what is known about the images of
+	// Messages and Questions.
+	Images map[uuid.UUID][]models.ImageInfo
 }
 
 // WaitMentionsHandler handles WaitMentions.
@@ -78,11 +81,18 @@ func (handler *WaitMentionsHandler) Handle(ctx context.Context, query WaitMentio
 			return WaitMentionsResult{}, false, nil
 		}
 
-		answered, err := models.AnsweredVisibleTo(ctx, handler.db.NewSession(), agent, models.WithQuestions(visible, questions))
+		said := models.WithQuestions(visible, questions)
+
+		answered, err := models.AnsweredVisibleTo(ctx, handler.db.NewSession(), agent, said)
 		if err != nil {
 			return WaitMentionsResult{}, false, err
 		}
 
-		return WaitMentionsResult{Messages: visible, Questions: questions, Answered: answered}, true, nil
+		images, err := models.ImagesOf(ctx, handler.db, said)
+		if err != nil {
+			return WaitMentionsResult{}, false, err
+		}
+
+		return WaitMentionsResult{Messages: visible, Questions: questions, Answered: answered, Images: images}, true, nil
 	})
 }

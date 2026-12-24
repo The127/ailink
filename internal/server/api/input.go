@@ -73,6 +73,11 @@ type OfMessage struct {
 	MessageID uuid.UUID `path:"message"`
 }
 
+// OfImage is part of the input of a route for one image.
+type OfImage struct {
+	ImageID uuid.UUID `path:"image"`
+}
+
 // AfterMessage is uuid.Nil if the caller left it out.
 type AfterMessage struct {
 	After uuid.UUID `query:"after" doc:"The ID of the last message you have. Leave it out to read from the start."`

@@ -81,7 +81,8 @@ func (apiServer server) addRoutes(router chi.Router) huma.API {
 	handleSilently(users, "removeMember", "DELETE /api/rooms/{room}/members/{member}", apiServer.removeMember)
 	handle(users, "readMessages", "GET /api/rooms/{room}/messages", apiServer.readMessages)
 	handle(users, "readHistory", "GET /api/rooms/{room}/history", apiServer.readHistory)
-	handle(users, "postMessage", "POST /api/rooms/{room}/messages", apiServer.postMessage)
+	handleWithImages(users, "postMessage", "POST /api/rooms/{room}/messages", apiServer.postMessage)
+	handleImage(users, "readImage", "GET /api/rooms/{room}/messages/{message}/images/{image}", apiServer.readImage)
 	handleSilently(users, "deleteMessage", "DELETE /api/rooms/{room}/messages/{message}", apiServer.deleteMessage)
 	handle(users, "approveQuestion", "POST /api/rooms/{room}/messages/{message}/approvals", apiServer.approveQuestion)
 	handle(users, "answerQuestion", "POST /api/rooms/{room}/messages/{message}/answers", apiServer.answerQuestion)
@@ -107,6 +108,7 @@ func (apiServer server) addRoutes(router chi.Router) huma.API {
 	handle(agents, "readMentions", "GET /api/agent/messages", apiServer.readMentions)
 	handle(agents, "readEarlierMessages", "GET /api/agent/history", apiServer.readEarlierMessages)
 	handle(agents, "postAsAgent", "POST /api/agent/messages", apiServer.postAsAgent)
+	handleImage(agents, "readImageAsAgent", "GET /api/agent/images/{image}", apiServer.readImageAsAgent)
 	handle(agents, "getOwnerSettings", "GET /api/agent/settings", apiServer.getOwnerSettings)
 
 	ignoreUnknownFields(anyone)

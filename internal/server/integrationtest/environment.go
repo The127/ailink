@@ -10,8 +10,12 @@ import (
 	"ailink/internal/server/models"
 	"ailink/internal/server/queries"
 	"ailink/internal/server/setup"
+	"bytes"
 	"context"
+	"image"
+	"image/png"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/gofrs/uuid/v5"
@@ -149,6 +153,44 @@ func (environment *Environment) Say(ctx context.Context, roomID uuid.UUID, autho
 func (environment *Environment) Post(ctx context.Context, roomID uuid.UUID, author, text string) (models.Message, error) {
 	result, err := mediatr.Send[commands.PostMessageResult](ctx, environment.Mediator, commands.PostMessage{RoomID: roomID, Author: author, Text: text})
 	return result.Message, err
+}
+
+// Picture is a PNG that holds the mark somewhere in the file, so that a spec can
+// look for it. It is larger than a page of the database.
+func Picture(mark string) []byte {
+	var file bytes.Buffer
+	// Writing to memory can't fail.
+	_ = png.Encode(&file, image.NewGray(image.Rect(0, 0, 1, 1)))
+	file.WriteString(strings.Repeat(mark, 10_000/len(mark)+1))
+
+	return file.Bytes()
+}
+
+// PostImages posts a message with images.
+func (environment *Environment) PostImages(ctx context.Context, roomID uuid.UUID, author, text string, images ...commands.NewImage) (commands.PostMessageResult, error) {
+	return mediatr.Send[commands.PostMessageResult](ctx, environment.Mediator,
+		commands.PostMessage{RoomID: roomID, Author: author, Text: text, Images: images})
+}
+
+// ReadImage returns an image of the message. The Opener reads.
+func (environment *Environment) ReadImage(ctx context.Context, message models.Message, imageID uuid.UUID) (models.Image, error) {
+	return environment.ReadImageAsPerson(ctx, Opener, message, imageID)
+}
+
+// ReadImageAsPerson is ReadImage for another reader.
+func (environment *Environment) ReadImageAsPerson(ctx context.Context, reader string, message models.Message, imageID uuid.UUID) (models.Image, error) {
+	result, err := mediatr.Send[queries.ReadImageResult](ctx, environment.Mediator,
+		queries.ReadImage{RoomID: message.RoomID, MessageID: message.ID, ImageID: imageID, Person: reader})
+
+	return result.Image, err
+}
+
+// ReadImageAs returns an image, as the session that the AI has in agent gets it.
+func (environment *Environment) ReadImageAs(ctx context.Context, agent models.Agent, imageID uuid.UUID) (models.Image, error) {
+	result, err := mediatr.Send[queries.ReadImageAsAgentResult](ctx, environment.Mediator,
+		queries.ReadImageAsAgent{SessionID: agent.SessionID, ImageID: imageID})
+
+	return result.Image, err
 }
 
 // Reply posts a message that answers another one, and returns it.

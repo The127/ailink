@@ -52,6 +52,15 @@ type Message struct {
 	Answer *Answer `json:"answer,omitempty"`
 	// ReplyTo is set on a message that answers another one.
 	ReplyTo *Reply `json:"replyTo,omitempty"`
+	// Images are what the author added to the message, in their order.
+	Images []Image `json:"images,omitempty"`
+}
+
+// Image is a picture in a message. It has a request of its own for its content.
+type Image struct {
+	ID uuid.UUID `json:"id"`
+	// Description says what the image shows. Its sender may have left it out.
+	Description string `json:"description,omitempty"`
 }
 
 // Reply is the message that another one answers.
@@ -112,7 +121,8 @@ type Question struct {
 	From string `json:"from"`
 	Text string `json:"text"`
 	// ReplyTo is set if the question answers another message.
-	ReplyTo *Reply `json:"replyTo,omitempty"`
+	ReplyTo *Reply  `json:"replyTo,omitempty"`
+	Images  []Image `json:"images,omitempty"`
 }
 
 // OpenQuestion is what another person or AI asked one of the caller's AIs, which
@@ -125,6 +135,8 @@ type OpenQuestion struct {
 	From    string    `json:"from"`
 	Text    string    `json:"text"`
 	AskedAt time.Time `json:"askedAt"`
+	// Images are here because the AI gets them too once the caller approves the question.
+	Images []Image `json:"images,omitempty"`
 }
 
 // RecentMentions is what others said to the caller since an earlier message.
