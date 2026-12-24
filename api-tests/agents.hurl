@@ -53,6 +53,7 @@ agent_token: jsonpath "$.token"
 jsonpath "$.firstMessageId" == "00000000-0000-0000-0000-000000000000"
 jsonpath "$.name" == "karo/api"
 jsonpath "$.room.name" == "agents"
+jsonpath "$.importSummary" not exists
 
 # the code works once
 POST {{url}}/api/join
@@ -223,3 +224,47 @@ Authorization: Bearer {{agent_token}}
 HTTP 401
 [Asserts]
 header "Ailink-Refusal" not exists
+
+# open a room for an AI in the middle of a task
+POST {{url}}/api/rooms
+Authorization: Bearer {{karo_token}}
+{"name": "summary"}
+HTTP 200
+[Captures]
+summary_room: jsonpath "$.id"
+
+# the choice of a summary is yes or no
+POST {{url}}/api/rooms/{{summary_room}}/invites
+Authorization: Bearer {{karo_token}}
+{"name": "api", "importSummary": "please"}
+HTTP 422
+
+# karo invites the AI and chooses a summary
+POST {{url}}/api/rooms/{{summary_room}}/invites
+Authorization: Bearer {{karo_token}}
+{"name": "api", "importSummary": true}
+HTTP 200
+[Captures]
+summary_code: jsonpath "$.code"
+
+# the session is told on joining
+POST {{url}}/api/join
+{"code": "{{summary_code}}"}
+HTTP 200
+[Asserts]
+jsonpath "$.importSummary" == true
+
+# karo chooses it again for the same AI
+POST {{url}}/api/rooms/{{summary_room}}/invites
+Authorization: Bearer {{karo_token}}
+{"name": "api", "importSummary": true}
+HTTP 200
+[Captures]
+summary_code: jsonpath "$.code"
+
+# the AI reconnects, so it isn't told to post one
+POST {{url}}/api/join
+{"code": "{{summary_code}}"}
+HTTP 200
+[Asserts]
+jsonpath "$.importSummary" not exists

@@ -19,6 +19,8 @@ type InviteAgent struct {
 	RoomID uuid.UUID
 	Owner  string
 	Name   string
+	// ImportSummary asks the AI for a summary of its current task when it joins.
+	ImportSummary bool
 }
 
 // InviteAgentResult is the code.
@@ -59,7 +61,7 @@ func (handler *InviteAgentHandler) Handle(ctx context.Context, command InviteAge
 	invite := &models.Invite{
 		ID:       id,
 		CodeHash: models.HashCode(code), RoomID: command.RoomID, Owner: command.Owner, MemberID: member.ID,
-		AgentName: command.Name, ExpiresAt: expiresAt.Unix(),
+		AgentName: command.Name, ExpiresAt: expiresAt.Unix(), ImportSummary: command.ImportSummary,
 	}
 
 	err = insert(ctx, handler.db, invite)

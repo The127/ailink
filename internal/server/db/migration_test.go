@@ -90,6 +90,7 @@ func TestADatabaseWithNumbersKeepsItsDataWithUUIDs(t *testing.T) {
 	assert.Equal(t, 4, agents[0].Session.Row.AnsweredPosition, "what it has read counts as answered")
 	assert.Equal(t, "token-hash", agents[0].Session.Row.TokenHash, "its token still works")
 	assert.Equal(t, upload.ID, invites[0].RoomID)
+	assert.False(t, invites[0].ImportSummary, "nobody chose a summary for an old code")
 
 	for index, want := range []struct {
 		position int

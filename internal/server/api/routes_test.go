@@ -957,6 +957,41 @@ func TestAnApprovedQuestionStandsNextToItsApprovalOnJoining(t *testing.T) {
 	assert.Contains(t, response.Body.String(), `"question":{"from":"sam/web","text":"why?"}`)
 }
 
+func TestTheChoiceOfASummaryGoesFromTheInviteToTheSession(t *testing.T) {
+	t.Parallel()
+
+	for _, test := range []struct {
+		invite string
+		want   bool
+	}{
+		{`{"name":"api","importSummary":true}`, true},
+		{`{"name":"api"}`, false},
+	} {
+		// arrange
+		var invited commands.InviteAgent
+
+		mediator := mediatr.NewMediator()
+		mediatr.RegisterHandler(mediator, func(context.Context, commands.RecordOwnerUse) (commands.RecordOwnerUseResult, error) {
+			return commands.RecordOwnerUseResult{}, nil
+		})
+		mediatr.RegisterHandler(mediator, func(_ context.Context, command commands.InviteAgent) (commands.InviteAgentResult, error) {
+			invited = command
+			return commands.InviteAgentResult{}, nil
+		})
+		mediatr.RegisterHandler(mediator, func(context.Context, commands.JoinRoom) (commands.JoinRoomResult, error) {
+			return commands.JoinRoomResult{ImportSummary: invited.ImportSummary}, nil
+		})
+
+		// act
+		send(mediator, "POST "+roomPath+"/invites", userToken, test.invite)
+		joined := send(mediator, "POST /api/join", "", `{"code":"ABCD-EFGH"}`)
+
+		// assert
+		assert.Equal(t, "api", invited.Name)
+		assert.Equal(t, test.want, strings.Contains(joined.Body.String(), `"importSummary":true`), test.invite)
+	}
+}
+
 func TestOnlyARequestWithTheOwnersLoginCountsAsUse(t *testing.T) {
 	t.Parallel()
 

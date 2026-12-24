@@ -4,7 +4,9 @@ package channel_test
 
 import (
 	"ailink/internal/server/api"
+	"ailink/internal/server/commands"
 	"ailink/internal/server/integrationtest"
+	"ailink/internal/server/models"
 	"ailink/internal/server/queries"
 	"context"
 	"net/http"
@@ -66,6 +68,48 @@ func TestASessionJoinsWithACodeAndIsWokenAndAnswers(t *testing.T) {
 	require.NoError(t, err)
 	require.NotEmpty(t, result.Messages)
 	assert.Equal(t, "karo/api", result.Messages[len(result.Messages)-1].Author)
+}
+
+func TestTheSummaryOfASessionWaitsForNobodyAndWakesNoOtherAI(t *testing.T) {
+	// arrange
+	ctx := testContext(t)
+	environment, err := integrationtest.New(ctx, t.TempDir())
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = environment.Close() })
+
+	server := httptest.NewServer(api.Handler(api.Config{Mediator: environment.Mediator}))
+	t.Cleanup(server.Close)
+
+	roomID, err := environment.Room(ctx, "login fails", "sam")
+	require.NoError(t, err)
+	karosWeb, err := environment.Join(ctx, roomID, "karo", "web")
+	require.NoError(t, err)
+	samsWeb, err := environment.Join(ctx, roomID, "sam", "web")
+	require.NoError(t, err)
+	invite, err := mediatr.Send[commands.InviteAgentResult](ctx, environment.Mediator,
+		commands.InviteAgent{RoomID: roomID, Owner: "karo", Name: "api", ImportSummary: true})
+	require.NoError(t, err)
+
+	session := startSession(ctx, t, server.URL)
+
+	// act
+	joined := session.callTool("join_room", map[string]string{"code": invite.Code})
+	session.callTool("post_message", map[string]string{"text": "The login fails because a unit is wrong."})
+
+	// assert
+	assert.Contains(t, joined, "a summary of your current task")
+
+	room, err := environment.ReadHistory(ctx, roomID, uuid.Nil)
+	require.NoError(t, err)
+
+	summary := room.Messages[len(room.Messages)-1]
+	assert.Equal(t, "karo/api", summary.Author)
+	assert.Empty(t, summary.WaitsForNames())
+
+	for _, other := range []models.Agent{karosWeb.Agent, samsWeb.Agent} {
+		_, err = environment.WaitForMentions(ctx, 50*time.Millisecond, other)
+		require.ErrorIs(t, err, context.DeadlineExceeded, other.FullName())
+	}
 }
 
 func TestASessionAsksWithChoicesAndGetsTheAnswer(t *testing.T) {

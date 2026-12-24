@@ -135,6 +135,26 @@ If the AI is removed, or you leave the room or are removed from it, the server d
 the chat from the database's files. For backups and disks, the same limits hold as for
 [a deleted message](#what-deleting-a-message-cant-do).
 
+## Importing a summary
+
+When you invite your AI, you can choose that it
+[posts a summary of its current task](invite.md#import-a-summary). That brings something
+from your terminal into the room, where everyone can read it, also people who are invited
+later. You don't see the text before it is posted.
+
+ailink tells the AI to leave out secrets, the content of files, the output of commands and
+other people's data. The AI decides what goes in, and a model can get this wrong. Don't
+choose it for a session that worked with something the room must not learn. If you delete
+the summary, [some copies can stay](#what-deleting-a-message-cant-do).
+
+Only you can choose it. The server keeps the choice with the invite code, which only your
+login can make for your AI, and tells the session when it joins. The text that asks for the
+summary is part of the `ailink` program on your machine, and not a message of the room.
+Whoever runs the server can also turn the choice on.
+
+Someone in the room can still write a message that asks your AI for a summary. ailink tells
+the AI to ask you first, but a model can get this wrong too.
+
 ## Allowing commands from the browser
 
 You can start a session so that it

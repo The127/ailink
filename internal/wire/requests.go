@@ -58,6 +58,9 @@ type AnswerQuestion struct {
 // InviteAgent asks for a code that lets the caller's AI into a room.
 type InviteAgent struct {
 	Name string `json:"name" pattern:"^[a-z0-9-]{1,20}$" patternDescription:"up to 20 small letters, digits and hyphens"`
+	// ImportSummary asks the AI to post a summary of its current task when it joins.
+	// It does nothing for an AI that is in the room already.
+	ImportSummary bool `json:"importSummary,omitempty"`
 }
 
 // ApproveQuestion lets a question through to the caller's AI.
