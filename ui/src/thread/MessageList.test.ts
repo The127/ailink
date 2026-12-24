@@ -233,7 +233,7 @@ describe('when the message box takes room from the thread', () => {
 
   // The test browser has no layout, so the sizes are made up: 1000 pixels to read.
   // The thread is 400 pixels high at first, and 200 after the box has grown.
-  function boxGrowsAt(scrollTop: number) {
+  function boxGrowsAt(scrollTop: number, movedTo = scrollTop) {
     let resized = () => {}
     vi.stubGlobal(
       'ResizeObserver',
@@ -248,14 +248,25 @@ describe('when the message box takes room from the thread', () => {
     const log = thread([]).list.get('[role="log"]').element
     Object.defineProperties(log, { scrollHeight: { value: 1000 }, clientHeight: { value: 400, writable: true } })
     resized()
-    log.scrollTop = scrollTop
+    const scrollTo = (top: number) => {
+      log.scrollTop = top
+      log.dispatchEvent(new Event('scroll'))
+    }
+    scrollTo(scrollTop)
     Object.assign(log, { clientHeight: 200 })
+    if (movedTo !== scrollTop) scrollTo(movedTo)
     resized()
     return log
   }
 
   it('keeps the end in view', () => {
     expect(boxGrowsAt(600).scrollTop).toBe(1000)
+  })
+
+  // The box is small for a moment while its text is replaced. If everything fits
+  // then, the browser moves the thread to its start.
+  it('keeps the end in view when the browser moved the thread meanwhile', () => {
+    expect(boxGrowsAt(600, 0).scrollTop).toBe(1000)
   })
 
   it('stays where the reader has scrolled up to', () => {
