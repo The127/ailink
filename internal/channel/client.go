@@ -14,9 +14,16 @@ import (
 	"strings"
 
 	"github.com/gofrs/uuid/v5"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-var errRemoved = errors.New("the server doesn't know this session anymore")
+// mostImageBytes is more than the server lets anyone upload.
+const mostImageBytes = 10 << 20
+
+var (
+	errRemoved = errors.New("the server doesn't know this session anymore")
+	errNoImage = errors.New("the server's answer is no image")
+)
 
 // CheckServerURL refuses a server that would get the token unencrypted.
 func CheckServerURL(baseURL string) error {
@@ -77,14 +84,50 @@ func (client roomClient) earlierMessages(ctx context.Context, before uuid.UUID) 
 	return earlier, client.call(ctx, "/api/agent/history?before="+before.String(), nil, &earlier)
 }
 
-// call sends a POST if there is a body, and a GET otherwise.
+func (client roomClient) image(ctx context.Context, imageID uuid.UUID) (*mcp.ImageContent, error) {
+	response, err := client.send(ctx, "/api/agent/images/"+imageID.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	defer func() { _ = response.Body.Close() }()
+
+	content, err := io.ReadAll(io.LimitReader(response.Body, mostImageBytes+1))
+	if err != nil {
+		return nil, err
+	}
+
+	// A proxy in front of the server can answer with a page of its own.
+	contentType := response.Header.Get("Content-Type")
+	if !strings.HasPrefix(contentType, "image/") || len(content) > mostImageBytes {
+		return nil, errNoImage
+	}
+
+	return &mcp.ImageContent{Data: content, MIMEType: contentType}, nil
+}
+
+// call sends a request like send, and reads the answer from JSON.
 func (client roomClient) call(ctx context.Context, path string, body, into any) error {
+	response, err := client.send(ctx, path, body)
+	if err != nil {
+		return err
+	}
+
+	// A failed close of a body that was read loses nothing.
+	defer func() { _ = response.Body.Close() }()
+
+	return json.NewDecoder(response.Body).Decode(into)
+}
+
+// send sends a POST if there is a body, and a GET otherwise. The caller closes the
+// body of the answer.
+func (client roomClient) send(ctx context.Context, path string, body any) (*http.Response, error) {
 	method, payload := http.MethodGet, io.Reader(nil)
 
 	if body != nil {
 		encoded, err := json.Marshal(body)
 		if err != nil {
-			return err
+			return nil, err
 		}
 
 		method, payload = http.MethodPost, bytes.NewReader(encoded)
@@ -92,7 +135,7 @@ func (client roomClient) call(ctx context.Context, path string, body, into any) 
 
 	request, err := http.NewRequestWithContext(ctx, method, client.baseURL+path, payload)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	request.Header.Set(wire.VersionHeader, client.version)
@@ -103,12 +146,19 @@ func (client roomClient) call(ctx context.Context, path string, body, into any) 
 
 	response, err := withoutRedirects.Do(request)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
-	// A failed close of a body that was read loses nothing.
+	if response.StatusCode == http.StatusOK {
+		return response, nil
+	}
+
 	defer func() { _ = response.Body.Close() }()
 
+	return nil, refusalIn(response)
+}
+
+func refusalIn(response *http.Response) error {
 	if response.StatusCode == http.StatusUnauthorized {
 		if response.Header.Get(wire.RefusalHeader) == wire.OwnerAway {
 			return errOwnerAway
@@ -117,11 +167,7 @@ func (client roomClient) call(ctx context.Context, path string, body, into any) 
 		return errRemoved
 	}
 
-	if response.StatusCode != http.StatusOK {
-		return fmt.Errorf("ailink: %s: %s", response.Status, reasonIn(response.Body))
-	}
-
-	return json.NewDecoder(response.Body).Decode(into)
+	return fmt.Errorf("ailink: %s: %s", response.Status, reasonIn(response.Body))
 }
 
 // reasonIn is why the server refused a request. A proxy in front of it, or a
