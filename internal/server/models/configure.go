@@ -131,6 +131,13 @@ func (inviteConfiguration) Configure(builder *linq.EntityBuilder[Invite]) {
 	builder.Property(func(invite Invite) any { return invite.Version }).IsVersion()
 }
 
+type permissionRequestConfiguration struct{}
+
+func (permissionRequestConfiguration) Configure(builder *linq.EntityBuilder[PermissionRequest]) {
+	// Of two verdicts at once, the second must see the first.
+	builder.Property(func(request PermissionRequest) any { return request.Version }).IsVersion()
+}
+
 // ConfigureModel tells golinq what the database holds.
 func ConfigureModel(db *linq.DB) error {
 	if err := db.Apply(roomConfiguration{}); err != nil {
@@ -182,6 +189,10 @@ func ConfigureModel(db *linq.DB) error {
 	}
 
 	if err := db.Apply(ownerConfiguration{}); err != nil {
+		return err
+	}
+
+	if err := db.Apply(permissionRequestConfiguration{}); err != nil {
 		return err
 	}
 

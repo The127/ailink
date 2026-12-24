@@ -27,6 +27,19 @@ var (
 	errNotFound = errors.New("404 Not Found")
 )
 
+// refusedError is an answer of the server with an error status.
+type refusedError struct {
+	status  int
+	message string
+}
+
+func (refused refusedError) Error() string { return refused.message }
+
+// Is makes a 404 an errNotFound.
+func (refused refusedError) Is(target error) bool {
+	return target == errNotFound && refused.status == http.StatusNotFound
+}
+
 // CheckServerURL refuses a server that would get the token unencrypted.
 func CheckServerURL(baseURL string) error {
 	parsed, err := url.Parse(baseURL)
@@ -124,6 +137,19 @@ func (client roomClient) image(ctx context.Context, imageID uuid.UUID) (*mcp.Ima
 	return &mcp.ImageContent{Data: content, MIMEType: contentType}, nil
 }
 
+func (client roomClient) askPermission(ctx context.Context, request wire.AskPermission) (wire.AskedPermission, error) {
+	var asked wire.AskedPermission
+
+	return asked, client.call(ctx, "/api/agent/permission-requests", request, &asked)
+}
+
+// permissionVerdict is empty when the server's wait ran out.
+func (client roomClient) permissionVerdict(ctx context.Context, requestID uuid.UUID) (wire.PermissionVerdict, error) {
+	var verdict wire.PermissionVerdict
+
+	return verdict, client.call(ctx, "/api/agent/permission-requests/"+requestID.String()+"/verdict", nil, &verdict)
+}
+
 // call sends a request like send, and reads the answer from JSON.
 func (client roomClient) call(ctx context.Context, path string, body, into any) error {
 	response, err := client.send(ctx, path, body)
@@ -185,11 +211,7 @@ func refusalIn(response *http.Response) error {
 		return errRemoved
 	}
 
-	if response.StatusCode == http.StatusNotFound {
-		return fmt.Errorf("ailink: %w: %s", errNotFound, reasonIn(response.Body))
-	}
-
-	return fmt.Errorf("ailink: %s: %s", response.Status, reasonIn(response.Body))
+	return refusedError{status: response.StatusCode, message: fmt.Sprintf("ailink: %s: %s", response.Status, reasonIn(response.Body))}
 }
 
 // reasonIn is why the server refused a request. A proxy in front of it, or a

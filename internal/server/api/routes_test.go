@@ -27,6 +27,7 @@ const (
 	roomPath    = "/api/rooms/01a3f2c0-0000-7000-8000-000000000001"
 	messagePath = roomPath + "/messages/01a3f2c0-0000-7000-8000-000000000002"
 	imagePath   = messagePath + "/images/01a3f2c0-0000-7000-8000-000000000004"
+	requestPath = "/api/permission-requests/01a3f2c0-0000-7000-8000-000000000004"
 	agentPath   = roomPath + "/agents/01a3f2c0-0000-7000-8000-000000000003"
 	memberPath  = roomPath + "/members/01a3f2c0-0000-7000-8000-000000000004"
 
@@ -58,6 +59,8 @@ var (
 		"POST " + messagePath + "/ignored",
 		"POST " + messagePath + "/read",
 		"GET /api/questions",
+		"GET /api/permission-requests",
+		"POST " + requestPath + "/verdict",
 		"GET /api/mentions",
 		"POST " + roomPath + "/invites",
 		"GET " + roomPath + "/agents",
@@ -84,6 +87,8 @@ var (
 		"POST /api/agent/private-messages",
 		"GET /api/agent/settings",
 		"GET " + agentImagePath,
+		"POST /api/agent/permission-requests",
+		"GET /api/agent/permission-requests/01a3f2c0-0000-7000-8000-000000000004/verdict",
 	}
 )
 
@@ -237,6 +242,12 @@ func TestAMistakeInARequestSaysWhereItIs(t *testing.T) {
 		{"PUT " + roomPath + "/settings/own-agents-talk", userToken, `{}`, 422, "body"},
 		{"DELETE " + badRoom + "/settings/own-agents-talk", userToken, ``, 422, "path.room"},
 		{"GET /api/mentions?after=1", userToken, ``, 422, "query.after"},
+		{"POST /api/permission-requests/x/verdict", userToken, `{"verdict":"allow"}`, 422, "path.request"},
+		{"POST " + requestPath + "/verdict", userToken, `{}`, 422, "body"},
+		{"POST " + requestPath + "/verdict", userToken, `{"verdict":"always"}`, 422, "body.verdict"},
+		{"POST /api/agent/permission-requests", agentToken, `{"tool":"Bash","description":"","arguments":"ls"}`, 422, "body"},
+		{"POST /api/agent/permission-requests", agentToken, `{"tool":"","description":"","arguments":"ls","argumentsComplete":true}`, 422, "body.tool"},
+		{"GET /api/agent/permission-requests/x/verdict", agentToken, ``, 422, "path.request"},
 		{"POST /api/join", "", `hello`, 400, "body"},
 		{"GET /api/agent/messages?after=1", agentToken, ``, 422, "query.after"},
 		{"GET /api/agent/history", agentToken, ``, 422, "query.before"},
@@ -291,6 +302,8 @@ func TestAnAnswerIsJSONThatNobodyKeeps(t *testing.T) {
 		{"GET " + roomPath + "/settings", userToken, mediatorAnswering[queries.ReadRoomSettings](queries.ReadRoomSettingsResult{OwnAgentsTalk: new(bool)}, nil), `{"ownAgentsTalk":false}`},
 		{"GET " + roomPath + "/history", userToken, mediatorAnswering[queries.ReadHistory](queries.ReadHistoryResult{}, nil), `{"messages":[],"hasOlder":false}`},
 		{"GET /api/mentions", userToken, mediatorAnswering[queries.ListMentions](queries.ListMentionsResult{Mentions: []models.Mention{{Author: "sam", RoomName: "login", Text: "@karo the password is hunter2"}}}, nil), `{"lastMessageId":"00000000-0000-0000-0000-000000000000","mentions":[{"roomId":"00000000-0000-0000-0000-000000000000","roomName":"login","messageId":"00000000-0000-0000-0000-000000000000","author":"sam"}]}`},
+		{"GET /api/permission-requests", userToken, mediatorAnswering[queries.ListPermissionRequests](queries.ListPermissionRequestsResult{}, nil), `[]`},
+		{"GET /api/permission-requests", userToken, mediatorAnswering[queries.ListPermissionRequests](queries.ListPermissionRequestsResult{Requests: []models.OwnedPermissionRequest{{AgentName: "api", Request: models.PermissionRequest{Tool: "Bash", Description: "List files", Arguments: "ls"}}}}, nil), `[{"id":"00000000-0000-0000-0000-000000000000","roomId":"00000000-0000-0000-0000-000000000000","agent":"api","tool":"Bash","description":"List files","arguments":"ls","argumentsComplete":false,"askedAt":"1970-01-01T00:00:00Z"}]`},
 		{"GET /api/agent/messages", agentToken, mediatorAnswering[queries.WaitMentions](queries.WaitMentionsResult{}, nil), `[]`},
 		{"GET /api/agent/history?before=" + uuid.Nil.String(), agentToken, mediatorAnswering[queries.ReadEarlier](queries.ReadEarlierResult{HasOlder: true}, nil), `{"messages":[],"hasOlder":true,"firstMessageId":"00000000-0000-0000-0000-000000000000"}`},
 	} {
@@ -356,6 +369,64 @@ func TestAnAIReadsBackWithItsOwnSessionAndMarksNothingAsRead(t *testing.T) {
 	// assert
 	assert.Equal(t, http.StatusOK, response.Code)
 	assert.Equal(t, queries.ReadEarlier{SessionID: agent.SessionID, Before: before}, asked)
+}
+
+func TestAVerdictIsThatOfWhoeverIsLoggedIn(t *testing.T) {
+	t.Parallel()
+
+	for verdict, allow := range map[string]bool{"allow": true, "deny": false} {
+		// arrange
+		var answered commands.AnswerPermissionRequest
+
+		mediator := mediatr.NewMediator()
+		mediatr.RegisterHandler(mediator, recordNothing)
+		mediatr.RegisterHandler(mediator, func(_ context.Context, sent commands.AnswerPermissionRequest) (commands.AnswerPermissionRequestResult, error) {
+			answered = sent
+
+			return commands.AnswerPermissionRequestResult{}, nil
+		})
+
+		// act
+		response := send(mediator, "POST "+requestPath+"/verdict", userToken, `{"verdict":"`+verdict+`","owner":"sam"}`)
+
+		// assert
+		assert.Equal(t, http.StatusNoContent, response.Code)
+		assert.Equal(t, commands.AnswerPermissionRequest{RequestID: uuid.Must(uuid.FromString("01a3f2c0-0000-7000-8000-000000000004")), Owner: "karo", Allow: allow}, answered)
+	}
+}
+
+func TestAnAIAsksForAVerdictWithItsOwnSession(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	agent := models.Agent{RoomID: uuid.Must(uuid.NewV4()), SessionID: uuid.Must(uuid.NewV4())}
+	requestID := uuid.Must(uuid.NewV4())
+
+	var (
+		kept   commands.KeepPermissionRequestOpen
+		waited queries.WaitPermissionVerdict
+	)
+
+	mediator := mediatr.NewMediator()
+	mediatr.RegisterHandler(mediator, func(context.Context, queries.FindAgent) (queries.FindAgentResult, error) {
+		return queries.FindAgentResult{Agent: agent}, nil
+	})
+	mediatr.RegisterHandler(mediator, func(_ context.Context, sent commands.KeepPermissionRequestOpen) (commands.KeepPermissionRequestOpenResult, error) {
+		kept = sent
+		return commands.KeepPermissionRequestOpenResult{}, nil
+	})
+	mediatr.RegisterHandler(mediator, func(_ context.Context, sent queries.WaitPermissionVerdict) (queries.WaitPermissionVerdictResult, error) {
+		waited = sent
+		return queries.WaitPermissionVerdictResult{Verdict: models.Deny}, nil
+	})
+
+	// act
+	response := send(mediator, "GET /api/agent/permission-requests/"+requestID.String()+"/verdict", agentToken, ``)
+
+	// assert
+	assert.Equal(t, `{"verdict":"deny"}`+"\n", response.Body.String())
+	assert.Equal(t, commands.KeepPermissionRequestOpen{SessionID: agent.SessionID, RequestID: requestID}, kept)
+	assert.Equal(t, queries.WaitPermissionVerdict{SessionID: agent.SessionID, RoomID: agent.RoomID, RequestID: requestID}, waited)
 }
 
 // A program can be newer than the server and send more than it knows.

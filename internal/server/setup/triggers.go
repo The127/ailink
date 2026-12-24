@@ -20,7 +20,8 @@ func wakeReadersOnSave(db *linq.DB, readers *hub.Hub) {
 		readers.Announce(event.Entity.AgentID)
 	})
 	// An AI that is removed or gets a new session has to wake the session that waits.
-	// A post raises the AI's version too, but that wakes the room anyway.
+	// A post raises the AI's version too, but that wakes the room anyway. So does the
+	// answer to a permission request, for which the AI's session waits.
 	db.Triggers[models.Agent]().AfterCommit(func(_ context.Context, event *linq.Event[models.Agent]) {
 		readers.Announce(event.Entity.RoomID)
 		readers.Announce(event.Entity.ID)

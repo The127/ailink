@@ -112,8 +112,9 @@ func (fixture privateChatFixture) send(t *testing.T, caller outsider, operation 
 	t.Helper()
 
 	path := strings.NewReplacer("{room}", fixture.roomID.String(), "{agent}", agentID.String(), "{message}", messageID.String(),
-		"{image}", messageID.String(), "{member}", messageID.String()).Replace(operation.Path)
-	body := `{"text":"hi","name":"new","agent":"api","choice":"a","otherPeople":"ask-first","hidden":true,"allowed":true,"username":"sam"}`
+		"{image}", messageID.String(), "{member}", messageID.String(), "{request}", messageID.String()).Replace(operation.Path)
+	body := `{"text":"hi","name":"new","agent":"api","choice":"a","otherPeople":"ask-first","hidden":true,"allowed":true,"username":"sam",` +
+		`"tool":"Bash","description":"","arguments":"ls","argumentsComplete":true,"verdict":"allow"}`
 
 	request := httptest.NewRequestWithContext(t.Context(), operation.Method, path+query, strings.NewReader(body))
 	request.Header.Set("Authorization", "Bearer "+caller.token)

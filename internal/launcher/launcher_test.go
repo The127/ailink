@@ -241,3 +241,22 @@ func TestThePluginAndItsLaunchersAgreeOnTheVersion(t *testing.T) {
 	// assert
 	assert.Equal(t, version(t), manifest.Version)
 }
+
+func TestPermissionsAreInTheBrowserOnlyIfTheSessionWasStartedWithThem(t *testing.T) {
+	const capability = "claude/channel/permission"
+
+	base, _ := release(t, built(t), built(t))
+	data := t.TempDir()
+
+	for value, want := range map[string]bool{"": false, "0": false, "true": false, "1": true} {
+		// arrange
+		t.Setenv("AILINK_PERMISSIONS_IN_BROWSER", value)
+
+		// act
+		answer, problems := launch(t, base, data, noCosign)
+
+		// assert
+		require.Contains(t, answer, "claude/channel", "stderr %s", problems)
+		assert.Equal(t, want, strings.Contains(answer, capability), "with %q", value)
+	}
+}

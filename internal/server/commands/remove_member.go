@@ -37,14 +37,15 @@ func NewRemoveMemberHandler(db *linq.DB, clock clock.Service, idGenerator uuid.G
 	return &RemoveMemberHandler{db: db, clock: clock, idGenerator: idGenerator, eraseDeleted: eraseDeleted}
 }
 
-// Handle removes the member with their AIs, the private chats of those and invite
-// codes, and records who left, in one save. If an AI joins, or a code is made or a
+// Handle removes the member with their AIs, the private chats and permission
+// requests of those and invite codes, and records who left, in one save. If an AI joins, or a code is made or a
 // private message written between reading and saving, the database refuses to remove
 // the member without it, and this starts over. The AI used up a code to join, so
 // that ends.
 //
 // It erases what was deleted whenever an AI went too. If it did that only for an AI
-// with a private chat, a failure would tell whoever removes the member of the chat.
+// with a private chat or a permission request, a failure would tell whoever removes
+// the member of it.
 func (handler *RemoveMemberHandler) Handle(ctx context.Context, command RemoveMember) (RemoveMemberResult, error) {
 	var hadAgents bool
 

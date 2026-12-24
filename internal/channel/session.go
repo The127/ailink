@@ -31,6 +31,8 @@ type session struct {
 type joinedRoom struct {
 	client roomClient
 	joined wire.Joined
+	// listening is done when the session leaves the room.
+	listening context.Context
 	// stopListening ends the wait for mentions, because the session joins another room.
 	stopListening context.CancelFunc
 }
@@ -41,6 +43,7 @@ func (roomSession *session) enterRoom(joined wire.Joined) {
 	room := &joinedRoom{
 		client:        roomClient{version: roomSession.version, baseURL: roomSession.baseURL, token: joined.Token},
 		joined:        joined,
+		listening:     listening,
 		stopListening: stopListening,
 	}
 

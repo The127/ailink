@@ -20,7 +20,7 @@ func toStatusError(ctx context.Context, err error) error {
 	case errors.As(err, &known):
 		return known
 	case errors.Is(err, models.ErrNoRoom), errors.Is(err, models.ErrNoMember), errors.Is(err, models.ErrNoMessage), errors.Is(err, models.ErrNoAgent), errors.Is(err, models.ErrNoQuestion),
-		errors.Is(err, models.ErrNoChoices), errors.Is(err, models.ErrNoImage):
+		errors.Is(err, models.ErrNoChoices), errors.Is(err, models.ErrNoImage), errors.Is(err, models.ErrNoPermissionRequest):
 		return huma.Error404NotFound(err.Error())
 	case errors.Is(err, models.ErrOwnerAway):
 		// The programs of AIs stop asking after a 401, also the old ones, which don't
@@ -31,7 +31,7 @@ func toStatusError(ctx context.Context, err error) error {
 	case errors.Is(err, models.ErrBadCode), errors.Is(err, models.ErrNotYourMessage), errors.Is(err, models.ErrNothingWritten),
 		errors.Is(err, models.ErrNotYourAI), errors.Is(err, models.ErrNotYourRoom), errors.Is(err, models.ErrOpenerStays):
 		return huma.Error403Forbidden(err.Error())
-	case errors.Is(err, models.ErrBadChoices), errors.Is(err, models.ErrNotOffered), errors.Is(err, models.ErrBadImage):
+	case errors.Is(err, models.ErrBadChoices), errors.Is(err, models.ErrNotOffered), errors.Is(err, models.ErrBadImage), errors.Is(err, models.ErrNotAllShown):
 		return huma.Error422UnprocessableEntity(err.Error())
 	case errors.Is(err, models.ErrNotErased):
 		log.Print(err)

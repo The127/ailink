@@ -13,10 +13,21 @@ import (
 // channel messages over a connection that uses it.
 var protocolVersions = []string{"2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"}
 
-// Serve runs the MCP server for the ailink server at baseURL until the session ends.
-// version is the one of this program.
-// The session passes a warning on to its user, unless it is empty.
-func Serve(ctx context.Context, transport mcp.Transport, version, baseURL, warning string) error {
+// Config is what Serve needs.
+type Config struct {
+	// Version is the one of this program.
+	Version string
+	// BaseURL is the address of the ailink server.
+	BaseURL string
+	// Warning is passed on to the session's user, unless it is empty.
+	Warning string
+	// PermissionsInBrowser lets the owner allow and deny the session's tool calls in
+	// the browser too. Only the session's user can turn it on, on their machine.
+	PermissionsInBrowser bool
+}
+
+// Serve runs the MCP server until the session ends.
+func Serve(ctx context.Context, transport mcp.Transport, config Config) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
@@ -25,20 +36,28 @@ func Serve(ctx context.Context, transport mcp.Transport, version, baseURL, warni
 		return err
 	}
 
+	warning := config.Warning
 	if warning != "" {
 		warning = warningForUser(warning)
 	}
 
-	roomSession := &session{ctx: ctx, version: version, baseURL: strings.TrimSuffix(baseURL, "/"), connection: connection, warning: warning}
+	roomSession := &session{ctx: ctx, version: config.Version, baseURL: strings.TrimSuffix(config.BaseURL, "/"), connection: connection, warning: warning}
+	capabilities := map[string]any{"claude/channel": map[string]any{}}
 
-	return newServer(roomSession).Run(ctx, openTransport{connection})
+	// Without this, the SDK drops every permission request, whatever Claude Code sends.
+	if config.PermissionsInBrowser {
+		capabilities["claude/channel/permission"] = map[string]any{}
+		connection = newRelayingConnection(connection, roomSession)
+	}
+
+	return newServer(roomSession, capabilities).Run(ctx, openTransport{connection})
 }
 
-func newServer(roomSession *session) *mcp.Server {
+func newServer(roomSession *session, capabilities map[string]any) *mcp.Server {
 	server := mcp.NewServer(&mcp.Implementation{Name: "ailink", Version: roomSession.version}, &mcp.ServerOptions{
 		Instructions:              instructions + roomSession.warning,
 		SupportedProtocolVersions: protocolVersions,
-		Capabilities:              &mcp.ServerCapabilities{Experimental: map[string]any{"claude/channel": map[string]any{}}},
+		Capabilities:              &mcp.ServerCapabilities{Experimental: capabilities},
 	})
 
 	mcp.AddTool(server, joinRoomTool, roomSession.joinRoom)

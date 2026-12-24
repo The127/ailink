@@ -89,6 +89,8 @@ func (apiServer server) addRoutes(router chi.Router) huma.API {
 	handleSilently(users, "ignoreQuestion", "POST /api/rooms/{room}/messages/{message}/ignored", apiServer.ignoreQuestion)
 	handleSilently(users, "markRoomRead", "POST /api/rooms/{room}/messages/{message}/read", apiServer.markRoomRead)
 	handle(users, "listOpenQuestions", "GET /api/questions", apiServer.listOpenQuestions)
+	handle(users, "listPermissionRequests", "GET /api/permission-requests", apiServer.listPermissionRequests)
+	handleSilently(users, "answerPermissionRequest", "POST /api/permission-requests/{request}/verdict", apiServer.answerPermissionRequest)
 	handle(users, "listMentions", "GET /api/mentions", apiServer.listMentions)
 	handle(users, "inviteAgent", "POST /api/rooms/{room}/invites", apiServer.inviteAgent)
 	handle(users, "listAgents", "GET /api/rooms/{room}/agents", apiServer.listAgents)
@@ -116,6 +118,8 @@ func (apiServer server) addRoutes(router chi.Router) huma.API {
 	handleImage(agents, "readImageAsAgent", "GET /api/agent/images/{image}", apiServer.readImageAsAgent)
 	handle(agents, "readPrivateMessagesAsAgent", "GET /api/agent/private-messages", apiServer.readPrivateMessagesAsAgent)
 	handle(agents, "postPrivateAsAgent", "POST /api/agent/private-messages", apiServer.postPrivateAsAgent)
+	handle(agents, "askPermission", "POST /api/agent/permission-requests", apiServer.askPermission)
+	handle(agents, "waitPermissionVerdict", "GET /api/agent/permission-requests/{request}/verdict", apiServer.waitPermissionVerdict)
 	handle(agents, "getOwnerSettings", "GET /api/agent/settings", apiServer.getOwnerSettings)
 
 	ignoreUnknownFields(anyone)

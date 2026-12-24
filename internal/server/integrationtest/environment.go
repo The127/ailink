@@ -535,3 +535,54 @@ func (environment *Environment) WaitForMentions(ctx context.Context, limit time.
 
 	return mediatr.Send[queries.WaitMentionsResult](waiting, environment.Mediator, queries.WaitMentions{SessionID: agent.SessionID, RoomID: agent.RoomID})
 }
+
+// AskPermission asks the AI's owner whether the session that the AI has in agent
+// may run something, and returns the ID of the request.
+func (environment *Environment) AskPermission(ctx context.Context, agent models.Agent, arguments string, complete bool) (uuid.UUID, error) {
+	result, err := mediatr.Send[commands.AskPermissionResult](ctx, environment.Mediator, commands.AskPermission{
+		SessionID: agent.SessionID, Tool: "Bash", Description: "Run it", Arguments: arguments, ArgumentsComplete: complete,
+	})
+
+	return result.RequestID, err
+}
+
+// KeepPermissionRequestOpen notes that the session that the AI has in agent still
+// waits for the verdict.
+func (environment *Environment) KeepPermissionRequestOpen(ctx context.Context, agent models.Agent, requestID uuid.UUID) error {
+	_, err := mediatr.Send[commands.KeepPermissionRequestOpenResult](ctx, environment.Mediator,
+		commands.KeepPermissionRequestOpen{SessionID: agent.SessionID, RequestID: requestID})
+
+	return err
+}
+
+// PermissionRequests returns what the person's AIs want to do.
+func (environment *Environment) PermissionRequests(ctx context.Context, owner string) ([]models.OwnedPermissionRequest, error) {
+	result, err := mediatr.Send[queries.ListPermissionRequestsResult](ctx, environment.Mediator, queries.ListPermissionRequests{Owner: owner})
+	return result.Requests, err
+}
+
+// AnswerPermission allows or denies the request on behalf of the person owner.
+func (environment *Environment) AnswerPermission(ctx context.Context, requestID uuid.UUID, owner string, allow bool) error {
+	_, err := mediatr.Send[commands.AnswerPermissionRequestResult](ctx, environment.Mediator,
+		commands.AnswerPermissionRequest{RequestID: requestID, Owner: owner, Allow: allow})
+
+	return err
+}
+
+// WaitForVerdict waits for at most limit until the owner answers the request. The
+// session that the AI has in agent waits.
+func (environment *Environment) WaitForVerdict(ctx context.Context, limit time.Duration, agent models.Agent, requestID uuid.UUID) (string, error) {
+	waiting, cancel := context.WithTimeout(ctx, limit)
+	defer cancel()
+
+	result, err := mediatr.Send[queries.WaitPermissionVerdictResult](waiting, environment.Mediator,
+		queries.WaitPermissionVerdict{SessionID: agent.SessionID, RoomID: agent.RoomID, RequestID: requestID})
+
+	return result.Verdict, err
+}
+
+// EraseClosedPermissionRequests erases what nobody can answer anymore.
+func (environment *Environment) EraseClosedPermissionRequests(ctx context.Context) error {
+	_, err := mediatr.Send[commands.EraseClosedPermissionRequestsResult](ctx, environment.Mediator, commands.EraseClosedPermissionRequests{})
+	return err
+}
