@@ -1,5 +1,5 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Message } from '../api'
 import { withApi } from '../api/withApi'
 import { restoreDrafts } from './drafts'
@@ -28,7 +28,7 @@ describe('MessageComposer', () => {
     await composer.get('textarea').trigger('keydown', { key: 'Enter' })
     await flushPromises()
 
-    expect(post).toHaveBeenCalledWith('r1', 'hello', undefined)
+    expect(post).toHaveBeenCalledWith('r1', 'hello', undefined, [])
     expect(composer.get('textarea').element.value).toBe('')
   })
 
@@ -129,6 +129,80 @@ describe('MessageComposer', () => {
     expect(post).toHaveBeenCalledOnce()
   })
 
+  describe('with images', () => {
+    const picture = (content = 'pixels', type = 'image/png') => new File([content], 'x.png', { type })
+    const paste = (composer: ReturnType<typeof composerWith>, files: File[], text = '') =>
+      composer.get('textarea').trigger('paste', { clipboardData: { files, getData: () => text } })
+    const listed = (composer: ReturnType<typeof composerWith>) => composer.findAll('li img')
+
+    beforeEach(() => {
+      vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:draft')
+      vi.spyOn(URL, 'revokeObjectURL').mockReturnValue()
+    })
+    afterEach(() => vi.restoreAllMocks())
+
+    it('sends a pasted one with its description, and drops it then', async () => {
+      const post = vi.fn(() => Promise.resolve(sent))
+      const composer = composerWith(post)
+      await paste(composer, [picture()])
+      await composer.get('input[type="text"]').setValue('the dialog')
+      await composer.get('textarea').setValue('look')
+
+      await composer.get('form').trigger('submit')
+      await vi.waitFor(() => expect(listed(composer)).toHaveLength(0))
+
+      expect(post).toHaveBeenCalledWith('r1', 'look', undefined, [{ content: 'cGl4ZWxz', description: 'the dialog' }])
+    })
+
+    it('takes dropped ones, and lets you remove one', async () => {
+      const composer = composerWith(vi.fn())
+      await composer.get('form').trigger('drop', { dataTransfer: { types: ['Files'], files: [picture(), picture()] } })
+      expect(listed(composer)).toHaveLength(2)
+
+      await composer.get('button[aria-label="Remove image 1"]').trigger('click')
+
+      expect(listed(composer)).toHaveLength(1)
+    })
+
+    it('pastes the text when a program also gives a picture of it', async () => {
+      const composer = composerWith(vi.fn())
+
+      await paste(composer, [picture()], 'copied text')
+
+      expect(listed(composer)).toHaveLength(0)
+    })
+
+    it("says why it doesn't send images without a text", async () => {
+      const post = vi.fn()
+      const composer = composerWith(post)
+      await paste(composer, [picture()])
+
+      await composer.get('form').trigger('submit')
+
+      expect(post).not.toHaveBeenCalled()
+      expect(composer.get('[role="alert"]').text()).toBe('Write something to go with the images.')
+    })
+
+    it('keeps them when sending fails, and one added meanwhile', async () => {
+      let answer: (message: Message) => void = () => {}
+      const post = vi.fn(() => new Promise<Message>((resolve) => (answer = resolve))).mockRejectedValueOnce(new Error('too large'))
+      const composer = composerWith(post)
+      await paste(composer, [picture()])
+      await composer.get('textarea').setValue('look')
+      await composer.get('form').trigger('submit')
+      await vi.waitFor(() => expect(composer.get('[role="alert"]').text()).toContain('too large'))
+      expect(listed(composer)).toHaveLength(1)
+
+      await composer.get('form').trigger('submit')
+      await paste(composer, [picture()])
+      await vi.waitFor(() => expect(post).toHaveBeenCalledTimes(2))
+      answer(sent)
+      await flushPromises()
+
+      expect(listed(composer)).toHaveLength(1)
+    })
+  })
+
   describe('as a reply', () => {
     const say = (id: string, author: string, more: Partial<Message> = {}): Message => ({ id, author, text: `text of ${id}`, sentAt: '', ...more })
     const reply = async (composer: ReturnType<typeof composerWith>, message: Message) => {
@@ -151,7 +225,7 @@ describe('MessageComposer', () => {
       await composer.get('form').trigger('submit')
       await flushPromises()
 
-      expect(post).toHaveBeenCalledWith('r1', 'because', '7')
+      expect(post).toHaveBeenCalledWith('r1', 'because', '7', [])
       expect(composer.text()).not.toContain('Replying to')
     })
 
@@ -165,7 +239,7 @@ describe('MessageComposer', () => {
       expect(text(composer)).toBe('because')
       await composer.get('form').trigger('submit')
 
-      expect(post).toHaveBeenCalledWith('r1', 'because', undefined)
+      expect(post).toHaveBeenCalledWith('r1', 'because', undefined, [])
     })
 
     it('stays with the draft of its room', async () => {
@@ -212,7 +286,7 @@ describe('MessageComposer', () => {
       expect(composer.text()).toContain('Replying to sam This message was deleted.')
       await composer.get('form').trigger('submit')
 
-      expect(post).toHaveBeenCalledWith('r1', 'because', '7')
+      expect(post).toHaveBeenCalledWith('r1', 'because', '7', [])
     })
 
     it('keeps another reply that was started while the message was being sent', async () => {
@@ -253,7 +327,7 @@ describe('MessageComposer', () => {
       await composer.get('form').trigger('submit')
 
       expect(pressed).toEqual({ value: '1. milk\n2. ', caret: 11, leftToBrowser: false })
-      expect(post).toHaveBeenCalledWith('r1', '1. milk\n2.', undefined)
+      expect(post).toHaveBeenCalledWith('r1', '1. milk\n2.', undefined, [])
     })
 
     it('ends the list on Shift+Enter in an empty item', async () => {
@@ -269,7 +343,7 @@ describe('MessageComposer', () => {
 
       await pressIn(composerWith(post), '- milk', { key: 'Enter' })
 
-      expect(post).toHaveBeenCalledWith('r1', '- milk', undefined)
+      expect(post).toHaveBeenCalledWith('r1', '- milk', undefined, [])
     })
 
     it.each([

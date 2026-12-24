@@ -48,6 +48,12 @@ describe('questions that wait for approval', () => {
     expect(order).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   })
 
+  it('shows that the AI would get images too', async () => {
+    const { waiting } = await bar([{ ...question, images: [{ id: 'i1', description: 'the dialog' }] }])
+
+    expect(waiting.findAllComponents({ name: 'MessageImage' })).toHaveLength(1)
+  })
+
   it('lets the AI reply', async () => {
     const { approve, ignore, button } = await bar([question])
 

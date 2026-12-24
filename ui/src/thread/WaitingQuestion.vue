@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { agentFullName, type OpenQuestion } from '../api'
 import { AppButton } from '../design'
+import MessageImages from './MessageImages.vue'
 import MessageText from './MessageText.vue'
 import { useAnswerQuestion, type Answer } from './useQuestions'
 
@@ -29,6 +30,7 @@ function answer(answer: Answer) {
     <p class="who"><b>{{ question.from }}</b> asks <b>{{ agent }}</b>, which hasn't seen it yet.</p>
     <!-- The owner sees every character that their AI would get. -->
     <MessageText :text="question.text" :mentions="[agent]" :me="me" as-written />
+    <MessageImages v-if="question.images" :room-id="question.roomId" :message-id="question.messageId" :author="question.from" :images="question.images" />
     <!-- Below the text, so that a long one has to be scrolled through first. While it
          moves, the buttons are only marked as disabled, because they keep the focus then. -->
     <div class="answers">

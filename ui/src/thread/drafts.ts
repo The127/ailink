@@ -14,9 +14,18 @@ export interface DraftReply {
   author: string
 }
 
+// An image that you added and haven't sent. It isn't stored, because session
+// storage is too small for it.
+export interface DraftImage {
+  key: number
+  file: Blob
+  description: string
+}
+
 interface Draft {
   text: string
   reply?: DraftReply
+  images?: DraftImage[]
 }
 
 const drafts = reactive(new Map<string, Draft>())
@@ -54,9 +63,16 @@ export function useDraftReply(roomId: string) {
   })
 }
 
+export function useDraftImages(roomId: string) {
+  return computed({
+    get: () => drafts.get(roomId)?.images ?? [],
+    set: (images) => change(roomId, { images }),
+  })
+}
+
 function change(roomId: string, changed: Partial<Draft>) {
   const draft = { text: '', ...drafts.get(roomId), ...changed }
-  if (draft.text || draft.reply) drafts.set(roomId, draft)
+  if (draft.text || draft.reply || draft.images?.length) drafts.set(roomId, draft)
   else drafts.delete(roomId)
   storeDrafts()
 }
@@ -75,8 +91,9 @@ function readDraftsOf(username: string): Map<string, Draft> {
 // back. It can be full or turned off. Then a draft lives until the page is left.
 function storeDrafts() {
   try {
-    if (owner === undefined || drafts.size === 0) return sessionStorage.removeItem(stored)
-    const entries = [...drafts].map(([roomId, { text, reply }]): StoredDrafts['drafts'][number] => (reply ? [roomId, text, reply] : [roomId, text]))
+    const written = [...drafts].filter(([, { text, reply }]) => text || reply)
+    if (owner === undefined || written.length === 0) return sessionStorage.removeItem(stored)
+    const entries = written.map(([roomId, { text, reply }]): StoredDrafts['drafts'][number] => (reply ? [roomId, text, reply] : [roomId, text]))
     sessionStorage.setItem(stored, JSON.stringify({ username: owner, drafts: entries } satisfies StoredDrafts))
   } catch {
     // Writing and sending work without it.
