@@ -56,7 +56,9 @@ func (handler *TakeOverRoomHandler) Handle(ctx context.Context, command TakeOver
 			return err
 		}
 
-		return insertEvent(ctx, transaction, handler.idGenerator, command.RoomID, command.Person, models.TookOver, now.UTC())
+		_, err = insertEvent(ctx, transaction, handler.idGenerator, command.RoomID, command.Person, models.TookOver, now.UTC())
+
+		return err
 	})
 	if err != nil {
 		return TakeOverRoomResult{}, err

@@ -20,18 +20,18 @@ func newEvent(idGenerator uuid.Generator, roomID uuid.UUID, author, event string
 	return &models.Message{ID: id, RoomID: roomID, Author: author, SentAt: occurredAt, Event: &event}, nil
 }
 
-// insertEvent stores the event right away, for work in a transaction.
-func insertEvent(ctx context.Context, transaction *linq.DB, idGenerator uuid.Generator, roomID uuid.UUID, author, event string, occurredAt time.Time) error {
+// insertEvent stores the event right away, for work in a transaction, and returns it.
+func insertEvent(ctx context.Context, transaction *linq.DB, idGenerator uuid.Generator, roomID uuid.UUID, author, event string, occurredAt time.Time) (*models.Message, error) {
 	message, err := newEvent(idGenerator, roomID, author, event, occurredAt)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	if err := insert(ctx, transaction, message); err != nil {
-		return fmt.Errorf("storing the event: %w", err)
+		return nil, fmt.Errorf("storing the event: %w", err)
 	}
 
-	return nil
+	return message, nil
 }
 
 // addEvent makes the event part of the session's next save.

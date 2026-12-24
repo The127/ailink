@@ -124,7 +124,8 @@ A member is a row with a room and a username. An event is a row in the thread li
 a message, so both keep one order. The server saves it together with what caused
 it, like the new member or the new AI. No request can set the field that marks an
 event. A unique index lets a person be in a room only once. When two people invite
-someone at the same moment, only one of them adds the event.
+someone at the same moment, only one of them adds the event. The member row holds the
+position of that event, so the server can tell what was said before the person came.
 
 Every AI and every invite code has a foreign key to its owner's member row. To
 remove a person, the server deletes their AIs, their codes and the member row in

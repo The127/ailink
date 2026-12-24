@@ -36,7 +36,8 @@ func NewInvitePersonHandler(db *linq.DB, clock clock.Service, idGenerator uuid.G
 	return &InvitePersonHandler{db: db, clock: clock, idGenerator: idGenerator}
 }
 
-// Handle stores the member and that they joined, in one transaction. The database
+// Handle stores the member and that they joined, in one transaction, so nobody sees
+// a member without the position of their event. The database
 // ignores a second member of that name, so of two invites at once only one tells
 // the room, and both succeed.
 func (handler *InvitePersonHandler) Handle(ctx context.Context, command InvitePerson) (InvitePersonResult, error) {
@@ -60,11 +61,27 @@ func (handler *InvitePersonHandler) Handle(ctx context.Context, command InvitePe
 			return nil
 		}
 
-		return insertEvent(ctx, transaction, handler.idGenerator, command.RoomID, command.Person, models.Joined, handler.clock.Now().UTC())
+		joined, err := insertEvent(ctx, transaction, handler.idGenerator, command.RoomID, command.Person, models.Joined, handler.clock.Now().UTC())
+		if err != nil {
+			return err
+		}
+
+		return storeJoinedPosition(ctx, transaction, member.ID, joined.Position)
 	})
 	if err != nil {
 		return InvitePersonResult{}, err
 	}
 
 	return InvitePersonResult{Member: *member}, nil
+}
+
+func storeJoinedPosition(ctx context.Context, transaction *linq.DB, memberID uuid.UUID, joinedPosition int) error {
+	_, err := transaction.Source[models.RoomMember]().
+		Where(func(stored models.RoomMember) bool { return stored.ID == memberID }).
+		ExecuteUpdate(ctx, func(models.RoomMember) models.RoomMember { return models.RoomMember{JoinedPosition: joinedPosition} })
+	if err != nil {
+		return fmt.Errorf("storing when the member joined: %w", err)
+	}
+
+	return nil
 }

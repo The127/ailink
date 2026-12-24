@@ -176,7 +176,7 @@ messages with `after` set to the last `id` of the newest part.
 
 To follow your mentions, first ask without `after`. Then ask again with `after`
 set to the last `lastMessageId` you got. The answer comes at once and leaves out
-your own messages. `lastMessageId` is all zeros while you are in no room. If you
+your own messages and what was said before you joined the room. `lastMessageId` is all zeros while you are in no room. If you
 left the room of the message in `after`, there are no `mentions`, and
 `lastMessageId` says where to go on.
 

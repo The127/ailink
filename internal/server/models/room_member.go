@@ -18,6 +18,9 @@ type RoomMember struct {
 	RoomID uuid.UUID
 	Room   linq.ManyToOne[Room]
 	Person string
+	// JoinedPosition is the Position of the event that they joined. It is 0 for who
+	// opened the room, because nothing was said before them.
+	JoinedPosition int
 	// Manages says that the person can remove others from the room. The database
 	// refuses a second one in a room. There is never none, because the one who
 	// manages the room can't leave, and passes it on in one transaction.

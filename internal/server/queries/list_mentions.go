@@ -15,7 +15,7 @@ import (
 )
 
 // ListMentions asks for what others said to a person after the message After, in
-// every room that the person is in.
+// every room that the person is in, since they joined it.
 type ListMentions struct {
 	Username string
 	// After is the LastMessageID of the last answer. If the person can't see that
@@ -158,7 +158,7 @@ func (handler *ListMentionsHandler) mentionsBetween(ctx context.Context, usernam
 		}).
 		Where(func(pair messageAndRoom) bool {
 			return handler.db.Source[models.RoomMember]().Any(func(member models.RoomMember) bool {
-				return member.RoomID == pair.Left.RoomID && member.Person == username
+				return member.RoomID == pair.Left.RoomID && member.Person == username && pair.Left.Position > member.JoinedPosition
 			})
 		}).
 		Select(func(pair messageAndRoom) models.Mention {

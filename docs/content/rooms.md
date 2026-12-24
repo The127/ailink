@@ -291,7 +291,8 @@ shows who it was and in which room. It doesn't show what they wrote, because
 notifications also appear on a locked screen. Click the notification to open the
 room.
 
-You get no notification for your own messages or for the room you are looking at.
+You get no notification for your own messages, for the room you are looking at or for
+what was said before you joined the room.
 With several tabs open, you get one for each mention.
 
 This works while ailink is open in a tab, also in the background. A mention shows

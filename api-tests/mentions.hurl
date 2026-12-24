@@ -60,6 +60,25 @@ HTTP 200
 [Asserts]
 jsonpath "$.mentions[?(@.roomId=='{{room}}')]" not exists
 
+# karo mentions someone who isn't in the room yet
+POST {{url}}/api/rooms/{{room}}/messages
+Authorization: Bearer {{karo_token}}
+{"text": "@lea will come"}
+HTTP 200
+
+# karo invites her
+POST {{url}}/api/rooms/{{room}}/members
+Authorization: Bearer {{karo_token}}
+{"username": "lea"}
+HTTP 200
+
+# she gets nothing from before she came
+GET {{url}}/api/mentions?after={{start}}
+Authorization: Bearer {{lea_token}}
+HTTP 200
+[Asserts]
+jsonpath "$.mentions[?(@.roomId=='{{room}}')]" not exists
+
 # after a message that isn't there, it only tells where to go on
 GET {{url}}/api/mentions?after=01a3f2c0-0000-7000-8000-000000000999
 Authorization: Bearer {{karo_token}}
