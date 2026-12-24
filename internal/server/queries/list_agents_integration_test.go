@@ -77,12 +77,20 @@ var _ = Describe("listing the AIs of a room", func() {
 
 			return message
 		}
-		// get waits for what is new and then asks for what comes after it, like ailink mcp does.
-		get := func(reader commands.JoinRoomResult) {
+		// wake waits for a mention that is there.
+		wake := func(reader commands.JoinRoomResult) queries.WaitMentionsResult {
 			GinkgoHelper()
 
 			woken, err := environment.WaitForMentions(ctx, time.Second, reader.Agent)
 			Expect(err).NotTo(HaveOccurred())
+
+			return woken
+		}
+		// get waits for what is new and then asks for what comes after it, like ailink mcp does.
+		get := func(reader commands.JoinRoomResult) {
+			GinkgoHelper()
+
+			woken := wake(reader)
 			Expect(environment.MarkRead(ctx, reader.Agent, woken.Messages[len(woken.Messages)-1].ID)).To(Succeed())
 		}
 		answer := func(writer commands.JoinRoomResult) {
@@ -104,7 +112,7 @@ var _ = Describe("listing the AIs of a room", func() {
 		It("names a mention from when the session got it until the AI writes", func() {
 			mention := say("@karo/api why?")
 
-			Expect(listen(joined)).To(Succeed())
+			wake(joined)
 			Expect(got(joined)).To(BeEmpty(), "it hasn't asked for what comes after the mention")
 
 			get(joined)
@@ -118,10 +126,8 @@ var _ = Describe("listing the AIs of a room", func() {
 			question, err := environment.Ask(ctx, joined.Agent, "Which way?", "Retry", "Give up")
 			Expect(err).NotTo(HaveOccurred())
 			Expect(environment.Answer(ctx, question, "karo", "Retry")).To(Succeed())
-			Expect(listen(joined)).To(Succeed())
 
-			woken, err := environment.WaitForMentions(ctx, time.Second, joined.Agent)
-			Expect(err).NotTo(HaveOccurred())
+			woken := wake(joined)
 
 			get(joined)
 			Expect(woken.Messages).To(HaveExactElements(HaveField("Answers", HaveValue(Equal(question.ID)))))
@@ -259,7 +265,7 @@ var _ = Describe("listing the AIs of a room", func() {
 
 			replacement, err := environment.Join(ctx, roomID, "karo", "api")
 			Expect(err).NotTo(HaveOccurred())
-			Expect(listen(replacement)).To(Succeed())
+			wake(replacement)
 			Expect(got(joined)).To(BeEmpty())
 
 			get(replacement)
