@@ -39,7 +39,7 @@ const start = useTemplateRef('start')
 
 // Something new came while the reader was further up.
 const behind = ref(false)
-const isAtEnd = (element: HTMLElement, height = element.clientHeight) => element.scrollHeight - element.scrollTop - height < 80
+const isAtEnd = (element: HTMLElement) => element.scrollHeight - element.scrollTop - element.clientHeight < 80
 
 // Says up to where I have read. A thread in a tab that nobody sees isn't read.
 const isReading = () => document.visibilityState === 'visible' && log.value !== null && isAtEnd(log.value)
@@ -63,6 +63,7 @@ function toEnd() {
 function onScroll() {
   wantedFailed.value = false
   if (log.value && isAtEnd(log.value)) behind.value = false
+  if (log.value?.clientHeight === heightBefore) wasAtEnd = isAtEnd(log.value)
   reportRead()
   loadOlderNearStart()
 }
@@ -73,11 +74,15 @@ function loadOlderNearStart() {
   if (log.value && props.older === 'some' && log.value.scrollTop < log.value.clientHeight) emit('loadOlder')
 }
 
-// The thread gets lower when the message box grows, which would hide its end.
+// The thread gets lower when the message box grows, which would hide its end. The
+// browser can also move the thread then, and says so before the new height. Only a
+// move at the same height is the reader's.
 let heightBefore = 0
+let wasAtEnd = true
 const resized = new ResizeObserver(() => {
   if (!log.value) return
-  if (isAtEnd(log.value, heightBefore)) toEnd()
+  if (wasAtEnd) toEnd()
+  else wasAtEnd = isAtEnd(log.value)
   heightBefore = log.value.clientHeight
   reportRead()
 })
