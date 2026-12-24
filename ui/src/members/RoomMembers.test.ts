@@ -116,6 +116,7 @@ it('tells the page when you left', async () => {
   const removeMember = vi.fn(() => Promise.resolve(undefined as never))
   const { panel, click } = await people('sam', { removeMember }, '/?dialog=remove-person:2')
   expect(panel.get('dialog').text()).toContain('Leave this room?')
+  expect(panel.get('dialog').text()).toContain("you can't delete your messages in it then")
 
   await click('dialog button', 'Leave')
 
