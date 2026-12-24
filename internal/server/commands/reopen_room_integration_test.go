@@ -18,14 +18,14 @@ var _ = Describe("opening a closed room again", func() {
 	BeforeEach(func() {
 		var err error
 
-		roomID, err = environment.Room(ctx, "login")
+		roomID, err = environment.Room(ctx, "login", "sam")
 		Expect(err).NotTo(HaveOccurred())
 		_, err = environment.CloseRoom(ctx, roomID, "sam")
 		Expect(err).NotTo(HaveOccurred())
 	})
 
 	It("forgets who closed it", func() {
-		openRoom, err := environment.ReopenRoom(ctx, roomID)
+		openRoom, err := environment.ReopenRoom(ctx, roomID, "karo")
 
 		Expect(err).NotTo(HaveOccurred())
 		Expect(openRoom).To(beOpen())
@@ -33,26 +33,33 @@ var _ = Describe("opening a closed room again", func() {
 	})
 
 	It("changes nothing when it is open", func() {
-		_, err := environment.ReopenRoom(ctx, roomID)
+		_, err := environment.ReopenRoom(ctx, roomID, "karo")
 		Expect(err).NotTo(HaveOccurred())
 
 		before := storedRoom()
 
-		_, err = environment.ReopenRoom(ctx, roomID)
+		_, err = environment.ReopenRoom(ctx, roomID, "karo")
 
 		Expect(err).NotTo(HaveOccurred())
 		Expect(storedRoom()).To(Equal(before))
 	})
 
 	It("refuses a room that isn't there", func() {
-		_, err := environment.ReopenRoom(ctx, uuid.Must(uuid.NewV7()))
+		_, err := environment.ReopenRoom(ctx, uuid.Must(uuid.NewV7()), "karo")
 
 		Expect(err).To(MatchError(models.ErrNoRoom))
 	})
 
+	It("refuses someone who isn't in the room", func() {
+		_, err := environment.ReopenRoom(ctx, roomID, "lea")
+
+		Expect(err).To(MatchError(models.ErrNoRoom))
+		Expect(storedRoom()).To(beClosedBy("sam", integrationtest.Start))
+	})
+
 	It("works for everyone who does it at the same time", func() {
 		errs := integrationtest.AtOnce(10, func(int) error {
-			_, err := environment.ReopenRoom(ctx, roomID)
+			_, err := environment.ReopenRoom(ctx, roomID, "karo")
 			return err
 		})
 
@@ -62,13 +69,13 @@ var _ = Describe("opening a closed room again", func() {
 
 	It("opens it when someone else opens and closes it between reading and saving", func() {
 		environment.Meanwhile(func() {
-			_, err := environment.ReopenRoom(ctx, roomID)
+			_, err := environment.ReopenRoom(ctx, roomID, "karo")
 			Expect(err).NotTo(HaveOccurred())
 			_, err = environment.CloseRoom(ctx, roomID, "karo")
 			Expect(err).NotTo(HaveOccurred())
 		})
 
-		_, err := environment.ReopenRoom(ctx, roomID)
+		_, err := environment.ReopenRoom(ctx, roomID, "karo")
 
 		Expect(err).NotTo(HaveOccurred())
 		Expect(storedRoom()).To(beOpen())
@@ -81,7 +88,7 @@ var _ = Describe("opening a closed room again", func() {
 				return err
 			}
 
-			_, err := environment.ReopenRoom(ctx, roomID)
+			_, err := environment.ReopenRoom(ctx, roomID, "karo")
 
 			return err
 		})

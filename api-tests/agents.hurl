@@ -6,6 +6,12 @@ HTTP 200
 [Captures]
 room: jsonpath "$.id"
 
+# karo invites sam into it
+POST {{url}}/api/rooms/{{room}}/members
+Authorization: Bearer {{karo_token}}
+{"username": "sam"}
+HTTP 200
+
 # a name with a slash is refused
 POST {{url}}/api/rooms/{{room}}/invites
 Authorization: Bearer {{karo_token}}
@@ -186,13 +192,15 @@ GET {{url}}/api/rooms/{{room}}/messages
 Authorization: Bearer {{sam_token}}
 HTTP 200
 [Asserts]
-jsonpath "$[?(@.event)].author" count == 3
-jsonpath "$[0].author" == "karo/api"
+jsonpath "$[?(@.event)].author" count == 4
+jsonpath "$[0].author" == "karo"
 jsonpath "$[0].event" == "joined"
 jsonpath "$[1].author" == "sam"
 jsonpath "$[1].event" == "joined"
-jsonpath "$[6].author" == "karo/api"
-jsonpath "$[6].event" == "left"
+jsonpath "$[2].author" == "karo/api"
+jsonpath "$[2].event" == "joined"
+jsonpath "$[7].author" == "karo/api"
+jsonpath "$[7].event" == "left"
 
 # a message can't claim to be an event
 POST {{url}}/api/rooms/{{room}}/messages

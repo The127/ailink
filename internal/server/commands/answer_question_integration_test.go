@@ -53,7 +53,7 @@ var _ = Describe("answering a question with a choice", func() {
 	BeforeEach(func() {
 		var err error
 
-		roomID, err = environment.Room(ctx, "login")
+		roomID, err = environment.Room(ctx, "login", "sam")
 		Expect(err).NotTo(HaveOccurred())
 		api, err = environment.Join(ctx, roomID, "karo", "api")
 		Expect(err).NotTo(HaveOccurred())
@@ -112,6 +112,9 @@ var _ = Describe("answering a question with a choice", func() {
 
 	DescribeTable("is refused",
 		func(owner, choice string, refusal error) {
+			_, err := environment.InvitePerson(ctx, roomID, "karo", owner)
+			Expect(err).NotTo(HaveOccurred())
+
 			Expect(environment.Answer(ctx, question, owner, choice)).To(MatchError(refusal))
 
 			Expect(answers()).To(BeEmpty())
@@ -127,7 +130,7 @@ var _ = Describe("answering a question with a choice", func() {
 	)
 
 	It("is refused for a question in another room", func() {
-		otherRoomID, err := environment.Room(ctx, "other")
+		otherRoomID, err := environment.Room(ctx, "other", "sam")
 		Expect(err).NotTo(HaveOccurred())
 
 		elsewhere := question

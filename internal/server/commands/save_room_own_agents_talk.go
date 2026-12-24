@@ -3,7 +3,6 @@ package commands
 import (
 	"ailink/internal/server/models"
 	"context"
-	"errors"
 	"fmt"
 
 	"github.com/gofrs/uuid/v5"
@@ -43,19 +42,22 @@ func (handler *SaveRoomOwnAgentsTalkHandler) Handle(ctx context.Context, command
 
 	talk := &models.OwnerRoomTalk{ID: id, RoomID: command.RoomID, Owner: command.Owner, Allowed: &command.Allowed}
 
-	_, err = handler.db.Source[models.OwnerRoomTalk]().Upsert(ctx, talk,
-		func(stored models.OwnerRoomTalk) any {
-			return models.OwnerRoomKey{RoomID: stored.RoomID, Owner: stored.Owner}
-		},
-		func(_, incoming models.OwnerRoomTalk) models.OwnerRoomTalk {
-			return models.OwnerRoomTalk{Allowed: incoming.Allowed}
-		})
-	if errors.Is(err, linq.ErrForeignKeyViolation) {
-		return SaveRoomOwnAgentsTalkResult{}, models.ErrNoRoom
-	}
+	err = inRoomAsMember(ctx, handler.db, command.RoomID, command.Owner, func(ctx context.Context, transaction *linq.DB) error {
+		_, err := transaction.Source[models.OwnerRoomTalk]().Upsert(ctx, talk,
+			func(stored models.OwnerRoomTalk) any {
+				return models.OwnerRoomKey{RoomID: stored.RoomID, Owner: stored.Owner}
+			},
+			func(_, incoming models.OwnerRoomTalk) models.OwnerRoomTalk {
+				return models.OwnerRoomTalk{Allowed: incoming.Allowed}
+			})
+		if err != nil {
+			return fmt.Errorf("storing the choice for the room: %w", err)
+		}
 
+		return nil
+	})
 	if err != nil {
-		return SaveRoomOwnAgentsTalkResult{}, fmt.Errorf("storing the choice for the room: %w", err)
+		return SaveRoomOwnAgentsTalkResult{}, err
 	}
 
 	return SaveRoomOwnAgentsTalkResult{}, nil

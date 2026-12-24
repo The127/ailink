@@ -34,8 +34,8 @@ func (apiServer server) inviteAgent(ctx context.Context, input *inviteAgentInput
 	return wire.Invite{Code: result.Code, ExpiresAt: result.ExpiresAt}, nil
 }
 
-func (apiServer server) listAgents(ctx context.Context, input *OfRoom) ([]wire.Agent, error) {
-	query := queries.ListAgents{RoomID: input.RoomID}
+func (apiServer server) listAgents(ctx context.Context, input *inRoomInput) ([]wire.Agent, error) {
+	query := queries.ListAgents{RoomID: input.RoomID, Person: input.Username}
 
 	result, err := mediatr.Send[queries.ListAgentsResult](ctx, apiServer.config.Mediator, query)
 	if err != nil {

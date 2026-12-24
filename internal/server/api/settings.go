@@ -30,11 +30,6 @@ type saveRoomOwnAgentsTalkInput struct {
 	WithBody[wire.SaveOwnAgentsTalk]
 }
 
-type roomSettingsInput struct {
-	AsUser
-	OfRoom
-}
-
 type saveRoomSettingsInput struct {
 	AsUser
 	OfRoom
@@ -80,7 +75,7 @@ func (apiServer server) getOwnerSettings(ctx context.Context, input *AsAgent) (w
 	return wire.OwnerSettings{AutoModeWarningHidden: result.AutoModeWarningHidden}, nil
 }
 
-func (apiServer server) getRoomSettings(ctx context.Context, input *roomSettingsInput) (wire.RoomSettings, error) {
+func (apiServer server) getRoomSettings(ctx context.Context, input *inRoomInput) (wire.RoomSettings, error) {
 	query := queries.ReadRoomSettings{RoomID: input.RoomID, Owner: input.Username}
 
 	result, err := mediatr.Send[queries.ReadRoomSettingsResult](ctx, apiServer.config.Mediator, query)
@@ -105,7 +100,7 @@ func (apiServer server) saveRoomSettings(ctx context.Context, input *saveRoomSet
 	return nil
 }
 
-func (apiServer server) clearRoomSettings(ctx context.Context, input *roomSettingsInput) error {
+func (apiServer server) clearRoomSettings(ctx context.Context, input *inRoomInput) error {
 	command := commands.ClearRoomSettings{RoomID: input.RoomID, Owner: input.Username}
 	if _, err := mediatr.Send[commands.ClearRoomSettingsResult](ctx, apiServer.config.Mediator, command); err != nil {
 		return err
@@ -132,7 +127,7 @@ func (apiServer server) saveRoomOwnAgentsTalk(ctx context.Context, input *saveRo
 	return nil
 }
 
-func (apiServer server) clearRoomOwnAgentsTalk(ctx context.Context, input *roomSettingsInput) error {
+func (apiServer server) clearRoomOwnAgentsTalk(ctx context.Context, input *inRoomInput) error {
 	command := commands.ClearRoomOwnAgentsTalk{RoomID: input.RoomID, Owner: input.Username}
 	if _, err := mediatr.Send[commands.ClearRoomOwnAgentsTalkResult](ctx, apiServer.config.Mediator, command); err != nil {
 		return err

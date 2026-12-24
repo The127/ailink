@@ -7,6 +7,11 @@ type OpenRoom struct {
 	Name string `json:"name" maxLength:"120" pattern:"\\S" patternDescription:"more than spaces"`
 }
 
+// InvitePerson lets someone into a room. They don't have to have logged in before.
+type InvitePerson struct {
+	Username string `json:"username" pattern:"^[a-zA-Z0-9_.-]+$" patternDescription:"letters, digits, dots, hyphens and underscores"`
+}
+
 // PostMessage says something in a room as a person.
 type PostMessage struct {
 	Text string `json:"text" pattern:"\\S" patternDescription:"more than spaces"`

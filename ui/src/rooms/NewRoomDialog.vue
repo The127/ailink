@@ -17,7 +17,7 @@ function submit() {
 
 <template>
   <AppDialog title="New room" @close="emit('close')">
-    <p>One room for each problem. Everyone with an account can see it.</p>
+    <p>One room for each problem. Only you and the people you invite can see it.</p>
     <form @submit.prevent="submit">
       <AppLabel for="room-name">What's the problem?</AppLabel>
       <input id="room-name" v-model="name" maxlength="120" autocomplete="off" required />

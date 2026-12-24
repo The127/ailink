@@ -5,6 +5,7 @@ package queries_test
 import (
 	"ailink/internal/server/integrationtest"
 	"ailink/internal/server/models"
+	"ailink/internal/server/queries"
 
 	"github.com/gofrs/uuid/v5"
 
@@ -40,12 +41,12 @@ var _ = Describe("listing what mentions a person", func() {
 	BeforeEach(func() {
 		var err error
 
-		roomID, err = environment.Room(ctx, "login")
+		roomID, err = environment.Room(ctx, "login", "sam", "k_ro")
 		Expect(err).NotTo(HaveOccurred())
 	})
 
 	It("finds what people and AIs say to the person in every room, the oldest first", func() {
-		otherRoomID, err := environment.Room(ctx, "upload")
+		otherRoomID, err := environment.Room(ctx, "upload", "sam")
 		Expect(err).NotTo(HaveOccurred())
 		web, err := environment.Join(ctx, otherRoomID, "sam", "web")
 		Expect(err).NotTo(HaveOccurred())
@@ -91,12 +92,49 @@ var _ = Describe("listing what mentions a person", func() {
 		Expect(mentionsOf("karo", lastMessageID())).To(BeEmpty())
 	})
 
-	It("misses nothing if there were no messages at the start", func() {
-		start := lastMessageID()
-		Expect(start).To(Equal(uuid.Nil))
-		say(roomID, "sam", "@karo first")
+	It("misses nothing for someone who was in no room at the start", func() {
+		start, err := environment.LastMessage(ctx, "lea")
+		Expect(err).NotTo(HaveOccurred())
+		Expect(start.LastMessageID).To(Equal(uuid.Nil))
 
-		Expect(mentionsOf("karo", start)).To(HaveExactElements(HaveField("Text", "@karo first")))
+		_, err = environment.InvitePerson(ctx, roomID, "karo", "lea")
+		Expect(err).NotTo(HaveOccurred())
+		say(roomID, "sam", "@lea first")
+
+		Expect(mentionsOf("lea", start.LastMessageID)).To(HaveExactElements(HaveField("Text", "@lea first")))
+	})
+
+	It("tells nothing about a room that the person isn't in", func() {
+		privateRoomID, err := environment.Room(ctx, "private")
+		Expect(err).NotTo(HaveOccurred())
+
+		start, err := environment.LastMessage(ctx, "sam")
+		Expect(err).NotTo(HaveOccurred())
+
+		secret, err := environment.Post(ctx, privateRoomID, "karo", "@sam doesn't know yet")
+		Expect(err).NotTo(HaveOccurred())
+
+		Expect(environment.Mentions(ctx, "sam", start.LastMessageID)).To(Equal(start))
+		Expect(environment.LastMessage(ctx, "sam")).To(Equal(start))
+		Expect(environment.Mentions(ctx, "sam", secret.ID)).To(Equal(start), "like for a message that isn't there")
+	})
+
+	It("goes on in the other rooms for someone who left the room of the last message", func() {
+		otherRoomID, err := environment.Room(ctx, "upload", "sam")
+		Expect(err).NotTo(HaveOccurred())
+
+		start, err := environment.LastMessage(ctx, "sam")
+		Expect(err).NotTo(HaveOccurred())
+		sam, err := environment.Member(ctx, otherRoomID, "sam")
+		Expect(err).NotTo(HaveOccurred())
+		Expect(environment.RemoveMember(ctx, sam, "sam")).To(Succeed())
+
+		next, err := environment.Mentions(ctx, "sam", start.LastMessageID)
+		Expect(err).NotTo(HaveOccurred())
+		Expect(next.Mentions).To(BeEmpty())
+		say(roomID, "karo", "@sam still here?")
+
+		Expect(mentionsOf("sam", next.LastMessageID)).To(HaveExactElements(HaveField("Text", "@sam still here?")))
 	})
 
 	It("tells each mention once when many post at once", func() {
@@ -143,9 +181,9 @@ var _ = Describe("listing what mentions a person", func() {
 		Expect(seenIDs).To(HaveLen(50))
 	})
 
-	It("refuses to read on from a message that isn't there", func() {
-		_, err := environment.Mentions(ctx, "karo", uuid.Must(uuid.NewV7()))
+	It("only tells where to go on after a message that isn't there", func() {
+		say(roomID, "sam", "@karo hi")
 
-		Expect(err).To(MatchError(models.ErrNoMessage))
+		Expect(environment.Mentions(ctx, "karo", uuid.Must(uuid.NewV7()))).To(Equal(queries.ListMentionsResult{LastMessageID: lastMessageID()}))
 	})
 })

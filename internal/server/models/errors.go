@@ -3,8 +3,14 @@ package models
 import "errors"
 
 var (
-	// ErrNoRoom says that there is no room with that ID.
+	// ErrNoRoom says that there is no room with that ID, or that the person isn't in it.
 	ErrNoRoom = errors.New("there is no such room")
+	// ErrNoMember says that nobody in the room has that ID, or no longer.
+	ErrNoMember = errors.New("there is no such person in the room")
+	// ErrNotYourRoom says that someone who didn't open the room tried to remove another person.
+	ErrNotYourRoom = errors.New("only the person who opened the room can remove others")
+	// ErrOpenerStays says that the person who opened the room can't leave it.
+	ErrOpenerStays = errors.New("the person who opened the room can't leave it")
 	// ErrBadCode says that an invite code is unknown, used or too old.
 	ErrBadCode = errors.New("that code doesn't work, ask for a new one")
 	// ErrNoMessage says that there is no message with that ID in the room.

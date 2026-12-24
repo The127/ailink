@@ -6,6 +6,12 @@ HTTP 200
 [Captures]
 room: jsonpath "$.id"
 
+# karo invites sam into it
+POST {{url}}/api/rooms/{{room}}/members
+Authorization: Bearer {{karo_token}}
+{"username": "sam"}
+HTTP 200
+
 # sam mentions karo
 POST {{url}}/api/rooms/{{room}}/messages
 Authorization: Bearer {{sam_token}}
@@ -54,7 +60,9 @@ HTTP 200
 [Asserts]
 jsonpath "$.mentions[?(@.roomId=='{{room}}')]" not exists
 
-# a message that isn't there
+# after a message that isn't there, it only tells where to go on
 GET {{url}}/api/mentions?after=01a3f2c0-0000-7000-8000-000000000999
 Authorization: Bearer {{karo_token}}
-HTTP 404
+HTTP 200
+[Asserts]
+jsonpath "$.mentions" count == 0

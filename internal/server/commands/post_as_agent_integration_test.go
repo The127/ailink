@@ -24,7 +24,7 @@ var _ = Describe("an AI posting", func() {
 	BeforeEach(func() {
 		var err error
 
-		roomID, err = environment.Room(ctx, "login")
+		roomID, err = environment.Room(ctx, "login", "sam")
 		Expect(err).NotTo(HaveOccurred())
 		joined, err = environment.Join(ctx, roomID, "karo", "api")
 		Expect(err).NotTo(HaveOccurred())
@@ -80,7 +80,7 @@ var _ = Describe("an AI posting", func() {
 		_, err := post()
 
 		Expect(err).To(MatchError(models.ErrOwnerAway))
-		Expect(happened(roomID)).To(Equal([]string{"karo/api joined"}))
+		Expect(happenedSince(peopleCame, roomID)).To(Equal([]string{"karo/api joined"}))
 	})
 
 	It("says nothing anymore after it was removed, also when both happen at once", func() {
@@ -97,7 +97,7 @@ var _ = Describe("an AI posting", func() {
 		Expect(errs[10]).To(Succeed())
 		Expect(errs).To(HaveEach(SatisfyAny(Succeed(), MatchError(models.ErrNoAgent))))
 
-		lines := happened(roomID)
+		lines := happenedSince(peopleCame, roomID)
 		Expect(lines[len(lines)-1]).To(Equal("karo/api left"))
 		// Besides the removal, each success is one message.
 		Expect(lines).To(HaveLen(succeeded(errs) + 1))
@@ -119,7 +119,7 @@ var _ = Describe("an AI posting", func() {
 		Expect(errs[10]).To(Succeed())
 		Expect(errs).To(HaveEach(SatisfyAny(Succeed(), MatchError(models.ErrNoAgent))))
 		Expect(late).To(MatchError(models.ErrNoAgent))
-		Expect(happened(roomID)).To(HaveLen(succeeded(errs)))
+		Expect(happenedSince(peopleCame, roomID)).To(HaveLen(succeeded(errs)))
 	})
 
 	It("keeps every message when the AI posts many at once", func() {
@@ -130,7 +130,7 @@ var _ = Describe("an AI posting", func() {
 
 		Expect(errs).To(HaveEach(Succeed()))
 
-		lines := happened(roomID)
+		lines := happenedSince(peopleCame, roomID)
 		Expect(lines).To(HaveLen(21))
 		Expect(lines[0]).To(Equal("karo/api joined"))
 		Expect(lines[1:]).To(HaveEach("karo/api: on it"))
@@ -166,7 +166,7 @@ var _ = Describe("an AI posting", func() {
 		})
 
 		It("is refused in the same way for everything else that the AI can't see", func() {
-			otherRoomID, err := environment.Room(ctx, "other")
+			otherRoomID, err := environment.Room(ctx, "other", "sam")
 			Expect(err).NotTo(HaveOccurred())
 			elsewhere, err := environment.Post(ctx, otherRoomID, "sam", "why?")
 			Expect(err).NotTo(HaveOccurred())

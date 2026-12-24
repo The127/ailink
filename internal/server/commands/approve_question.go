@@ -49,7 +49,7 @@ func (handler *ApproveQuestionHandler) Handle(ctx context.Context, command Appro
 
 	var approval models.Message
 
-	err = handler.db.Transaction(ctx, func(ctx context.Context, transaction *linq.DB) error {
+	err = inRoomAsMember(ctx, handler.db, command.RoomID, command.Owner, func(ctx context.Context, transaction *linq.DB) error {
 		question, name, err := readQuestion(ctx, transaction, questionTo(command))
 		if err != nil {
 			return err
@@ -62,7 +62,7 @@ func (handler *ApproveQuestionHandler) Handle(ctx context.Context, command Appro
 			Approves: &question.ID, ApprovesFor: &name,
 		}
 
-		err = insertAsPerson(ctx, transaction, handler.idGenerator, &approval)
+		err = insertAsPerson(ctx, transaction, &approval)
 		if err != nil && !errors.Is(err, models.ErrApproved) {
 			return fmt.Errorf("storing the approval: %w", err)
 		}

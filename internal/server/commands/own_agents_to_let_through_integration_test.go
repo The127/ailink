@@ -68,7 +68,7 @@ var _ = Describe("an AI mentioning another AI of its owner", func() {
 	BeforeEach(func() {
 		var err error
 
-		roomID, err = environment.Room(ctx, "login")
+		roomID, err = environment.Room(ctx, "login", "sam")
 		Expect(err).NotTo(HaveOccurred())
 
 		api, hetzner, web = join(roomID, "karo", "api"), join(roomID, "karo", "hetzner"), join(roomID, "sam", "web")
@@ -129,6 +129,9 @@ var _ = Describe("an AI mentioning another AI of its owner", func() {
 
 	It("takes an owner whose name only looks the same for another person", func() {
 		for _, owner := range []string{"Karo", "k_ro", "kar%", "karo-2", "karo.k", "ka"} {
+			_, err := environment.InvitePerson(ctx, roomID, "karo", owner)
+			Expect(err).NotTo(HaveOccurred())
+
 			lookalike := join(roomID, owner, "api")
 			Expect(environment.LetOwnAgentsTalk(ctx, owner, true)).To(Succeed())
 			Expect(environment.LetOwnAgentsTalk(ctx, "karo", true)).To(Succeed())
@@ -139,7 +142,7 @@ var _ = Describe("an AI mentioning another AI of its owner", func() {
 	})
 
 	It("follows the choice for the room before the general one, and only in that room", func() {
-		otherRoomID, err := environment.Room(ctx, "upload")
+		otherRoomID, err := environment.Room(ctx, "upload", "sam")
 		Expect(err).NotTo(HaveOccurred())
 
 		elsewhere := join(otherRoomID, "karo", "api")
@@ -238,7 +241,7 @@ var _ = Describe("an AI mentioning another AI of its owner", func() {
 		})
 
 		It("doesn't go on because of anything else", func() {
-			otherRoomID, err := environment.Room(ctx, "upload")
+			otherRoomID, err := environment.Room(ctx, "upload", "sam")
 			Expect(err).NotTo(HaveOccurred())
 			useUpTheLimit()
 
@@ -259,7 +262,7 @@ var _ = Describe("an AI mentioning another AI of its owner", func() {
 		})
 
 		It("leaves other owners and other rooms their own number", func() {
-			otherRoomID, err := environment.Room(ctx, "upload")
+			otherRoomID, err := environment.Room(ctx, "upload", "sam")
 			Expect(err).NotTo(HaveOccurred())
 			Expect(environment.LetOwnAgentsTalk(ctx, "sam", true)).To(Succeed())
 			useUpTheLimit()

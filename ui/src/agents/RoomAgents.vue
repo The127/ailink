@@ -32,7 +32,7 @@ function removeOnce(agentId: string) {
 </script>
 
 <template>
-  <AppPanelHeading>In this room</AppPanelHeading>
+  <AppPanelHeading>AIs</AppPanelHeading>
   <p v-if="loadProblem" class="problem pad" role="status">The AIs can't be loaded: {{ loadProblem }}. Trying again.</p>
   <AgentPanel v-if="agents" :agents="agents" :me="me" :removing="removing" @remove="removeOnce" @reconnect="reconnect" />
   <p v-if="problem" class="problem pad" role="alert">{{ problem }}</p>

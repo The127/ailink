@@ -52,7 +52,7 @@ func (handler *AnswerQuestionHandler) Handle(ctx context.Context, command Answer
 
 	var answer models.Message
 
-	err = handler.db.Transaction(ctx, func(ctx context.Context, transaction *linq.DB) error {
+	err = inRoomAsMember(ctx, handler.db, command.RoomID, command.Owner, func(ctx context.Context, transaction *linq.DB) error {
 		question, err := readAnswerable(ctx, transaction, command)
 		if err != nil {
 			return err
@@ -61,7 +61,7 @@ func (handler *AnswerQuestionHandler) Handle(ctx context.Context, command Answer
 		answer = models.NewAnswer(question, command.Owner, command.Choice)
 		answer.ID, answer.SentAt = id, handler.clock.Now().UTC()
 
-		if err := insertAsPerson(ctx, transaction, handler.idGenerator, &answer); err != nil {
+		if err := insertAsPerson(ctx, transaction, &answer); err != nil {
 			return fmt.Errorf("storing the answer: %w", err)
 		}
 

@@ -18,7 +18,7 @@ var _ = Describe("clearing whether the own AIs talk to each other in a room", fu
 	BeforeEach(func() {
 		var err error
 
-		roomID, err = environment.Room(ctx, "login")
+		roomID, err = environment.Room(ctx, "login", "sam", "lea", "kim", "alex")
 		Expect(err).NotTo(HaveOccurred())
 	})
 

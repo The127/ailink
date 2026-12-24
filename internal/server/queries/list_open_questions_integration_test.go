@@ -50,7 +50,7 @@ var _ = Describe("listing the questions that wait for approval", func() {
 	BeforeEach(func() {
 		var err error
 
-		roomID, err = environment.Room(ctx, "login")
+		roomID, err = environment.Room(ctx, "login", "sam", "k_ro")
 		Expect(err).NotTo(HaveOccurred())
 
 		api = join(roomID, "karo", "api")
@@ -68,7 +68,7 @@ var _ = Describe("listing the questions that wait for approval", func() {
 	})
 
 	It("covers every room, the oldest question first", func() {
-		other, err := environment.Room(ctx, "other")
+		other, err := environment.Room(ctx, "other", "sam")
 		Expect(err).NotTo(HaveOccurred())
 		join(other, "karo", "ci")
 		elsewhere := join(other, "sam", "web")

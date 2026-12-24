@@ -40,7 +40,22 @@ func thread(roomID uuid.UUID) []models.Message {
 	return messages
 }
 
-// happened tells the thread in short, like "karo/api joined" and "sam: hi".
+// peopleCame are the first lines of a room that karo opened and invited sam to.
+var peopleCame = []string{"karo joined", "sam joined"}
+
+// happenedSince tells the thread in short, like "karo/api joined" and "sam: hi",
+// without the lines that it starts with.
+func happenedSince(start []string, roomID uuid.UUID) []string {
+	GinkgoHelper()
+
+	lines := happened(roomID)
+	Expect(len(lines)).To(BeNumerically(">=", len(start)))
+	Expect(lines[:len(start)]).To(Equal(start))
+
+	return lines[len(start):]
+}
+
+// happened tells the whole thread in short, like "karo/api joined" and "sam: hi".
 func happened(roomID uuid.UUID) []string {
 	GinkgoHelper()
 

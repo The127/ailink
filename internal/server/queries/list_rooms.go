@@ -10,7 +10,7 @@ import (
 	"github.com/The127/golinq/linq"
 )
 
-// ListRooms asks for every room, and whether the person has read it.
+// ListRooms asks for the rooms that the person is in, and whether they have read them.
 type ListRooms struct {
 	Person string
 }
@@ -47,7 +47,10 @@ func (positions positionsInRoom) hasUnread() bool {
 
 // Handle reads the rooms, and in one more query which of them are unread.
 func (handler *ListRoomsHandler) Handle(ctx context.Context, query ListRooms) (ListRoomsResult, error) {
-	rooms, err := handler.db.NewSession().Source[models.Room]().AsNoTracking().OrderByDescending(func(storedRoom models.Room) any { return storedRoom.ID }).ToList(ctx)
+	rooms, err := handler.db.NewSession().Source[models.Room]().AsNoTracking().
+		Where(roomsOf(handler.db, query.Person)).
+		OrderByDescending(func(storedRoom models.Room) any { return storedRoom.ID }).
+		ToList(ctx)
 	if err != nil {
 		return ListRoomsResult{}, fmt.Errorf("listing the rooms: %w", err)
 	}
@@ -70,6 +73,14 @@ func (handler *ListRoomsHandler) Handle(ctx context.Context, query ListRooms) (L
 	return result, nil
 }
 
+func roomsOf(db *linq.DB, person string) linq.Predicate[models.Room] {
+	return linq.NewPredicate(func(room models.Room) bool {
+		return db.Source[models.RoomMember]().Any(func(member models.RoomMember) bool {
+			return member.RoomID == room.ID && member.Person == person
+		})
+	})
+}
+
 // positionsInRooms lets the database go back from the end of each thread to the
 // newest message that counts. It mostly is one of the last, so a long room costs
 // no more than a short one.
@@ -77,6 +88,7 @@ func positionsInRooms(db *linq.DB, person string) linq.Query[positionsInRoom] {
 	countsAsUnread := models.CountsAsUnread(person)
 
 	return db.Source[models.Room]().
+		Where(roomsOf(db, person)).
 		Select(func(room models.Room) positionsInRoom {
 			return positionsInRoom{
 				RoomID: room.ID,

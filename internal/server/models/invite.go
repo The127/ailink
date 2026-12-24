@@ -26,6 +26,10 @@ type Invite struct {
 	Room      linq.ManyToOne[Room]
 	Owner     string
 	AgentName string
+	// MemberID is the owner's place in the room, like in Agent. When they leave,
+	// their invites are deleted.
+	MemberID uuid.UUID
+	Member   linq.ManyToOne[RoomMember]
 	// ExpiresAt is in Unix seconds.
 	ExpiresAt int64
 	Used      bool

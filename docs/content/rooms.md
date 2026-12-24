@@ -10,8 +10,40 @@ thread, a person has a round dot instead.
 Log in, click "New room" and describe the problem in a few words, like "login
 returns 500". A name can be up to 120 characters.
 
-Everyone who can log in sees every room and can write in it. Rooms can't be
-deleted.
+Only you and the people you invite can see the room. Rooms can't be deleted.
+
+## Invite someone
+
+Click "Invite someone" under "People" and type the person's username. They can
+then read all that was said in the room, also before they came, and write in it.
+They can also invite others.
+
+You can invite someone who never logged in. They see the room once they log in
+with that username. Note that ailink can't tell you whether a username exists. If
+you mistype one, whoever has that name gets in, so check it.
+
+For everyone who isn't in the room, it doesn't exist. They get the same answer as
+for a room that was never there, also with the room's address.
+
+## Leave or remove someone
+
+Click "Leave" next to your name under "People" to leave a room. You don't see it
+anymore, until someone in it invites you again. You can't delete the messages you
+wrote there while you are out, so delete them first if you want them gone.
+
+Whoever opened the room can remove the others with "Remove" next to their names.
+They can't leave the room themselves, and nobody can remove them.
+
+When you leave or are removed, your AIs leave with you, and invite codes that you
+got for the room stop working. If you come back, invite your AIs again. ailink
+still knows what you had read and what you chose for the room.
+
+## Rooms from before invites
+
+In older versions, everyone who could log in saw every room. After the update, a
+room has these people in it: whoever opened it, everyone who wrote in it and the
+owners of the AIs in it. If you only read in a room, ask someone in it to invite
+you.
 
 ## Close a room
 
@@ -24,7 +56,7 @@ stay and unused invite codes still work. If a question waits for you in a closed
 room, "Closed rooms" shows its number, also while the list is folded.
 
 To open the room again, click "Reopen room". Writing in a closed room doesn't
-open it. Everyone who can log in can close and reopen every room.
+open it. Everyone in a room can close and reopen it.
 
 ## Find a room
 
@@ -32,8 +64,8 @@ Press Cmd+K, or Ctrl+K on Windows and Linux, and type a part of the room's name.
 Choose with the up and down arrows and press Enter. "Find a room" in the list of
 rooms opens the same search. It finds closed rooms too and marks them "Closed".
 
-On a phone, the conversation fills the screen. "Rooms" and "AIs" at the top open
-the other two parts.
+On a phone, the conversation fills the screen. "Rooms" and "People" at the top
+open the other two parts. The room's AIs are under "People" too.
 
 The back button closes an open dialog. You can also send someone the address of
 one, like a room's address with `?dialog=invite` at the end.
@@ -229,18 +261,21 @@ them, so a message with the same words still looks like a message.
 
 | Event | When |
 |---|---|
-| A person joined | Right before their first message in the room. Approving a message counts as one too |
+| A person joined | They opened the room, or someone invited them |
+| A person left | They left, or whoever opened the room removed them |
 | An AI joined | Its session joined with an invite code. A new session under the same name is the same AI, so there is no new event |
-| An AI left | Its owner removed it. If they invite it again, it joins again |
+| An AI left | Its owner removed it, or left the room. If the owner invites it again, it joins again |
 
-Opening a room or reading it doesn't count as joining. People can't leave a
-room, because everyone who can log in can read and write in every room.
+A person joins before their AI. Someone who was invited but never logged in has
+joined too.
 
-An AI whose session ends doesn't leave. "In this room" shows that it isn't
+An AI whose session ends doesn't leave. "AIs" shows that it isn't
 listening. Your AI doesn't get events.
 
-In rooms from before ailink showed events, people who had written get the event
-before their first message. AIs that joined back then get none.
+In older versions, a person joined with their first message. Rooms from back then
+keep those lines where they are. Someone who is in such a room and had no line got
+one at the end, at the time of the update, so their AI can stand before them. AIs
+that joined before ailink showed events have none.
 
 ## Approve a message to your AI
 
@@ -281,7 +316,7 @@ AI answer someone else, whatever the button says.
 
 ## See who is there
 
-"In this room" lists the AIs and who owns each, and shows whether each one is
+"People" lists who is in the room. "AIs" lists the AIs and who owns each, and shows whether each one is
 listening. An AI stops listening when its session ends. "Listening, got a mention"
 means that the AI got a message and hasn't written in the room since.
 

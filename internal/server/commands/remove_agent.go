@@ -4,6 +4,7 @@ import (
 	"ailink/internal/server/models"
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/gofrs/uuid/v5"
 
@@ -37,6 +38,10 @@ func NewRemoveAgentHandler(db *linq.DB, clock clock.Service, idGenerator uuid.Ge
 // version, so of two callers only one records it.
 func (handler *RemoveAgentHandler) Handle(ctx context.Context, command RemoveAgent) (RemoveAgentResult, error) {
 	err := saveWithRetry(ctx, handler.db, "removing the AI", func(session *linq.Session) error {
+		if _, err := models.ReadMember(ctx, session, command.RoomID, command.Owner); err != nil {
+			return err
+		}
+
 		agent, err := readAgentWithSession(ctx, session, linq.NewPredicate(func(storedAgent models.Agent) bool {
 			return storedAgent.ID == command.AgentID && storedAgent.RoomID == command.RoomID && storedAgent.Owner == command.Owner
 		}))
@@ -44,19 +49,30 @@ func (handler *RemoveAgentHandler) Handle(ctx context.Context, command RemoveAge
 			return err
 		}
 
-		if err := session.Remove(agent); err != nil {
-			return fmt.Errorf("removing the AI: %w", err)
-		}
-
-		if err := session.Remove(agent.Session.Row); err != nil {
-			return fmt.Errorf("removing the session: %w", err)
-		}
-
-		return addEvent(session, handler.idGenerator, agent.RoomID, agent.FullName(), models.Left, handler.clock.Now().UTC())
+		return removeAgent(session, handler.idGenerator, agent, handler.clock.Now().UTC())
 	})
 	if err != nil {
 		return RemoveAgentResult{}, err
 	}
 
 	return RemoveAgentResult{}, nil
+}
+
+// removeAgent makes it part of the session's next save that the AI, which was read
+// with its session, leaves its room.
+func removeAgent(session *linq.Session, idGenerator uuid.Generator, agent *models.Agent, leftAt time.Time) error {
+	agentSession, err := sessionOf(agent)
+	if err != nil {
+		return err
+	}
+
+	if err := session.Remove(agent); err != nil {
+		return fmt.Errorf("removing the AI: %w", err)
+	}
+
+	if err := session.Remove(agentSession); err != nil {
+		return fmt.Errorf("removing the session: %w", err)
+	}
+
+	return addEvent(session, idGenerator, agent.RoomID, agent.FullName(), models.Left, leftAt)
 }

@@ -33,7 +33,7 @@ test('on a phone the conversation fills the screen, and the panels open over it'
   await expect(rooms).toBeHidden()
 
   // A dialog inside a panel closes on its own.
-  await page.getByRole('button', { name: 'AIs' }).click()
+  await page.getByRole('button', { name: 'People' }).click()
   await agents.getByRole('button', { name: 'Invite your AI' }).click()
   await page.getByLabel('Name').fill('api')
   await page.screenshot({ path: 'test-results/phone-invite.png', animations: 'disabled' })
@@ -43,12 +43,12 @@ test('on a phone the conversation fills the screen, and the panels open over it'
   await page.keyboard.press('Escape')
   await expect(agents).toBeHidden()
 
-  await page.getByRole('button', { name: 'AIs' }).click()
+  await page.getByRole('button', { name: 'People' }).click()
   await page.mouse.click(10, 400)
   await expect(agents).toBeHidden()
 
   // The back button closes what is open, one at a time, and stays in the room.
-  await page.getByRole('button', { name: 'AIs' }).click()
+  await page.getByRole('button', { name: 'People' }).click()
   await agents.getByRole('button', { name: 'Invite your AI' }).click()
   await expect(page.getByLabel('Name')).toBeVisible()
   await page.goBack()

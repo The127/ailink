@@ -18,12 +18,12 @@ var _ = Describe("letting the own AIs talk to each other in a room", func() {
 	BeforeEach(func() {
 		var err error
 
-		roomID, err = environment.Room(ctx, "login")
+		roomID, err = environment.Room(ctx, "login", "sam", "lea", "kim", "alex")
 		Expect(err).NotTo(HaveOccurred())
 	})
 
 	It("keeps the last choice, for that person and room only", func() {
-		otherRoomID, err := environment.Room(ctx, "upload")
+		otherRoomID, err := environment.Room(ctx, "upload", "sam")
 		Expect(err).NotTo(HaveOccurred())
 
 		Expect(environment.LetOwnAgentsTalkInRoom(ctx, roomID, "karo", true)).To(Succeed())

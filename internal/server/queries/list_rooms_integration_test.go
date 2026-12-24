@@ -16,26 +16,38 @@ import (
 var _ = Describe("listing the rooms", func() {
 	It("puts the newest first", func() {
 		for _, name := range []string{"first", "second"} {
-			_, err := environment.Room(ctx, name)
+			_, err := environment.Room(ctx, name, "sam")
 			Expect(err).NotTo(HaveOccurred())
 		}
 
-		result, err := mediatr.Send[queries.ListRoomsResult](ctx, environment.Mediator, queries.ListRooms{})
+		result, err := mediatr.Send[queries.ListRoomsResult](ctx, environment.Mediator, queries.ListRooms{Person: "karo"})
 
 		Expect(err).NotTo(HaveOccurred())
 		Expect(result.Rooms).To(HaveExactElements(HaveField("Room.Name", "second"), HaveField("Room.Name", "first")))
 	})
 
 	It("has the closed rooms too, and says who closed them", func() {
-		roomID, err := environment.Room(ctx, "login")
+		roomID, err := environment.Room(ctx, "login", "sam")
 		Expect(err).NotTo(HaveOccurred())
 		_, err = environment.CloseRoom(ctx, roomID, "sam")
 		Expect(err).NotTo(HaveOccurred())
 
-		result, err := mediatr.Send[queries.ListRoomsResult](ctx, environment.Mediator, queries.ListRooms{})
+		result, err := mediatr.Send[queries.ListRoomsResult](ctx, environment.Mediator, queries.ListRooms{Person: "karo"})
 
 		Expect(err).NotTo(HaveOccurred())
 		Expect(result.Rooms).To(HaveExactElements(HaveField("Room.ClosedBy", HaveValue(Equal("sam")))))
+	})
+
+	It("leaves out the rooms that the person isn't in", func() {
+		_, err := environment.Room(ctx, "private")
+		Expect(err).NotTo(HaveOccurred())
+		_, err = environment.Room(ctx, "shared", "sam")
+		Expect(err).NotTo(HaveOccurred())
+
+		result, err := mediatr.Send[queries.ListRoomsResult](ctx, environment.Mediator, queries.ListRooms{Person: "sam"})
+
+		Expect(err).NotTo(HaveOccurred())
+		Expect(result.Rooms).To(HaveExactElements(HaveField("Room.Name", "shared")))
 	})
 
 	Describe("what a person hasn't read", func() {
@@ -44,7 +56,7 @@ var _ = Describe("listing the rooms", func() {
 		BeforeEach(func() {
 			var err error
 
-			roomID, err = environment.Room(ctx, "login")
+			roomID, err = environment.Room(ctx, "login", "sam", "lea")
 			Expect(err).NotTo(HaveOccurred())
 		})
 
@@ -68,7 +80,7 @@ var _ = Describe("listing the rooms", func() {
 		})
 
 		It("marks only the rooms and only for the people with something new", func() {
-			_, err := environment.Room(ctx, "quiet")
+			_, err := environment.Room(ctx, "quiet", "sam", "lea")
 			Expect(err).NotTo(HaveOccurred())
 
 			read := post("sam", "since when?")

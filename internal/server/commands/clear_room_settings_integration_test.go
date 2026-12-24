@@ -13,9 +13,9 @@ import (
 
 var _ = Describe("clearing the settings for a room", func() {
 	It("forgets the choice of that person in that room only, also when done twice", func() {
-		roomID, err := environment.Room(ctx, "login")
+		roomID, err := environment.Room(ctx, "login", "sam")
 		Expect(err).NotTo(HaveOccurred())
-		otherRoomID, err := environment.Room(ctx, "upload")
+		otherRoomID, err := environment.Room(ctx, "upload", "sam")
 		Expect(err).NotTo(HaveOccurred())
 		Expect(environment.SaveRoomSettings(ctx, roomID, "karo", true)).To(Succeed())
 		Expect(environment.SaveRoomSettings(ctx, roomID, "sam", true)).To(Succeed())

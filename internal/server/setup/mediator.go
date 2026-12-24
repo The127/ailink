@@ -40,6 +40,8 @@ func Mediator(services Services) mediatr.Mediator {
 	mediatr.RegisterHandler(mediator, commands.NewOpenRoomHandler(db, clock, idGenerator).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewCloseRoomHandler(db, clock).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewReopenRoomHandler(db).Handle)
+	mediatr.RegisterHandler(mediator, commands.NewInvitePersonHandler(db, clock, idGenerator).Handle)
+	mediatr.RegisterHandler(mediator, commands.NewRemoveMemberHandler(db, clock, idGenerator).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewPostMessageHandler(db, clock, idGenerator).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewInviteAgentHandler(db, clock, random, idGenerator).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewJoinRoomHandler(db, clock, random, idGenerator).Handle)
@@ -61,6 +63,7 @@ func Mediator(services Services) mediatr.Mediator {
 	mediatr.RegisterHandler(mediator, commands.NewClearRoomOwnAgentsTalkHandler(db).Handle)
 
 	mediatr.RegisterHandler(mediator, queries.NewListRoomsHandler(db).Handle)
+	mediatr.RegisterHandler(mediator, queries.NewListMembersHandler(db).Handle)
 	mediatr.RegisterHandler(mediator, queries.NewListOpenQuestionsHandler(db).Handle)
 	mediatr.RegisterHandler(mediator, queries.NewListMentionsHandler(db).Handle)
 	mediatr.RegisterHandler(mediator, queries.NewWaitMessagesHandler(db, hub).Handle)

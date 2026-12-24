@@ -6,6 +6,12 @@ HTTP 200
 [Captures]
 room: jsonpath "$.id"
 
+# karo invites sam into it
+POST {{url}}/api/rooms/{{room}}/members
+Authorization: Bearer {{karo_token}}
+{"username": "sam"}
+HTTP 200
+
 # karo invites an AI
 POST {{url}}/api/rooms/{{room}}/invites
 Authorization: Bearer {{karo_token}}

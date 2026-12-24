@@ -9,6 +9,12 @@ HTTP 200
 [Captures]
 room: jsonpath "$.id"
 
+# lea invites sam into it
+POST {{url}}/api/rooms/{{room}}/members
+Authorization: Bearer {{lea_token}}
+{"username": "sam"}
+HTTP 200
+
 # someone who never chose is asked first
 GET {{url}}/api/settings
 Authorization: Bearer {{lea_token}}
@@ -245,6 +251,12 @@ Authorization: Bearer {{lea_token}}
 HTTP 200
 [Captures]
 talk_room: jsonpath "$.id"
+
+# lea invites sam into it
+POST {{url}}/api/rooms/{{talk_room}}/members
+Authorization: Bearer {{lea_token}}
+{"username": "sam"}
+HTTP 200
 
 # she invites her first AI
 POST {{url}}/api/rooms/{{talk_room}}/invites

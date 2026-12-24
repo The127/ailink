@@ -22,7 +22,7 @@ var _ = Describe("removing an AI", func() {
 	BeforeEach(func() {
 		var err error
 
-		roomID, err = environment.Room(ctx, "login")
+		roomID, err = environment.Room(ctx, "login", "sam")
 		Expect(err).NotTo(HaveOccurred())
 		joined, err = environment.Join(ctx, roomID, "karo", "api")
 		Expect(err).NotTo(HaveOccurred())
@@ -53,7 +53,7 @@ var _ = Describe("removing an AI", func() {
 		_, err := environment.Join(ctx, roomID, "karo", "api")
 
 		Expect(err).NotTo(HaveOccurred())
-		Expect(happened(roomID)).To(Equal([]string{"karo/api joined", "karo/api left", "karo/api joined"}))
+		Expect(happenedSince(peopleCame, roomID)).To(Equal([]string{"karo/api joined", "karo/api left", "karo/api joined"}))
 	})
 
 	It("records one leave when the AI is removed many times at once", func() {
@@ -62,7 +62,7 @@ var _ = Describe("removing an AI", func() {
 		})
 
 		Expect(errs).To(integrationtest.HaveOneWinner(models.ErrNoAgent))
-		Expect(happened(roomID)).To(Equal([]string{"karo/api joined", "karo/api left"}))
+		Expect(happenedSince(peopleCame, roomID)).To(Equal([]string{"karo/api joined", "karo/api left"}))
 	})
 
 	It("records one leave when another removal gets in between reading and saving", func() {
@@ -71,6 +71,6 @@ var _ = Describe("removing an AI", func() {
 		})
 
 		Expect(environment.Remove(ctx, joined.Agent, "karo")).To(MatchError(models.ErrNoAgent))
-		Expect(happened(roomID)).To(Equal([]string{"karo/api joined", "karo/api left"}))
+		Expect(happenedSince(peopleCame, roomID)).To(Equal([]string{"karo/api joined", "karo/api left"}))
 	})
 })

@@ -34,45 +34,26 @@ func addEvent(session *linq.Session, idGenerator uuid.Generator, roomID uuid.UUI
 	return nil
 }
 
-// insertAsPerson stores a person's message, and before it, if it is their first
-// in the room, that they joined. The database ignores a second join. The same
-// transaction reads the owners' settings, so a message either waits or doesn't,
-// also if an owner changes theirs at that moment.
+// insertAsPerson stores a person's message. The same transaction reads the owners'
+// settings, so a message either waits or doesn't, also if an owner changes theirs
+// at that moment.
 //
 // What a person writes lets their own AIs go on talking to each other. An
 // approval doesn't, because it covers one message. A click on a choice doesn't
 // either, or an AI could ask for one easy click to go on for longer.
-func insertAsPerson(ctx context.Context, db *linq.DB, idGenerator uuid.Generator, message *models.Message) error {
-	joined, err := newEvent(idGenerator, message.RoomID, message.Author, models.Joined, message.SentAt)
+func insertAsPerson(ctx context.Context, transaction *linq.DB, message *models.Message) error {
+	waiting, err := agentsToAskFor(ctx, transaction, *message)
 	if err != nil {
 		return err
 	}
 
-	joined.JoiningPerson = &message.Author
+	message.WaitFor(waiting)
 
-	return db.Transaction(ctx, func(ctx context.Context, transaction *linq.DB) error {
-		// Its own statement, so that it gets the earlier position.
-		_, err := transaction.Source[models.Message]().InsertIgnore(ctx, joined,
-			func(storedMessage models.Message) any {
-				return models.PersonJoin{RoomID: storedMessage.RoomID, JoiningPerson: storedMessage.JoiningPerson}
-			})
-		if err != nil {
-			return fmt.Errorf("storing the event: %w", err)
-		}
-
-		waiting, err := agentsToAskFor(ctx, transaction, *message)
-		if err != nil {
+	if message.Approves == nil && message.Answers == nil {
+		if err := restartOwnAgentsTalk(ctx, transaction, message.RoomID, message.Author); err != nil {
 			return err
 		}
+	}
 
-		message.WaitFor(waiting)
-
-		if message.Approves == nil && message.Answers == nil {
-			if err := restartOwnAgentsTalk(ctx, transaction, message.RoomID, message.Author); err != nil {
-				return err
-			}
-		}
-
-		return insert(ctx, transaction, message)
-	})
+	return insert(ctx, transaction, message)
 }

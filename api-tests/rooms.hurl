@@ -10,14 +10,20 @@ jsonpath "$.name" == "login fails"
 jsonpath "$.openedBy" == "karo"
 jsonpath "$.closedBy" not exists
 
-# it shows in the list
+# karo invites sam into it
+POST {{url}}/api/rooms/{{room}}/members
+Authorization: Bearer {{karo_token}}
+{"username": "sam"}
+HTTP 200
+
+# it shows in the list of everyone who is in it
 GET {{url}}/api/rooms
 Authorization: Bearer {{sam_token}}
 HTTP 200
 [Asserts]
 jsonpath "$[*].id" contains "{{room}}"
 
-# anyone can close a room
+# everyone in a room can close it
 POST {{url}}/api/rooms/{{room}}/closed
 Authorization: Bearer {{sam_token}}
 HTTP 200
@@ -79,21 +85,23 @@ GET {{url}}/api/rooms/{{room}}/messages
 Authorization: Bearer {{karo_token}}
 HTTP 200
 [Asserts]
-jsonpath "$" count == 2
+jsonpath "$" count == 3
 jsonpath "$[0].event" == "joined"
-jsonpath "$[0].author" == "sam"
-jsonpath "$[1].text" == "hi"
+jsonpath "$[0].author" == "karo"
+jsonpath "$[1].event" == "joined"
+jsonpath "$[1].author" == "sam"
+jsonpath "$[2].text" == "hi"
 
 # the newest part of the thread
 GET {{url}}/api/rooms/{{room}}/history
 Authorization: Bearer {{karo_token}}
 HTTP 200
 [Captures]
-newest: jsonpath "$.messages[1].id"
+newest: jsonpath "$.messages[2].id"
 oldest: jsonpath "$.messages[0].id"
 [Asserts]
-jsonpath "$.messages" count == 2
-jsonpath "$.messages[1].text" == "hi"
+jsonpath "$.messages" count == 3
+jsonpath "$.messages[2].text" == "hi"
 jsonpath "$.hasOlder" == false
 
 # the part before a message
@@ -101,7 +109,7 @@ GET {{url}}/api/rooms/{{room}}/history?before={{newest}}
 Authorization: Bearer {{karo_token}}
 HTTP 200
 [Asserts]
-jsonpath "$.messages" count == 1
+jsonpath "$.messages" count == 2
 jsonpath "$.messages[0].id" == "{{oldest}}"
 jsonpath "$.hasOlder" == false
 
@@ -156,7 +164,7 @@ GET {{url}}/api/rooms/{{room}}/messages
 Authorization: Bearer {{karo_token}}
 HTTP 200
 [Asserts]
-jsonpath "$" count == 2
+jsonpath "$" count == 3
 
 # something that is no ID is refused
 GET {{url}}/api/rooms/{{room}}/messages?after=1

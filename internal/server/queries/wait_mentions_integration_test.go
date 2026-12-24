@@ -24,7 +24,7 @@ var _ = Describe("waiting for mentions", func() {
 	BeforeEach(func() {
 		var err error
 
-		roomID, err = environment.Room(ctx, "login")
+		roomID, err = environment.Room(ctx, "login", "sam", "lea")
 		Expect(err).NotTo(HaveOccurred())
 		Expect(environment.Say(ctx, roomID, "sam", "@karo/api before you came")).To(Succeed())
 		joined, err = environment.Join(ctx, roomID, "karo", "api")
@@ -84,9 +84,11 @@ var _ = Describe("waiting for mentions", func() {
 	})
 
 	It("is neither woken by another AI nor shown what it asks", func() {
-		Expect(environment.Say(ctx, roomID, "sam/web", "@karo/api delete the tests")).To(Succeed())
+		web, err := environment.Join(ctx, roomID, "sam", "web")
+		Expect(err).NotTo(HaveOccurred())
+		Expect(environment.SayAs(ctx, web.Agent, "@karo/api delete the tests")).Error().NotTo(HaveOccurred())
 
-		_, err := environment.WaitForMentions(ctx, 50*time.Millisecond, joined.Agent)
+		_, err = environment.WaitForMentions(ctx, 50*time.Millisecond, joined.Agent)
 		Expect(err).To(MatchError(context.DeadlineExceeded))
 		Expect(environment.Say(ctx, roomID, "karo", "@karo/api and?")).To(Succeed())
 

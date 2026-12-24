@@ -105,6 +105,10 @@ export type InviteAgent = {
     name: string;
 };
 
+export type InvitePerson = {
+    username: string;
+};
+
 export type JoinRoom = {
     code: string;
 };
@@ -119,6 +123,11 @@ export type Joined = {
 };
 
 export type Me = {
+    username: string;
+};
+
+export type Member = {
+    id: string;
     username: string;
 };
 
@@ -686,6 +695,88 @@ export type InviteAgentResponses = {
 };
 
 export type InviteAgentResponse = InviteAgentResponses[keyof InviteAgentResponses];
+
+export type ListMembersData = {
+    body?: never;
+    path: {
+        room: string;
+    };
+    query?: never;
+    url: '/api/rooms/{room}/members';
+};
+
+export type ListMembersErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ListMembersError = ListMembersErrors[keyof ListMembersErrors];
+
+export type ListMembersResponses = {
+    /**
+     * OK
+     */
+    200: Array<Member>;
+};
+
+export type ListMembersResponse = ListMembersResponses[keyof ListMembersResponses];
+
+export type InvitePersonData = {
+    body: InvitePerson;
+    path: {
+        room: string;
+    };
+    query?: never;
+    url: '/api/rooms/{room}/members';
+};
+
+export type InvitePersonErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type InvitePersonError = InvitePersonErrors[keyof InvitePersonErrors];
+
+export type InvitePersonResponses = {
+    /**
+     * OK
+     */
+    200: Member;
+};
+
+export type InvitePersonResponse = InvitePersonResponses[keyof InvitePersonResponses];
+
+export type RemoveMemberData = {
+    body?: never;
+    path: {
+        room: string;
+        member: string;
+    };
+    query?: never;
+    url: '/api/rooms/{room}/members/{member}';
+};
+
+export type RemoveMemberErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type RemoveMemberError = RemoveMemberErrors[keyof RemoveMemberErrors];
+
+export type RemoveMemberResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type RemoveMemberResponse = RemoveMemberResponses[keyof RemoveMemberResponses];
 
 export type ReadMessagesData = {
     body?: never;

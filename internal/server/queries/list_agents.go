@@ -24,6 +24,8 @@ const showsGotFor = 30 * time.Minute
 // ListAgents asks for the AIs in a room.
 type ListAgents struct {
 	RoomID uuid.UUID
+	// Person is who asks.
+	Person string
 }
 
 // Presence is an AI and whether its session is listening.
@@ -72,21 +74,31 @@ type gotCandidate struct {
 
 // Handle reads the AIs of the room, and in one more query what they got.
 func (handler *ListAgentsHandler) Handle(ctx context.Context, query ListAgents) (ListAgentsResult, error) {
-	if err := requireRoom(ctx, handler.db, query.RoomID); err != nil {
+	var (
+		agents     []models.Agent
+		candidates []gotCandidate
+	)
+
+	err := readAsMember(ctx, handler.db, query.RoomID, query.Person, func(ctx context.Context, transaction *linq.DB) error {
+		var err error
+
+		agents, err = transaction.NewSession().Source[models.Agent]().AsNoTracking().
+			Where(func(storedAgent models.Agent) bool { return storedAgent.RoomID == query.RoomID }).
+			OrderBy(func(storedAgent models.Agent) any { return storedAgent.ID }).
+			ToList(ctx)
+		if err != nil {
+			return fmt.Errorf("listing the AIs: %w", err)
+		}
+
+		candidates, err = gotCandidates(transaction, query.RoomID, handler.clock.Now().Add(-showsGotFor).Unix()).ToList(ctx)
+		if err != nil {
+			return fmt.Errorf("reading what the AIs got: %w", err)
+		}
+
+		return nil
+	})
+	if err != nil {
 		return ListAgentsResult{}, err
-	}
-
-	agents, err := handler.db.NewSession().Source[models.Agent]().AsNoTracking().
-		Where(func(storedAgent models.Agent) bool { return storedAgent.RoomID == query.RoomID }).
-		OrderBy(func(storedAgent models.Agent) any { return storedAgent.ID }).
-		ToList(ctx)
-	if err != nil {
-		return ListAgentsResult{}, fmt.Errorf("listing the AIs: %w", err)
-	}
-
-	candidates, err := gotCandidates(handler.db, query.RoomID, handler.clock.Now().Add(-showsGotFor).Unix()).ToList(ctx)
-	if err != nil {
-		return ListAgentsResult{}, fmt.Errorf("reading what the AIs got: %w", err)
 	}
 
 	present := make([]Presence, 0, len(agents))

@@ -48,23 +48,36 @@ func NewReadHistoryHandler(db *linq.DB) *ReadHistoryHandler {
 
 // Handle reads one part of the thread.
 func (handler *ReadHistoryHandler) Handle(ctx context.Context, query ReadHistory) (ReadHistoryResult, error) {
-	if err := requireRoom(ctx, handler.db, query.RoomID); err != nil {
+	var result ReadHistoryResult
+
+	err := readAsMember(ctx, handler.db, query.RoomID, query.Person, func(ctx context.Context, transaction *linq.DB) error {
+		var err error
+
+		result, err = readHistory(ctx, transaction, query)
+
+		return err
+	})
+	if err != nil {
 		return ReadHistoryResult{}, err
 	}
 
+	return result, nil
+}
+
+func readHistory(ctx context.Context, db *linq.DB, query ReadHistory) (ReadHistoryResult, error) {
 	position := afterTheNewest
 
 	if !query.Before.IsNil() {
 		var err error
 
-		position, err = positionOf(ctx, handler.db, query.RoomID, query.Before)
+		position, err = positionOf(ctx, db, query.RoomID, query.Before)
 		if err != nil {
 			return ReadHistoryResult{}, err
 		}
 	}
 
 	// The one more only tells whether there is anything older.
-	messages, err := messagesBefore(ctx, handler.db, query.RoomID, position, historyPage+1)
+	messages, err := messagesBefore(ctx, db, query.RoomID, position, historyPage+1)
 	if err != nil {
 		return ReadHistoryResult{}, err
 	}
@@ -74,15 +87,13 @@ func (handler *ReadHistoryHandler) Handle(ctx context.Context, query ReadHistory
 		result = ReadHistoryResult{Messages: messages[1:], HasOlder: true}
 	}
 
-	result.Answered, err = models.AnsweredMessages(ctx, handler.db.NewSession(), query.RoomID, result.Messages)
+	result.Answered, err = models.AnsweredMessages(ctx, db.NewSession(), query.RoomID, result.Messages)
 	if err != nil {
 		return ReadHistoryResult{}, err
 	}
 
 	if query.Before.IsNil() {
-		// It comes after the messages. The other way round, a message that is saved in
-		// between would be one of them and not be known as unread.
-		result.FirstUnreadID, err = firstUnread(ctx, handler.db, query.RoomID, query.Person)
+		result.FirstUnreadID, err = firstUnread(ctx, db, query.RoomID, query.Person)
 	}
 
 	return result, err

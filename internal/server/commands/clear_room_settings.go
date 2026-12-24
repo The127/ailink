@@ -32,17 +32,20 @@ func NewClearRoomSettingsHandler(db *linq.DB) *ClearRoomSettingsHandler {
 
 // Handle deletes the choice for the room. If there is none, it does nothing.
 func (handler *ClearRoomSettingsHandler) Handle(ctx context.Context, command ClearRoomSettings) (ClearRoomSettingsResult, error) {
-	if _, err := readRoom(ctx, handler.db.NewSession(), command.RoomID); err != nil {
-		return ClearRoomSettingsResult{}, err
-	}
+	err := inRoomAsMember(ctx, handler.db, command.RoomID, command.Owner, func(ctx context.Context, transaction *linq.DB) error {
+		_, err := transaction.Source[models.OwnerRoomSettings]().
+			Where(func(stored models.OwnerRoomSettings) bool {
+				return stored.RoomID == command.RoomID && stored.Owner == command.Owner
+			}).
+			ExecuteDelete(ctx)
+		if err != nil {
+			return fmt.Errorf("clearing the settings for the room: %w", err)
+		}
 
-	_, err := handler.db.Source[models.OwnerRoomSettings]().
-		Where(func(stored models.OwnerRoomSettings) bool {
-			return stored.RoomID == command.RoomID && stored.Owner == command.Owner
-		}).
-		ExecuteDelete(ctx)
+		return nil
+	})
 	if err != nil {
-		return ClearRoomSettingsResult{}, fmt.Errorf("clearing the settings for the room: %w", err)
+		return ClearRoomSettingsResult{}, err
 	}
 
 	return ClearRoomSettingsResult{}, nil

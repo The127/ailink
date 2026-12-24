@@ -15,7 +15,8 @@ type openRoomInput struct {
 	WithBody[wire.OpenRoom]
 }
 
-type closeRoomInput struct {
+// inRoomInput is the input of a route that needs nothing but the room and who asks.
+type inRoomInput struct {
 	AsUser
 	OfRoom
 }
@@ -40,7 +41,7 @@ func (apiServer server) openRoom(ctx context.Context, input *openRoomInput) (wir
 	return toWireRoom(result.Room), nil
 }
 
-func (apiServer server) closeRoom(ctx context.Context, input *closeRoomInput) (wire.Room, error) {
+func (apiServer server) closeRoom(ctx context.Context, input *inRoomInput) (wire.Room, error) {
 	command := commands.CloseRoom{RoomID: input.RoomID, ClosedBy: input.Username}
 
 	result, err := mediatr.Send[commands.CloseRoomResult](ctx, apiServer.config.Mediator, command)
@@ -51,8 +52,8 @@ func (apiServer server) closeRoom(ctx context.Context, input *closeRoomInput) (w
 	return toWireRoom(result.Room), nil
 }
 
-func (apiServer server) reopenRoom(ctx context.Context, input *OfRoom) (wire.Room, error) {
-	result, err := mediatr.Send[commands.ReopenRoomResult](ctx, apiServer.config.Mediator, commands.ReopenRoom{RoomID: input.RoomID})
+func (apiServer server) reopenRoom(ctx context.Context, input *inRoomInput) (wire.Room, error) {
+	result, err := mediatr.Send[commands.ReopenRoomResult](ctx, apiServer.config.Mediator, commands.ReopenRoom{RoomID: input.RoomID, ReopenedBy: input.Username})
 	if err != nil {
 		return wire.Room{}, err
 	}
