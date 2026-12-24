@@ -70,7 +70,7 @@ func startWithPermissions(ctx context.Context, t *testing.T, baseURL, claudeVers
 	connection, err := sessionSide.Connect(ctx)
 	require.NoError(t, err)
 
-	session := claudeCode{t: t, ctx: ctx, connection: connection}
+	session := newClaudeCode(ctx, t, connection)
 	session.send(fmt.Sprintf(`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"claude-code","version":%q}}}`, claudeVersion))
 	introduction := session.receive()
 	session.send(`{"jsonrpc":"2.0","method":"notifications/initialized"}`)
@@ -93,6 +93,10 @@ func (claude claudeCode) openPermissionDialogFor(requestID, tool, description, p
 
 // hearsNothing says whether the program sends nothing more for a moment.
 func (claude claudeCode) hearsNothing() bool {
+	if len(*claude.early) > 0 {
+		return false
+	}
+
 	short, cancel := context.WithTimeout(claude.ctx, 200*time.Millisecond)
 	defer cancel()
 

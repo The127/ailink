@@ -18,6 +18,12 @@ type claudeCode struct {
 	t          *testing.T
 	ctx        context.Context
 	connection mcp.Connection
+	// early holds what arrived while callTool waited for its answer.
+	early *[]string
+}
+
+func newClaudeCode(ctx context.Context, t *testing.T, connection mcp.Connection) claudeCode {
+	return claudeCode{t: t, ctx: ctx, connection: connection, early: &[]string{}}
 }
 
 func startSession(ctx context.Context, t *testing.T, baseURL string) claudeCode {
@@ -34,7 +40,7 @@ func startSessionOver(ctx context.Context, t *testing.T, baseURL string, session
 		t.Fatal(err)
 	}
 
-	session := claudeCode{t: t, ctx: ctx, connection: connection}
+	session := newClaudeCode(ctx, t, connection)
 	session.send(`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"t","version":"1"}}}`)
 
 	if reply := session.receive(); !strings.Contains(reply, `"claude/channel":{}`) {
@@ -57,12 +63,28 @@ func (claude claudeCode) send(line string) {
 	}
 }
 
+// receive returns the next message, first those that callTool passed over.
 func (claude claudeCode) receive() string {
+	if len(*claude.early) > 0 {
+		next := (*claude.early)[0]
+		*claude.early = (*claude.early)[1:]
+
+		return next
+	}
+
+	return claude.encode(claude.read())
+}
+
+func (claude claudeCode) read() jsonrpc.Message {
 	message, err := claude.connection.Read(claude.ctx)
 	if err != nil {
 		claude.t.Fatal(err)
 	}
 
+	return message
+}
+
+func (claude claudeCode) encode(message jsonrpc.Message) string {
 	line, err := jsonrpc.EncodeMessage(message)
 	if err != nil {
 		claude.t.Fatal(err)
@@ -71,10 +93,19 @@ func (claude claudeCode) receive() string {
 	return string(line)
 }
 
+// callTool returns the answer of the tool. A notification can overtake it, for
+// example a mention the answer to join_room, and stays for receive.
 func (claude claudeCode) callTool(name string, arguments any) string {
 	claude.callToolWithoutWaiting(2, name, arguments)
 
-	return claude.receive()
+	for {
+		message := claude.read()
+		if _, isAnswer := message.(*jsonrpc.Response); isAnswer {
+			return claude.encode(message)
+		}
+
+		*claude.early = append(*claude.early, claude.encode(message))
+	}
 }
 
 func (claude claudeCode) callToolWithoutWaiting(id int, name string, arguments any) {
