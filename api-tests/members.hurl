@@ -68,6 +68,39 @@ sam: jsonpath "$.id"
 [Asserts]
 jsonpath "$.username" == "sam"
 
+# his list says who invited him
+GET {{url}}/api/rooms
+Authorization: Bearer {{sam_token}}
+HTTP 200
+[Asserts]
+jsonpath "$[?(@.id == '{{room}}')].invitedBy" == "karo"
+
+# karo wasn't invited, because he opened the room
+GET {{url}}/api/rooms
+Authorization: Bearer {{karo_token}}
+HTTP 200
+[Asserts]
+jsonpath "$[?(@.id == '{{room}}')].invitedBy" not exists
+
+# sam reads the thread
+GET {{url}}/api/rooms/{{room}}/history
+Authorization: Bearer {{sam_token}}
+HTTP 200
+[Captures]
+sam_joined: jsonpath "$.messages[1].id"
+
+# he has seen that he is in it
+POST {{url}}/api/rooms/{{room}}/messages/{{sam_joined}}/read
+Authorization: Bearer {{sam_token}}
+HTTP 204
+
+# his list doesn't say it anymore
+GET {{url}}/api/rooms
+Authorization: Bearer {{sam_token}}
+HTTP 200
+[Asserts]
+jsonpath "$[?(@.id == '{{room}}')].invitedBy" not exists
+
 # inviting him again changes nothing
 POST {{url}}/api/rooms/{{room}}/members
 Authorization: Bearer {{karo_token}}

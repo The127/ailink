@@ -277,6 +277,7 @@ export type Room = {
     closedAt?: string;
     closedBy?: string;
     id: string;
+    invitedBy?: string;
     name: string;
     openedAt: string;
     openedBy: string;

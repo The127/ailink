@@ -50,6 +50,78 @@ var _ = Describe("listing the rooms", func() {
 		Expect(result.Rooms).To(HaveExactElements(HaveField("Room.Name", "shared")))
 	})
 
+	Describe("who invited a person", func() {
+		// invitations tells who invited the person to which room, as long as it counts.
+		invitations := func(person string) map[string]string {
+			GinkgoHelper()
+
+			result, err := mediatr.Send[queries.ListRoomsResult](ctx, environment.Mediator, queries.ListRooms{Person: person})
+			Expect(err).NotTo(HaveOccurred())
+
+			inviters := map[string]string{}
+
+			for _, room := range result.Rooms {
+				if room.InvitedBy != nil {
+					inviters[room.Room.Name] = *room.InvitedBy
+				}
+			}
+
+			return inviters
+		}
+
+		// openRoom does what the page does, which reads up to the last entry.
+		openRoom := func(roomID uuid.UUID, person string) {
+			GinkgoHelper()
+
+			history, err := mediatr.Send[queries.ReadHistoryResult](ctx, environment.Mediator, queries.ReadHistory{RoomID: roomID, Person: person})
+			Expect(err).NotTo(HaveOccurred())
+			Expect(environment.ReadUpTo(ctx, history.Messages[len(history.Messages)-1], person)).To(Succeed())
+		}
+
+		It("is told until they open the room, and only to them", func() {
+			roomID, err := environment.Room(ctx, "login", "sam")
+			Expect(err).NotTo(HaveOccurred())
+			_, err = environment.InvitePerson(ctx, roomID, "sam", "lea")
+			Expect(err).NotTo(HaveOccurred())
+			_, err = environment.Room(ctx, "upload", "lea")
+			Expect(err).NotTo(HaveOccurred())
+
+			Expect(invitations("lea")).To(Equal(map[string]string{"login": "sam", "upload": "karo"}))
+			Expect(invitations("sam")).To(Equal(map[string]string{"login": "karo"}))
+			Expect(invitations("karo")).To(BeEmpty())
+
+			openRoom(roomID, "lea")
+
+			Expect(invitations("lea")).To(Equal(map[string]string{"upload": "karo"}))
+			Expect(invitations("sam")).To(Equal(map[string]string{"login": "karo"}))
+		})
+
+		It("is told again when they come back, also if they had read the room before", func() {
+			roomID, err := environment.Room(ctx, "login", "sam")
+			Expect(err).NotTo(HaveOccurred())
+			openRoom(roomID, "sam")
+
+			sam, err := environment.Member(ctx, roomID, "sam")
+			Expect(err).NotTo(HaveOccurred())
+			Expect(environment.RemoveMember(ctx, sam, "sam")).To(Succeed())
+			_, err = environment.InvitePerson(ctx, roomID, "karo", "lea")
+			Expect(err).NotTo(HaveOccurred())
+			_, err = environment.InvitePerson(ctx, roomID, "lea", "sam")
+			Expect(err).NotTo(HaveOccurred())
+
+			Expect(invitations("sam")).To(Equal(map[string]string{"login": "lea"}))
+		})
+
+		It("stays the first one when others invite them too", func() {
+			roomID, err := environment.Room(ctx, "login", "sam", "lea")
+			Expect(err).NotTo(HaveOccurred())
+			_, err = environment.InvitePerson(ctx, roomID, "lea", "sam")
+			Expect(err).NotTo(HaveOccurred())
+
+			Expect(invitations("sam")).To(Equal(map[string]string{"login": "karo"}))
+		})
+	})
+
 	Describe("what a person hasn't read", func() {
 		var roomID uuid.UUID
 

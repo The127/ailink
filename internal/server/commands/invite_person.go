@@ -39,14 +39,14 @@ func NewInvitePersonHandler(db *linq.DB, clock clock.Service, idGenerator uuid.G
 // Handle stores the member and that they joined, in one transaction, so nobody sees
 // a member without the position of their event. The database
 // ignores a second member of that name, so of two invites at once only one tells
-// the room, and both succeed.
+// the room and is stored as who invited them, and both succeed.
 func (handler *InvitePersonHandler) Handle(ctx context.Context, command InvitePerson) (InvitePersonResult, error) {
 	id, err := newID(handler.idGenerator, "the member")
 	if err != nil {
 		return InvitePersonResult{}, err
 	}
 
-	member := &models.RoomMember{ID: id, RoomID: command.RoomID, Person: command.Person, Version: 1}
+	member := &models.RoomMember{ID: id, RoomID: command.RoomID, Person: command.Person, InvitedBy: &command.InvitedBy, Version: 1}
 
 	err = inRoomAsMember(ctx, handler.db, command.RoomID, command.InvitedBy, func(ctx context.Context, transaction *linq.DB) error {
 		inserted, err := transaction.Source[models.RoomMember]().InsertIgnore(ctx, member,

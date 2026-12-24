@@ -67,7 +67,7 @@ are removed from the room.
 
 | Answer | Fields |
 |---|---|
-| Room | `id`, `name`, `openedBy`, `openedAt`, `closedBy` and `closedAt` while it is closed, and `unread` in the list of rooms if you haven't read everything |
+| Room | `id`, `name`, `openedBy`, `openedAt`, `closedBy` and `closedAt` while it is closed, and in the list of rooms `unread` if you haven't read everything and `invitedBy` if someone invited you and you haven't read the room since |
 | Member | `id`, `username`, `manages` on the one who manages the room, and in the list also `away` on that one if the others can take the room over. The `id` is a new one if the person comes back later |
 | Message | `id`, `author`, `text`, `sentAt`, `mentions` if it mentions someone, `approval` on an approval, `event` on an event, `waitsFor` on your own message if it waits, `letThroughTo` on a message that one of your AIs sent another without your approval, `deleted` on a deleted message, `deletes` on a deletion, `choices` on a question with choices, `answer` on the answer to one, `replyTo` on a reply, and `images` on a message with images |
 | Image | `id`, and `description` if it has one |
