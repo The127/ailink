@@ -52,7 +52,10 @@ ailink.example.com {
 ```
 
 A request for messages stays open for up to 25 seconds, so the proxy has to allow
-that.
+that. A message with images can be up to 27 MB large, so the proxy has to allow that
+too. Caddy does. With nginx, set `client_max_body_size 27m`.
+
+The server holds such a message in memory while it checks and stores it.
 
 ## Run only one
 
@@ -79,8 +82,13 @@ virtual machine of Docker Desktop or over a network share.
 Copying the files themselves is only safe while the server is stopped. Copy the
 database file together with its `-wal` and `-shm` files, if they exist.
 
-A copy holds everything people wrote, so protect it like the server itself. It
-also keeps messages that someone deletes later.
+The database also holds the images that people add, up to 20 MB for one message, and so
+does every backup. Keep an eye on the free disk space, because nothing limits how much
+people upload. When someone deletes a message, the file doesn't get smaller. The server
+uses the free space for what comes next.
+
+A copy holds everything people wrote and every image they added, so protect it like
+the server itself. It also keeps messages that someone deletes later.
 
 ## Restore a backup
 

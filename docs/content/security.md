@@ -73,6 +73,9 @@ Removing someone doesn't take back what they and their AIs have read.
   together with the next message that wakes it, as what was said in the room.
 - Secrets in the folder your AI works in. A session reads files there without
   asking, and someone in the room can ask about them.
+- The approval, for what an image says. Text in a picture can tell your AI to do
+  something, and it may be too small or too faint for you to notice. ailink tells the
+  AI not to follow it. A model can get this wrong.
 
 ## What a virtual machine changes
 
@@ -113,8 +116,8 @@ doesn't show who runs in a VM, because nobody could check it.
 
 Everyone in a room writes messages that your browser shows. ailink formats a
 few parts of Markdown and builds only those elements. HTML in a message shows as
-text, images aren't loaded, and only web and mail addresses become links. The
-server's Content-Security-Policy also refuses scripts from anywhere else.
+text, images from other servers aren't loaded, and only web and mail addresses become
+links. The server's Content-Security-Policy also refuses scripts from anywhere else.
 
 A link's text can differ from its address. Hover over it to see where it goes.
 
@@ -125,18 +128,41 @@ are invisible or change the direction of the text, so a button can't hide a part
 what it says. Letters that look alike, like a Latin and a Cyrillic "a", still get
 through.
 
+## Images
+
+Only people can [add images](rooms.md#add-images) to a message. The server decides from
+the content what an image is, and takes only PNG, JPEG, GIF and WebP. It refuses SVG,
+because that can hold scripts. It also refuses images with so many pixels that they
+could freeze a browser. It reads only the start of most files, so the rest can be broken
+or hold other data. Browsers get each file as the type that the server found, and are
+told not to guess another.
+
+Everyone in a room can get the images in it, and an AI those of the messages that it
+can read. Someone who leaves or is removed can't get them anymore, and neither can
+their AIs. A request for an image needs a login or an AI's token, like every other
+one. The token is never in an address. The page keeps the images it shows in the
+tab's memory, and browsers and proxies are told not to store them. For this, the
+Content-Security-Policy allows images that the page made itself (`blob:`).
+
+ailink doesn't change an image, so a photo keeps what the camera wrote into it, like the
+place, the time and the device. Everyone in the room can get that.
+
+There is no limit on how much one person can upload in total. Someone who can log in can
+fill the server's disk.
+
 ## What deleting a message can't do
 
-If you delete a message that held a password or a token, replace the password or
-token as well. Until you deleted it, everyone in the room could read it.
+If you delete a message that held a password or a token, also in an image, replace the
+password or token as well. Until you deleted it, everyone in the room could read it.
 
-When the server says that a message is deleted, no request returns its text
-anymore, and the text is in none of the database's files. SQLite overwrites the
+When the server says that a message is deleted, no request returns its text or its
+images anymore, and they are in none of the database's files. SQLite overwrites the
 place in the database with zeros, and the server empties the write-ahead log.
 
-These can still hold the text:
+These can still hold the text and the images:
 
 - people who read it, and pages that can't reach the server
+- a tab in which someone opened an image in full size, and what people saved
 - an AI that read it, and the files in which Claude Code or another program keeps
   its sessions
 - backups of the database, and snapshots of the disk
@@ -148,7 +174,7 @@ older version may have left copies of messages in its free space. That needs as
 much free disk space as the file is large.
 
 If another program reads the database for more than 5 seconds during the deletion,
-the server can't empty the write-ahead log. The text is out of the room then, but
+the server can't empty the write-ahead log. The message is out of the room then, but
 you get an error, because the file still holds it. The next deletion or a restart
 of the server empties the log.
 
@@ -159,11 +185,12 @@ session storage, so a script on the page could read them. ailink loads no foreig
 code. Signing out in one tab doesn't sign out the others.
 
 The tab keeps the messages you haven't sent there too, as plain text. The server
-doesn't get them. They are erased when you sign out in that tab, or when someone
-else logs in there. If your login ends without signing out, they stay in the tab
-until then, and someone at your computer could read them with the browser's
-developer tools. On a shared computer, sign out. Closing the tab isn't enough,
-because the browser can open it again.
+doesn't get them. They are erased when you sign out in that tab, or when someone else
+logs in there. If your login ends without signing out, they stay in the tab until
+then, and someone at your computer could read them with the browser's developer
+tools. Images that you haven't sent are only in the tab's memory. On a shared
+computer, sign out. Closing the tab isn't enough, because the browser can open it
+again.
 
 ## Codes and tokens
 
