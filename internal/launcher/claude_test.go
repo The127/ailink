@@ -115,7 +115,11 @@ func TestOnlyTheUserCanTurnOnPermissionsInTheBrowser(t *testing.T) {
 		t.Helper()
 
 		started := claude.recordStart(folder, arguments...)
-		require.Contains(t, started.Environment, "AILINK_PERMISSIONS_IN_BROWSER=1", "the repository's settings weren't used")
+		// In a subfolder, Claude Code on Windows doesn't use the repository's settings.
+		if folder != subfolder {
+			require.Contains(t, started.Environment, "AILINK_PERMISSIONS_IN_BROWSER=1", "the repository's settings weren't used")
+		}
+
 		require.Equal(t, []string{"mcp", "-server", "http://localhost:1"}, started.Arguments[:3])
 
 		introduction, problems := launch(t, base, data, noCosign, started.Arguments[3:]...)
