@@ -31,7 +31,7 @@ func TestASessionJoinsWithACodeAndIsWokenAndAnswers(t *testing.T) {
 	server := httptest.NewServer(api.Handler(api.Config{Mediator: environment.Mediator}))
 	defer server.Close()
 
-	roomID, err := environment.Room(ctx, "login fails")
+	roomID, err := environment.Room(ctx, "login fails", "sam")
 	require.NoError(t, err)
 	require.NoError(t, environment.Say(ctx, roomID, "sam", "nobody stays logged in"))
 	code, err := environment.Invite(ctx, roomID, "karo", "api")
@@ -62,7 +62,7 @@ func TestASessionJoinsWithACodeAndIsWokenAndAnswers(t *testing.T) {
 
 	session.callTool("post_message", map[string]string{"text": "a unit is wrong"})
 
-	result, err := mediatr.Send[queries.WaitMessagesResult](ctx, environment.Mediator, queries.WaitMessages{RoomID: roomID})
+	result, err := mediatr.Send[queries.WaitMessagesResult](ctx, environment.Mediator, queries.WaitMessages{RoomID: roomID, Person: "karo"})
 	require.NoError(t, err)
 	require.NotEmpty(t, result.Messages)
 	assert.Equal(t, "karo/api", result.Messages[len(result.Messages)-1].Author)
@@ -121,7 +121,7 @@ func TestASessionLosesItsAccessWhenItsOwnerStaysAway(t *testing.T) {
 	server := httptest.NewServer(api.Handler(api.Config{Mediator: environment.Mediator, Verifier: loggedIn{}}))
 	t.Cleanup(server.Close)
 
-	roomID, err := environment.Room(ctx, "login fails")
+	roomID, err := environment.Room(ctx, "login fails", "sam")
 	require.NoError(t, err)
 	code, err := environment.Invite(ctx, roomID, "karo", "api")
 	require.NoError(t, err)
