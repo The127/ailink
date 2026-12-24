@@ -8,7 +8,7 @@ import { AppButton, AppCount, AppDrawer, AppIcon, AppUnreadMark, useAddress, use
 import { RoomMembers } from '../members'
 import { FindRoomDialog, NewRoomDialog, RoomHeader, useReadPosition, useReadRoomsAgain, useRooms } from '../rooms'
 import { RoomChoice, SettingsPage } from '../settings'
-import { PrivateChat, RoomThread, useQuestions } from '../thread'
+import { PrivateChat, RoomThread, usePermissionRequests, useQuestions } from '../thread'
 import RoomsPanel from './RoomsPanel.vue'
 import { useFindShortcut } from './useFindShortcut'
 import { useMentionNotifications } from './useMentionNotifications'
@@ -51,13 +51,15 @@ watch(
 )
 
 const questions = useQuestions().data
-// How many questions wait in each room.
+const permissionRequests = usePermissionRequests().data
+const everythingWaiting = computed(() => [...(questions.value ?? []), ...(permissionRequests.value ?? [])])
+// How much waits for me in each room.
 const waiting = computed(() => {
   const counts = new Map<string, number>()
-  for (const { roomId } of questions.value ?? []) counts.set(roomId, (counts.get(roomId) ?? 0) + 1)
+  for (const { roomId } of everythingWaiting.value) counts.set(roomId, (counts.get(roomId) ?? 0) + 1)
   return counts
 })
-const waitingElsewhere = computed(() => (questions.value ?? []).filter(({ roomId }) => roomId !== currentId.value).length)
+const waitingElsewhere = computed(() => everythingWaiting.value.filter(({ roomId }) => roomId !== currentId.value).length)
 
 const roomsPanel = computed(() => ({
   ...props,
@@ -114,7 +116,7 @@ function show(roomId: string) {
             <AppButton look="quiet" @click="openDrawer('agents')"><AppIcon :icon="UsersIcon" />People <AppUnreadMark v-if="hasPrivateNews" label="new private messages" /></AppButton>
           </template>
         </RoomHeader>
-        <RoomThread :room-id="current.id" :me="me" :agents="agents ?? []" :questions="questions ?? []" @read="readUpTo(current.id, $event)" />
+        <RoomThread :room-id="current.id" :me="me" :agents="agents ?? []" :questions="questions ?? []" :permission-requests="permissionRequests ?? []" @read="readUpTo(current.id, $event)" />
       </template>
       <p v-else-if="rooms" class="nothing">
         {{ currentId ? "There's no such room." : rooms.length ? 'Pick a room.' : 'No rooms yet. Open one for the problem at hand.' }}

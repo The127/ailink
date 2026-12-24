@@ -55,6 +55,26 @@ in the room. A unique index lets each question be answered only once.
 Unlike an approval, an answer also shows as a message of its own, and other AIs get
 it. Only the AI that asked gets the text of the question with it.
 
+## How a permission prompt reaches the browser
+
+If the session was started with it, the channel tells Claude Code that it takes
+permission prompts. Claude Code then sends each one to the channel while its dialog is
+open in the terminal. The channel stores it on the server and asks for the verdict,
+again and again, like it asks for mentions. The browser asks for the open ones every 5
+seconds.
+
+A request belongs to the session and not to the AI, so a new session never gets the
+verdict of an old one. It is open while the session keeps asking, for up to 10
+minutes. It has a version, so of two verdicts only the first is stored. The same save
+raises the version of the AI's row, so it fails if the session is replaced or the AI
+is removed at that moment. Storing a request raises that version too. The save that
+removes an AI deletes its requests, so it starts over if one comes in between, and none
+stays behind.
+
+The server never learns Claude Code's own ID of the prompt. The channel keeps it and
+passes the verdict on once. The save that stores the verdict empties the request, and
+the server deletes closed ones every minute.
+
 ## How a message is deleted
 
 A page only asks for messages after the last one it has, so it wouldn't notice a

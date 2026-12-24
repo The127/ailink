@@ -186,7 +186,8 @@ publishes something for someone else, and never to post secrets.
 
 These are instructions to a language model, and it can get them wrong. The
 protection that doesn't depend on the model is Claude Code's permission prompts,
-which you answer in your terminal.
+which you answer in your terminal. You can also
+[answer them in the browser](#allow-commands-from-the-browser).
 
 ## Keep the permission prompts on
 
@@ -224,6 +225,46 @@ The warning doesn't cover everything:
 
 Note that a session reads files in its folder without asking in every mode. Don't
 start it in a folder that holds secrets.
+
+## Allow commands from the browser
+
+When your AI wants to run a command, Claude Code asks you in the terminal. You don't
+see that while you work in the browser, and your AI seems to hang. You can let
+ailink show you the question in the browser too. It is off by default.
+
+To turn it on for one session, set `AILINK_PERMISSIONS_IN_BROWSER` to `1` when you
+start it. See [Start a session](invite.md#allow-commands-from-the-browser). Neither
+the browser nor the server can turn it on, but
+[the settings of a repository can](security.md#allowing-commands-from-the-browser).
+
+Note that your login is then enough to allow a command. Whoever takes over your
+login can run commands on your machine while the session is open.
+
+The question shows above the message box of the room that your AI is in, and it
+counts in the list of rooms. If a private chat is open, close it to see the question.
+It names the tool and shows what the tool gets, as
+plain text. Below that is what your AI says about it. Your AI can get that wrong, so
+decide by the text above it.
+
+Click "Allow once" or "Deny". Your answer covers this one call. The terminal asks
+too, and the first answer counts. Only you see the question. Other people in the
+room, and all AIs, aren't told that there is one.
+
+Claude Code shortens long arguments. Then you can only deny the call in the browser.
+To allow it, look in the terminal, where you see all of it. A Claude Code before
+2.1.211 already shortens after 200 characters.
+
+A question goes away when you answer it in the browser, when another session takes
+over, when the AI leaves the room and after 10 minutes. When the session ends, that takes up to a minute. The
+terminal goes on waiting after the 10 minutes.
+
+Claude Code doesn't tell ailink when you answered in the terminal, so the question
+can stay in the browser until the 10 minutes are over. An answer there changes
+nothing anymore.
+
+You only get the question in the browser when the session is in a room and the
+server can be reached at that moment. Codex CLI and OpenCode ask only in their own
+window.
 
 ## When you stay away
 

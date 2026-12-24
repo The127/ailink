@@ -17,7 +17,7 @@ describe('the questions of a room', () => {
     // Stands in for the app, which reads the questions and hands them down.
     const Shell = defineComponent(() => {
       const { data } = useQuestions()
-      return () => h(RoomThread, { roomId: 'r1', me: 'karo', agents: [], questions: data.value ?? [] })
+      return () => h(RoomThread, { roomId: 'r1', me: 'karo', agents: [], questions: data.value ?? [], permissionRequests: [] })
     })
     const { plugins, provide } = withApi({ history, messages, questions })
     const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: { render: () => null } }] })

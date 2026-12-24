@@ -26,7 +26,7 @@ describe('deleting a message', () => {
       deleteMessage,
     })
     const page = mount(RoomThread, {
-      props: { roomId: 'r1', me: 'karo', agents: [], questions: [] },
+      props: { roomId: 'r1', me: 'karo', agents: [], questions: [], permissionRequests: [] },
       global: { plugins: [...plugins, router], provide },
     })
     onTestFinished(() => page.unmount())

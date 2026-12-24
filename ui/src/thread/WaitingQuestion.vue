@@ -43,7 +43,6 @@ function answer(answer: Answer) {
 
 <style scoped>
 li { padding: var(--space-medium) var(--space-wide); }
-li + li { border-top: 1px solid var(--rule); }
 .who { margin: 0 0 var(--space-tight); font-size: var(--text-small); overflow-wrap: anywhere; }
 .answers { display: flex; flex-wrap: wrap; gap: var(--space-small); align-items: center; margin-top: var(--space-small); }
 @media (max-width: 800px) { li { padding: var(--space-medium) var(--space-large); } }
