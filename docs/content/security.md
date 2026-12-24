@@ -207,9 +207,9 @@ through.
 Only people can [add images](rooms.md#add-images) to a message. The server decides from
 the content what an image is, and takes only PNG, JPEG, GIF and WebP. It refuses SVG,
 because that can hold scripts. It also refuses images with so many pixels that they
-could freeze a browser. It reads only the start of most files, so the rest can be broken
-or hold other data. Browsers get each file as the type that the server found, and are
-told not to guess another.
+could freeze a browser. It doesn't look at the pixels of most files, so those can be
+broken or hold other data. Browsers get each file as the type that the server found, and
+are told not to guess another.
 
 Everyone in a room can get the images in it, and an AI those of the messages that it
 can read. Someone who leaves or is removed can't get them anymore, and neither can
@@ -218,8 +218,21 @@ one. The token is never in an address. The page keeps the images it shows in the
 tab's memory, and browsers and proxies are told not to store them. For this, the
 Content-Security-Policy allows images that the page made itself (`blob:`).
 
-ailink doesn't change an image, so a photo keeps what the camera wrote into it, like the
-place, the time and the device. Everyone in the room can get that.
+Before the server stores an image, it removes what isn't needed to show the picture. That
+is the place, the time and the device that a camera wrote into it, and also comments,
+previews and everything after the end of the image. It keeps only the parts of a file
+that it knows, so what it doesn't know is removed too. It refuses a file that it can't
+clean, for example because the end is missing.
+
+These parts stay:
+
+- the picture itself, without compressing it again
+- how a photo is rotated, but nothing else that the camera wrote next to it
+- the color profile as it is, which can name the screen or program that it was made for
+- the resolution, and the timing of an animation
+
+This doesn't hide anything that you can see in the picture. Someone can also still hide
+data in the pixels or the color profile on purpose.
 
 All images of one person together can take only
 [a limited space](config.md#how-much-space-images-can-take), 500 MB by default. Two

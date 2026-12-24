@@ -6,8 +6,11 @@ import (
 	"ailink/internal/server/commands"
 	"ailink/internal/server/integrationtest"
 	"ailink/internal/server/models"
+	"bytes"
 	"errors"
 	"fmt"
+	"image"
+	"image/png"
 	"slices"
 	"strings"
 	"time"
@@ -279,6 +282,14 @@ var _ = Describe("posting a message", func() {
 			Expect(written.Images[written.Message.ID]).To(HaveExactElements(HaveField("Description", "first"), HaveField("Description", "second")))
 		})
 
+		It("stores only what the picture needs", func() {
+			picture := integrationtest.Picture("a")
+			written, err := environment.PostImages(ctx, roomID, "sam", "look", commands.NewImage{Content: append(picture, "52.5N 13.4E"...)})
+			Expect(err).NotTo(HaveOccurred())
+
+			Expect(environment.ReadImage(ctx, written.Message, written.Images[written.Message.ID][0].ID)).To(HaveField("Content", picture))
+		})
+
 		It("stores nothing if one of them is refused", func() {
 			picture := commands.NewImage{Content: integrationtest.Picture("a")}
 
@@ -398,9 +409,11 @@ var _ = Describe("posting a message", func() {
 
 			It("says how much space there is", func() {
 				handler := commands.NewPostMessageHandler(environment.DB, environment.Clock, uuid.NewGen(), 1<<20)
-				large := commands.NewImage{Content: append(integrationtest.Picture("a"), make([]byte, 1<<20)...)}
 
-				_, err := handler.Handle(ctx, commands.PostMessage{RoomID: roomID, Author: "sam", Text: "look", Images: []commands.NewImage{large}})
+				var large bytes.Buffer
+				Expect((&png.Encoder{CompressionLevel: png.NoCompression}).Encode(&large, image.NewGray(image.Rect(0, 0, 1024, 1024)))).To(Succeed())
+
+				_, err := handler.Handle(ctx, commands.PostMessage{RoomID: roomID, Author: "sam", Text: "look", Images: []commands.NewImage{{Content: large.Bytes()}}})
 
 				Expect(err).To(MatchError(ContainSubstring("can take 1 MB")))
 			})

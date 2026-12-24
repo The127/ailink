@@ -88,6 +88,7 @@ generator. Its settings are in `ui/openapi-ts.config.ts`, and
 | `internal/server/commands` | One handler for each change |
 | `internal/server/queries` | One handler for each read |
 | `internal/server/models` | What is stored and the rules about it |
+| `internal/server/imagefile` | Removing the details that a photo holds |
 | `internal/server/db` | The database and its migrations |
 | `internal/server/auth` | Checking who a login token belongs to |
 | `internal/server/config` | The settings |

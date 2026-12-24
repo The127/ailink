@@ -36,6 +36,25 @@ func jpegOf(t *testing.T) []byte {
 	return file.Bytes()
 }
 
+// jpegOfSize has as many bytes of pixels as it takes for this size.
+func jpegOfSize(t *testing.T, size int) []byte {
+	t.Helper()
+
+	file := jpegOf(t)
+	end := len(file) - 2
+
+	return slices.Concat(file[:end], make([]byte, size-len(file)), file[end:])
+}
+
+// jpegThatGrows has a rotation in fewer bytes than the server needs to write it.
+func jpegThatGrows(t *testing.T, size int) []byte {
+	t.Helper()
+
+	rotation := []byte("\xff\xe1\x00\x1eExif\x00\x00MM\x00*\x00\x00\x00\x08\x00\x01\x01\x12\x00\x03\x00\x00\x00\x01\x00\x06\x00\x00")
+
+	return slices.Insert(jpegOfSize(t, size-len(rotation)), 2, rotation...)
+}
+
 func gifOf(t *testing.T) []byte {
 	t.Helper()
 
@@ -79,7 +98,7 @@ func TestAnImageIsWhatItsContentIs(t *testing.T) {
 		{gifOf(t), "image/gif"},
 		{webpOf(t), "image/webp"},
 		{pngClaiming(t, 8000, 3125), "image/png"},
-		{append(pngOf(t), make([]byte, MostImageBytes-len(pngOf(t)))...), "image/png"},
+		{jpegOfSize(t, MostImageBytes), "image/jpeg"},
 	} {
 		// act
 		parsed, err := ParseImage(test.content, "  the error dialog ")
@@ -110,7 +129,11 @@ func TestWhatIsNoSafeImageIsRefused(t *testing.T) {
 		"a PDF":                       []byte("%PDF-1.7"),
 		"a BMP":                       []byte("BM\x00\x00\x00\x00\x00\x00\x00\x00"),
 		"half a header":               pngOf(t)[:20],
-		"too large":                   append(pngOf(t), make([]byte, MostImageBytes)...),
+		"too large":                   jpegOfSize(t, MostImageBytes+1),
+		"too large before cleaning":   append(pngOf(t), make([]byte, MostImageBytes)...),
+		"too large after cleaning":    jpegThatGrows(t, MostImageBytes),
+		"a PNG without its end":       pngOf(t)[:len(pngOf(t))-12],
+		"a JPEG without its end":      jpegOf(t)[:len(jpegOf(t))-2],
 		"too wide":                    pngClaiming(t, 8001, 1),
 		"too high":                    pngClaiming(t, 1, 8001),
 		"too many pixels":             pngClaiming(t, 5001, 5000),
@@ -124,6 +147,20 @@ func TestWhatIsNoSafeImageIsRefused(t *testing.T) {
 		// assert
 		require.ErrorIs(t, err, ErrBadImage, name)
 	}
+}
+
+func TestAnImageDoesNotSayWhereItWasTaken(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	photo := slices.Insert(jpegOf(t), 2, []byte("\xff\xfe\x00\x0952N 13E")...)
+
+	// act
+	parsed, err := ParseImage(photo, "")
+
+	// assert
+	require.NoError(t, err)
+	assert.Equal(t, jpegOf(t), parsed.Content)
 }
 
 func TestADescriptionHasALimit(t *testing.T) {

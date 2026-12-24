@@ -1,6 +1,7 @@
 package models
 
 import (
+	"ailink/internal/server/imagefile"
 	"bytes"
 	"cmp"
 	"context"
@@ -34,6 +35,11 @@ const (
 
 // ErrBadImage says that an image can't be posted. What wraps it says why.
 var ErrBadImage = errors.New("these images can't be posted")
+
+var (
+	errImageTooLarge = fmt.Errorf("%w: one is larger than %d MB", ErrBadImage, MostImageBytes>>20)
+	errUnknownImage  = fmt.Errorf("%w: one is no PNG, JPEG, GIF or WebP, or it is broken", ErrBadImage)
+)
 
 // contentTypes are the images that ailink takes, by the name that the image
 // package has for them. SVG must never be one of them, because it can hold scripts.
@@ -87,22 +93,34 @@ type ImageInfo struct {
 }
 
 // ParseImage returns what someone sent as an image, or why it can't be posted.
-// The content decides what it is.
+// The content decides what it is. What a photo says about where, when and with what
+// it was taken isn't in the returned image anymore.
 func ParseImage(content []byte, description string) (Image, error) {
 	description = strings.TrimSpace(description)
 
 	switch {
 	case len(content) > MostImageBytes:
-		return Image{}, fmt.Errorf("%w: one is larger than %d MB", ErrBadImage, MostImageBytes>>20)
+		return Image{}, errImageTooLarge
 	case utf8.RuneCountInString(description) > LongestImageDescription:
 		return Image{}, fmt.Errorf("%w: a description has more than %d characters", ErrBadImage, LongestImageDescription)
+	}
+
+	// Everything after this checks the cleaned file, because that is what people get.
+	content, err := imagefile.Clean(content)
+	if err != nil {
+		return Image{}, errUnknownImage
+	}
+
+	// The rotation is written anew, and can take a few bytes more than before.
+	if len(content) > MostImageBytes {
+		return Image{}, errImageTooLarge
 	}
 
 	size, format, err := image.DecodeConfig(bytes.NewReader(content))
 
 	contentType, known := contentTypes[format]
 	if err != nil || !known {
-		return Image{}, fmt.Errorf("%w: one is no PNG, JPEG, GIF or WebP, or it is broken", ErrBadImage)
+		return Image{}, errUnknownImage
 	}
 
 	if size.Width > longestImageSide || size.Height > longestImageSide || size.Width*size.Height > mostImagePixels {
