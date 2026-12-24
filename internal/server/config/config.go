@@ -27,6 +27,7 @@ type Config struct {
 	OIDC          OIDC     `koanf:"oidc"`
 	UI            UI       `koanf:"ui"`
 	Agents        Agents   `koanf:"agents"`
+	Images        Images   `koanf:"images"`
 }
 
 // Database holds where the data is kept.
@@ -58,10 +59,23 @@ type Agents struct {
 	DaysWithoutOwner int `koanf:"days_without_owner"`
 }
 
-const (
-	daysWithoutOwnerKey = "agents.days_without_owner"
-	maxDaysWithoutOwner = 3650
-)
+// Images holds what people may do with images.
+type Images struct {
+	// MegabytesPerPerson is how much space all images of one person can take together.
+	MegabytesPerPerson int `koanf:"megabytes_per_person"`
+}
+
+// wholeNumber is what a setting with a number may be.
+type wholeNumber struct {
+	unit string
+	most int
+}
+
+// wholeNumbers are the settings with a number, by key. Each is at least 1.
+var wholeNumbers = map[string]wholeNumber{
+	"agents.days_without_owner":   {unit: "days", most: 3650},
+	"images.megabytes_per_person": {unit: "megabytes", most: 1_000_000},
+}
 
 var defaults = Config{
 	ListenAddress: "127.0.0.1:8765",
@@ -72,6 +86,7 @@ var defaults = Config{
 		Scopes: "openid profile email offline_access",
 	},
 	Agents: Agents{DaysWithoutOwner: 30},
+	Images: Images{MegabytesPerPerson: 500},
 }
 
 // Load reads the settings from environ, in the form os.Environ returns. An
@@ -103,14 +118,14 @@ func Load(environ []string) (Config, error) {
 				return "", nil
 			}
 
-			if key == daysWithoutOwnerKey {
-				days, err := parseDaysWithoutOwner(value)
+			if allowed, isNumber := wholeNumbers[key]; isNumber {
+				number, err := allowed.parse(name, value)
 				if err != nil {
 					mistakes = append(mistakes, err)
 					return "", nil
 				}
 
-				return key, days
+				return key, number
 			}
 
 			return key, value
@@ -138,13 +153,13 @@ func Load(environ []string) (Config, error) {
 	return config, nil
 }
 
-func parseDaysWithoutOwner(value string) (int, error) {
-	days, err := strconv.Atoi(value)
-	if err != nil || days < 1 || days > maxDaysWithoutOwner {
-		return 0, fmt.Errorf("AILINK__AGENTS__DAYS_WITHOUT_OWNER: invalid value %q, want a whole number of days from 1 to %d", value, maxDaysWithoutOwner)
+func (allowed wholeNumber) parse(name, value string) (int, error) {
+	number, err := strconv.Atoi(value)
+	if err != nil || number < 1 || number > allowed.most {
+		return 0, fmt.Errorf("%s: invalid value %q, want a whole number of %s from 1 to %d", name, value, allowed.unit, allowed.most)
 	}
 
-	return days, nil
+	return number, nil
 }
 
 func validate(config Config) []error {

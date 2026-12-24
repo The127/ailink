@@ -8,6 +8,7 @@ import (
 	"ailink/internal/server/models"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -361,6 +362,118 @@ var _ = Describe("posting a message", func() {
 			Expect(session.Add(&models.Image{ID: uuid.Must(uuid.NewV7()), MessagePosition: 999, Content: []byte{}})).To(Succeed())
 
 			Expect(session.SaveChanges(ctx)).To(MatchError(linq.ErrForeignKeyViolation))
+		})
+
+		Describe("and a limit for how much space they take", func() {
+			picture := commands.NewImage{Content: integrationtest.Picture("a")}
+
+			// postWithSpaceFor posts the pictures while a person can store no more than most of them.
+			postWithSpaceFor := func(most int, postedRoomID uuid.UUID, author string, count int) error {
+				handler := commands.NewPostMessageHandler(environment.DB, environment.Clock, uuid.NewGen(), most*len(picture.Content))
+				_, err := handler.Handle(ctx, commands.PostMessage{
+					RoomID: postedRoomID, Author: author, Text: "look", Images: slices.Repeat([]commands.NewImage{picture}, count),
+				})
+
+				return err
+			}
+			stored := func() int {
+				GinkgoHelper()
+
+				count, err := environment.DB.Source[models.Image]().CountRows(ctx)
+				Expect(err).NotTo(HaveOccurred())
+
+				return int(count)
+			}
+
+			It("takes as many as fit exactly, and then stores neither the message nor its images", func() {
+				Expect(postWithSpaceFor(3, roomID, "sam", 1)).To(Succeed())
+				Expect(postWithSpaceFor(3, roomID, "sam", 2)).To(Succeed())
+				before := happened(roomID)
+
+				Expect(postWithSpaceFor(3, roomID, "sam", 1)).To(MatchError(models.ErrNoImageSpace))
+
+				Expect(happened(roomID)).To(Equal(before))
+				Expect(stored()).To(Equal(3))
+			})
+
+			It("says how much space there is", func() {
+				handler := commands.NewPostMessageHandler(environment.DB, environment.Clock, uuid.NewGen(), 1<<20)
+				large := commands.NewImage{Content: append(integrationtest.Picture("a"), make([]byte, 1<<20)...)}
+
+				_, err := handler.Handle(ctx, commands.PostMessage{RoomID: roomID, Author: "sam", Text: "look", Images: []commands.NewImage{large}})
+
+				Expect(err).To(MatchError(ContainSubstring("can take 1 MB")))
+			})
+
+			It("counts the images of one person in every room, also in one that they left", func() {
+				otherRoomID, err := environment.Room(ctx, "upload", "sam")
+				Expect(err).NotTo(HaveOccurred())
+				Expect(postWithSpaceFor(2, roomID, "sam", 2)).To(Succeed())
+				sam, err := environment.Member(ctx, roomID, "sam")
+				Expect(err).NotTo(HaveOccurred())
+				Expect(environment.RemoveMember(ctx, sam, "sam")).To(Succeed())
+
+				Expect(postWithSpaceFor(2, otherRoomID, "sam", 1)).To(MatchError(models.ErrNoImageSpace))
+				Expect(postWithSpaceFor(2, otherRoomID, "karo", 2)).To(Succeed())
+			})
+
+			It("keeps what is there when the limit is lowered, and takes text and other people's images", func() {
+				Expect(postWithSpaceFor(3, roomID, "sam", 3)).To(Succeed())
+
+				Expect(postWithSpaceFor(1, roomID, "sam", 1)).To(MatchError(models.ErrNoImageSpace))
+				Expect(postWithSpaceFor(1, roomID, "sam", 0)).To(Succeed())
+				Expect(postWithSpaceFor(1, roomID, "karo", 1)).To(Succeed())
+
+				Expect(stored()).To(Equal(4))
+			})
+
+			It("has the space again after the message is deleted", func() {
+				written, err := environment.PostImages(ctx, roomID, "sam", "look", picture, picture)
+				Expect(err).NotTo(HaveOccurred())
+				Expect(postWithSpaceFor(2, roomID, "sam", 1)).To(MatchError(models.ErrNoImageSpace))
+
+				Expect(environment.Delete(ctx, written.Message, "sam")).To(Succeed())
+
+				Expect(postWithSpaceFor(2, roomID, "sam", 2)).To(Succeed())
+			})
+
+			It("can't be passed by uploads at once", func() {
+				for range 10 {
+					before := stored()
+
+					errs := integrationtest.AtOnce(8, func(int) error { return postWithSpaceFor(before+1, roomID, "sam", 1) })
+
+					Expect(errs).To(integrationtest.HaveOneWinner(models.ErrNoImageSpace))
+					Expect(stored()).To(Equal(before + 1))
+				}
+			})
+
+			It("can't be passed by uploads while a message is deleted, and frees its space once", func() {
+				for range 10 {
+					current, err := environment.PostImages(ctx, roomID, "sam", "look", picture, picture)
+					Expect(err).NotTo(HaveOccurred())
+
+					most := stored()
+
+					errs := integrationtest.AtOnce(8, func(index int) error {
+						if index < 2 {
+							return environment.Delete(ctx, current.Message, "sam")
+						}
+
+						return postWithSpaceFor(most, roomID, "sam", 1)
+					})
+
+					Expect(errs[:2]).To(HaveEach(Succeed()))
+					Expect(errs[2:]).To(HaveEach(SatisfyAny(Succeed(), MatchError(models.ErrNoImageSpace))))
+					Expect(stored()).To(BeNumerically("<=", most))
+
+					for stored() < most {
+						Expect(postWithSpaceFor(most, roomID, "sam", 1)).To(Succeed())
+					}
+
+					Expect(postWithSpaceFor(most, roomID, "sam", 1)).To(MatchError(models.ErrNoImageSpace))
+				}
+			})
 		})
 	})
 })

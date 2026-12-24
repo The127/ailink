@@ -24,6 +24,8 @@ type Services struct {
 	Hub    *hub.Hub
 	// OwnerLimit is how long an owner can stay away before their AIs lose access.
 	OwnerLimit time.Duration
+	// ImageSpace is how many bytes all images of one person can have together.
+	ImageSpace int
 	// EraseDeleted removes from the files what the database still keeps of deleted rows.
 	EraseDeleted func(ctx context.Context) error
 }
@@ -46,7 +48,7 @@ func Mediator(services Services) mediatr.Mediator {
 	mediatr.RegisterHandler(mediator, commands.NewReopenRoomHandler(db).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewInvitePersonHandler(db, clock, idGenerator).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewRemoveMemberHandler(db, clock, idGenerator, services.EraseDeleted).Handle)
-	mediatr.RegisterHandler(mediator, commands.NewPostMessageHandler(db, clock, idGenerator).Handle)
+	mediatr.RegisterHandler(mediator, commands.NewPostMessageHandler(db, clock, idGenerator, services.ImageSpace).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewInviteAgentHandler(db, clock, random, idGenerator).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewJoinRoomHandler(db, clock, random, idGenerator).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewRemoveAgentHandler(db, clock, idGenerator, services.EraseDeleted).Handle)

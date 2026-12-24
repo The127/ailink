@@ -441,6 +441,53 @@ func TestOnlyThoseWhoTookPartInARoomAreInItAfterTheUpdate(t *testing.T) {
 	assert.WithinDuration(t, time.Now(), events[1].SentAt, time.Minute)
 }
 
+func TestImagesFromBeforeTheLimitCountForWhoAddedThem(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	path := filepath.Join(t.TempDir(), "ailink.db")
+	connection, err := sql.Open("sqlite", "file:"+path+"?_pragma=foreign_keys(1)")
+	require.NoError(t, err)
+	connection.SetMaxOpenConns(1)
+
+	migrator := migrate.NewMigrator(connection, sqlite.Dialect{}, migrate.Registered())
+	require.NoError(t, migrator.Update(t.Context(), "20261224203203_add_permission_requests"))
+	// The content holds a zero, where the length of a text would end.
+	_, err = connection.ExecContext(t.Context(), `
+		INSERT INTO rooms (id, name, opened_by, opened_at, version)
+		VALUES ('01a3f2c0-0000-7000-8000-000000000001', 'deploy hangs', 'pia', '2026-12-24 12:00:00 +0000 UTC', 1);
+		INSERT INTO messages (position, id, room_id, author, text, sent_at)
+		VALUES (1, '01a3f2c0-0000-7000-8000-000000000002', '01a3f2c0-0000-7000-8000-000000000001', 'pia', 'look', '2026-12-24 12:01:00 +0000 UTC'),
+			(2, '01a3f2c0-0000-7000-8000-000000000003', '01a3f2c0-0000-7000-8000-000000000001', 'max', 'look', '2026-12-24 12:01:00 +0000 UTC');
+		INSERT INTO images (id, message_position, place, content_type, description, content)
+		VALUES ('01a3f2c0-0000-7000-8000-000000000004', 1, 0, 'image/png', '', x'89504e4700ff'),
+			('01a3f2c0-0000-7000-8000-000000000005', 1, 1, 'image/png', '', x'8950'),
+			('01a3f2c0-0000-7000-8000-000000000006', 2, 0, 'image/png', '', x'895000')`)
+	require.NoError(t, err)
+
+	// act: there, back and there again
+	errForth := migrator.Update(t.Context(), "20261224225522_add_image_sizes")
+	errBack := migrator.Update(t.Context(), "20261224203203_add_permission_requests")
+
+	require.NoError(t, connection.Close())
+
+	database, err := db.Open(t.Context(), path)
+
+	// assert
+	require.NoError(t, errForth)
+	require.NoError(t, errBack)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = database.Close() })
+
+	ofPia, err := models.ImageSizesOf(database.DB, "pia").ToList(t.Context())
+	require.NoError(t, err)
+	assert.ElementsMatch(t, []int{6, 2}, ofPia)
+
+	ofMax, err := models.ImageSizesOf(database.DB, "max").ToList(t.Context())
+	require.NoError(t, err)
+	assert.Equal(t, []int{3}, ofMax)
+}
+
 // split tells the events from what was said.
 func split(thread []models.Message) (events, said []models.Message) {
 	for _, message := range thread {

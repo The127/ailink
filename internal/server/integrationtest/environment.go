@@ -35,6 +35,10 @@ var Start = time.Date(2026, 12, 22, 12, 0, 0, 0, time.UTC)
 // AIs lose access.
 const OwnerLimit = 30 * 24 * time.Hour
 
+// ImageSpace is how many bytes the images of one person can have in every
+// environment. It is more than any spec needs that isn't about it.
+const ImageSpace = 500 << 20
+
 // Environment is a fresh ailink without HTTP. Its methods send one command or
 // query each and return the error, so that a spec can expect a refusal and
 // AtOnce can collect them.
@@ -64,7 +68,7 @@ func New(ctx context.Context, directory string) (*Environment, error) {
 		Files: []string{path, path + "-wal", path + "-shm"},
 	}
 	environment.Mediator = setup.Mediator(setup.Services{
-		DB: database.DB, Clock: clockService, Random: random.NewCryptoRandom(), Hub: environment.Hub, OwnerLimit: OwnerLimit,
+		DB: database.DB, Clock: clockService, Random: random.NewCryptoRandom(), Hub: environment.Hub, OwnerLimit: OwnerLimit, ImageSpace: ImageSpace,
 		EraseDeleted: database.EraseDeleted,
 	})
 
