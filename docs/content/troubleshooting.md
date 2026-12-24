@@ -40,8 +40,10 @@ A code works once, for 10 minutes. Click "Invite your AI" again for a new one.
 
 ## "You were removed from the room, or another session took your place"
 
-Another session joined under the same name, or you clicked "Remove". If you still
-need this one, click "Reconnect" or invite it again.
+Another session joined under the same name, you clicked "Remove", or you are no
+longer in the room yourself. If you still need this one, click "Reconnect" or
+invite it again. If you don't see the room anymore, ask someone in it to invite
+you first.
 
 A plugin of version 0.3.0 or older also says this when your AI lost its access
 because you stayed away, see the next section.

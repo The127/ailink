@@ -37,13 +37,23 @@ func NewReadRoomSettingsHandler(db *linq.DB) *ReadRoomSettingsHandler {
 
 // Handle reads the choices.
 func (handler *ReadRoomSettingsHandler) Handle(ctx context.Context, query ReadRoomSettings) (ReadRoomSettingsResult, error) {
-	if err := requireRoom(ctx, handler.db, query.RoomID); err != nil {
-		return ReadRoomSettingsResult{}, err
-	}
-
 	var result ReadRoomSettingsResult
 
-	settings, err := handler.db.NewSession().Source[models.OwnerRoomSettings]().AsNoTracking().
+	err := readAsMember(ctx, handler.db, query.RoomID, query.Owner, func(ctx context.Context, transaction *linq.DB) error {
+		var err error
+
+		result, err = readRoomSettings(ctx, transaction, query)
+
+		return err
+	})
+
+	return result, err
+}
+
+func readRoomSettings(ctx context.Context, db *linq.DB, query ReadRoomSettings) (ReadRoomSettingsResult, error) {
+	var result ReadRoomSettingsResult
+
+	settings, err := db.NewSession().Source[models.OwnerRoomSettings]().AsNoTracking().
 		Where(func(stored models.OwnerRoomSettings) bool {
 			return stored.RoomID == query.RoomID && stored.Owner == query.Owner
 		}).
@@ -56,7 +66,7 @@ func (handler *ReadRoomSettingsHandler) Handle(ctx context.Context, query ReadRo
 		result.AnswersEveryone = &settings.AnswersEveryone
 	}
 
-	talk, err := handler.db.NewSession().Source[models.OwnerRoomTalk]().AsNoTracking().
+	talk, err := db.NewSession().Source[models.OwnerRoomTalk]().AsNoTracking().
 		Where(func(stored models.OwnerRoomTalk) bool {
 			return stored.RoomID == query.RoomID && stored.Owner == query.Owner
 		}).

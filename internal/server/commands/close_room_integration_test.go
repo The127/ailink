@@ -21,7 +21,7 @@ var _ = Describe("closing a room", func() {
 	BeforeEach(func() {
 		var err error
 
-		roomID, err = environment.Room(ctx, "login")
+		roomID, err = environment.Room(ctx, "login", "sam")
 		Expect(err).NotTo(HaveOccurred())
 	})
 
@@ -51,13 +51,33 @@ var _ = Describe("closing a room", func() {
 		Expect(err).To(MatchError(models.ErrNoRoom))
 	})
 
+	It("refuses someone who isn't in the room", func() {
+		_, err := environment.CloseRoom(ctx, roomID, "lea")
+
+		Expect(err).To(MatchError(models.ErrNoRoom))
+		Expect(storedRoom()).To(beOpen())
+	})
+
+	It("refuses someone who is removed between reading and saving", func() {
+		sam, err := environment.Member(ctx, roomID, "sam")
+		Expect(err).NotTo(HaveOccurred())
+		environment.Meanwhile(func() {
+			Expect(environment.RemoveMember(ctx, sam, "karo")).To(Succeed())
+		})
+
+		_, err = environment.CloseRoom(ctx, roomID, "sam")
+
+		Expect(err).To(MatchError(models.ErrNoRoom))
+		Expect(storedRoom()).To(beOpen())
+	})
+
 	It("still lets people write, which doesn't open it, and adds no event", func() {
 		_, err := environment.CloseRoom(ctx, roomID, "sam")
 		Expect(err).NotTo(HaveOccurred())
 
 		Expect(environment.Say(ctx, roomID, "karo", "thanks")).To(Succeed())
 
-		Expect(happened(roomID)).To(Equal([]string{"karo joined", "karo: thanks"}))
+		Expect(happenedSince(peopleCame, roomID)).To(Equal([]string{"karo: thanks"}))
 		Expect(storedRoom()).To(beClosedBy("sam", integrationtest.Start))
 	})
 
@@ -77,10 +97,16 @@ var _ = Describe("closing a room", func() {
 	It("tells everyone who closes it at the same time that the same person did", func() {
 		var closedRooms [10]models.Room
 
+		closer := func(index int) string { return "person-" + strconv.Itoa(index) }
+		for index := range closedRooms {
+			_, err := environment.InvitePerson(ctx, roomID, "karo", closer(index))
+			Expect(err).NotTo(HaveOccurred())
+		}
+
 		errs := integrationtest.AtOnce(len(closedRooms), func(index int) error {
 			var err error
 
-			closedRooms[index], err = environment.CloseRoom(ctx, roomID, "person-"+strconv.Itoa(index))
+			closedRooms[index], err = environment.CloseRoom(ctx, roomID, closer(index))
 
 			return err
 		})
@@ -106,7 +132,7 @@ var _ = Describe("closing a room", func() {
 		environment.Meanwhile(func() {
 			_, err := environment.CloseRoom(ctx, roomID, "karo")
 			Expect(err).NotTo(HaveOccurred())
-			_, err = environment.ReopenRoom(ctx, roomID)
+			_, err = environment.ReopenRoom(ctx, roomID, "karo")
 			Expect(err).NotTo(HaveOccurred())
 		})
 

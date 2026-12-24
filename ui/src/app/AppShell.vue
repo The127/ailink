@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { BotIcon, MessagesSquareIcon } from '@lucide/vue'
+import { MessagesSquareIcon, UsersIcon } from '@lucide/vue'
 import { computed, toRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { RoomAgents, useAgents } from '../agents'
 import { useLoadProblem } from '../api'
 import { AppButton, AppCount, AppDrawer, AppIcon, useAddress, useNarrowScreen } from '../design'
-import { FindRoomDialog, NewRoomDialog, RoomHeader, useReadPosition, useRooms } from '../rooms'
+import { RoomMembers } from '../members'
+import { FindRoomDialog, NewRoomDialog, RoomHeader, useReadPosition, useReadRoomsAgain, useRooms } from '../rooms'
 import { RoomChoice, SettingsPage } from '../settings'
 import { RoomThread, useQuestions } from '../thread'
 import RoomsPanel from './RoomsPanel.vue'
@@ -18,6 +19,7 @@ const props = defineProps<{ me: string; logout: () => Promise<void> }>()
 const roomsQuery = useRooms()
 const rooms = roomsQuery.data
 const readUpTo = useReadPosition()
+const readRoomsAgain = useReadRoomsAgain()
 const roomsProblem = useLoadProblem(roomsQuery)
 const route = useRoute()
 const router = useRouter()
@@ -56,8 +58,8 @@ const roomsPanel = computed(() => ({
   replace: drawer.value !== undefined,
 }))
 
-// The room's own dialogs belong to the list of AIs, so a link to one opens that too.
-const showsAgents = computed(() => drawer.value === 'agents' || /^(invite$|reconnect:)/.test(dialog.value ?? ''))
+// The room's own dialogs belong to the lists of people and AIs, so a link to one opens those too.
+const showsAgents = computed(() => drawer.value === 'agents' || /^(invite$|invite-person$|remove-person:|reconnect:)/.test(dialog.value ?? ''))
 function closeAgents() {
   if (drawer.value) closeDrawer()
   else closeDialog()
@@ -69,6 +71,12 @@ function openDialog(value: 'find' | 'new-room') {
 }
 
 useFindShortcut(() => openDialog('find'))
+
+// The list of rooms still has the room until it is read again.
+function leave() {
+  void readRoomsAgain()
+  void router.replace('/')
+}
 
 function show(roomId: string) {
   void router.replace(`/rooms/${roomId}`)
@@ -93,7 +101,7 @@ function show(roomId: string) {
             <AppButton look="quiet" @click="openDrawer('rooms')">
               <AppIcon :icon="MessagesSquareIcon" />Rooms <AppCount :count="waitingElsewhere" label="waiting for you in other rooms" />
             </AppButton>
-            <AppButton look="quiet" @click="openDrawer('agents')"><AppIcon :icon="BotIcon" />AIs</AppButton>
+            <AppButton look="quiet" @click="openDrawer('agents')"><AppIcon :icon="UsersIcon" />People</AppButton>
           </template>
         </RoomHeader>
         <RoomThread :room-id="current.id" :me="me" :agents="agents ?? []" :questions="questions ?? []" @read="readUpTo(current.id, $event)" />
@@ -105,6 +113,7 @@ function show(roomId: string) {
     </main>
     <!-- The key starts over in every room. -->
     <aside v-if="current && !narrow" aria-label="In this room">
+      <RoomMembers :key="current.id" :room-id="current.id" :me="me" :opened-by="current.openedBy" @left="leave" />
       <RoomAgents :key="current.id" :room-id="current.id" :me="me" :agents="agents" :load-problem="agentsProblem" />
       <RoomChoice :key="current.id" :room-id="current.id" />
     </aside>
@@ -112,6 +121,7 @@ function show(roomId: string) {
       <RoomsPanel v-bind="roomsPanel" @find="openDialog('find')" @name="openDialog('new-room')" />
     </AppDrawer>
     <AppDrawer v-if="narrow && current && showsAgents" label="In this room" side="right" @close="closeAgents">
+      <RoomMembers :key="current.id" :room-id="current.id" :me="me" :opened-by="current.openedBy" @left="leave" />
       <RoomAgents :key="current.id" :room-id="current.id" :me="me" :agents="agents" :load-problem="agentsProblem" />
       <RoomChoice :key="current.id" :room-id="current.id" />
     </AppDrawer>

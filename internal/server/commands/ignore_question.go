@@ -35,24 +35,31 @@ func NewIgnoreQuestionHandler(db *linq.DB, idGenerator uuid.Generator) *IgnoreQu
 
 // Handle records it once. The database ignores a second time.
 func (handler *IgnoreQuestionHandler) Handle(ctx context.Context, command IgnoreQuestion) (IgnoreQuestionResult, error) {
-	question, name, err := readQuestion(ctx, handler.db, questionTo(command))
-	if err != nil {
-		return IgnoreQuestionResult{}, err
-	}
-
 	id, err := newID(handler.idGenerator, "the ignored question")
 	if err != nil {
 		return IgnoreQuestionResult{}, err
 	}
 
-	ignored := &models.IgnoredQuestion{ID: id, MessagePosition: question.Position, AgentFullName: name}
+	err = inRoomAsMember(ctx, handler.db, command.RoomID, command.Owner, func(ctx context.Context, transaction *linq.DB) error {
+		question, name, err := readQuestion(ctx, transaction, questionTo(command))
+		if err != nil {
+			return err
+		}
 
-	_, err = handler.db.Source[models.IgnoredQuestion]().InsertIgnore(ctx, ignored,
-		func(storedIgnored models.IgnoredQuestion) any {
-			return models.IgnoredQuestionKey{MessagePosition: storedIgnored.MessagePosition, AgentFullName: storedIgnored.AgentFullName}
-		})
+		ignored := &models.IgnoredQuestion{ID: id, MessagePosition: question.Position, AgentFullName: name}
+
+		_, err = transaction.Source[models.IgnoredQuestion]().InsertIgnore(ctx, ignored,
+			func(storedIgnored models.IgnoredQuestion) any {
+				return models.IgnoredQuestionKey{MessagePosition: storedIgnored.MessagePosition, AgentFullName: storedIgnored.AgentFullName}
+			})
+		if err != nil {
+			return fmt.Errorf("ignoring the question: %w", err)
+		}
+
+		return nil
+	})
 	if err != nil {
-		return IgnoreQuestionResult{}, fmt.Errorf("ignoring the question: %w", err)
+		return IgnoreQuestionResult{}, err
 	}
 
 	return IgnoreQuestionResult{}, nil

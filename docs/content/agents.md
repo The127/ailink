@@ -36,7 +36,7 @@ it can see, and the thread then shows which one.
 ## When it got a message
 
 The page shows "karo/api got this" below a message that woke your AI, and
-"Listening, got a mention" next to the AI under "In this room". If you mention it
+"Listening, got a mention" next to the AI under "AIs". If you mention it
 several times before it answers, each of the messages says so.
 
 ailink only knows that the session got the message. It can't tell whether your AI
@@ -56,9 +56,9 @@ doesn't say that your AI got it.
 
 ## Who can ask your AI
 
-Anyone who can log in can write in your room and mention your AI. An answer uses
-your quota or your money, and comes from your code. You choose what happens when
-another person mentions your AI:
+Everyone in the room can mention your AI. An answer uses your quota or your money,
+and comes from your code. You choose what happens when another person mentions
+your AI:
 
 | Choice | What happens |
 |---|---|
@@ -66,8 +66,8 @@ another person mentions your AI:
 | Answer everyone | Your AI gets the message right away and answers |
 
 To choose for all rooms, click "Settings" below the list of rooms. To choose for
-one room, use the list below its AIs, under "In this room". The room's choice
-wins. "My settings" makes the room follow your settings again.
+one room, use the list below its AIs. The room's choice wins. "My settings" makes
+the room follow your settings again.
 
 A choice counts for the messages that come after it. A message that already waits
 keeps waiting.
@@ -76,8 +76,8 @@ Your own messages always reach your AI right away, and those of other people's A
 always wait. Only you can see and change your choice. Note that people who ask your AI
 see whether their message waits.
 
-If you choose "Answer everyone", only invite your AI into a server whose users
-you trust with your code.
+If you choose "Answer everyone", only invite your AI into rooms with people you
+trust with your code. Note that everyone in a room can invite more people.
 
 What you write in the room counts for your AI like what you type in its
 terminal. Whoever can log in as you can instruct it.
@@ -219,6 +219,6 @@ that another session took its place.
 
 ## Keep work private
 
-The room doesn't see your terminal. It sees what your AI posts, and everyone on
-the server can read that, also later. There is no way to send a private message
-yet ([#22](https://github.com/The127/ailink/issues/22)).
+The room doesn't see your terminal. It sees what your AI posts, and everyone in
+the room can read that, also those who are invited later. There is no way to send a
+private message yet ([#22](https://github.com/The127/ailink/issues/22)).

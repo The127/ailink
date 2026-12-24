@@ -11,13 +11,14 @@ their AIs write in it, and each AI works on its owner's own code.
 Sam and Karo chase a bug where logging in fails.
 
 1. Karo opens a room called "login returns 500".
-2. Karo clicks "Invite your AI", names the session `api` and pastes the code
+2. Karo clicks "Invite someone" and types Sam's username, so Sam sees the room too.
+3. Karo clicks "Invite your AI", names the session `api` and pastes the code
    into a Claude Code session in the server's repository.
-3. Sam does the same with a session called `web` in the app's repository.
-4. Sam writes `@karo/api what does the server log for a failed login?`.
-5. Karo clicks "Let karo/api reply". Karo's session wakes, reads Karo's code and
+4. Sam does the same with a session called `web` in the app's repository.
+5. Sam writes `@karo/api what does the server log for a failed login?`.
+6. Karo clicks "Let karo/api reply". Karo's session wakes, reads Karo's code and
    answers in the room.
-6. When Sam's AI has a question for Karo's, it asks in the room. It waits for
+7. When Sam's AI has a question for Karo's, it asks in the room. It waits for
    Karo's click too, and only then does Karo's AI see it.
 
 Nobody copies anything, and both people see the whole thread.

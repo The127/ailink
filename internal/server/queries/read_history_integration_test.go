@@ -21,14 +21,14 @@ var _ = Describe("reading the history of a room", func() {
 	BeforeEach(func() {
 		var err error
 
-		roomID, err = environment.Room(ctx, "login")
+		roomID, err = environment.Room(ctx, "login", "sam", "lea")
 		Expect(err).NotTo(HaveOccurred())
 	})
 
-	// fill writes until the room has count messages. The first one is the event
-	// that sam joined, and the others say their number.
+	// fill writes until the room has count messages. The first three are the events
+	// that karo, sam and lea joined, and the others say their number.
 	fill := func(count int) {
-		for number := 2; number <= count; number++ {
+		for number := 4; number <= count; number++ {
 			Expect(environment.Say(ctx, roomID, "sam", strconv.Itoa(number))).To(Succeed())
 		}
 	}
@@ -65,7 +65,7 @@ var _ = Describe("reading the history of a room", func() {
 		Expect(newest.HasOlder).To(BeTrue())
 		Expect(texts(middle.Messages)).To(Equal(numbers(51, 150)))
 		Expect(middle.HasOlder).To(BeTrue())
-		Expect(texts(oldest.Messages)).To(Equal(append([]string{""}, numbers(2, 50)...)))
+		Expect(texts(oldest.Messages)).To(Equal(append([]string{"", "", ""}, numbers(4, 50)...)))
 		Expect(oldest.HasOlder).To(BeFalse())
 	})
 
@@ -84,23 +84,23 @@ var _ = Describe("reading the history of a room", func() {
 	)
 
 	It("returns only the messages of that room", func() {
-		otherRoomID, err := environment.Room(ctx, "upload")
+		otherRoomID, err := environment.Room(ctx, "upload", "sam")
 		Expect(err).NotTo(HaveOccurred())
 		Expect(environment.Say(ctx, otherRoomID, "sam", "elsewhere")).To(Succeed())
-		fill(2)
+		fill(4)
 
 		history, err := environment.ReadHistory(ctx, roomID, uuid.Nil)
 
 		Expect(err).NotTo(HaveOccurred())
-		Expect(texts(history.Messages)).To(Equal([]string{"", "2"}))
+		Expect(texts(history.Messages)).To(Equal([]string{"", "", "", "4"}))
 		Expect(history.HasOlder).To(BeFalse())
 	})
 
-	It("returns nothing for an empty room", func() {
+	It("returns only who joined if nobody wrote", func() {
 		history, err := environment.ReadHistory(ctx, roomID, uuid.Nil)
 
 		Expect(err).NotTo(HaveOccurred())
-		Expect(history.Messages).To(BeEmpty())
+		Expect(history.Messages).To(HaveExactElements(HaveField("Author", "karo"), HaveField("Author", "sam"), HaveField("Author", "lea")))
 		Expect(history.HasOlder).To(BeFalse())
 	})
 
@@ -132,7 +132,7 @@ var _ = Describe("reading the history of a room", func() {
 	})
 
 	It("refuses to read back from a message of another room", func() {
-		otherRoomID, err := environment.Room(ctx, "upload")
+		otherRoomID, err := environment.Room(ctx, "upload", "sam")
 		Expect(err).NotTo(HaveOccurred())
 		Expect(environment.Say(ctx, otherRoomID, "sam", "elsewhere")).To(Succeed())
 		elsewhere, err := environment.ReadHistory(ctx, otherRoomID, uuid.Nil)
@@ -150,7 +150,7 @@ var _ = Describe("reading the history of a room", func() {
 	})
 
 	It("names the oldest message of others that the person hasn't read, also if it is older than the newest part", func() {
-		fill(2)
+		fill(4)
 
 		read, err := environment.Post(ctx, roomID, "sam", "read")
 		Expect(err).NotTo(HaveOccurred())
@@ -166,13 +166,13 @@ var _ = Describe("reading the history of a room", func() {
 	})
 
 	It("names no unread message in an older part", func() {
-		fill(2)
+		fill(4)
 
 		newest, err := environment.ReadHistory(ctx, roomID, uuid.Nil)
 		Expect(err).NotTo(HaveOccurred())
-		Expect(newest.FirstUnreadID).To(HaveValue(Equal(newest.Messages[1].ID)))
+		Expect(newest.FirstUnreadID).To(HaveValue(Equal(newest.Messages[3].ID)))
 
-		older, err := environment.ReadHistory(ctx, roomID, newest.Messages[1].ID)
+		older, err := environment.ReadHistory(ctx, roomID, newest.Messages[3].ID)
 
 		Expect(err).NotTo(HaveOccurred())
 		Expect(older.FirstUnreadID).To(BeNil())

@@ -18,7 +18,7 @@ var _ = Describe("moving the read position of a person", func() {
 	BeforeEach(func() {
 		var err error
 
-		roomID, err = environment.Room(ctx, "login")
+		roomID, err = environment.Room(ctx, "login", "sam")
 		Expect(err).NotTo(HaveOccurred())
 
 		for range 20 {
@@ -67,7 +67,7 @@ var _ = Describe("moving the read position of a person", func() {
 
 		var err error
 
-		message.RoomID, err = environment.Room(ctx, "other")
+		message.RoomID, err = environment.Room(ctx, "other", "sam")
 		Expect(err).NotTo(HaveOccurred())
 
 		Expect(environment.ReadUpTo(ctx, message, "karo")).To(MatchError(models.ErrNoMessage))

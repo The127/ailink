@@ -37,7 +37,7 @@ var _ = Describe("approving a question", func() {
 	BeforeEach(func() {
 		var err error
 
-		roomID, err = environment.Room(ctx, "login")
+		roomID, err = environment.Room(ctx, "login", "sam")
 		Expect(err).NotTo(HaveOccurred())
 		api, err = environment.Join(ctx, roomID, "karo", "api")
 		Expect(err).NotTo(HaveOccurred())
@@ -223,7 +223,7 @@ var _ = Describe("approving a question", func() {
 	})
 
 	It("is refused for a question from another room", func() {
-		other, err := environment.Room(ctx, "other")
+		other, err := environment.Room(ctx, "other", "sam")
 		Expect(err).NotTo(HaveOccurred())
 		elsewhere, err := environment.Join(ctx, other, "sam", "web")
 		Expect(err).NotTo(HaveOccurred())
@@ -254,9 +254,9 @@ var _ = Describe("approving a question", func() {
 		})
 
 		Expect(errs).To(integrationtest.HaveOneWinner(models.ErrApproved))
-		Expect(happened(roomID)).To(Equal([]string{
+		Expect(happenedSince(peopleCame, roomID)).To(Equal([]string{
 			"karo/api joined", "sam/web joined", "sam/web: @karo/api what does the server log?",
-			"karo joined", "karo: Approved: @karo/api may reply to sam/web.",
+			"karo: Approved: @karo/api may reply to sam/web.",
 		}))
 	})
 })

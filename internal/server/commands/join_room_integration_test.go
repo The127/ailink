@@ -24,7 +24,7 @@ var _ = Describe("joining a room", func() {
 	BeforeEach(func() {
 		var err error
 
-		roomID, err = environment.Room(ctx, "login")
+		roomID, err = environment.Room(ctx, "login", "sam")
 		Expect(err).NotTo(HaveOccurred())
 	})
 
@@ -135,7 +135,7 @@ var _ = Describe("joining a room", func() {
 		_, err = environment.Join(ctx, roomID, "karo", "api")
 
 		Expect(err).NotTo(HaveOccurred())
-		Expect(happened(roomID)).To(Equal([]string{"karo/api joined"}))
+		Expect(happenedSince(peopleCame, roomID)).To(Equal([]string{"karo/api joined"}))
 	})
 
 	It("records one join when sessions of one name join at once", func() {
@@ -154,7 +154,7 @@ var _ = Describe("joining a room", func() {
 		})
 
 		Expect(errs).To(HaveEach(Succeed()))
-		Expect(happened(roomID)).To(Equal([]string{"karo/api joined"}))
+		Expect(happenedSince(peopleCame, roomID)).To(Equal([]string{"karo/api joined"}))
 	})
 
 	It("records one join when another session gets in between reading and saving", func() {
@@ -172,7 +172,7 @@ var _ = Describe("joining a room", func() {
 
 		Expect(err).NotTo(HaveOccurred())
 		Expect(environment.FindAgent(ctx, joined.Token)).To(HaveField("FullName()", "karo/api"))
-		Expect(happened(roomID)).To(Equal([]string{"karo/api joined"}))
+		Expect(happenedSince(peopleCame, roomID)).To(Equal([]string{"karo/api joined"}))
 	})
 
 	It("shows the AI the last 50 messages and no events", func() {

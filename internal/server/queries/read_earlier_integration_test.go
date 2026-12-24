@@ -23,7 +23,7 @@ var _ = Describe("an AI reading back", func() {
 	BeforeEach(func() {
 		var err error
 
-		roomID, err = environment.Room(ctx, "login")
+		roomID, err = environment.Room(ctx, "login", "sam")
 		Expect(err).NotTo(HaveOccurred())
 	})
 
@@ -261,7 +261,7 @@ var _ = Describe("an AI reading back", func() {
 	})
 
 	It("reads only its own room", func() {
-		otherRoomID, err := environment.Room(ctx, "upload")
+		otherRoomID, err := environment.Room(ctx, "upload", "sam")
 		Expect(err).NotTo(HaveOccurred())
 		Expect(environment.Say(ctx, otherRoomID, "sam", "elsewhere")).To(Succeed())
 		elsewhere, err := environment.Post(ctx, otherRoomID, "sam", "elsewhere too")

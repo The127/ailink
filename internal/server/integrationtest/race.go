@@ -63,8 +63,8 @@ func HaveOneWinner(refusal error) types.GomegaMatcher {
 // notices that its rows are out of date. The spec fails if there was no save,
 // because then it proved nothing.
 //
-// It suits commands that save a session on its own, like JoinRoom and
-// RemoveAgent. PostMessage, PostAsAgent and ApproveQuestion save inside a
+// It suits commands that save a session on its own, like JoinRoom, RemoveAgent
+// and RemoveMember. PostMessage, PostAsAgent and ApproveQuestion save inside a
 // transaction, which holds the only connection, so something would wait for it for
 // ever.
 //

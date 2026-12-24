@@ -26,6 +26,7 @@ const (
 	roomPath    = "/api/rooms/01a3f2c0-0000-7000-8000-000000000001"
 	messagePath = roomPath + "/messages/01a3f2c0-0000-7000-8000-000000000002"
 	agentPath   = roomPath + "/agents/01a3f2c0-0000-7000-8000-000000000003"
+	memberPath  = roomPath + "/members/01a3f2c0-0000-7000-8000-000000000004"
 
 	userToken  = "good"
 	agentToken = "agent"
@@ -40,6 +41,9 @@ var (
 		"POST /api/rooms",
 		"POST " + roomPath + "/closed",
 		"DELETE " + roomPath + "/closed",
+		"GET " + roomPath + "/members",
+		"POST " + roomPath + "/members",
+		"DELETE " + memberPath,
 		"GET " + roomPath + "/messages",
 		"GET " + roomPath + "/history",
 		"POST " + roomPath + "/messages",
@@ -170,6 +174,13 @@ func TestAMistakeInARequestSaysWhereItIs(t *testing.T) {
 		{"POST /api/rooms", userToken, `{"name":"` + strings.Repeat("ü", 121) + `"}`, 422, "body.name"},
 		{"POST " + badRoom + "/closed", userToken, ``, 422, "path.room"},
 		{"DELETE " + badRoom + "/closed", userToken, ``, 422, "path.room"},
+		{"GET " + badRoom + "/members", userToken, ``, 422, "path.room"},
+		{"POST " + badRoom + "/members", userToken, `hello`, 400, "path.room"},
+		{"POST " + roomPath + "/members", userToken, `hello`, 400, "body"},
+		{"POST " + roomPath + "/members", userToken, `{"username":""}`, 422, "body.username"},
+		{"POST " + roomPath + "/members", userToken, `{"username":"sam/web"}`, 422, "body.username"},
+		{"DELETE " + badRoom + "/members/x", userToken, ``, 422, "path.room"},
+		{"DELETE " + roomPath + "/members/x", userToken, ``, 422, "path.member"},
 		{"GET " + badRoom + "/messages?after=1", userToken, ``, 422, "path.room"},
 		{"GET " + roomPath + "/messages?after=1", userToken, ``, 422, "query.after"},
 		{"GET " + badRoom + "/history?before=1", userToken, ``, 422, "path.room"},
@@ -246,6 +257,7 @@ func TestAnAnswerIsJSONThatNobodyKeeps(t *testing.T) {
 		{"GET /api/me", userToken, mediatorAnswering[struct{}](struct{}{}, nil), `{"username":"karo"}`},
 		{"GET /api/version", userToken, mediatorAnswering[struct{}](struct{}{}, nil), `{"version":"0.4.0"}`},
 		{"GET /api/rooms", userToken, mediatorAnswering[queries.ListRooms](queries.ListRoomsResult{}, nil), `[]`},
+		{"GET " + roomPath + "/members", userToken, mediatorAnswering[queries.ListMembers](queries.ListMembersResult{Members: []models.RoomMember{{Person: "sam"}}}, nil), `[{"id":"00000000-0000-0000-0000-000000000000","username":"sam"}]`},
 		{"GET " + roomPath + "/agents", userToken, mediatorAnswering[queries.ListAgents](queries.ListAgentsResult{}, nil), `[]`},
 		{"GET " + roomPath + "/messages", userToken, mediatorAnswering[queries.WaitMessages](queries.WaitMessagesResult{}, nil), `[]`},
 		{"GET /api/settings", userToken, mediatorAnswering[queries.ReadSettings](queries.ReadSettingsResult{}, nil), `{"otherPeople":"ask-first","autoModeWarningHidden":false,"ownAgentsTalk":false}`},
@@ -601,6 +613,54 @@ func TestWhoeverIsLoggedInDeletesWhatThePathNames(t *testing.T) {
 	}, got)
 }
 
+func TestWhoeverIsLoggedInActsInARoom(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	var sent []any
+
+	mediator := mediatr.NewMediator()
+	mediatr.RegisterHandler(mediator, recordNothing)
+	mediatr.RegisterHandler(mediator, keeping[queries.ListMembers, queries.ListMembersResult](&sent))
+	mediatr.RegisterHandler(mediator, keeping[commands.InvitePerson, commands.InvitePersonResult](&sent))
+	mediatr.RegisterHandler(mediator, keeping[commands.RemoveMember, commands.RemoveMemberResult](&sent))
+	mediatr.RegisterHandler(mediator, keeping[commands.ReopenRoom, commands.ReopenRoomResult](&sent))
+	mediatr.RegisterHandler(mediator, keeping[queries.ListAgents, queries.ListAgentsResult](&sent))
+	mediatr.RegisterHandler(mediator, keeping[queries.WaitMessages, queries.WaitMessagesResult](&sent))
+
+	roomID := uuid.Must(uuid.FromString("01a3f2c0-0000-7000-8000-000000000001"))
+	memberID := uuid.Must(uuid.FromString("01a3f2c0-0000-7000-8000-000000000004"))
+
+	// act: the user is karo, whatever the body says
+	send(mediator, "GET "+roomPath+"/members", userToken, ``)
+	send(mediator, "POST "+roomPath+"/members", userToken, `{"username":"sam","invitedBy":"lea"}`)
+	send(mediator, "DELETE "+memberPath, userToken, ``)
+	send(mediator, "DELETE "+roomPath+"/closed", userToken, ``)
+	send(mediator, "GET "+roomPath+"/agents", userToken, ``)
+	send(mediator, "GET "+roomPath+"/messages", userToken, ``)
+
+	// assert
+	assert.Equal(t, []any{
+		queries.ListMembers{RoomID: roomID, Person: "karo"},
+		commands.InvitePerson{RoomID: roomID, InvitedBy: "karo", Person: "sam"},
+		commands.RemoveMember{RoomID: roomID, MemberID: memberID, RemovedBy: "karo"},
+		commands.ReopenRoom{RoomID: roomID, ReopenedBy: "karo"},
+		queries.ListAgents{RoomID: roomID, Person: "karo"},
+		queries.WaitMessages{RoomID: roomID, Person: "karo"},
+	}, sent)
+}
+
+// keeping returns a handler that adds what it is sent to sent.
+func keeping[Request, Result any](sent *[]any) func(context.Context, Request) (Result, error) {
+	return func(_ context.Context, request Request) (Result, error) {
+		*sent = append(*sent, request)
+
+		var nothing Result
+
+		return nothing, nil
+	}
+}
+
 func TestWhatWasReadIsThatOfWhoeverIsLoggedIn(t *testing.T) {
 	t.Parallel()
 
@@ -663,6 +723,7 @@ func TestARefusedCommandSaysWhy(t *testing.T) {
 
 	for refusal, wantStatus := range map[error]int{
 		models.ErrNoRoom:         http.StatusNotFound,
+		models.ErrNoMember:       http.StatusNotFound,
 		models.ErrNoMessage:      http.StatusNotFound,
 		models.ErrNoAgent:        http.StatusNotFound,
 		models.ErrNoQuestion:     http.StatusNotFound,
@@ -670,6 +731,8 @@ func TestARefusedCommandSaysWhy(t *testing.T) {
 		models.ErrBadCode:        http.StatusForbidden,
 		models.ErrNotYourMessage: http.StatusForbidden,
 		models.ErrNothingWritten: http.StatusForbidden,
+		models.ErrNotYourRoom:    http.StatusForbidden,
+		models.ErrOpenerStays:    http.StatusForbidden,
 		models.ErrNotErased:      http.StatusInternalServerError,
 	} {
 		// arrange

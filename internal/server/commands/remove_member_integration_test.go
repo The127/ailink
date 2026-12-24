@@ -1,0 +1,240 @@
+//go:build integration
+
+package commands_test
+
+import (
+	"ailink/internal/server/commands"
+	"ailink/internal/server/integrationtest"
+	"ailink/internal/server/models"
+	"strconv"
+
+	"github.com/gofrs/uuid/v5"
+
+	"github.com/The127/golinq/linq"
+	"github.com/The127/mediatr"
+	. "github.com/onsi/ginkgo/v2"
+	. "github.com/onsi/gomega"
+)
+
+var _ = Describe("removing a member", func() {
+	var (
+		roomID    uuid.UUID
+		karo, sam models.RoomMember
+	)
+
+	BeforeEach(func() {
+		var err error
+
+		roomID, err = environment.Room(ctx, "login", "sam")
+		Expect(err).NotTo(HaveOccurred())
+		karo, err = environment.Member(ctx, roomID, "karo")
+		Expect(err).NotTo(HaveOccurred())
+		sam, err = environment.Member(ctx, roomID, "sam")
+		Expect(err).NotTo(HaveOccurred())
+	})
+
+	expectNoAgentsAndCodes := func() {
+		GinkgoHelper()
+
+		session := environment.DB.NewSession()
+		Expect(session.Source[models.Agent]().ToList(ctx)).To(BeEmpty())
+		Expect(session.Source[models.Invite]().ToList(ctx)).To(BeEmpty())
+	}
+
+	joinWith := func(code string) (commands.JoinRoomResult, error) {
+		return mediatr.Send[commands.JoinRoomResult](ctx, environment.Mediator, commands.JoinRoom{Code: code})
+	}
+
+	Describe("who may", func() {
+		It("is the person, and who opened the room", func() {
+			lea, err := environment.InvitePerson(ctx, roomID, "karo", "lea")
+			Expect(err).NotTo(HaveOccurred())
+
+			Expect(environment.RemoveMember(ctx, sam, "sam")).To(Succeed())
+			Expect(environment.RemoveMember(ctx, lea, "karo")).To(Succeed())
+
+			Expect(environment.Members(ctx, roomID, "karo")).To(HaveExactElements(HaveField("Person", "karo")))
+		})
+
+		It("is no other member", func() {
+			lea, err := environment.InvitePerson(ctx, roomID, "karo", "lea")
+			Expect(err).NotTo(HaveOccurred())
+
+			Expect(environment.RemoveMember(ctx, lea, "sam")).To(MatchError(models.ErrNotYourRoom))
+			Expect(environment.RemoveMember(ctx, karo, "sam")).To(MatchError(models.ErrNotYourRoom))
+			Expect(environment.Members(ctx, roomID, "karo")).To(HaveLen(3))
+		})
+
+		It("is nobody for the person who opened the room", func() {
+			Expect(environment.RemoveMember(ctx, karo, "karo")).To(MatchError(models.ErrOpenerStays))
+			Expect(environment.Members(ctx, roomID, "karo")).To(HaveLen(2))
+		})
+
+		It("is nobody outside the room, who gets the same answer as for no room", func() {
+			noRoom := sam
+			noRoom.RoomID = uuid.Must(uuid.NewV7())
+
+			Expect(environment.RemoveMember(ctx, sam, "lea")).To(Equal(models.ErrNoRoom))
+			Expect(environment.RemoveMember(ctx, noRoom, "lea")).To(Equal(models.ErrNoRoom))
+		})
+	})
+
+	It("is refused for a member of another room", func() {
+		otherRoomID, err := environment.Room(ctx, "other", "sam")
+		Expect(err).NotTo(HaveOccurred())
+		elsewhere, err := environment.Member(ctx, otherRoomID, "sam")
+		Expect(err).NotTo(HaveOccurred())
+
+		elsewhere.RoomID = roomID
+
+		Expect(environment.RemoveMember(ctx, elsewhere, "karo")).To(MatchError(models.ErrNoMember))
+		Expect(environment.Members(ctx, otherRoomID, "karo")).To(HaveLen(2))
+	})
+
+	It("takes their AIs and codes along and nobody else's, and says who left", func() {
+		web, err := environment.Join(ctx, roomID, "sam", "web")
+		Expect(err).NotTo(HaveOccurred())
+		api, err := environment.Join(ctx, roomID, "karo", "api")
+		Expect(err).NotTo(HaveOccurred())
+		unused, err := environment.Invite(ctx, roomID, "sam", "cli")
+		Expect(err).NotTo(HaveOccurred())
+
+		Expect(environment.RemoveMember(ctx, sam, "karo")).To(Succeed())
+
+		Expect(environment.FindAgent(ctx, web.Token)).Error().To(MatchError(models.ErrNoAgent))
+		Expect(environment.FindAgent(ctx, api.Token)).Error().NotTo(HaveOccurred())
+		Expect(joinWith(unused)).Error().To(MatchError(models.ErrBadCode))
+		Expect(happenedSince(peopleCame, roomID)).To(Equal([]string{"sam/web joined", "karo/api joined", "sam/web left", "sam left"}))
+	})
+
+	It("leaves the person in their other rooms", func() {
+		otherRoomID, err := environment.Room(ctx, "other", "sam")
+		Expect(err).NotTo(HaveOccurred())
+		web, err := environment.Join(ctx, otherRoomID, "sam", "web")
+		Expect(err).NotTo(HaveOccurred())
+
+		Expect(environment.RemoveMember(ctx, sam, "sam")).To(Succeed())
+
+		Expect(environment.Say(ctx, otherRoomID, "sam", "still here")).To(Succeed())
+		Expect(environment.FindAgent(ctx, web.Token)).Error().NotTo(HaveOccurred())
+	})
+
+	It("lets someone who is invited again join again, without their AIs", func() {
+		_, err := environment.Join(ctx, roomID, "sam", "web")
+		Expect(err).NotTo(HaveOccurred())
+		Expect(environment.RemoveMember(ctx, sam, "sam")).To(Succeed())
+
+		_, err = environment.InvitePerson(ctx, roomID, "karo", "sam")
+		Expect(err).NotTo(HaveOccurred())
+
+		Expect(environment.Say(ctx, roomID, "sam", "back")).To(Succeed())
+		Expect(happenedSince(peopleCame, roomID)).To(Equal([]string{"sam/web joined", "sam/web left", "sam left", "sam joined", "sam: back"}))
+		Expect(environment.RemoveMember(ctx, sam, "karo")).To(MatchError(models.ErrNoMember), "a click on the old entry removes nobody")
+	})
+
+	It("records one leave when a member is removed many times at once", func() {
+		errs := integrationtest.AtOnce(10, func(int) error { return environment.RemoveMember(ctx, sam, "karo") })
+
+		Expect(errs).To(integrationtest.HaveOneWinner(models.ErrNoMember))
+		Expect(happenedSince(peopleCame, roomID)).To(Equal([]string{"sam left"}))
+	})
+
+	It("keeps no AI that joins between reading and saving", func() {
+		code, err := environment.Invite(ctx, roomID, "sam", "web")
+		Expect(err).NotTo(HaveOccurred())
+
+		var web commands.JoinRoomResult
+
+		environment.Meanwhile(func() {
+			var err error
+
+			web, err = joinWith(code)
+			Expect(err).NotTo(HaveOccurred())
+		})
+
+		Expect(environment.RemoveMember(ctx, sam, "karo")).To(Succeed())
+
+		Expect(environment.FindAgent(ctx, web.Token)).Error().To(MatchError(models.ErrNoAgent))
+		Expect(happenedSince(peopleCame, roomID)).To(Equal([]string{"sam/web joined", "sam/web left", "sam left"}))
+	})
+
+	It("keeps no code that is made between reading and saving", func() {
+		environment.Meanwhile(func() {
+			_, err := environment.Invite(ctx, roomID, "sam", "web")
+			Expect(err).NotTo(HaveOccurred())
+		})
+
+		Expect(environment.RemoveMember(ctx, sam, "karo")).To(Succeed())
+
+		expectNoAgentsAndCodes()
+	})
+
+	It("lets no AI join whose owner is removed between reading and saving", func() {
+		code, err := environment.Invite(ctx, roomID, "sam", "web")
+		Expect(err).NotTo(HaveOccurred())
+		environment.Meanwhile(func() {
+			Expect(environment.RemoveMember(ctx, sam, "karo")).To(Succeed())
+		})
+
+		_, err = joinWith(code)
+
+		Expect(err).To(MatchError(models.ErrBadCode))
+		Expect(happenedSince(peopleCame, roomID)).To(Equal([]string{"sam left"}))
+	})
+
+	It("keeps no AI and no code when all of it happens at once", func() {
+		var codes []string
+
+		for index := range 10 {
+			code, err := environment.Invite(ctx, roomID, "sam", "ai-"+strconv.Itoa(index))
+			Expect(err).NotTo(HaveOccurred())
+
+			codes = append(codes, code)
+		}
+
+		errs := integrationtest.AtOnce(21, func(index int) error {
+			switch {
+			case index == 10:
+				return environment.RemoveMember(ctx, sam, "karo")
+			case index < 10:
+				_, err := joinWith(codes[index])
+				return err
+			default:
+				_, err := environment.Invite(ctx, roomID, "sam", "web")
+				return err
+			}
+		})
+
+		Expect(errs[10]).To(Succeed())
+		Expect(errs).To(HaveEach(SatisfyAny(Succeed(), MatchError(models.ErrBadCode), MatchError(models.ErrNoRoom))))
+
+		expectNoAgentsAndCodes()
+
+		lines := happened(roomID)
+		Expect(lines[len(lines)-1]).To(Equal("sam left"))
+	})
+
+	Describe("the database", func() {
+		It("refuses an AI without a member", func() {
+			agentSession := &models.AgentSession{ID: uuid.Must(uuid.NewV7()), TokenHash: "hash"}
+			agent := &models.Agent{
+				ID: uuid.Must(uuid.NewV7()), RoomID: roomID, Owner: "sam", Name: "web", MemberID: uuid.Must(uuid.NewV7()), SessionID: agentSession.ID,
+			}
+			agent.Session.Row = agentSession
+
+			session := environment.DB.NewSession()
+			Expect(session.Add(agent)).To(Succeed())
+
+			Expect(session.SaveChanges(ctx)).To(MatchError(linq.ErrForeignKeyViolation))
+		})
+
+		It("refuses an unused code without a member", func() {
+			session := environment.DB.NewSession()
+			Expect(session.Add(&models.Invite{
+				ID: uuid.Must(uuid.NewV7()), CodeHash: "hash", RoomID: roomID, Owner: "sam", AgentName: "web", MemberID: uuid.Must(uuid.NewV7()),
+			})).To(Succeed())
+
+			Expect(session.SaveChanges(ctx)).To(MatchError(linq.ErrForeignKeyViolation))
+		})
+	})
+})

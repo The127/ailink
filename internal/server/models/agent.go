@@ -16,6 +16,10 @@ type Agent struct {
 	Room   linq.ManyToOne[Room]
 	Owner  string
 	Name   string
+	// MemberID is the owner's place in the room. It makes the database refuse an
+	// AI whose owner isn't in the room, and refuse to remove an owner without their AIs.
+	MemberID uuid.UUID
+	Member   linq.ManyToOne[RoomMember]
 	// SessionID is the session that speaks for the AI now.
 	SessionID uuid.UUID
 	Session   linq.ManyToOne[AgentSession]

@@ -40,7 +40,8 @@ func NewInviteAgentHandler(db *linq.DB, clock clock.Service, random random.Servi
 	return &InviteAgentHandler{db: db, clock: clock, random: random, idGenerator: idGenerator}
 }
 
-// Handle stores the invite.
+// Handle stores the invite. The database refuses it if the owner is removed from
+// the room before that.
 func (handler *InviteAgentHandler) Handle(ctx context.Context, command InviteAgent) (InviteAgentResult, error) {
 	code := models.NewCode(handler.random)
 	expiresAt := handler.clock.Now().UTC().Add(models.InviteLifetime)
@@ -50,9 +51,14 @@ func (handler *InviteAgentHandler) Handle(ctx context.Context, command InviteAge
 		return InviteAgentResult{}, err
 	}
 
+	member, err := models.ReadMember(ctx, handler.db.NewSession(), command.RoomID, command.Owner)
+	if err != nil {
+		return InviteAgentResult{}, err
+	}
+
 	invite := &models.Invite{
 		ID:       id,
-		CodeHash: models.HashCode(code), RoomID: command.RoomID, Owner: command.Owner,
+		CodeHash: models.HashCode(code), RoomID: command.RoomID, Owner: command.Owner, MemberID: member.ID,
 		AgentName: command.Name, ExpiresAt: expiresAt.Unix(),
 	}
 

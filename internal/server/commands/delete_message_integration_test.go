@@ -80,7 +80,7 @@ var _ = Describe("deleting a message", func() {
 	BeforeEach(func() {
 		var err error
 
-		roomID, err = environment.Room(ctx, "login")
+		roomID, err = environment.Room(ctx, "login", "sam")
 		Expect(err).NotTo(HaveOccurred())
 		api, err = environment.Join(ctx, roomID, "karo", "api")
 		Expect(err).NotTo(HaveOccurred())
@@ -129,6 +129,9 @@ var _ = Describe("deleting a message", func() {
 					written = post("sam", text)
 				}
 
+				_, err := environment.InvitePerson(ctx, roomID, "karo", deleter)
+				Expect(err).NotTo(HaveOccurred())
+
 				Expect(environment.Delete(ctx, written, deleter)).To(MatchError(models.ErrNotYourMessage))
 
 				Expect(find(written.ID)).To(And(HaveField("Text", text), HaveField("Deleted", false)))
@@ -143,6 +146,30 @@ var _ = Describe("deleting a message", func() {
 			Entry("when they have no name", false, "hi", ""),
 			Entry("when it is the AI itself", true, "hi", "sam/web"),
 		)
+
+		It("is nobody who left the room, not even the author", func() {
+			written := post("sam", "hi")
+			sam, err := environment.Member(ctx, roomID, "sam")
+			Expect(err).NotTo(HaveOccurred())
+			Expect(environment.RemoveMember(ctx, sam, "sam")).To(Succeed())
+
+			Expect(environment.Delete(ctx, written, "sam")).To(MatchError(models.ErrNoRoom))
+
+			Expect(find(written.ID)).To(HaveField("Text", "hi"))
+		})
+
+		It("is nobody who is removed between reading and saving", func() {
+			written := post("sam", "hi")
+			sam, err := environment.Member(ctx, roomID, "sam")
+			Expect(err).NotTo(HaveOccurred())
+			environment.Meanwhile(func() {
+				Expect(environment.RemoveMember(ctx, sam, "karo")).To(Succeed())
+			})
+
+			Expect(environment.Delete(ctx, written, "sam")).To(MatchError(models.ErrNoRoom))
+
+			Expect(find(written.ID)).To(HaveField("Text", "hi"))
+		})
 
 		It("is still the author after someone else tried on a deleted message", func() {
 			written := post("sam", secret)
@@ -173,7 +200,7 @@ var _ = Describe("deleting a message", func() {
 
 	It("is refused for a message that isn't in the room", func() {
 		written := post("sam", "hi")
-		otherRoomID, err := environment.Room(ctx, "other")
+		otherRoomID, err := environment.Room(ctx, "other", "sam")
 		Expect(err).NotTo(HaveOccurred())
 
 		elsewhere := written

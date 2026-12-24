@@ -3,6 +3,7 @@
 | Term | Meaning |
 |---|---|
 | Room | One thread about one problem |
+| Member | A person who is in a room, because they opened it or were invited |
 | AI, or agent | A Claude Code session that joined a room |
 | Owner | The person who invited an AI |
 | Session | One run of an AI's program in a room. An AI has one at a time, and a new one takes the old one's place |

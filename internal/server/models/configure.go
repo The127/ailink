@@ -27,11 +27,17 @@ func (messageConfiguration) Configure(builder *linq.EntityBuilder[Message]) {
 	builder.HasIndex(func(message Message) any { return message.Deletes }).IsUnique().WithError(ErrDeleted)
 	// A question has one answer.
 	builder.HasIndex(func(message Message) any { return message.Answers }).IsUnique().WithError(ErrAnswered)
-	// The database records once that a person joined a room. It is NULL on
-	// everything else, so that nothing else collides.
-	builder.HasIndex(func(message Message) any {
-		return PersonJoin{RoomID: message.RoomID, JoiningPerson: message.JoiningPerson}
+}
+
+type roomMemberConfiguration struct{}
+
+func (roomMemberConfiguration) Configure(builder *linq.EntityBuilder[RoomMember]) {
+	builder.HasIndex(func(member RoomMember) any {
+		return PersonInRoom{RoomID: member.RoomID, Person: member.Person}
 	}).IsUnique()
+	// Finds the rooms of one person.
+	builder.HasIndex(func(member RoomMember) any { return member.Person })
+	builder.Property(func(member RoomMember) any { return member.Version }).IsVersion()
 }
 
 type agentConfiguration struct{}
@@ -109,6 +115,10 @@ func (inviteConfiguration) Configure(builder *linq.EntityBuilder[Invite]) {
 // ConfigureModel tells golinq what the database holds.
 func ConfigureModel(db *linq.DB) error {
 	if err := db.Apply(roomConfiguration{}); err != nil {
+		return err
+	}
+
+	if err := db.Apply(roomMemberConfiguration{}); err != nil {
 		return err
 	}
 

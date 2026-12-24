@@ -42,8 +42,6 @@ type Message struct {
 	// the room. Nothing a person or an AI sends can set it, so an event can't be
 	// faked, and it has no Text.
 	Event *string
-	// JoiningPerson is only set on the event that a person joined.
-	JoiningPerson *string
 	// Deleted says that someone deleted what was written here. Text, WaitsFor,
 	// LetThroughTo, Choices and Choice are empty then. The rest stays, because readers
 	// count on Position.
@@ -67,12 +65,6 @@ const (
 	Joined = "joined"
 	Left   = "left"
 )
-
-// PersonJoin is what there is only one of for each room and person.
-type PersonJoin struct {
-	RoomID        uuid.UUID
-	JoiningPerson *string
-}
 
 // Approval is what there is only one of for each question and AI.
 type Approval struct {

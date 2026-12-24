@@ -8,6 +8,17 @@ function thread(history: Message[], older: OlderMessages = 'none', me = 'karo', 
   return { list: mount(MessageList, { props: { history, news: [], older, me, agents } }) }
 }
 
+it('asks for the problem until someone writes, also after people joined', async () => {
+  const joined: Message = { id: '1', author: 'karo', text: '', sentAt: '2026-12-22T12:00:00Z', event: 'joined' }
+  const { list } = thread([joined])
+  expect(list.text()).toContain('Nothing here yet. Describe the problem.')
+
+  await list.setProps({ news: [{ ...joined, id: '2', text: 'nobody can log in', event: undefined }] })
+
+  expect(list.text()).not.toContain('Nothing here yet')
+  expect(list.text()).toContain('This is the start of the room.')
+})
+
 describe('a message that waits', () => {
   const agent = (owner: string, name: string): Agent => ({ id: `${owner}/${name}`, owner, name, connected: true })
   const asked: Message = {

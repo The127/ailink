@@ -27,7 +27,7 @@ var _ = Describe("what an AI reads of the message that a reply answers", func() 
 	BeforeEach(func() {
 		var err error
 
-		roomID, err = environment.Room(ctx, "login")
+		roomID, err = environment.Room(ctx, "login", "sam", "lea")
 		Expect(err).NotTo(HaveOccurred())
 		api, err = environment.Join(ctx, roomID, "karo", "api")
 		Expect(err).NotTo(HaveOccurred())
@@ -166,7 +166,7 @@ var _ = Describe("what an AI reads of the message that a reply answers", func() 
 
 		Expect(environment.ReadHistory(ctx, roomID, uuid.Nil)).To(HaveField("Answered", HaveKeyWithValue(waiting.ID, HaveField("Text", waiting.Text))))
 
-		news, err := mediatr.Send[queries.WaitMessagesResult](ctx, environment.Mediator, queries.WaitMessages{RoomID: roomID, After: waiting.ID})
+		news, err := mediatr.Send[queries.WaitMessagesResult](ctx, environment.Mediator, queries.WaitMessages{RoomID: roomID, After: waiting.ID, Person: "karo"})
 		Expect(err).NotTo(HaveOccurred())
 		Expect(news.Messages).To(ContainElement(HaveField("ID", answer.ID)))
 		Expect(news.Answered).To(HaveKey(waiting.ID))

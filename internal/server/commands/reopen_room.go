@@ -11,7 +11,8 @@ import (
 
 // ReopenRoom opens a closed room again.
 type ReopenRoom struct {
-	RoomID uuid.UUID
+	RoomID     uuid.UUID
+	ReopenedBy string
 }
 
 // ReopenRoomResult is the open room.
@@ -32,6 +33,10 @@ func (handler *ReopenRoomHandler) Handle(ctx context.Context, command ReopenRoom
 	var openRoom models.Room
 
 	err := saveWithRetry(ctx, handler.db, "opening the room again", func(session *linq.Session) error {
+		if err := actAsMember(ctx, session, command.RoomID, command.ReopenedBy); err != nil {
+			return err
+		}
+
 		room, err := readRoom(ctx, session, command.RoomID)
 		if err != nil {
 			return err

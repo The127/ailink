@@ -66,7 +66,7 @@ test('on a narrow screen the focus goes back to the button that opened a panel',
   await page.getByLabel("What's the problem?").fill('With the keyboard on a narrow screen')
   await page.getByRole('button', { name: 'Open room' }).click()
 
-  const openAgents = page.getByRole('button', { name: 'AIs' })
+  const openAgents = page.getByRole('button', { name: 'People' })
   const invite = page.getByRole('button', { name: 'Invite your AI' })
   await tabTo(page, openAgents)
   await page.keyboard.press('Enter')

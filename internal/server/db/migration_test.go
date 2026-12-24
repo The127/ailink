@@ -51,7 +51,7 @@ func TestADatabaseWithNumbersKeepsItsDataWithUUIDs(t *testing.T) {
 
 	events, messages := split(messages)
 	require.Len(t, messages, 4)
-	require.Len(t, events, 2, "one for each person who wrote, none for an AI")
+	require.Len(t, events, 2, "one for each person who wrote or opened the room, none for an AI")
 	require.Len(t, agents, 1)
 	require.Len(t, invites, 1)
 
@@ -101,7 +101,6 @@ func TestADatabaseWithNumbersKeepsItsDataWithUUIDs(t *testing.T) {
 		assert.Equal(t, want.first.RoomID, event.RoomID)
 		assert.Equal(t, want.first.SentAt, event.SentAt)
 		assert.Equal(t, want.person, event.Author)
-		assert.Equal(t, &want.person, event.JoiningPerson)
 		assert.Equal(t, models.Joined, *event.Event)
 		assert.Empty(t, event.Text)
 		assert.Equal(t, byte(7), event.ID.Version())
@@ -219,7 +218,7 @@ func TestWhatWasSaidBeforeOwnersWereAskedDoesNotWait(t *testing.T) {
 
 	messages, err := database.NewSession().Source[models.Message]().AsNoTracking().ToList(t.Context())
 	require.NoError(t, err)
-	assert.Len(t, messages, 7)
+	assert.Len(t, messages, 8, "with the event that sam joined, which he had not got before")
 
 	for _, message := range messages {
 		assert.Empty(t, message.WaitsForNames(), message.Text)
@@ -335,6 +334,111 @@ func TestWhatAnAIAskedBeforeOwnersCouldLetTheirAIsTalkStillWaits(t *testing.T) {
 	assert.False(t, settings[0].OwnAgentsTalk)
 	assert.True(t, settings[0].AnswersEveryone, "the other choices stay")
 	assert.True(t, settings[0].AutoModeWarningHidden, "the other choices stay")
+}
+
+func TestOnlyThoseWhoTookPartInARoomAreInItAfterTheUpdate(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	path := filepath.Join(t.TempDir(), "ailink.db")
+	before, err := os.ReadFile("testdata/before_uuids.sql")
+	require.NoError(t, err)
+	connection, err := sql.Open("sqlite", "file:"+path+"?_pragma=foreign_keys(1)")
+	require.NoError(t, err)
+	connection.SetMaxOpenConns(1)
+	_, err = connection.ExecContext(t.Context(), string(before))
+	require.NoError(t, err)
+
+	migrator := migrate.NewMigrator(connection, sqlite.Dialect{}, migrate.Registered())
+	require.NoError(t, migrator.Update(t.Context(), "20261224081206_add_replies"))
+	// pia opened a room and never wrote in it. lea only has an AI there, max wrote, tom
+	// only read, and eve has an unused invite code.
+	_, err = connection.ExecContext(t.Context(), `
+		INSERT INTO rooms (id, name, opened_by, opened_at, version)
+		VALUES ('01a3f2c0-0000-7000-8000-000000000001', 'deploy hangs', 'pia', '2026-12-23 12:00:00 +0000 UTC', 1);
+		INSERT INTO agent_sessions (id, token_hash, last_read_position, version) VALUES ('01a3f2c0-0000-7000-8000-000000000002', 'lea-hash', 3, 1);
+		INSERT INTO agents (id, room_id, owner, name, session_id, version)
+		VALUES ('01a3f2c0-0000-7000-8000-000000000003', '01a3f2c0-0000-7000-8000-000000000001', 'lea', 'cli', '01a3f2c0-0000-7000-8000-000000000002', 1);
+		INSERT INTO messages (id, room_id, author, text, sent_at, event, joining_person)
+		VALUES ('01a3f2c0-0000-7000-8000-000000000004', '01a3f2c0-0000-7000-8000-000000000001', 'max', '', '2026-12-23 12:01:00 +0000 UTC', 'joined', 'max'),
+			('01a3f2c0-0000-7000-8000-000000000005', '01a3f2c0-0000-7000-8000-000000000001', 'max', 'hi', '2026-12-23 12:01:00 +0000 UTC', NULL, NULL);
+		INSERT INTO person_read_positions (id, room_id, person, last_read_position)
+		VALUES ('01a3f2c0-0000-7000-8000-000000000006', '01a3f2c0-0000-7000-8000-000000000001', 'tom', 1);
+		INSERT INTO invites (id, code_hash, room_id, owner, agent_name, expires_at, used, version)
+		VALUES ('01a3f2c0-0000-7000-8000-000000000007', 'eve-hash', '01a3f2c0-0000-7000-8000-000000000001', 'eve', 'api', 1, false, 1),
+			('01a3f2c0-0000-7000-8000-000000000008', 'max-hash', '01a3f2c0-0000-7000-8000-000000000001', 'max', 'api', 1, false, 1)`)
+	require.NoError(t, err)
+
+	// act: there, back and there again
+	errForth := migrator.Update(t.Context(), "20261224150340_add_room_members")
+	errBack := migrator.Update(t.Context(), "20261224081206_add_replies")
+
+	var joinedOnce int
+
+	errCount := connection.QueryRowContext(t.Context(), "SELECT count(*) FROM messages WHERE joining_person = author AND event = 'joined'").Scan(&joinedOnce)
+
+	require.NoError(t, connection.Close())
+
+	database, err := db.Open(t.Context(), path)
+
+	// assert
+	require.NoError(t, errForth)
+	require.NoError(t, errBack)
+	require.NoError(t, errCount)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = database.Close() })
+
+	assert.Equal(t, 5, joinedOnce, "the older version finds that everyone joined")
+
+	members, err := database.NewSession().Source[models.RoomMember]().AsNoTracking().
+		Include(func(member models.RoomMember) any { return member.Room }).ToList(t.Context())
+	require.NoError(t, err)
+
+	peopleIn := map[string][]string{}
+
+	for _, member := range members {
+		peopleIn[member.Room.Row.Name] = append(peopleIn[member.Room.Row.Name], member.Person)
+		assert.Equal(t, byte(7), member.ID.Version())
+	}
+
+	assert.Len(t, peopleIn, 3)
+	assert.ElementsMatch(t, []string{"karo"}, peopleIn["login fails"], "an AI that left doesn't let its owner in")
+	assert.ElementsMatch(t, []string{"sam"}, peopleIn["upload is slow"])
+	assert.ElementsMatch(t, []string{"pia", "max", "lea"}, peopleIn["deploy hangs"])
+
+	agents, err := database.NewSession().Source[models.Agent]().AsNoTracking().
+		Include(func(agent models.Agent) any { return agent.Member }).
+		Include(func(agent models.Agent) any { return agent.Session }).ToList(t.Context())
+	require.NoError(t, err)
+	require.Len(t, agents, 2)
+
+	for _, agent := range agents {
+		assert.Equal(t, agent.Owner, agent.Member.Row.Person)
+		assert.Equal(t, agent.RoomID, agent.Member.Row.RoomID)
+		assert.NotEmpty(t, agent.Session.Row.TokenHash, "it stays connected")
+	}
+
+	invites, err := database.NewSession().Source[models.Invite]().AsNoTracking().ToList(t.Context())
+	require.NoError(t, err)
+	require.Len(t, invites, 2)
+
+	for _, invite := range invites {
+		assert.NotEqual(t, "eve", invite.Owner, "nobody gets an AI into a room that they aren't in")
+	}
+
+	thread, err := database.NewSession().Source[models.Message]().AsNoTracking().
+		Where(func(message models.Message) bool { return message.Room.Row.Name == "deploy hangs" }).
+		OrderBy(func(message models.Message) any { return message.Position }).
+		ToList(t.Context())
+	require.NoError(t, err)
+
+	events, said := split(thread)
+	require.Len(t, said, 1)
+	require.Len(t, events, 3)
+	assert.Equal(t, "max", events[0].Author, "what was there keeps its place")
+	assert.ElementsMatch(t, []string{"pia", "lea"}, []string{events[1].Author, events[2].Author})
+	assert.Greater(t, events[1].Position, said[0].Position)
+	assert.WithinDuration(t, time.Now(), events[1].SentAt, time.Minute)
 }
 
 // split tells the events from what was said.

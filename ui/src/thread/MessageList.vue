@@ -13,6 +13,7 @@ const emit = defineEmits<{ loadOlder: []; read: [messageId: string]; reply: [mes
 const visible = (messages: Message[]) => messages.filter((message) => !message.approval && !message.deletes)
 const historyLines = computed(() => visible(props.history))
 const newLines = computed(() => visible(props.news))
+const nobodyWrote = computed(() => [...historyLines.value, ...newLines.value].every((message) => message.event))
 const newestId = computed(() => (props.news.at(-1) ?? props.history.at(-1))?.id)
 const approvalsByQuestion = computed(() => {
   const byQuestion = new Map<string, Message[]>()
@@ -187,7 +188,7 @@ watch(newestId, async () => {
     <!-- Only what is new is read out, not the messages that were there before.
          Focusable, so that the keyboard can scroll the thread. -->
     <div ref="log" class="log" role="log" aria-label="Conversation" aria-live="off" tabindex="0" @scroll.passive="onScroll">
-      <p v-if="older === 'none' && historyLines.length + newLines.length === 0" class="empty">Nothing here yet. Describe the problem.</p>
+      <p v-if="older === 'none' && nobodyWrote" class="empty">Nothing here yet. Describe the problem.</p>
       <div v-else-if="older !== 'unknown'" ref="start" class="start" tabindex="-1">
         <template v-if="older === 'none'">This is the start of the room.</template>
         <template v-else>

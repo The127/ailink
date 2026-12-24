@@ -60,6 +60,16 @@ test('a wide screen passes the accessibility check', async ({ page }) => {
   await expect(page.getByRole('log')).toContainText('Line 60')
   await expectAccessible(page)
 
+  await page.getByRole('button', { name: 'Invite someone' }).click()
+  await page.getByLabel('Username').fill('sam')
+  await expectAccessible(page)
+  await page.getByRole('button', { name: 'Invite', exact: true }).click()
+  await page.getByRole('button', { name: 'Remove sam' }).click()
+  await expectAccessible(page)
+  await page.getByRole('button', { name: 'Remove', exact: true }).click()
+  await expect(page.getByRole('log')).toContainText('sam left')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+
   await page.getByRole('button', { name: 'Invite your AI' }).click()
   const headers = await inviteAgent(page, 'wide')
   await page.getByRole('button', { name: 'Close', exact: true }).click()
@@ -109,7 +119,7 @@ test('a narrow screen passes the accessibility check', async ({ page }) => {
   await page.keyboard.press('Escape')
 
   const agents = page.getByRole('dialog', { name: 'In this room' })
-  await page.getByRole('button', { name: 'AIs' }).click()
+  await page.getByRole('button', { name: 'People' }).click()
   await agents.getByRole('button', { name: 'Invite your AI' }).click()
   await inviteAgent(page, 'narrow')
   await page.getByRole('button', { name: 'Close', exact: true }).last().click()

@@ -21,7 +21,7 @@ var _ = Describe("posting a message", func() {
 	BeforeEach(func() {
 		var err error
 
-		roomID, err = environment.Room(ctx, "login")
+		roomID, err = environment.Room(ctx, "login", "sam", "Karo", "k_ro")
 		Expect(err).NotTo(HaveOccurred())
 	})
 
@@ -56,7 +56,7 @@ var _ = Describe("posting a message", func() {
 	})
 
 	It("follows the owner's choice for the room before the general one, and only in that room", func() {
-		otherRoomID, err := environment.Room(ctx, "upload")
+		otherRoomID, err := environment.Room(ctx, "upload", "sam")
 		Expect(err).NotTo(HaveOccurred())
 
 		Expect(environment.SaveRoomSettings(ctx, roomID, "karo", true)).To(Succeed())
@@ -145,34 +145,38 @@ var _ = Describe("posting a message", func() {
 		Expect(seenIDs).To(HaveLen(30))
 	})
 
-	It("records before the first message that the person joined", func() {
-		Expect(environment.Say(ctx, roomID, "sam", "hi")).To(Succeed())
-		Expect(environment.Say(ctx, roomID, "sam", "anyone?")).To(Succeed())
+	It("doesn't record that the person joined, because they did when they were invited", func() {
+		before := happened(roomID)
 
-		Expect(happened(roomID)).To(Equal([]string{"sam joined", "sam: hi", "sam: anyone?"}))
+		Expect(environment.Say(ctx, roomID, "sam", "hi")).To(Succeed())
+
+		Expect(happenedSince(before, roomID)).To(Equal([]string{"sam: hi"}))
 	})
 
-	It("records it for each room", func() {
-		otherRoomID, err := environment.Room(ctx, "upload")
+	It("is refused for someone who isn't in the room", func() {
+		Expect(environment.Say(ctx, roomID, "lea", "let me in")).To(MatchError(models.ErrNoRoom))
+	})
+
+	It("says nothing anymore after the person was removed, also when both happen at once", func() {
+		before := happened(roomID)
+		sam, err := environment.Member(ctx, roomID, "sam")
 		Expect(err).NotTo(HaveOccurred())
 
-		Expect(environment.Say(ctx, roomID, "sam", "hi")).To(Succeed())
-		Expect(environment.Say(ctx, otherRoomID, "sam", "hi")).To(Succeed())
+		errs := integrationtest.AtOnce(20, func(index int) error {
+			if index == 10 {
+				return environment.RemoveMember(ctx, sam, "karo")
+			}
 
-		Expect(happened(otherRoomID)).To(Equal([]string{"sam joined", "sam: hi"}))
-	})
-
-	It("records one join when a person's first messages race", func() {
-		errs := integrationtest.AtOnce(30, func(int) error {
 			return environment.Say(ctx, roomID, "sam", "x")
 		})
 
-		Expect(errs).To(HaveEach(Succeed()))
+		Expect(errs[10]).To(Succeed())
+		Expect(errs).To(HaveEach(SatisfyAny(Succeed(), MatchError(models.ErrNoRoom))))
 
-		lines := happened(roomID)
-		Expect(lines).To(HaveLen(31))
-		Expect(lines[0]).To(Equal("sam joined"))
-		Expect(lines[1:]).To(HaveEach("sam: x"))
+		lines := happenedSince(before, roomID)
+		Expect(lines[len(lines)-1]).To(Equal("sam left"))
+		// Besides the removal, each success is one message.
+		Expect(lines).To(HaveLen(succeeded(errs)))
 	})
 
 	Describe("as a reply", func() {
@@ -197,7 +201,7 @@ var _ = Describe("posting a message", func() {
 		})
 
 		It("is refused in the same way for a message of another room and for one that isn't there", func() {
-			otherRoomID, err := environment.Room(ctx, "other")
+			otherRoomID, err := environment.Room(ctx, "other", "sam")
 			Expect(err).NotTo(HaveOccurred())
 			elsewhere, err := environment.Post(ctx, otherRoomID, "sam", "why?")
 			Expect(err).NotTo(HaveOccurred())
@@ -207,7 +211,7 @@ var _ = Describe("posting a message", func() {
 				Expect(err).To(Equal(models.ErrNoMessage))
 			}
 
-			Expect(environment.ReadHistory(ctx, roomID, uuid.Nil)).To(HaveField("Messages", BeEmpty()))
+			Expect(environment.ReadHistory(ctx, roomID, uuid.Nil)).To(HaveField("Messages", HaveEach(HaveField("Event", Not(BeNil())))))
 		})
 
 		It("is refused for what the server wrote", func() {

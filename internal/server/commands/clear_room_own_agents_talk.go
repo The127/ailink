@@ -34,17 +34,20 @@ func NewClearRoomOwnAgentsTalkHandler(db *linq.DB) *ClearRoomOwnAgentsTalkHandle
 // leaves alone how many messages the AIs sent, so clearing doesn't get them past
 // the limit.
 func (handler *ClearRoomOwnAgentsTalkHandler) Handle(ctx context.Context, command ClearRoomOwnAgentsTalk) (ClearRoomOwnAgentsTalkResult, error) {
-	if _, err := readRoom(ctx, handler.db.NewSession(), command.RoomID); err != nil {
-		return ClearRoomOwnAgentsTalkResult{}, err
-	}
+	err := inRoomAsMember(ctx, handler.db, command.RoomID, command.Owner, func(ctx context.Context, transaction *linq.DB) error {
+		_, err := transaction.Source[models.OwnerRoomTalk]().
+			Where(func(stored models.OwnerRoomTalk) bool {
+				return stored.RoomID == command.RoomID && stored.Owner == command.Owner
+			}).
+			ExecuteUpdate(ctx, func(models.OwnerRoomTalk) models.OwnerRoomTalk { return models.OwnerRoomTalk{Allowed: nil} })
+		if err != nil {
+			return fmt.Errorf("clearing the choice for the room: %w", err)
+		}
 
-	_, err := handler.db.Source[models.OwnerRoomTalk]().
-		Where(func(stored models.OwnerRoomTalk) bool {
-			return stored.RoomID == command.RoomID && stored.Owner == command.Owner
-		}).
-		ExecuteUpdate(ctx, func(models.OwnerRoomTalk) models.OwnerRoomTalk { return models.OwnerRoomTalk{Allowed: nil} })
+		return nil
+	})
 	if err != nil {
-		return ClearRoomOwnAgentsTalkResult{}, fmt.Errorf("clearing the choice for the room: %w", err)
+		return ClearRoomOwnAgentsTalkResult{}, err
 	}
 
 	return ClearRoomOwnAgentsTalkResult{}, nil

@@ -10,8 +10,8 @@ import (
 	"github.com/The127/golinq/linq"
 )
 
-// CloseRoom sorts a room away, because its problem is solved. Everyone can still
-// read and write in it.
+// CloseRoom sorts a room away, because its problem is solved. Everyone in it
+// can still read and write in it.
 type CloseRoom struct {
 	RoomID   uuid.UUID
 	ClosedBy string
@@ -39,6 +39,10 @@ func (handler *CloseRoomHandler) Handle(ctx context.Context, command CloseRoom) 
 	var closedRoom models.Room
 
 	err := saveWithRetry(ctx, handler.db, "closing the room", func(session *linq.Session) error {
+		if err := actAsMember(ctx, session, command.RoomID, command.ClosedBy); err != nil {
+			return err
+		}
+
 		room, err := readRoom(ctx, session, command.RoomID)
 		if err != nil {
 			return err

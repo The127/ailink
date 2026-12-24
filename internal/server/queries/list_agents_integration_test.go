@@ -27,7 +27,7 @@ var _ = Describe("listing the AIs of a room", func() {
 	BeforeEach(func() {
 		var err error
 
-		roomID, err = environment.Room(ctx, "login")
+		roomID, err = environment.Room(ctx, "login", "sam")
 		Expect(err).NotTo(HaveOccurred())
 		joined, err = environment.Join(ctx, roomID, "karo", "api")
 		Expect(err).NotTo(HaveOccurred())
@@ -36,7 +36,7 @@ var _ = Describe("listing the AIs of a room", func() {
 	list := func() []queries.Presence {
 		GinkgoHelper()
 
-		result, err := mediatr.Send[queries.ListAgentsResult](ctx, environment.Mediator, queries.ListAgents{RoomID: roomID})
+		result, err := mediatr.Send[queries.ListAgentsResult](ctx, environment.Mediator, queries.ListAgents{RoomID: roomID, Person: "karo"})
 		Expect(err).NotTo(HaveOccurred())
 
 		return result.Agents
@@ -304,7 +304,7 @@ var _ = Describe("listing the AIs of a room", func() {
 	})
 
 	It("refuses a room that isn't there", func() {
-		_, err := mediatr.Send[queries.ListAgentsResult](ctx, environment.Mediator, queries.ListAgents{RoomID: uuid.Must(uuid.NewV7())})
+		_, err := mediatr.Send[queries.ListAgentsResult](ctx, environment.Mediator, queries.ListAgents{RoomID: uuid.Must(uuid.NewV7()), Person: "karo"})
 
 		Expect(err).To(MatchError(models.ErrNoRoom))
 	})

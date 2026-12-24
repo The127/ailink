@@ -73,10 +73,21 @@ approval whose question was deleted.
 
 ## Who joined and left
 
-An event is a row in the thread like a message, so both keep one order. The
-server saves it together with what caused it, like the new AI or a person's
-first message. No request can set the field that marks an event. A unique index
-records each person's join once, and the AI's own row does the same for an AI.
+A member is a row with a room and a username. An event is a row in the thread like
+a message, so both keep one order. The server saves it together with what caused
+it, like the new member or the new AI. No request can set the field that marks an
+event. A unique index lets a person be in a room only once. When two people invite
+someone at the same moment, only one of them adds the event.
+
+Every AI and every invite code has a foreign key to its owner's member row. To
+remove a person, the server deletes their AIs, their codes and the member row in
+one save. If an AI joins in between, the database refuses that save, and the server
+starts over and finds the AI. If the member row is gone first, the database refuses
+the AI.
+
+A command checks that the person is in the room in the transaction that does its
+work, or raises the version of the member row in the same save. That way nobody can
+do anything in a room after they were removed.
 
 ## When an owner stays away
 

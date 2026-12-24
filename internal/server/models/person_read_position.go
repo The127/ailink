@@ -18,7 +18,7 @@ type PersonReadPosition struct {
 	LastReadPosition int
 }
 
-// PersonInRoom is what there is only one PersonReadPosition of.
+// PersonInRoom is what there is only one PersonReadPosition and one RoomMember of.
 type PersonInRoom struct {
 	RoomID uuid.UUID
 	Person string

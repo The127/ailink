@@ -129,7 +129,7 @@ type OpenQuestion struct {
 
 // RecentMentions is what others said to the caller since an earlier message.
 type RecentMentions struct {
-	// LastMessageID is the newest message of all rooms, to ask again after it. It
+	// LastMessageID is the newest message of the caller's rooms, to ask again after it. It
 	// is all zeros while there are no messages.
 	LastMessageID uuid.UUID `json:"lastMessageId"`
 	Mentions      []Mention `json:"mentions"`
@@ -142,6 +142,12 @@ type Mention struct {
 	RoomName  string    `json:"roomName"`
 	MessageID uuid.UUID `json:"messageId"`
 	Author    string    `json:"author"`
+}
+
+// Member is a person in a room. For everyone else the room doesn't exist.
+type Member struct {
+	ID       uuid.UUID `json:"id"`
+	Username string    `json:"username"`
 }
 
 // Agent is an AI in a room.

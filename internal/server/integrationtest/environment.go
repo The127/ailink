@@ -78,10 +78,53 @@ func NewForSpec(ctx context.Context) *Environment {
 	return environment
 }
 
-// Room opens a room and returns its ID.
-func (environment *Environment) Room(ctx context.Context, name string) (uuid.UUID, error) {
-	result, err := mediatr.Send[commands.OpenRoomResult](ctx, environment.Mediator, commands.OpenRoom{Name: name, OpenedBy: "karo"})
-	return result.Room.ID, err
+// Opener opens every Room, and so is always in it.
+const Opener = "karo"
+
+// Room opens a room as the Opener, invites the people into it and returns its ID.
+func (environment *Environment) Room(ctx context.Context, name string, people ...string) (uuid.UUID, error) {
+	result, err := mediatr.Send[commands.OpenRoomResult](ctx, environment.Mediator, commands.OpenRoom{Name: name, OpenedBy: Opener})
+	if err != nil {
+		return uuid.Nil, err
+	}
+
+	for _, person := range people {
+		if _, err := environment.InvitePerson(ctx, result.Room.ID, Opener, person); err != nil {
+			return uuid.Nil, err
+		}
+	}
+
+	return result.Room.ID, nil
+}
+
+// InvitePerson makes the person a member of the room, on behalf of the inviter.
+func (environment *Environment) InvitePerson(ctx context.Context, roomID uuid.UUID, inviter, person string) (models.RoomMember, error) {
+	result, err := mediatr.Send[commands.InvitePersonResult](ctx, environment.Mediator, commands.InvitePerson{RoomID: roomID, InvitedBy: inviter, Person: person})
+	return result.Member, err
+}
+
+// RemoveMember takes the member out of their room, on behalf of the person remover.
+func (environment *Environment) RemoveMember(ctx context.Context, member models.RoomMember, remover string) error {
+	_, err := mediatr.Send[commands.RemoveMemberResult](ctx, environment.Mediator,
+		commands.RemoveMember{RoomID: member.RoomID, MemberID: member.ID, RemovedBy: remover})
+
+	return err
+}
+
+// Members returns who is in the room, as the person reader sees it.
+func (environment *Environment) Members(ctx context.Context, roomID uuid.UUID, reader string) ([]models.RoomMember, error) {
+	result, err := mediatr.Send[queries.ListMembersResult](ctx, environment.Mediator, queries.ListMembers{RoomID: roomID, Person: reader})
+	return result.Members, err
+}
+
+// Member returns the membership of the person in the room.
+func (environment *Environment) Member(ctx context.Context, roomID uuid.UUID, person string) (models.RoomMember, error) {
+	member, err := models.ReadMember(ctx, environment.DB.NewSession(), roomID, person)
+	if err != nil {
+		return models.RoomMember{}, err
+	}
+
+	return *member, nil
 }
 
 // CloseRoom closes the room on behalf of the person closer.
@@ -90,9 +133,9 @@ func (environment *Environment) CloseRoom(ctx context.Context, roomID uuid.UUID,
 	return result.Room, err
 }
 
-// ReopenRoom opens the closed room again.
-func (environment *Environment) ReopenRoom(ctx context.Context, roomID uuid.UUID) (models.Room, error) {
-	result, err := mediatr.Send[commands.ReopenRoomResult](ctx, environment.Mediator, commands.ReopenRoom{RoomID: roomID})
+// ReopenRoom opens the closed room again on behalf of the person reopener.
+func (environment *Environment) ReopenRoom(ctx context.Context, roomID uuid.UUID, reopener string) (models.Room, error) {
+	result, err := mediatr.Send[commands.ReopenRoomResult](ctx, environment.Mediator, commands.ReopenRoom{RoomID: roomID, ReopenedBy: reopener})
 	return result.Room, err
 }
 
@@ -344,20 +387,25 @@ func (environment *Environment) FindAgent(ctx context.Context, token string) (mo
 
 // WaitForMessages returns what was said in the room after the message with the
 // ID afterID, or everything if that is uuid.Nil. If there is nothing, it waits
-// for at most limit.
+// for at most limit. The Opener reads.
 func (environment *Environment) WaitForMessages(ctx context.Context, limit time.Duration, roomID, afterID uuid.UUID) ([]models.Message, error) {
+	return environment.WaitForMessagesAs(ctx, limit, Opener, roomID, afterID)
+}
+
+// WaitForMessagesAs is WaitForMessages for another reader.
+func (environment *Environment) WaitForMessagesAs(ctx context.Context, limit time.Duration, reader string, roomID, afterID uuid.UUID) ([]models.Message, error) {
 	waiting, cancel := context.WithTimeout(ctx, limit)
 	defer cancel()
 
-	result, err := mediatr.Send[queries.WaitMessagesResult](waiting, environment.Mediator, queries.WaitMessages{RoomID: roomID, After: afterID})
+	result, err := mediatr.Send[queries.WaitMessagesResult](waiting, environment.Mediator, queries.WaitMessages{RoomID: roomID, After: afterID, Person: reader})
 
 	return result.Messages, err
 }
 
 // ReadHistory returns the last messages before the one with the ID beforeID, or
-// the newest ones if that is uuid.Nil.
+// the newest ones if that is uuid.Nil. The Opener reads.
 func (environment *Environment) ReadHistory(ctx context.Context, roomID, beforeID uuid.UUID) (queries.ReadHistoryResult, error) {
-	return mediatr.Send[queries.ReadHistoryResult](ctx, environment.Mediator, queries.ReadHistory{RoomID: roomID, Before: beforeID})
+	return mediatr.Send[queries.ReadHistoryResult](ctx, environment.Mediator, queries.ReadHistory{RoomID: roomID, Before: beforeID, Person: Opener})
 }
 
 // ReadEarlier returns what the AI may see before the message with the ID

@@ -69,7 +69,15 @@ func (handler *DeleteMessageHandler) Handle(ctx context.Context, command DeleteM
 }
 
 func (handler *DeleteMessageHandler) deleteText(ctx context.Context, command DeleteMessage) error {
-	session := handler.db.NewSession()
+	return saveWithRetry(ctx, handler.db, "deleting the message", func(session *linq.Session) error {
+		return handler.deleteTextIn(ctx, session, command)
+	})
+}
+
+func (handler *DeleteMessageHandler) deleteTextIn(ctx context.Context, session *linq.Session, command DeleteMessage) error {
+	if err := actAsMember(ctx, session, command.RoomID, command.DeletedBy); err != nil {
+		return err
+	}
 
 	message, err := session.Source[models.Message]().
 		Where(models.MessageInRoom(command.RoomID, command.MessageID)).
@@ -96,10 +104,6 @@ func (handler *DeleteMessageHandler) deleteText(ctx context.Context, command Del
 	deletion := &models.Message{ID: id, RoomID: message.RoomID, Author: command.DeletedBy, SentAt: handler.clock.Now().UTC(), Deletes: &message.ID}
 	if err := session.Add(deletion); err != nil {
 		return fmt.Errorf("storing the deletion: %w", err)
-	}
-
-	if err := session.SaveChanges(ctx); err != nil {
-		return fmt.Errorf("deleting the message: %w", err)
 	}
 
 	return nil

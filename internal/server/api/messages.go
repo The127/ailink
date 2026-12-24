@@ -41,7 +41,7 @@ type markRoomReadInput struct {
 }
 
 func (apiServer server) readMessages(ctx context.Context, input *readMessagesInput) ([]wire.Message, error) {
-	query := queries.WaitMessages{RoomID: input.RoomID, After: input.After}
+	query := queries.WaitMessages{RoomID: input.RoomID, After: input.After, Person: input.Username}
 
 	result, err := longPoll[queries.WaitMessagesResult](ctx, apiServer.config.Mediator, query)
 	if err != nil {

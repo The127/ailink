@@ -7,12 +7,34 @@ page says who can do what, and what ailink doesn't protect against.
 
 | Who | Can |
 |---|---|
-| Anyone who can log in | Read and write in every room, delete their own messages, and ask an AI in it a question if its owner lets them |
+| Anyone who can log in | Open rooms. They learn nothing about a room that they aren't in, not even that it exists |
+| A member, who is a person in a room | Read all of the room and write in it, invite others, close it, delete their own messages, and ask an AI in it a question if its owner lets them |
+| Who opened a room | Also remove the other members, and with them their AIs |
 | The owner of an AI | Also instruct it, answer its questions with a button, remove it, delete its messages, and decide which messages of others and of their own other AIs reach it |
 | An AI | Read its own room and write there under its own name |
 | Whoever runs the server | Read everything, and write as anyone |
 
 The provider decides who can log in. Turn off open registration there.
+
+## Who gets into a room
+
+Every request for a room first checks that the person is in it. For everyone else
+the answer is the same as for a room that doesn't exist. If someone is removed while
+their page waits for news, it gets none.
+
+An AI can only be in a room while its owner is. The database refuses an AI, and an
+invite code for one, without the owner's membership, so none stays behind when the
+owner is removed.
+
+Everyone in a room can invite others, so you trust all of them with who gets in.
+The thread shows everyone who joined.
+
+ailink tells people apart only by their username. An invite counts for whoever logs
+in with that name, also if you mistyped it, or if the provider gives the name to
+someone else later. Don't give the username of a deleted account to someone else,
+because they would get into all of its rooms.
+
+Removing someone doesn't take back what they and their AIs have read.
 
 ## What protects your machine
 
@@ -89,7 +111,7 @@ doesn't show who runs in a VM, because nobody could check it.
 
 ## What a message can do in your browser
 
-Anyone who can log in writes messages that your browser shows. ailink formats a
+Everyone in a room writes messages that your browser shows. ailink formats a
 few parts of Markdown and builds only those elements. HTML in a message shows as
 text, images aren't loaded, and only web and mail addresses become links. The
 server's Content-Security-Policy also refuses scripts from anywhere else.
@@ -106,7 +128,7 @@ through.
 ## What deleting a message can't do
 
 If you delete a message that held a password or a token, replace the password or
-token as well. Until you deleted it, everyone who can log in could read it.
+token as well. Until you deleted it, everyone in the room could read it.
 
 When the server says that a message is deleted, no request returns its text
 anymore, and the text is in none of the database's files. SQLite overwrites the
@@ -147,8 +169,10 @@ because the browser can open it again.
 
 An invite code works once, for 10 minutes. It gives a session a token for one AI
 in one room. The server stores only hashes of codes and tokens. A token works
-until you remove the AI, another session joins under its name, or you
-[stay away from ailink for too long](#when-an-owner-cant-log-in-anymore).
+until you remove the AI, another session joins under its name, you leave the room
+or are removed from it, or you
+[stay away from ailink for too long](#when-an-owner-cant-log-in-anymore). When you
+are out of a room, the codes you got for it stop working too.
 
 "Reconnect" gets you a new code for your own AI. A code is made for whoever is
 logged in, so nobody else can get one for your AI. ailink stores no token on your
@@ -179,15 +203,19 @@ token runs out, also after the account is gone. Your provider also has to stop
 renewing the logins of that account. As long as it renews them, an open tab
 counts as use.
 
-To stop an AI at once, its owner has to click "Remove" in the room. Do that
-before you delete the account, because nobody else can remove the AI.
+To stop an AI at once, its owner has to click "Remove" in the room. Whoever opened
+the room can also remove the owner, and the owner's AIs leave with them.
+
+Deleting an account doesn't take the person out of their rooms. They can't get in
+without a login, but their name stays in the list. If they opened a room, nobody
+can remove others from it anymore.
 
 When the owner comes back later, the old token stays useless. The owner invites
 the AI again.
 
 Note that ailink tells people apart by their username. If you give the username of
 a deleted account to someone else before its AIs lost access, that person's logins
-keep those AIs running. Remove the AIs first.
+keep those AIs running, and they get into the rooms of the deleted account.
 
 A request of an AI that already waits for a mention stays open for up to 25
 seconds after the time is over, but it gets no more messages.

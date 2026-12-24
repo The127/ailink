@@ -1,0 +1,169 @@
+# open a room
+POST {{url}}/api/rooms
+Authorization: Bearer {{karo_token}}
+{"name": "members"}
+HTTP 200
+[Captures]
+room: jsonpath "$.id"
+
+# whoever opened it is in it
+GET {{url}}/api/rooms/{{room}}/members
+Authorization: Bearer {{karo_token}}
+HTTP 200
+[Captures]
+karo: jsonpath "$[0].id"
+[Asserts]
+jsonpath "$" count == 1
+jsonpath "$[0].username" == "karo"
+
+# the list doesn't show the room to sam
+GET {{url}}/api/rooms
+Authorization: Bearer {{sam_token}}
+HTTP 200
+[Asserts]
+jsonpath "$[?(@.id == '{{room}}')]" not exists
+
+# sam can't read who is in it
+GET {{url}}/api/rooms/{{room}}/members
+Authorization: Bearer {{sam_token}}
+HTTP 404
+[Asserts]
+jsonpath "$.detail" == "there is no such room"
+
+# sam can't read the thread
+GET {{url}}/api/rooms/{{room}}/history
+Authorization: Bearer {{sam_token}}
+HTTP 404
+[Asserts]
+jsonpath "$.detail" == "there is no such room"
+
+# sam can't invite himself
+POST {{url}}/api/rooms/{{room}}/members
+Authorization: Bearer {{sam_token}}
+{"username": "sam"}
+HTTP 404
+[Asserts]
+jsonpath "$.detail" == "there is no such room"
+
+# inviting needs a login
+POST {{url}}/api/rooms/{{room}}/members
+{"username": "sam"}
+HTTP 401
+
+# the name of an AI is refused
+POST {{url}}/api/rooms/{{room}}/members
+Authorization: Bearer {{karo_token}}
+{"username": "sam/web"}
+HTTP 422
+
+# karo invites sam
+POST {{url}}/api/rooms/{{room}}/members
+Authorization: Bearer {{karo_token}}
+{"username": "sam"}
+HTTP 200
+[Captures]
+sam: jsonpath "$.id"
+[Asserts]
+jsonpath "$.username" == "sam"
+
+# inviting him again changes nothing
+POST {{url}}/api/rooms/{{room}}/members
+Authorization: Bearer {{karo_token}}
+{"username": "sam"}
+HTTP 200
+[Asserts]
+jsonpath "$.id" == "{{sam}}"
+
+# sam can invite others now, also someone who never logged in
+POST {{url}}/api/rooms/{{room}}/members
+Authorization: Bearer {{sam_token}}
+{"username": "not-here-yet"}
+HTTP 200
+[Captures]
+newcomer: jsonpath "$.id"
+
+# sam can't remove others
+DELETE {{url}}/api/rooms/{{room}}/members/{{newcomer}}
+Authorization: Bearer {{sam_token}}
+HTTP 403
+
+# karo can
+DELETE {{url}}/api/rooms/{{room}}/members/{{newcomer}}
+Authorization: Bearer {{karo_token}}
+HTTP 204
+
+# only once
+DELETE {{url}}/api/rooms/{{room}}/members/{{newcomer}}
+Authorization: Bearer {{karo_token}}
+HTTP 404
+[Asserts]
+jsonpath "$.detail" == "there is no such person in the room"
+
+# karo opened the room, so he can't leave it
+DELETE {{url}}/api/rooms/{{room}}/members/{{karo}}
+Authorization: Bearer {{karo_token}}
+HTTP 403
+
+# sam invites an AI
+POST {{url}}/api/rooms/{{room}}/invites
+Authorization: Bearer {{sam_token}}
+{"name": "web"}
+HTTP 200
+[Captures]
+code: jsonpath "$.code"
+
+# it joins
+POST {{url}}/api/join
+{"code": "{{code}}"}
+HTTP 200
+[Captures]
+web_token: jsonpath "$.token"
+
+# sam gets a code that he doesn't use
+POST {{url}}/api/rooms/{{room}}/invites
+Authorization: Bearer {{sam_token}}
+{"name": "cli"}
+HTTP 200
+[Captures]
+unused_code: jsonpath "$.code"
+
+# sam leaves
+DELETE {{url}}/api/rooms/{{room}}/members/{{sam}}
+Authorization: Bearer {{sam_token}}
+HTTP 204
+
+# the room doesn't exist for him anymore
+GET {{url}}/api/rooms/{{room}}/messages
+Authorization: Bearer {{sam_token}}
+HTTP 404
+
+# nor for his AI
+GET {{url}}/api/agent/messages
+Authorization: Bearer {{web_token}}
+HTTP 401
+
+# the unused code doesn't work anymore
+POST {{url}}/api/join
+{"code": "{{unused_code}}"}
+HTTP 403
+
+# the thread says who joined and left
+GET {{url}}/api/rooms/{{room}}/messages
+Authorization: Bearer {{karo_token}}
+HTTP 200
+[Asserts]
+jsonpath "$" count == 7
+jsonpath "$[0].author" == "karo"
+jsonpath "$[0].event" == "joined"
+jsonpath "$[1].author" == "sam"
+jsonpath "$[1].event" == "joined"
+jsonpath "$[2].author" == "not-here-yet"
+jsonpath "$[2].event" == "joined"
+jsonpath "$[3].author" == "not-here-yet"
+jsonpath "$[3].event" == "left"
+jsonpath "$[4].author" == "sam/web"
+jsonpath "$[4].event" == "joined"
+jsonpath "$[5].author" == "sam/web"
+jsonpath "$[5].event" == "left"
+jsonpath "$[6].author" == "sam"
+jsonpath "$[6].event" == "left"

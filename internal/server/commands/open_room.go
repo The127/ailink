@@ -34,15 +34,34 @@ func NewOpenRoomHandler(db *linq.DB, clock clock.Service, idGenerator uuid.Gener
 	return &OpenRoomHandler{db: db, clock: clock, idGenerator: idGenerator}
 }
 
-// Handle creates the room.
+// Handle creates the room with whoever opens it as its first member, in one save.
 func (handler *OpenRoomHandler) Handle(ctx context.Context, command OpenRoom) (OpenRoomResult, error) {
 	id, err := newID(handler.idGenerator, "the room")
 	if err != nil {
 		return OpenRoomResult{}, err
 	}
 
+	memberID, err := newID(handler.idGenerator, "the member")
+	if err != nil {
+		return OpenRoomResult{}, err
+	}
+
+	session := handler.db.NewSession()
+
 	room := &models.Room{ID: id, Name: command.Name, OpenedBy: command.OpenedBy, OpenedAt: handler.clock.Now().UTC()}
-	if err := insert(ctx, handler.db, room); err != nil {
+	if err := session.Add(room); err != nil {
+		return OpenRoomResult{}, fmt.Errorf("opening the room: %w", err)
+	}
+
+	if err := session.Add(&models.RoomMember{ID: memberID, RoomID: id, Person: command.OpenedBy}); err != nil {
+		return OpenRoomResult{}, fmt.Errorf("storing the member: %w", err)
+	}
+
+	if err := addEvent(session, handler.idGenerator, id, command.OpenedBy, models.Joined, room.OpenedAt); err != nil {
+		return OpenRoomResult{}, err
+	}
+
+	if err := session.SaveChanges(ctx); err != nil {
 		return OpenRoomResult{}, fmt.Errorf("opening the room: %w", err)
 	}
 

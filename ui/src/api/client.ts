@@ -11,8 +11,10 @@ import {
   getSettings,
   getVersion,
   inviteAgent,
+  invitePerson,
   listAgents,
   ignoreQuestion,
+  listMembers,
   listMentions,
   listOpenQuestions,
   listRooms,
@@ -22,6 +24,7 @@ import {
   readHistory,
   readMessages,
   removeAgent,
+  removeMember,
   reopenRoom,
   saveAutoModeWarning,
   saveOwnAgentsTalk,
@@ -94,6 +97,9 @@ export function createApi(options: ApiOptions) {
     openRoom: (name: string) => openRoom({ client, body: { name } }),
     closeRoom: (roomId: string) => closeRoom({ client, path: { room: roomId } }),
     reopenRoom: (roomId: string) => reopenRoom({ client, path: { room: roomId } }),
+    members: (roomId: string) => listMembers({ client, path: { room: roomId } }),
+    invitePerson: (roomId: string, username: string) => invitePerson({ client, path: { room: roomId }, body: { username } }),
+    removeMember: (roomId: string, memberId: string) => removeMember({ client, path: { room: roomId, member: memberId } }),
     history: (roomId: string, before: string, signal: AbortSignal) =>
       readHistory({ client, path: { room: roomId }, query: { before: before || undefined }, signal }),
     messages: (roomId: string, after: string, signal: AbortSignal) =>

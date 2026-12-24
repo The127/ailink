@@ -100,7 +100,7 @@ func (handler *JoinRoomHandler) Handle(ctx context.Context, command JoinRoom) (J
 			agentSession.AnsweredPosition = agentSession.LastReadPosition
 		}
 
-		newcomer := &models.Agent{ID: agentID, RoomID: invite.RoomID, Owner: invite.Owner, Name: invite.AgentName, SessionID: sessionID}
+		newcomer := &models.Agent{ID: agentID, RoomID: invite.RoomID, Owner: invite.Owner, Name: invite.AgentName, MemberID: invite.MemberID, SessionID: sessionID}
 		newcomer.Session.Row = agentSession
 
 		if agent, err = handler.addOrReplace(ctx, session, newcomer); err != nil {
@@ -123,9 +123,10 @@ func (handler *JoinRoomHandler) Handle(ctx context.Context, command JoinRoom) (J
 	}
 
 	err = saveWithRetry(ctx, handler.db, "adding the AI", join)
-	// Another session added the AI after this one found none. It used up its
-	// own code to do so, so this ends.
-	for errors.Is(err, linq.ErrUniqueViolation) && ctx.Err() == nil {
+	// Another session added the AI after this one found none, or the owner was
+	// removed from the room. The other session used up its own code to do so, and an
+	// owner who is removed takes this code along, so this ends.
+	for (errors.Is(err, linq.ErrUniqueViolation) || errors.Is(err, linq.ErrForeignKeyViolation)) && ctx.Err() == nil {
 		err = saveWithRetry(ctx, handler.db, "adding the AI", join)
 	}
 

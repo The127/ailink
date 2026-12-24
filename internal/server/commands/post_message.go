@@ -3,7 +3,6 @@ package commands
 import (
 	"ailink/internal/server/models"
 	"context"
-	"errors"
 	"fmt"
 
 	"github.com/gofrs/uuid/v5"
@@ -51,22 +50,28 @@ func (handler *PostMessageHandler) Handle(ctx context.Context, command PostMessa
 
 	message := &models.Message{ID: id, RoomID: command.RoomID, Author: command.Author, Text: command.Text, SentAt: handler.clock.Now().UTC(), RepliesTo: command.RepliesTo}
 
-	answered, err := models.AnsweredMessages(ctx, handler.db.NewSession(), command.RoomID, []models.Message{*message})
+	var answered map[uuid.UUID]models.Message
+
+	err = inRoomAsMember(ctx, handler.db, command.RoomID, command.Author, func(ctx context.Context, transaction *linq.DB) error {
+		var err error
+
+		answered, err = models.AnsweredMessages(ctx, transaction.NewSession(), command.RoomID, []models.Message{*message})
+		if err != nil {
+			return err
+		}
+
+		if err := requireAnswered(*message, answered); err != nil {
+			return err
+		}
+
+		if err := insertAsPerson(ctx, transaction, message); err != nil {
+			return fmt.Errorf("storing the message: %w", err)
+		}
+
+		return nil
+	})
 	if err != nil {
 		return PostMessageResult{}, err
-	}
-
-	if err := requireAnswered(*message, answered); err != nil {
-		return PostMessageResult{}, err
-	}
-
-	err = insertAsPerson(ctx, handler.db, handler.idGenerator, message)
-	if errors.Is(err, linq.ErrForeignKeyViolation) {
-		return PostMessageResult{}, models.ErrNoRoom
-	}
-
-	if err != nil {
-		return PostMessageResult{}, fmt.Errorf("storing the message: %w", err)
 	}
 
 	return PostMessageResult{Message: *message, Answered: answered}, nil
