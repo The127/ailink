@@ -1,4 +1,5 @@
 export { forgetDrafts, restoreDrafts } from './drafts'
 export { default as PrivateChat } from './PrivateChat.vue'
 export { default as RoomThread } from './RoomThread.vue'
+export { usePermissionRequests } from './usePermissionRequests'
 export { useQuestions } from './useQuestions'

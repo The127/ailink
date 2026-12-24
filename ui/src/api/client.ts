@@ -1,4 +1,5 @@
 import {
+  answerPermissionRequest,
   answerQuestion,
   approveQuestion,
   clearRoomOwnAgentsTalk,
@@ -17,6 +18,7 @@ import {
   listMembers,
   listMentions,
   listOpenQuestions,
+  listPermissionRequests,
   listRooms,
   markPrivateRead,
   markRoomRead,
@@ -125,6 +127,9 @@ export function createApi(options: ApiOptions) {
       ignoreQuestion({ client, path: { room: roomId, message: messageId }, body: { agent } }),
     mentions: (after: string | undefined, signal: AbortSignal) => listMentions({ client, query: { after }, signal }),
     questions: () => listOpenQuestions({ client }),
+    permissionRequests: () => listPermissionRequests({ client }),
+    answerPermission: (requestId: string, verdict: 'allow' | 'deny') =>
+      answerPermissionRequest({ client, path: { request: requestId }, body: { verdict } }),
     agents: (roomId: string) => listAgents({ client, path: { room: roomId } }),
     invite: (roomId: string, name: string) => inviteAgent({ client, path: { room: roomId }, body: { name } }),
     removeAgent: (roomId: string, agentId: string) => removeAgent({ client, path: { room: roomId, agent: agentId } }),

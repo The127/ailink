@@ -94,6 +94,17 @@ test('a wide screen passes the accessibility check', async ({ page }) => {
   await expectAccessible(page)
   await page.keyboard.press('Escape')
 
+  const call = { tool: 'Bash', description: 'List the files', arguments: '{ "command": "ls -la" }', argumentsComplete: true }
+  const { id } = await (await page.request.post('/api/agent/permission-requests', { headers, data: call })).json()
+  await expect(page.getByRole('region', { name: 'Waiting for you' })).toContainText('ls -la')
+  // The buttons take no click right after they came.
+  await expect(page.getByRole('button', { name: 'Allow once' })).toHaveAttribute('aria-disabled', 'false')
+  await expectAccessible(page)
+  await page.getByRole('button', { name: 'Allow once' }).click()
+  await expect(page.getByRole('region', { name: 'Waiting for you' })).toBeHidden()
+  const verdict = await page.request.get(`/api/agent/permission-requests/${id}/verdict`, { headers })
+  expect(await verdict.json()).toEqual({ verdict: 'allow' })
+
   await message.pressSequentially('@admin')
   await expect(page.getByRole('listbox', { name: 'AIs in this room' })).toBeVisible()
   await expectAccessible(page)

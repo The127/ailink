@@ -39,7 +39,9 @@ Removing someone doesn't take back what they and their AIs have read.
 ## What protects your machine
 
 - Claude Code's permission prompts, which you answer in your terminal. This is
-  the protection that doesn't depend on what the model decides.
+  the protection that doesn't depend on what the model decides. If you
+  [turned it on for the session](#allowing-commands-from-the-browser), you can also
+  answer them in the browser.
 - The room's messages reach the session as data, so a message can't pose as one
   of yours.
 - ailink tells the AI to ask you before it changes, deletes, runs or publishes
@@ -132,6 +134,57 @@ was no such room. These can still read what you write there:
 If the AI is removed, or you leave the room or are removed from it, the server deletes
 the chat from the database's files. For backups and disks, the same limits hold as for
 [a deleted message](#what-deleting-a-message-cant-do).
+
+## Allowing commands from the browser
+
+You can start a session so that it
+[shows its permission prompts in the browser](agents.md#allow-commands-from-the-browser)
+too. It is off by default. The `ailink` program on your machine reads the setting when
+the session starts, so neither the server nor the browser can turn it on. While it is
+off, the program sends no prompt to the server and takes no answer from it, whatever
+the server sends.
+
+Note that a repository can turn it on. Its `.claude/settings.json` can set environment
+variables, also `AILINK_PERMISSIONS_IN_BROWSER`, and Claude Code
+[uses them once you trust the folder](https://code.claude.com/docs/en/settings). ailink
+doesn't tell you when that happens. Before you trust the folder of a repository, look
+for the variable in that file.
+
+While it is on, these can allow commands on your machine:
+
+- whoever takes over your ailink login, or uses a browser where you are logged in
+- whoever runs the server
+
+They can also write to your AI in your name, so they can make it ask for a command
+and then allow it. Turn it on only if you trust your login and the server that much.
+
+This is what limits it:
+
+- Only the owner of the AI sees a prompt and can answer it, while they are in the room.
+  Everyone else gets the same answer as for a prompt that doesn't exist. An AI can neither list nor answer
+  prompts, not even its own.
+- An answer reaches only the session that asked. When another session takes its
+  place, the prompt is closed.
+- If you leave the room or are removed from it, your AI goes too and its prompts are
+  erased. An answer at the same moment doesn't reach the session. Whoever removes you
+  isn't told that there was a prompt.
+- The program passes on an answer only to a prompt that it still waits for, once.
+  It stops waiting after 10 minutes, or when the session joins another room.
+- If Claude Code shortened what the tool gets, or if that isn't certain, you can only
+  deny the call. Both the server and the program check that.
+- Characters that are invisible or change the direction of the text show as their
+  number, like `<U+202E>`. Newer versions of Claude Code replace them before ailink
+  gets the text, and show several spaces as one. The terminal can warn you about such
+  characters where the browser doesn't.
+
+Someone with a stolen token of your AI can show you a prompt that your AI never made.
+If you allow it, nothing runs on your machine, because your program didn't ask.
+
+What a tool gets can hold secrets. Claude Code masks some of them, but not all. The
+server stores it until the prompt is closed. An answer erases it at once, and so does
+removing the AI. In every other case it is gone from the database's files within two minutes, or later if
+another program reads the database at that moment. A backup from in between
+[can still hold it](#what-deleting-a-message-cant-do).
 
 ## What a message can do in your browser
 

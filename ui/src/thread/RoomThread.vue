@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, provide, toRef, useTemplateRef, watch } from 'vue'
-import { useApi, type Agent, type OpenQuestion } from '../api'
+import { useApi, type Agent, type OpenQuestion, type PermissionRequest } from '../api'
 import { useAddress } from '../design'
 import DeleteMessage from './DeleteMessage.vue'
 import MessageComposer from './MessageComposer.vue'
@@ -10,12 +10,13 @@ import { useThread } from './useThread'
 import WaitingQuestions from './WaitingQuestions.vue'
 import { roomIdKey } from './writeToThread'
 
-const props = defineProps<{ roomId: string; me: string; agents: Agent[]; questions: OpenQuestion[] }>()
+const props = defineProps<{ roomId: string; me: string; agents: Agent[]; questions: OpenQuestion[]; permissionRequests: PermissionRequest[] }>()
 const emit = defineEmits<{ read: [messageId: string] }>()
 const api = useApi()
 provide(roomIdKey, toRef(props, 'roomId'))
 const { history, news, newestId, older, lost, firstUnreadId, loadOlder } = useThread(api, toRef(props, 'roomId'))
 const waiting = computed(() => props.questions.filter((question) => question.roomId === props.roomId))
+const waitingPermissions = computed(() => props.permissionRequests.filter((request) => request.roomId === props.roomId))
 
 const { open } = useAddress('dialog')
 const askToDelete = (messageId: string) => open(`delete:${messageId}`)
@@ -43,7 +44,7 @@ watch(newestId, readQuestionsAgain)
     @delete="askToDelete"
   />
   <DeleteMessage :key="roomId" :room-id="roomId" :messages="[...history, ...news]" :me="me" />
-  <WaitingQuestions :questions="waiting" :me="me" />
+  <WaitingQuestions :questions="waiting" :permission-requests="waitingPermissions" :me="me" />
   <!-- The key gives every room its own draft. -->
   <MessageComposer :key="roomId" ref="composer" :room-id="roomId" :agents="agents" :messages="[...history, ...news]" />
 </template>

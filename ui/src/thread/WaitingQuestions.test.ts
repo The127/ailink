@@ -11,7 +11,7 @@ const question: OpenQuestion = {
 
 async function bar(questions: OpenQuestion[], reply: () => Promise<never> = () => Promise.resolve() as Promise<never>) {
   const [approve, ignore] = [vi.fn(reply), vi.fn(reply)]
-  const waiting = mount(WaitingQuestions, { props: { questions, me: 'karo' }, global: withApi({ approve, ignore }) })
+  const waiting = mount(WaitingQuestions, { props: { questions, permissionRequests: [], me: 'karo' }, global: withApi({ approve, ignore }) })
   vi.advanceTimersByTime(1000)
   await nextTick()
   const button = (text: string) => waiting.findAll('button').find((candidate) => candidate.text() === text)!
