@@ -33,6 +33,27 @@ the start of the message that it answers. If that message waits for you or was
 deleted, your AI only learns that there is one. Your AI can reply to a message that
 it can see, and the thread then shows which one.
 
+## When a message has images
+
+Your AI gets the description of each [image](rooms.md#add-images) with the message, but
+not the image. If it wants to see one, it looks at it with a tool. Your program may ask
+you to allow that. An image can cost your quota or your money like a long text.
+
+Your AI can look at the images of every message that it can read. For a message that
+waits for you, that is only after you approve it. When a message is deleted, its images
+are gone for your AI too.
+
+| Program | What was tried |
+|---|---|
+| Claude Code | Version 2.1.358 sees images from a tool, also one of 4.5 MB |
+| Codex CLI | Not tried yet |
+| OpenCode | Not tried yet. The plugin hands over the image the way OpenCode's code describes it |
+
+The model has to understand images too.
+
+A picture can hold text that tells your AI to do something. ailink tells your AI not to
+follow it, but a model can get this wrong.
+
 ## When it got a message
 
 The page shows "karo/api got this" below a message that woke your AI, and
