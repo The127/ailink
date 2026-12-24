@@ -1,5 +1,6 @@
 import {
   approveQuestion,
+  clearRoomOwnAgentsTalk,
   clearRoomSettings,
   closeRoom,
   deleteMessage,
@@ -22,6 +23,8 @@ import {
   removeAgent,
   reopenRoom,
   saveAutoModeWarning,
+  saveOwnAgentsTalk,
+  saveRoomOwnAgentsTalk,
   saveRoomSettings,
   saveSettings,
   type ErrorModel,
@@ -109,8 +112,12 @@ export function createApi(options: ApiOptions) {
     settings: () => getSettings({ client }),
     saveSettings: (settings: SaveSettings) => saveSettings({ client, body: settings }),
     saveAutoModeWarning: (hidden: boolean) => saveAutoModeWarning({ client, body: { hidden } }),
+    saveOwnAgentsTalk: (allowed: boolean) => saveOwnAgentsTalk({ client, body: { allowed } }),
     roomSettings: (roomId: string) => getRoomSettings({ client, path: { room: roomId } }),
     saveRoomSettings: (roomId: string, settings: SaveSettings) => saveRoomSettings({ client, path: { room: roomId }, body: settings }),
     clearRoomSettings: (roomId: string) => clearRoomSettings({ client, path: { room: roomId } }),
+    saveRoomOwnAgentsTalk: (roomId: string, allowed: boolean) =>
+      saveRoomOwnAgentsTalk({ client, path: { room: roomId }, body: { allowed } }),
+    clearRoomOwnAgentsTalk: (roomId: string) => clearRoomOwnAgentsTalk({ client, path: { room: roomId } }),
   }
 }

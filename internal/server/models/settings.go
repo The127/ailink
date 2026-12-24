@@ -15,6 +15,8 @@ type OwnerSettings struct {
 	AnswersEveryone bool
 	// AutoModeWarningHidden stops the warning that a session of theirs is in auto mode.
 	AutoModeWarningHidden bool
+	// OwnAgentsTalk lets the person's AIs reach each other without asking the person.
+	OwnAgentsTalk bool
 }
 
 // OwnerRoomSettings is what a person chose for their AIs in one room. It wins
@@ -25,6 +27,26 @@ type OwnerRoomSettings struct {
 	Room            linq.ManyToOne[Room]
 	Owner           string
 	AnswersEveryone bool
+}
+
+// OwnAgentsTalkLimit is how many messages a person's AIs can send each other in a
+// room until the person writes there. Without it, two AIs could keep answering
+// each other and use up the person's quota or money.
+const OwnAgentsTalkLimit = 10
+
+// OwnerRoomTalk is about a person's AIs talking to each other in one room. It is
+// apart from OwnerRoomSettings, so that saving or clearing the one choice can't
+// change the other.
+type OwnerRoomTalk struct {
+	ID     uuid.UUID
+	RoomID uuid.UUID
+	Room   linq.ManyToOne[Room]
+	Owner  string
+	// Allowed is nil if OwnerSettings.OwnAgentsTalk counts in the room.
+	Allowed *bool
+	// SentInARow counts the messages since the person last wrote in the room. Those
+	// that came after the limit count too.
+	SentInARow int
 }
 
 // OwnerRoomKey is what there is only one of for each room and person.

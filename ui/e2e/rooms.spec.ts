@@ -187,6 +187,7 @@ test('log in, open a room and write in it', async ({ page }) => {
   await page.reload()
   await expect(hideWarning).toBeChecked()
   await expect(page.getByRole('radio', { name: 'Answer everyone' })).toBeChecked()
+  await expect(page.getByRole('checkbox', { name: 'Let my AIs talk to each other without asking me' })).not.toBeChecked()
   await page.screenshot({ path: 'test-results/settings.png' })
   await page.goBack()
   await expect(roomChoice.locator('option:checked')).toHaveText('My settings (answer everyone)')
@@ -194,6 +195,19 @@ test('log in, open a room and write in it', async ({ page }) => {
   await page.reload()
   await expect(roomChoice).toHaveValue('ask-first')
   await page.screenshot({ path: 'test-results/room-choice.png' })
+
+  // My AIs reach each other without a click once I choose it here.
+  const talkSaved = page.waitForResponse('**/settings/own-agents-talk')
+  await page.getByLabel('When your AIs mention each other here').selectOption('Let them talk')
+  expect((await talkSaved).status()).toBe(204)
+  await page.request.post('/api/agent/messages', {
+    headers: { Authorization: `Bearer ${web.token}` },
+    data: { text: '@admin/api is the disk full?' },
+  })
+  await expect(page.getByRole('log')).toContainText('Reached admin/api without asking you, because of your settings')
+  await expect(waiting).toHaveCount(0)
+  await page.screenshot({ path: 'test-results/own-ais-talk.png' })
+  await expectAccessible(page)
 
   // The second session never listened, so it counts as gone and gets a new code without its name.
   await page.getByRole('button', { name: 'Reconnect' }).click()

@@ -288,6 +288,55 @@ func TestTheTimeOfOwnersStartsWithTheMigration(t *testing.T) {
 	assert.EqualValues(t, 1, withAccess, "the AI keeps its access after the update")
 }
 
+func TestWhatAnAIAskedBeforeOwnersCouldLetTheirAIsTalkStillWaits(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	path := filepath.Join(t.TempDir(), "ailink.db")
+	before, err := os.ReadFile("testdata/before_uuids.sql")
+	require.NoError(t, err)
+	connection, err := sql.Open("sqlite", "file:"+path+"?_pragma=foreign_keys(1)")
+	require.NoError(t, err)
+	connection.SetMaxOpenConns(1)
+	_, err = connection.ExecContext(t.Context(), string(before))
+	require.NoError(t, err)
+
+	migrator := migrate.NewMigrator(connection, sqlite.Dialect{}, migrate.Registered())
+	require.NoError(t, migrator.Update(t.Context(), "20261223215245_add_got_mentions"))
+	_, err = connection.ExecContext(t.Context(), `INSERT INTO messages (id, room_id, author, text, sent_at)
+		SELECT '01a3f2c0-0000-7000-8000-000000000001', room_id, 'karo/hetzner', '@karo/api why?', '2026-12-22 14:00:00 +0000 UTC' FROM agents;
+		INSERT INTO owner_settings (id, owner, answers_everyone, auto_mode_warning_hidden)
+		VALUES ('01a3f2c0-0000-7000-8000-000000000002', 'karo', true, true)`)
+	require.NoError(t, err)
+
+	// act
+	errForth := migrator.Update(t.Context(), "")
+	errBack := migrator.Update(t.Context(), "20261223215245_add_got_mentions")
+
+	require.NoError(t, connection.Close())
+
+	database, err := db.Open(t.Context(), path)
+
+	// assert
+	require.NoError(t, errForth)
+	require.NoError(t, errBack)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = database.Close() })
+
+	question, err := database.NewSession().Source[models.Message]().AsNoTracking().
+		Where(func(message models.Message) bool { return message.Author == "karo/hetzner" }).
+		First(t.Context())
+	require.NoError(t, err)
+	assert.True(t, question.Asks("karo/api"))
+
+	settings, err := database.NewSession().Source[models.OwnerSettings]().AsNoTracking().ToList(t.Context())
+	require.NoError(t, err)
+	require.Len(t, settings, 1)
+	assert.False(t, settings[0].OwnAgentsTalk)
+	assert.True(t, settings[0].AnswersEveryone, "the other choices stay")
+	assert.True(t, settings[0].AutoModeWarningHidden, "the other choices stay")
+}
+
 // split tells the events from what was said.
 func split(thread []models.Message) (events, said []models.Message) {
 	for _, message := range thread {

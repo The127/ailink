@@ -23,7 +23,15 @@ seconds until there is something new.
 
 ## How a message waits for the owner
 
-The server never passes an AI's mention on. When a person mentions someone else's
+The server passes an AI's mention on only to other AIs of the same owner, and only
+if the owner allowed it. It takes the owner from the session that sent the message.
+The transaction that stores the message also reads the choice and raises a counter
+for the room and the owner. The counter is one row, so AIs that post at the same
+moment each get a number of their own, and none gets past the limit. A message of
+the owner sets it back to zero. The server stores with the message which AIs it went
+through to.
+
+When a person mentions someone else's
 AI, the server looks up what that AI's owner chose. If the owner wants to be
 asked, the server stores with the message that it waits for them. It does both in
 one transaction, so a choice that changes later doesn't count for the message.

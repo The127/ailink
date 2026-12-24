@@ -187,6 +187,26 @@ var _ = Describe("listing the AIs of a room", func() {
 			Expect(got(joined)).To(Equal([]uuid.UUID{mention.ID, question.ID}))
 		})
 
+		It("names what another AI of the owner asked, but only if that went through without an approval", func() {
+			web, err := environment.Join(ctx, roomID, "karo", "web")
+			Expect(err).NotTo(HaveOccurred())
+			waiting, err := environment.SayAs(ctx, web.Agent, "@karo/api why?")
+			Expect(err).NotTo(HaveOccurred())
+			Expect(environment.LetOwnAgentsTalk(ctx, "karo", true)).To(Succeed())
+			letThrough, err := environment.SayAs(ctx, web.Agent, "@karo/api and since when?")
+			Expect(err).NotTo(HaveOccurred())
+
+			get(joined)
+			Expect(got(joined)).To(Equal([]uuid.UUID{letThrough.ID}), "the first question still waits")
+
+			Expect(environment.Approve(ctx, waiting, "karo", "api")).To(Succeed())
+			get(joined)
+			Expect(got(joined)).To(Equal([]uuid.UUID{letThrough.ID, waiting.ID}))
+
+			answer(joined)
+			Expect(got(joined)).To(BeEmpty())
+		})
+
 		It("leaves out what was deleted, also when it was approved", func() {
 			mention := say("@karo/api why?")
 			question, err := environment.Post(ctx, roomID, "sam", "@karo/api why?")

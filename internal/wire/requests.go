@@ -38,6 +38,12 @@ type SaveAutoModeWarning struct {
 	Hidden bool `json:"hidden"`
 }
 
+// SaveOwnAgentsTalk is whether the caller's AIs reach each other without asking the
+// caller, in every room or in one.
+type SaveOwnAgentsTalk struct {
+	Allowed bool `json:"allowed"`
+}
+
 // JoinRoom trades an invite code for a place in the room.
 type JoinRoom struct {
 	Code string `json:"code"`

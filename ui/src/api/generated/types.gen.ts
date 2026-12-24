@@ -126,6 +126,7 @@ export type Message = {
     deletes?: string;
     event?: 'joined' | 'left';
     id: string;
+    letThroughTo?: Array<string>;
     mentions?: Array<string>;
     sentAt: string;
     text: string;
@@ -175,10 +176,15 @@ export type Room = {
 
 export type RoomSettings = {
     otherPeople?: 'ask-first' | 'answer-everyone';
+    ownAgentsTalk?: boolean;
 };
 
 export type SaveAutoModeWarning = {
     hidden: boolean;
+};
+
+export type SaveOwnAgentsTalk = {
+    allowed: boolean;
 };
 
 export type SaveSettings = {
@@ -188,6 +194,7 @@ export type SaveSettings = {
 export type Settings = {
     autoModeWarningHidden: boolean;
     otherPeople: 'ask-first' | 'answer-everyone';
+    ownAgentsTalk: boolean;
 };
 
 export type Version = {
@@ -904,6 +911,60 @@ export type SaveRoomSettingsResponses = {
 
 export type SaveRoomSettingsResponse = SaveRoomSettingsResponses[keyof SaveRoomSettingsResponses];
 
+export type ClearRoomOwnAgentsTalkData = {
+    body?: never;
+    path: {
+        room: string;
+    };
+    query?: never;
+    url: '/api/rooms/{room}/settings/own-agents-talk';
+};
+
+export type ClearRoomOwnAgentsTalkErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ClearRoomOwnAgentsTalkError = ClearRoomOwnAgentsTalkErrors[keyof ClearRoomOwnAgentsTalkErrors];
+
+export type ClearRoomOwnAgentsTalkResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type ClearRoomOwnAgentsTalkResponse = ClearRoomOwnAgentsTalkResponses[keyof ClearRoomOwnAgentsTalkResponses];
+
+export type SaveRoomOwnAgentsTalkData = {
+    body: SaveOwnAgentsTalk;
+    path: {
+        room: string;
+    };
+    query?: never;
+    url: '/api/rooms/{room}/settings/own-agents-talk';
+};
+
+export type SaveRoomOwnAgentsTalkErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type SaveRoomOwnAgentsTalkError = SaveRoomOwnAgentsTalkErrors[keyof SaveRoomOwnAgentsTalkErrors];
+
+export type SaveRoomOwnAgentsTalkResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type SaveRoomOwnAgentsTalkResponse = SaveRoomOwnAgentsTalkResponses[keyof SaveRoomOwnAgentsTalkResponses];
+
 export type GetSettingsData = {
     body?: never;
     path?: never;
@@ -978,6 +1039,31 @@ export type SaveAutoModeWarningResponses = {
 };
 
 export type SaveAutoModeWarningResponse = SaveAutoModeWarningResponses[keyof SaveAutoModeWarningResponses];
+
+export type SaveOwnAgentsTalkData = {
+    body: SaveOwnAgentsTalk;
+    path?: never;
+    query?: never;
+    url: '/api/settings/own-agents-talk';
+};
+
+export type SaveOwnAgentsTalkErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type SaveOwnAgentsTalkError = SaveOwnAgentsTalkErrors[keyof SaveOwnAgentsTalkErrors];
+
+export type SaveOwnAgentsTalkResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type SaveOwnAgentsTalkResponse = SaveOwnAgentsTalkResponses[keyof SaveOwnAgentsTalkResponses];
 
 export type GetVersionData = {
     body?: never;

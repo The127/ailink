@@ -82,6 +82,14 @@ func (personReadPositionConfiguration) Configure(builder *linq.EntityBuilder[Per
 	}).IsUnique()
 }
 
+type ownerRoomTalkConfiguration struct{}
+
+func (ownerRoomTalkConfiguration) Configure(builder *linq.EntityBuilder[OwnerRoomTalk]) {
+	builder.HasIndex(func(talk OwnerRoomTalk) any {
+		return OwnerRoomKey{RoomID: talk.RoomID, Owner: talk.Owner}
+	}).IsUnique()
+}
+
 type ownerConfiguration struct{}
 
 func (ownerConfiguration) Configure(builder *linq.EntityBuilder[Owner]) {
@@ -127,6 +135,10 @@ func ConfigureModel(db *linq.DB) error {
 	}
 
 	if err := db.Apply(personReadPositionConfiguration{}); err != nil {
+		return err
+	}
+
+	if err := db.Apply(ownerRoomTalkConfiguration{}); err != nil {
 		return err
 	}
 

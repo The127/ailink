@@ -43,6 +43,38 @@ func TestOnlyAPersonWakesAnAI(t *testing.T) {
 	assert.True(t, byPerson)
 }
 
+func TestAnAIsMessageThatWasLetThroughWakesOnlyTheAIItWasLetThroughTo(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	hetzner, web := Agent{Owner: "karo", Name: "hetzner"}, Agent{Owner: "sam", Name: "web"}
+	message := Message{Author: "karo/api", Text: "@karo/hetzner @sam/web @karo/hetzner-2 go"}
+	message.LetThrough([]string{"karo/hetzner"})
+
+	// act and assert
+	assert.True(t, Wakes(hetzner, []Message{message}))
+	assert.Equal(t, []Message{message}, VisibleTo(hetzner, []Message{message}))
+	assert.False(t, Wakes(web, []Message{message}))
+	assert.Empty(t, VisibleTo(web, []Message{message}))
+	assert.True(t, message.Asks("karo/hetzner-2"))
+	assert.False(t, Wakes(Agent{Owner: "karo", Name: "api"}, []Message{{Author: "karo/api", Text: "@karo/api go"}}), "an AI doesn't wake itself")
+}
+
+func TestOnlyAnAIHasOtherAIsOfItsOwner(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	text := "@karo/api @karo/ci @karo @Karo/ci @karo.k/ci @sam/web @karo/ci @karo/web/x go"
+
+	// act
+	ofAI := Message{Author: "karo/api", Text: text}.MentionsOfOwnAIs()
+	ofPerson := Message{Author: "karo", Text: text}.MentionsOfOwnAIs()
+
+	// assert
+	assert.Equal(t, []string{"karo/ci"}, ofAI)
+	assert.Empty(t, ofPerson)
+}
+
 func TestAMessageThatWaitsNeitherWakesTheAINorIsShownToIt(t *testing.T) {
 	t.Parallel()
 
@@ -122,7 +154,7 @@ func TestDeletingTakesOutTheTextAndEverythingMadeFromIt(t *testing.T) {
 	t.Parallel()
 
 	// arrange
-	message := Message{Position: 7, Author: "sam", Text: "@karo/api go", WaitsFor: "karo/api"}
+	message := Message{Position: 7, Author: "sam", Text: "@karo/api go", WaitsFor: "karo/api", LetThroughTo: "sam/web"}
 
 	// act
 	message.Delete()

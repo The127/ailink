@@ -43,24 +43,44 @@ func NewPostAsAgentHandler(db *linq.DB, clock clock.Service, idGenerator uuid.Ge
 // save raises the AI's version, so it fails if the AI was removed or got a new
 // session since it was read. It also notes that the AI has answered what its
 // session got. The session has a version too, so a MarkRead in between isn't lost.
+//
+// The same transaction decides whether the message goes through to other AIs of
+// the same owner, so the limit and the owner's choice hold also if several AIs
+// post, or the owner changes the choice, at that moment.
 func (handler *PostAsAgentHandler) Handle(ctx context.Context, command PostAsAgent) (PostAsAgentResult, error) {
-	var message *models.Message
-
 	id, err := newID(handler.idGenerator, "the message")
 	if err != nil {
 		return PostAsAgentResult{}, err
 	}
 
-	err = saveWithRetry(ctx, handler.db, "storing the message", func(session *linq.Session) error {
+	var message *models.Message
+
+	err = handler.db.Transaction(ctx, func(ctx context.Context, transaction *linq.DB) error {
+		stored, err := handler.store(ctx, transaction, id, command)
+		message = stored
+
+		return err
+	})
+	if err != nil {
+		return PostAsAgentResult{}, err
+	}
+
+	return PostAsAgentResult{Message: *message}, nil
+}
+
+func (handler *PostAsAgentHandler) store(ctx context.Context, transaction *linq.DB, id uuid.UUID, command PostAsAgent) (*models.Message, error) {
+	var message *models.Message
+
+	err := saveWithRetry(ctx, transaction, "storing the message", func(session *linq.Session) error {
 		wanted := models.AgentWithSession(command.SessionID)
 
 		agent, err := session.Source[models.Agent]().
 			Where(wanted).
-			Where(models.AgentHasAccess(handler.db, models.OwnerAwaySince(handler.clock.Now(), handler.ownerLimit))).
+			Where(models.AgentHasAccess(transaction, models.OwnerAwaySince(handler.clock.Now(), handler.ownerLimit))).
 			Include(func(storedAgent models.Agent) any { return storedAgent.Session }).
 			First(ctx)
 		if err != nil {
-			return models.AgentAccessError(ctx, handler.db, wanted, err)
+			return models.AgentAccessError(ctx, transaction, wanted, err)
 		}
 
 		agentSession, err := sessionOf(agent)
@@ -76,15 +96,19 @@ func (handler *PostAsAgentHandler) Handle(ctx context.Context, command PostAsAge
 
 		message = &models.Message{ID: id, RoomID: agent.RoomID, Author: agent.FullName(), Text: command.Text, SentAt: handler.clock.Now().UTC()}
 
+		letThrough, err := ownAgentsToLetThrough(ctx, transaction, handler.idGenerator, *message)
+		if err != nil {
+			return err
+		}
+
+		message.LetThrough(letThrough)
+
 		if err := session.Add(message); err != nil {
 			return fmt.Errorf("storing the message: %w", err)
 		}
 
 		return nil
 	})
-	if err != nil {
-		return PostAsAgentResult{}, err
-	}
 
-	return PostAsAgentResult{Message: *message}, nil
+	return message, err
 }

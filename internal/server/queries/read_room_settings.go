@@ -17,10 +17,12 @@ type ReadRoomSettings struct {
 	Owner  string
 }
 
-// ReadRoomSettingsResult holds the choice.
+// ReadRoomSettingsResult holds the choices.
 type ReadRoomSettingsResult struct {
 	// AnswersEveryone is nil if the person's general choice counts in the room.
 	AnswersEveryone *bool
+	// OwnAgentsTalk is nil in the same way.
+	OwnAgentsTalk *bool
 }
 
 // ReadRoomSettingsHandler handles ReadRoomSettings.
@@ -33,24 +35,38 @@ func NewReadRoomSettingsHandler(db *linq.DB) *ReadRoomSettingsHandler {
 	return &ReadRoomSettingsHandler{db: db}
 }
 
-// Handle reads the choice.
+// Handle reads the choices.
 func (handler *ReadRoomSettingsHandler) Handle(ctx context.Context, query ReadRoomSettings) (ReadRoomSettingsResult, error) {
 	if err := requireRoom(ctx, handler.db, query.RoomID); err != nil {
 		return ReadRoomSettingsResult{}, err
 	}
+
+	var result ReadRoomSettingsResult
 
 	settings, err := handler.db.NewSession().Source[models.OwnerRoomSettings]().AsNoTracking().
 		Where(func(stored models.OwnerRoomSettings) bool {
 			return stored.RoomID == query.RoomID && stored.Owner == query.Owner
 		}).
 		First(ctx)
-	if errors.Is(err, linq.ErrNotFound) {
-		return ReadRoomSettingsResult{}, nil
-	}
-
-	if err != nil {
+	if err != nil && !errors.Is(err, linq.ErrNotFound) {
 		return ReadRoomSettingsResult{}, fmt.Errorf("reading the settings for the room: %w", err)
 	}
 
-	return ReadRoomSettingsResult{AnswersEveryone: &settings.AnswersEveryone}, nil
+	if err == nil {
+		result.AnswersEveryone = &settings.AnswersEveryone
+	}
+
+	talk, err := handler.db.NewSession().Source[models.OwnerRoomTalk]().AsNoTracking().
+		Where(func(stored models.OwnerRoomTalk) bool {
+			return stored.RoomID == query.RoomID && stored.Owner == query.Owner
+		}).
+		First(ctx)
+	if err != nil && !errors.Is(err, linq.ErrNotFound) {
+		return ReadRoomSettingsResult{}, fmt.Errorf("reading whether the person's AIs may talk in the room: %w", err)
+	}
+
+	// Without a row, this is nil too.
+	result.OwnAgentsTalk = talk.Allowed
+
+	return result, nil
 }

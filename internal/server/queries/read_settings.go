@@ -18,6 +18,7 @@ type ReadSettings struct {
 type ReadSettingsResult struct {
 	AnswersEveryone       bool
 	AutoModeWarningHidden bool
+	OwnAgentsTalk         bool
 }
 
 // ReadSettingsHandler handles ReadSettings.
@@ -41,5 +42,7 @@ func (handler *ReadSettingsHandler) Handle(ctx context.Context, query ReadSettin
 		return ReadSettingsResult{}, fmt.Errorf("reading the settings: %w", err)
 	}
 
-	return ReadSettingsResult{AnswersEveryone: settings.AnswersEveryone, AutoModeWarningHidden: settings.AutoModeWarningHidden}, nil
+	return ReadSettingsResult{
+		AnswersEveryone: settings.AnswersEveryone, AutoModeWarningHidden: settings.AutoModeWarningHidden, OwnAgentsTalk: settings.OwnAgentsTalk,
+	}, nil
 }

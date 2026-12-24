@@ -58,6 +58,9 @@ var (
 		"GET " + roomPath + "/settings",
 		"PUT " + roomPath + "/settings",
 		"DELETE " + roomPath + "/settings",
+		"PUT /api/settings/own-agents-talk",
+		"PUT " + roomPath + "/settings/own-agents-talk",
+		"DELETE " + roomPath + "/settings/own-agents-talk",
 	}
 	agentRoutes = []string{
 		"GET /api/agent/messages",
@@ -195,6 +198,10 @@ func TestAMistakeInARequestSaysWhereItIs(t *testing.T) {
 		{"PUT " + badRoom + "/settings", userToken, `hello`, 400, "path.room"},
 		{"PUT " + roomPath + "/settings", userToken, `{"otherPeople":""}`, 422, "body.otherPeople"},
 		{"DELETE " + badRoom + "/settings", userToken, ``, 422, "path.room"},
+		{"PUT /api/settings/own-agents-talk", userToken, `{}`, 422, "body"},
+		{"PUT /api/settings/own-agents-talk", userToken, `{"allowed":"yes"}`, 422, "body.allowed"},
+		{"PUT " + roomPath + "/settings/own-agents-talk", userToken, `{}`, 422, "body"},
+		{"DELETE " + badRoom + "/settings/own-agents-talk", userToken, ``, 422, "path.room"},
 		{"GET /api/mentions?after=1", userToken, ``, 422, "query.after"},
 		{"POST /api/join", "", `hello`, 400, "body"},
 		{"GET /api/agent/messages?after=1", agentToken, ``, 422, "query.after"},
@@ -238,12 +245,13 @@ func TestAnAnswerIsJSONThatNobodyKeeps(t *testing.T) {
 		{"GET /api/rooms", userToken, mediatorAnswering[queries.ListRooms](queries.ListRoomsResult{}, nil), `[]`},
 		{"GET " + roomPath + "/agents", userToken, mediatorAnswering[queries.ListAgents](queries.ListAgentsResult{}, nil), `[]`},
 		{"GET " + roomPath + "/messages", userToken, mediatorAnswering[queries.WaitMessages](queries.WaitMessagesResult{}, nil), `[]`},
-		{"GET /api/settings", userToken, mediatorAnswering[queries.ReadSettings](queries.ReadSettingsResult{}, nil), `{"otherPeople":"ask-first","autoModeWarningHidden":false}`},
-		{"GET /api/settings", userToken, mediatorAnswering[queries.ReadSettings](queries.ReadSettingsResult{AnswersEveryone: true, AutoModeWarningHidden: true}, nil), `{"otherPeople":"answer-everyone","autoModeWarningHidden":true}`},
+		{"GET /api/settings", userToken, mediatorAnswering[queries.ReadSettings](queries.ReadSettingsResult{}, nil), `{"otherPeople":"ask-first","autoModeWarningHidden":false,"ownAgentsTalk":false}`},
+		{"GET /api/settings", userToken, mediatorAnswering[queries.ReadSettings](queries.ReadSettingsResult{AnswersEveryone: true, AutoModeWarningHidden: true, OwnAgentsTalk: true}, nil), `{"otherPeople":"answer-everyone","autoModeWarningHidden":true,"ownAgentsTalk":true}`},
 		{"GET /api/agent/settings", agentToken, mediatorAnswering[queries.ReadSettings](queries.ReadSettingsResult{}, nil), `{"autoModeWarningHidden":false}`},
-		{"GET /api/agent/settings", agentToken, mediatorAnswering[queries.ReadSettings](queries.ReadSettingsResult{AnswersEveryone: true, AutoModeWarningHidden: true}, nil), `{"autoModeWarningHidden":true}`},
+		{"GET /api/agent/settings", agentToken, mediatorAnswering[queries.ReadSettings](queries.ReadSettingsResult{AnswersEveryone: true, AutoModeWarningHidden: true, OwnAgentsTalk: true}, nil), `{"autoModeWarningHidden":true}`},
 		{"GET " + roomPath + "/settings", userToken, mediatorAnswering[queries.ReadRoomSettings](queries.ReadRoomSettingsResult{}, nil), `{}`},
 		{"GET " + roomPath + "/settings", userToken, mediatorAnswering[queries.ReadRoomSettings](queries.ReadRoomSettingsResult{AnswersEveryone: new(bool)}, nil), `{"otherPeople":"ask-first"}`},
+		{"GET " + roomPath + "/settings", userToken, mediatorAnswering[queries.ReadRoomSettings](queries.ReadRoomSettingsResult{OwnAgentsTalk: new(bool)}, nil), `{"ownAgentsTalk":false}`},
 		{"GET " + roomPath + "/history", userToken, mediatorAnswering[queries.ReadHistory](queries.ReadHistoryResult{}, nil), `{"messages":[],"hasOlder":false}`},
 		{"GET /api/mentions", userToken, mediatorAnswering[queries.ListMentions](queries.ListMentionsResult{Mentions: []models.Mention{{Author: "sam", RoomName: "login", Text: "@karo the password is hunter2"}}}, nil), `{"lastMessageId":"00000000-0000-0000-0000-000000000000","mentions":[{"roomId":"00000000-0000-0000-0000-000000000000","roomName":"login","messageId":"00000000-0000-0000-0000-000000000000","author":"sam"}]}`},
 		{"GET /api/agent/messages", agentToken, mediatorAnswering[queries.WaitMentions](queries.WaitMentionsResult{}, nil), `[]`},
@@ -396,6 +404,67 @@ func TestOnlyTheAuthorIsToldThatAMessageWaits(t *testing.T) {
 	assert.Contains(t, othersHistory.Body.String(), "@lea/cli why?")
 	assert.NotContains(t, othersHistory.Body.String(), "waitsFor")
 	assert.NotContains(t, toAgent.Body.String(), "waitsFor")
+}
+
+func TestOnlyTheOwnerIsToldThatTheirAIsMessageWasLetThrough(t *testing.T) {
+	t.Parallel()
+
+	thread := func(author string) []models.Message {
+		return []models.Message{{Author: author, Text: "@karo/ci why?", LetThroughTo: "karo/ci"}}
+	}
+
+	// act: the user is karo
+	own := send(mediatorAnswering[queries.WaitMessages](queries.WaitMessagesResult{Messages: thread("karo/api")}, nil), "GET "+roomPath+"/messages", userToken, ``)
+	ownHistory := send(mediatorAnswering[queries.ReadHistory](queries.ReadHistoryResult{Messages: thread("karo/api")}, nil), "GET "+roomPath+"/history", userToken, ``)
+	others := send(mediatorAnswering[queries.WaitMessages](queries.WaitMessagesResult{Messages: thread("sam/web")}, nil), "GET "+roomPath+"/messages", userToken, ``)
+	toAgent := send(mediatorAnswering[queries.WaitMentions](queries.WaitMentionsResult{Messages: thread("karo/api")}, nil), "GET /api/agent/messages", agentToken, ``)
+
+	// assert
+	assert.Contains(t, own.Body.String(), `"letThroughTo":["karo/ci"]`)
+	assert.Contains(t, ownHistory.Body.String(), `"letThroughTo":["karo/ci"]`)
+	assert.Contains(t, others.Body.String(), "@karo/ci why?")
+	assert.NotContains(t, others.Body.String(), "letThroughTo")
+	assert.Contains(t, toAgent.Body.String(), "@karo/ci why?")
+	assert.NotContains(t, toAgent.Body.String(), "letThroughTo")
+}
+
+func TestWhetherTheOwnAIsTalkIsSavedForWhoeverIsLoggedIn(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	var (
+		saved   commands.SaveOwnAgentsTalk
+		inRoom  commands.SaveRoomOwnAgentsTalk
+		cleared commands.ClearRoomOwnAgentsTalk
+	)
+
+	mediator := mediatr.NewMediator()
+	mediatr.RegisterHandler(mediator, recordNothing)
+	mediatr.RegisterHandler(mediator, func(_ context.Context, command commands.SaveOwnAgentsTalk) (commands.SaveOwnAgentsTalkResult, error) {
+		saved = command
+		return commands.SaveOwnAgentsTalkResult{}, nil
+	})
+	mediatr.RegisterHandler(mediator, func(_ context.Context, command commands.SaveRoomOwnAgentsTalk) (commands.SaveRoomOwnAgentsTalkResult, error) {
+		inRoom = command
+		return commands.SaveRoomOwnAgentsTalkResult{}, nil
+	})
+	mediatr.RegisterHandler(mediator, func(_ context.Context, command commands.ClearRoomOwnAgentsTalk) (commands.ClearRoomOwnAgentsTalkResult, error) {
+		cleared = command
+		return commands.ClearRoomOwnAgentsTalkResult{}, nil
+	})
+
+	// act
+	body := `{"allowed":true,"owner":"sam"}`
+	send(mediator, "PUT /api/settings/own-agents-talk", userToken, body)
+	send(mediator, "PUT "+roomPath+"/settings/own-agents-talk", userToken, body)
+	send(mediator, "DELETE "+roomPath+"/settings/own-agents-talk", userToken, ``)
+
+	// assert
+	assert.Equal(t, commands.SaveOwnAgentsTalk{Owner: "karo", Allowed: true}, saved)
+	assert.Equal(t, "karo", inRoom.Owner)
+	assert.True(t, inRoom.Allowed)
+	assert.False(t, inRoom.RoomID.IsNil())
+	assert.Equal(t, commands.ClearRoomOwnAgentsTalk{RoomID: inRoom.RoomID, Owner: "karo"}, cleared)
 }
 
 func TestSettingsAreSavedForWhoeverIsLoggedIn(t *testing.T) {

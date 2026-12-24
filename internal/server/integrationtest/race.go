@@ -63,9 +63,10 @@ func HaveOneWinner(refusal error) types.GomegaMatcher {
 // notices that its rows are out of date. The spec fails if there was no save,
 // because then it proved nothing.
 //
-// It suits commands that save a session on its own, like JoinRoom, PostAsAgent
-// and RemoveAgent. PostMessage and ApproveQuestion save inside a transaction,
-// which holds the only connection, so something would wait for it for ever.
+// It suits commands that save a session on its own, like JoinRoom and
+// RemoveAgent. PostMessage, PostAsAgent and ApproveQuestion save inside a
+// transaction, which holds the only connection, so something would wait for it for
+// ever.
 //
 // golinq can't take the hook out again, so it stays until the environment ends.
 func (environment *Environment) Meanwhile(something func()) {
