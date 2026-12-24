@@ -489,6 +489,55 @@ func TestImagesFromBeforeTheLimitCountForWhoAddedThem(t *testing.T) {
 	assert.Equal(t, []int{3}, ofMax)
 }
 
+func TestPrivateMessagesFromBeforeTheyCouldBeDeletedStay(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	path := filepath.Join(t.TempDir(), "ailink.db")
+	before, err := os.ReadFile("testdata/before_uuids.sql")
+	require.NoError(t, err)
+	connection, err := sql.Open("sqlite", "file:"+path+"?_pragma=foreign_keys(1)")
+	require.NoError(t, err)
+	connection.SetMaxOpenConns(1)
+	_, err = connection.ExecContext(t.Context(), string(before))
+	require.NoError(t, err)
+
+	migrator := migrate.NewMigrator(connection, sqlite.Dialect{}, migrate.Registered())
+	require.NoError(t, migrator.Update(t.Context(), "20261224201138_add_private_messages"))
+	_, err = connection.ExecContext(t.Context(), `INSERT INTO private_messages (id, agent_id, from_agent, text, sent_at, received)
+		SELECT '01a3f2c0-0000-7000-8000-000000000001', id, false, 'one', '2026-12-24 14:00:00 +0000 UTC', false FROM agents;
+		INSERT INTO private_messages (id, agent_id, from_agent, text, sent_at, received)
+		SELECT '01a3f2c0-0000-7000-8000-000000000002', id, true, 'two', '2026-12-24 14:01:00 +0000 UTC', true FROM agents`)
+	require.NoError(t, err)
+
+	// act: there, back and there again
+	errForth := migrator.Update(t.Context(), "")
+	errBack := migrator.Update(t.Context(), "20261224201138_add_private_messages")
+
+	require.NoError(t, connection.Close())
+
+	database, err := db.Open(t.Context(), path)
+
+	// assert
+	require.NoError(t, errForth)
+	require.NoError(t, errBack)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = database.Close() })
+
+	messages, err := database.NewSession().Source[models.PrivateMessage]().AsNoTracking().
+		OrderBy(func(message models.PrivateMessage) any { return message.Position }).
+		ToList(t.Context())
+	require.NoError(t, err)
+	require.Len(t, messages, 2)
+	assert.Equal(t, []string{"one", "two"}, []string{messages[0].Text, messages[1].Text})
+	assert.Equal(t, []bool{false, true}, []bool{messages[0].Received, messages[1].Received})
+
+	for _, message := range messages {
+		assert.False(t, message.Deleted, message.Text)
+		assert.Nil(t, message.Deletes, message.Text)
+	}
+}
+
 // split tells the events from what was said.
 func split(thread []models.Message) (events, said []models.Message) {
 	for _, message := range thread {

@@ -241,6 +241,8 @@ export type PrivateHistory = {
 
 export type PrivateMessage = {
     author: string;
+    deleted?: boolean;
+    deletes?: string;
     id: string;
     sentAt: string;
     text: string;
@@ -926,6 +928,35 @@ export type PostPrivateMessageResponses = {
 };
 
 export type PostPrivateMessageResponse = PostPrivateMessageResponses[keyof PostPrivateMessageResponses];
+
+export type DeletePrivateMessageData = {
+    body?: never;
+    path: {
+        room: string;
+        agent: string;
+        message: string;
+    };
+    query?: never;
+    url: '/api/rooms/{room}/agents/{agent}/private-messages/{message}';
+};
+
+export type DeletePrivateMessageErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DeletePrivateMessageError = DeletePrivateMessageErrors[keyof DeletePrivateMessageErrors];
+
+export type DeletePrivateMessageResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type DeletePrivateMessageResponse = DeletePrivateMessageResponses[keyof DeletePrivateMessageResponses];
 
 export type MarkPrivateReadData = {
     body?: never;

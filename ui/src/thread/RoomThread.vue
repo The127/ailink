@@ -18,8 +18,9 @@ const { history, news, newestId, older, lost, firstUnreadId, loadOlder } = useTh
 const waiting = computed(() => props.questions.filter((question) => question.roomId === props.roomId))
 const waitingPermissions = computed(() => props.permissionRequests.filter((request) => request.roomId === props.roomId))
 
-const { open } = useAddress('dialog')
+const { shown: dialog, open, close: closeDialog } = useAddress('dialog')
 const askToDelete = (messageId: string) => open(`delete:${messageId}`)
+const messageIdToDelete = computed(() => /^delete:(.*)$/.exec(dialog.value ?? '')?.[1])
 
 const composer = useTemplateRef('composer')
 
@@ -43,7 +44,14 @@ watch(newestId, readQuestionsAgain)
     @reply="composer?.startReply($event)"
     @delete="askToDelete"
   />
-  <DeleteMessage :key="roomId" :room-id="roomId" :messages="[...history, ...news]" :me="me" />
+  <DeleteMessage
+    :key="roomId"
+    :messages="[...history, ...news]"
+    :me="me"
+    :message-id="messageIdToDelete"
+    :delete-message="(messageId) => api.deleteMessage(roomId, messageId)"
+    @close="closeDialog"
+  />
   <WaitingQuestions :questions="waiting" :permission-requests="waitingPermissions" :me="me" />
   <!-- The key gives every room its own draft. -->
   <MessageComposer :key="roomId" ref="composer" :room-id="roomId" :agents="agents" :messages="[...history, ...news]" />

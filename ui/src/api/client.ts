@@ -6,6 +6,7 @@ import {
   clearRoomSettings,
   closeRoom,
   deleteMessage,
+  deletePrivateMessage,
   getConfig,
   getMe,
   getRoomSettings,
@@ -140,6 +141,8 @@ export function createApi(options: ApiOptions) {
       readPrivateMessages({ client, path: { room: roomId, agent: agentId }, query: { after: after || undefined }, signal }),
     postPrivately: (roomId: string, agentId: string, text: string) =>
       postPrivateMessage({ client, path: { room: roomId, agent: agentId }, body: { text } }),
+    deletePrivateMessage: (roomId: string, agentId: string, messageId: string) =>
+      deletePrivateMessage({ client, path: { room: roomId, agent: agentId, message: messageId } }),
     markPrivateRead: (roomId: string, agentId: string, messageId: string) =>
       markPrivateRead({ client, path: { room: roomId, agent: agentId, message: messageId } }),
     settings: () => getSettings({ client }),

@@ -61,6 +61,7 @@ func Mediator(services Services) mediatr.Mediator {
 	mediatr.RegisterHandler(mediator, commands.NewMovePersonReadPositionHandler(db, idGenerator).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewPostPrivateMessageHandler(db, clock, privateIDGenerator).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewPostPrivateAsAgentHandler(db, clock, privateIDGenerator, services.OwnerLimit).Handle)
+	mediatr.RegisterHandler(mediator, commands.NewDeletePrivateMessageHandler(db, clock, privateIDGenerator, services.EraseDeleted).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewMarkPrivateReadHandler(db).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewMarkPrivateReadAsAgentHandler(db).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewRecordOwnerUseHandler(db, clock, services.OwnerLimit).Handle)

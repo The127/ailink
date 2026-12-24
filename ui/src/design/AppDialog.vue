@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
+import { onBeforeUnmount, onMounted, useId, useTemplateRef } from 'vue'
 
 defineProps<{ title: string }>()
 const emit = defineEmits<{ close: [] }>()
 const dialog = useTemplateRef('dialog')
+// A dialog can ask something on top of another one.
+const titleId = useId()
 
 // showModal keeps the focus inside and closes on Escape.
 onMounted(() => dialog.value?.showModal())
@@ -14,8 +16,8 @@ onBeforeUnmount(() => dialog.value?.close())
 <template>
   <!-- On Escape the browser would hide it before the address says that it is closed, and
        opening it again in between would do nothing. -->
-  <dialog ref="dialog" aria-labelledby="dialog-title" @cancel.self.prevent="emit('close')" @close="emit('close')">
-    <h2 id="dialog-title">{{ title }}</h2>
+  <dialog ref="dialog" :aria-labelledby="titleId" @cancel.self.prevent="emit('close')" @close="emit('close')">
+    <h2 :id="titleId">{{ title }}</h2>
     <slot />
   </dialog>
 </template>

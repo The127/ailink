@@ -183,6 +183,11 @@ type PrivateMessage struct {
 	Author string    `json:"author"`
 	Text   string    `json:"text"`
 	SentAt time.Time `json:"sentAt"`
+	// Deleted says that the owner deleted what was written here. Text is empty then.
+	Deleted bool `json:"deleted,omitempty"`
+	// Deletes is the message that this entry says was deleted. Only the owner gets
+	// deleted messages and these entries.
+	Deletes *uuid.UUID `json:"deletes,omitempty"`
 }
 
 // PrivateHistory is a part of a private chat.

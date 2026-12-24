@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { useMutation } from '@tanstack/vue-query'
 import { SendIcon } from '@lucide/vue'
-import { computed, onMounted, ref, useTemplateRef } from 'vue'
+import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { agentFullName, useApi, type Agent } from '../api'
-import { AppButton, AppDialog, AppIcon } from '../design'
+import { AppButton, AppDialog, AppIcon, useAddress } from '../design'
+import DeleteMessage from './DeleteMessage.vue'
 import { useDraft } from './drafts'
 import MessageList from './MessageList.vue'
 import { useThread } from './useThread'
@@ -58,6 +59,25 @@ async function markRead(messageId: string) {
   }
 }
 
+// The chat stays open behind the question, so this isn't the address's dialog.
+const { shown: messageIdToDelete, open: askToDelete, close: closeQuestion } = useAddress('delete-private')
+
+let deletedOne = false
+function deletePrivately(messageId: string) {
+  deletedOne = true
+  return api.deletePrivateMessage(props.roomId, props.agent.id, messageId)
+}
+
+// The button that had the focus goes away with the message. That can be before or
+// after the question closes. Without this the keyboard would be nowhere in the chat.
+const conversation = useTemplateRef('conversation')
+watch([messageIdToDelete, news], async ([asksAbout]) => {
+  await nextTick()
+  if (!deletedOne || asksAbout || document.activeElement !== document.body) return
+  deletedOne = false
+  conversation.value?.querySelector<HTMLElement>('[role="log"]')?.focus({ preventScroll: true })
+})
+
 const box = useTemplateRef('box')
 onMounted(() => box.value?.focus())
 </script>
@@ -67,7 +87,7 @@ onMounted(() => box.value?.focus())
     <p class="hint">Only you and {{ name }} see this, and whoever runs the server.</p>
     <p v-if="!agent.connected" class="hint" role="status">{{ name }} isn't connected. It gets your messages when it's back.</p>
     <p v-if="lost" class="problem" role="status">Can't reach the server. Trying again.</p>
-    <div class="chat">
+    <div ref="conversation" class="chat">
       <MessageList
         is-private
         :history="history"
@@ -77,6 +97,7 @@ onMounted(() => box.value?.focus())
         :agents="[]"
         @load-older="loadOlder"
         @read="markRead"
+        @delete="askToDelete"
       />
     </div>
     <form @submit.prevent="submit">
@@ -87,6 +108,14 @@ onMounted(() => box.value?.focus())
         <AppButton look="solid" type="submit" :disabled="busy"><AppIcon :icon="SendIcon" />Send privately</AppButton>
       </div>
     </form>
+    <DeleteMessage
+      is-private
+      :messages="[...history, ...news]"
+      :me="me"
+      :message-id="messageIdToDelete"
+      :delete-message="deletePrivately"
+      @close="closeQuestion"
+    />
   </AppDialog>
 </template>
 

@@ -1,19 +1,30 @@
 <script setup lang="ts">
-import { computed, toRef, watch } from 'vue'
+import { useMutation } from '@tanstack/vue-query'
+import { computed, watch } from 'vue'
 import { ownerOf, type Message } from '../api'
-import { AppButton, AppDialog, AppDialogActions, useAddress } from '../design'
+import { AppButton, AppDialog, AppDialogActions } from '../design'
 import SentAt from './SentAt.vue'
-import { useDeleteMessage } from './writeToThread'
 
-const props = defineProps<{ roomId: string; messages: Message[]; me: string }>()
+const props = defineProps<{
+  messages: Message[]
+  me: string
+  // The message to ask about, as the address says it.
+  messageId?: string
+  isPrivate?: boolean
+  deleteMessage: (messageId: string) => Promise<unknown>
+}>()
+const emit = defineEmits<{ close: [] }>()
 
-const { shown, close } = useAddress('dialog')
 // The address could name any message, so only one that I may delete counts.
 const message = computed(() =>
-  props.messages.find(({ id, author, deleted }) => shown.value === `delete:${id}` && !deleted && ownerOf(author) === props.me),
+  props.messages.find(({ id, author, deleted, deletes }) => id === props.messageId && !deleted && !deletes && ownerOf(author) === props.me),
 )
 
-const { mutate, isPending: busy, error, reset } = useDeleteMessage(toRef(props, 'roomId'), close)
+// The text goes away through useThread.
+const { mutate, isPending: busy, error, reset } = useMutation({
+  mutationFn: (messageId: string) => props.deleteMessage(messageId),
+  onSuccess: () => emit('close'),
+})
 const problem = computed(() => error.value && `Deleting failed: ${error.value.message}`)
 // What went wrong with one message says nothing about the next.
 watch(message, (next) => next && !busy.value && reset())
@@ -24,16 +35,16 @@ function deleteOnce() {
 </script>
 
 <template>
-  <AppDialog v-if="message" title="Delete this message?" @close="close">
+  <AppDialog v-if="message" title="Delete this message?" @close="emit('close')">
     <p class="written"><b>{{ message.author }}</b> <SentAt :time="message.sentAt" /></p>
     <p class="text">{{ message.text }}</p>
     <p>
-      You can't undo this. People and AIs may have read it already. If it holds a password or a token, replace that
+      You can't undo this. {{ isPrivate ? 'Your AI' : 'People and AIs' }} may have read it already. If it holds a password or a token, replace that
       too.
     </p>
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
     <AppDialogActions>
-      <AppButton look="quiet" @click="close">Cancel</AppButton>
+      <AppButton look="quiet" @click="emit('close')">Cancel</AppButton>
       <!-- Only marked as disabled, because it keeps the focus then, for another try. -->
       <AppButton look="solid" :aria-disabled="busy" @click="deleteOnce">Delete</AppButton>
     </AppDialogActions>

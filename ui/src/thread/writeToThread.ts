@@ -43,9 +43,3 @@ export function useChoose() {
     },
   })
 }
-
-// The text goes away through useThread too.
-export function useDeleteMessage(roomId: Ref<string>, onDeleted: () => void) {
-  const api = useApi()
-  return useMutation({ mutationFn: (messageId: string) => api.deleteMessage(roomId.value, messageId), onSuccess: onDeleted })
-}

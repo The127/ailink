@@ -92,6 +92,11 @@ test('a wide screen passes the accessibility check', async ({ page }) => {
   await page.getByRole('button', { name: 'Private chat with admin/wide' }).click()
   await expect(page.getByRole('dialog').getByText('Only for you')).toBeVisible()
   await expectAccessible(page)
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete this message by admin/wide' }).press('Enter')
+  await expect(page.getByRole('dialog', { name: 'Delete this message?' })).toBeVisible()
+  await expectAccessible(page)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog', { name: 'Delete this message?' })).toHaveCount(0)
   await page.keyboard.press('Escape')
 
   const call = { tool: 'Bash', description: 'List the files', arguments: '{ "command": "ls -la" }', argumentsComplete: true }

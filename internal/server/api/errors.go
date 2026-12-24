@@ -36,6 +36,9 @@ func toStatusError(ctx context.Context, err error) error {
 	case errors.Is(err, models.ErrNotErased):
 		log.Print(err)
 		return huma.Error500InternalServerError(models.ErrNotErased.Error())
+	case errors.Is(err, models.ErrPrivateNotErased):
+		log.Print(err)
+		return huma.Error500InternalServerError(models.ErrPrivateNotErased.Error())
 	case errors.Is(err, models.ErrChatNotErased):
 		log.Print(err)
 		return huma.Error500InternalServerError(models.ErrChatNotErased.Error())

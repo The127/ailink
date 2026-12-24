@@ -22,8 +22,27 @@ type PrivateMessage struct {
 	FromAgent bool
 	Text      string
 	SentAt    time.Time
-	// Received says that the other one of the two has read the message.
+	// Received says that the other one of the two has read the message, or that it
+	// was deleted and there is nothing left to read. A deletion has it from the start.
 	Received bool
+	// Deleted says that the owner deleted what was written here. Text is empty then.
+	// The rest stays, because readers count on Position.
+	Deleted bool
+	// Deletes is the message that this entry says was deleted, like in Message. Only
+	// the owner gets the entry.
+	Deletes *uuid.UUID
+}
+
+// Delete takes out what was written. Neither side has anything to read there
+// anymore, so it doesn't wake the AI and isn't news for the owner.
+func (message *PrivateMessage) Delete() {
+	message.Text, message.Deleted, message.Received = "", true, true
+}
+
+// PrivateDeletion is the entry that tells the owner's open pages that the message
+// was deleted.
+func PrivateDeletion(id uuid.UUID, message PrivateMessage, deletedAt time.Time) *PrivateMessage {
+	return &PrivateMessage{ID: id, AgentID: message.AgentID, SentAt: deletedAt, Received: true, Deletes: &message.ID}
 }
 
 // PositionInPrivateChat is what finds the messages of a private chat in their order.

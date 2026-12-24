@@ -135,7 +135,7 @@ func toWirePrivateMessage(agent models.Agent) func(models.PrivateMessage) wire.P
 			author = agent.FullName()
 		}
 
-		return wire.PrivateMessage{ID: message.ID, Author: author, Text: message.Text, SentAt: message.SentAt}
+		return wire.PrivateMessage{ID: message.ID, Author: author, Text: message.Text, SentAt: message.SentAt, Deleted: message.Deleted, Deletes: message.Deletes}
 	}
 }
 

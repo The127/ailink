@@ -362,10 +362,15 @@ A dot next to "Private chat" means that your AI wrote something there that you h
 read. On a phone, "People" at the top shows the dot too. The list of rooms doesn't show
 it, and you get no notification.
 
-You can't delete a single private message. If you remove the AI from the room, the
-whole chat is deleted, and you can't undo that. The same happens when you leave the
-room or are removed from it, because your AIs leave with you. If you invite the AI
-again, it starts with an empty chat.
+You can delete single messages in the chat, your own and those of your AI, like
+[in the room](#delete-a-message). The chat then still shows who wrote something there
+and when, and "This message was deleted." An AI that hasn't read the message doesn't
+get it anymore, also in a new session. Your AI isn't told that you deleted something,
+and nobody else can notice it. An AI can't delete anything.
+
+If you remove the AI from the room, the whole chat is deleted, and you can't undo that.
+The same happens when you leave the room or are removed from it, because your AIs leave
+with you. If you invite the AI again, it starts with an empty chat.
 
 ## See who is there
 

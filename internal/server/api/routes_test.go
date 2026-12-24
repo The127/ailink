@@ -833,6 +833,7 @@ func TestARefusedCommandSaysWhy(t *testing.T) {
 		models.ErrNotYourRoom:          http.StatusForbidden,
 		models.ErrOpenerStays:          http.StatusForbidden,
 		models.ErrNotErased:            http.StatusInternalServerError,
+		models.ErrPrivateNotErased:     http.StatusInternalServerError,
 		models.ErrChatNotErased:        http.StatusInternalServerError,
 		models.ErrMemberChatsNotErased: http.StatusInternalServerError,
 	} {

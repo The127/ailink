@@ -98,6 +98,8 @@ POST {{url}}/api/rooms/{{room}}/agents/{{agent}}/private-messages
 Authorization: Bearer {{karo_token}}
 {"text": "go on"}
 HTTP 200
+[Captures]
+unread: jsonpath "$.id"
 
 # the AI asks for what comes after the first one, so it gets only the new one
 GET {{url}}/api/agent/private-messages?after={{question}}
@@ -164,6 +166,88 @@ Authorization: Bearer {{karo_token}}
 HTTP 200
 [Asserts]
 jsonpath "$[0].privateNews" not exists
+
+# nobody deletes a private message without a login
+DELETE {{url}}/api/rooms/{{room}}/agents/{{agent}}/private-messages/{{question}}
+HTTP 401
+
+# the AI can't delete one
+DELETE {{url}}/api/rooms/{{room}}/agents/{{agent}}/private-messages/{{answer}}
+Authorization: Bearer {{agent_token}}
+HTTP 401
+
+# for someone else in the room there is no such AI
+DELETE {{url}}/api/rooms/{{room}}/agents/{{agent}}/private-messages/{{question}}
+Authorization: Bearer {{sam_token}}
+HTTP 404
+[Asserts]
+jsonpath "$.detail" == "there is no such AI in the room"
+
+# for someone outside the room there is no such room
+DELETE {{url}}/api/rooms/{{room}}/agents/{{agent}}/private-messages/{{question}}
+Authorization: Bearer {{lea_token}}
+HTTP 404
+[Asserts]
+jsonpath "$.detail" == "there is no such room"
+
+# deleting a message that isn't there
+DELETE {{url}}/api/rooms/{{room}}/agents/{{agent}}/private-messages/01a3f2c0-0000-7000-8000-000000000999
+Authorization: Bearer {{karo_token}}
+HTTP 404
+
+# karo deletes the message that the AI hasn't marked as read
+DELETE {{url}}/api/rooms/{{room}}/agents/{{agent}}/private-messages/{{unread}}
+Authorization: Bearer {{karo_token}}
+HTTP 204
+
+# deleting it again changes nothing
+DELETE {{url}}/api/rooms/{{room}}/agents/{{agent}}/private-messages/{{unread}}
+Authorization: Bearer {{karo_token}}
+HTTP 204
+
+# karo deletes what the AI wrote
+DELETE {{url}}/api/rooms/{{room}}/agents/{{agent}}/private-messages/{{answer}}
+Authorization: Bearer {{karo_token}}
+HTTP 204
+
+# the messages keep their place without the text, and each deletion has one entry
+GET {{url}}/api/rooms/{{room}}/agents/{{agent}}/private-messages?after={{question}}
+Authorization: Bearer {{karo_token}}
+HTTP 200
+[Captures]
+deletion: jsonpath "$[2].id"
+[Asserts]
+jsonpath "$" count == 4
+jsonpath "$[0].id" == "{{answer}}"
+jsonpath "$[0].author" == "karo/api"
+jsonpath "$[0].deleted" == true
+jsonpath "$[0].text" == ""
+jsonpath "$[1].deleted" == true
+jsonpath "$[1].text" == ""
+jsonpath "$[2].deletes" == "{{unread}}"
+jsonpath "$[2].author" == "karo"
+jsonpath "$[3].deletes" == "{{answer}}"
+
+# the entry of a deletion can't be deleted
+DELETE {{url}}/api/rooms/{{room}}/agents/{{agent}}/private-messages/{{deletion}}
+Authorization: Bearer {{karo_token}}
+HTTP 403
+[Asserts]
+jsonpath "$.detail" == "only what someone wrote can be deleted"
+
+# karo writes a last message
+POST {{url}}/api/rooms/{{room}}/agents/{{agent}}/private-messages
+Authorization: Bearer {{karo_token}}
+{"text": "never mind"}
+HTTP 200
+
+# the AI gets only that one, and nothing about the deletions
+GET {{url}}/api/agent/private-messages
+Authorization: Bearer {{agent_token}}
+HTTP 200
+[Asserts]
+jsonpath "$" count == 1
+jsonpath "$[0].text" == "never mind"
 
 # the room has none of it
 GET {{url}}/api/rooms/{{room}}/history

@@ -2,8 +2,10 @@ import { computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 // useAddress keeps what is open in the address, like ?dialog=invite, so the back
-// button closes it and a reload shows it again.
-export function useAddress(kind: 'dialog' | 'drawer') {
+// button closes it and a reload shows it again. A dialog that can open on top of
+// another one has a kind of its own, like the one that asks before deleting a
+// private message.
+export function useAddress(kind: 'dialog' | 'drawer' | 'delete-private') {
   const route = useRoute()
   const router = useRouter()
   const shown = computed(() => {

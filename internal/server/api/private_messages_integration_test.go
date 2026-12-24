@@ -179,6 +179,10 @@ func TestNobodyElseSeesASignOfAPrivateChatOnAnyRoute(t *testing.T) {
 
 		// act
 		privateIDs := fixture.talk(t)
+		// The last one is something that the owner hasn't read.
+		deletedID := privateIDs[len(privateIDs)-1]
+		require.NoError(t, fixture.environment.DeletePrivately(t.Context(), fixture.agent, "karo", deletedID))
+
 		after := readAll()
 
 		// assert
@@ -209,7 +213,12 @@ func TestNobodyElseSeesASignOfAPrivateChatOnAnyRoute(t *testing.T) {
 
 		history, err := fixture.environment.ReadPrivateHistory(t.Context(), fixture.agent, "karo", uuid.Nil)
 		require.NoError(t, err)
-		assert.Len(t, history.Messages, len(privateIDs), "nobody else changed the chat")
+		require.Len(t, history.Messages, len(privateIDs)+1, "nobody else changed the chat")
+		assert.Equal(t, &deletedID, history.Messages[len(privateIDs)].Deletes)
+
+		for _, message := range history.Messages[:len(privateIDs)-1] {
+			assert.Contains(t, message.Text, privateText, "nobody else deleted it")
+		}
 	})
 }
 

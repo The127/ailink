@@ -108,6 +108,12 @@ session has read, and the rest as history. If the old session marks a message at
 moment a new one takes its place, the session's version makes one of the two saves
 start over.
 
+Deleting a private message works like [in the room](#how-a-message-is-deleted), with an
+entry in the chat that only the owner's requests return. A deleted message and that
+entry count as read, so neither wakes the AI nor shows as new to the owner. The deletion
+also raises the version of the AI's session. If a new session takes over at that moment,
+one of the two saves starts over, so the new session never gets the text.
+
 A foreign key ties each private message to its AI. If one is written while the AI or
 its owner is removed from the room, either there is no AI left to write to, or the
 removal starts over and deletes the message too.
