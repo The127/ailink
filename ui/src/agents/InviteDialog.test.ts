@@ -18,7 +18,7 @@ describe('InviteDialog', () => {
     await dialog.get('input').setValue('api')
     await dialog.get('form').trigger('submit')
     await flushPromises()
-    expect(invite).toHaveBeenCalledWith('r1', 'api')
+    expect(invite).toHaveBeenCalledWith('r1', 'api', false)
     expect(dialog.text()).toContain('ABCD-EFGH')
     expect(dialog.text()).toContain('Waiting for karo/api')
     expect(document.activeElement).toBe(dialog.get('.say').element)
@@ -29,13 +29,44 @@ describe('InviteDialog', () => {
     dialog.unmount()
   })
 
+  it('asks for a summary only after you chose it, and says first who can read it', async () => {
+    const invite = vi.fn(answered)
+    const dialog = dialogWith(invite)
+    const summary = dialog.get<HTMLInputElement>('input[type="checkbox"]')
+
+    expect(summary.element.checked).toBe(false)
+    expect(dialog.get(`#${summary.attributes('aria-describedby')}`).text()).toContain('Everyone in the room can read')
+
+    await dialog.get('#agent-name').setValue('api')
+    await summary.setValue(true)
+    await dialog.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(invite).toHaveBeenCalledExactlyOnceWith('r1', 'api', true)
+    dialog.unmount()
+  })
+
+  it('offers no summary for an AI of yours that is in the room already', async () => {
+    const invite = vi.fn(answered)
+    const dialog = dialogWith(invite, { agents: [{ id: '1', owner: 'karo', name: 'api', connected: false }] })
+
+    await dialog.get('input[type="checkbox"]').setValue(true)
+    await dialog.get('#agent-name').setValue('api')
+    expect(dialog.find('input[type="checkbox"]').exists()).toBe(false)
+    await dialog.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(invite).toHaveBeenCalledExactlyOnceWith('r1', 'api', false)
+    dialog.unmount()
+  })
+
   it('gets a code to reconnect an AI without asking for its name', async () => {
     const invite = vi.fn(answered)
     const gone = { id: '1', owner: 'karo', name: 'api', connected: false }
     const dialog = dialogWith(invite, { agents: [gone], reconnect: 'api', atOnce: true })
     await flushPromises()
 
-    expect(invite).toHaveBeenCalledExactlyOnceWith('r1', 'api')
+    expect(invite).toHaveBeenCalledExactlyOnceWith('r1', 'api', false)
     expect(dialog.find('#agent-name').exists()).toBe(false)
     await dialog.get('input[value="Codex CLI"]').setValue()
     expect(dialog.text()).toContain('codex --remote unix://')
@@ -55,6 +86,7 @@ describe('InviteDialog', () => {
     const dialog = dialogWith(invite, { agents: [], reconnect: 'api' })
     await flushPromises()
     expect(invite).not.toHaveBeenCalled()
+    expect(dialog.find('input[type="checkbox"]').exists()).toBe(false)
 
     await dialog.get('form').trigger('submit')
     await flushPromises()

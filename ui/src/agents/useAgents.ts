@@ -17,7 +17,9 @@ export function useAgents(roomId: Ref<string | undefined>) {
 
 export function useInviteAgent(roomId: Ref<string>) {
   const api = useApi()
-  return useMutation({ mutationFn: (name: string) => api.invite(roomId.value, name) })
+  return useMutation({ 
+    mutationFn: ({ name, importSummary }: { name: string; importSummary: boolean }) => api.invite(roomId.value, name, importSummary),
+  })
 }
 
 // The list is read again also after a failure, because the AI may be gone already.
