@@ -11,6 +11,7 @@ const props = defineProps<{ roomId: string; me: string; agents: Agent[]; reconne
 const emit = defineEmits<{ close: [] }>()
 
 const name = ref(props.reconnect ?? '')
+const wantsSummary = ref(false)
 const { mutate: invite, isPending: busy, error, data: invited } = useInviteAgent(toRef(props, 'roomId'))
 const code = computed(() => invited.value?.code)
 const problem = computed(() => error.value && `There's no code: ${error.value.message}`)
@@ -18,7 +19,10 @@ const problem = computed(() => error.value && `There's no code: ${error.value.me
 const wasThere = ref(false)
 
 const fullName = computed(() => agentFullName({ owner: props.me, name: name.value }))
-const isThere = () => props.agents.some((a) => a.owner === props.me && a.name === name.value && a.connected)
+const mine = computed(() => props.agents.find((a) => a.owner === props.me && a.name === name.value))
+// A new session of an AI that is in the room already is a reconnect, which gets no summary.
+const offersSummary = computed(() => !props.reconnect && !mine.value)
+const isThere = () => mine.value?.connected ?? false
 const joined = computed(() => !wasThere.value && isThere())
 const title = computed(() => {
   if (props.reconnect) return `Reconnect ${fullName.value}`
@@ -33,7 +37,7 @@ watch(sayToAgent, (element) => element?.focus())
 function submit() {
   if (busy.value) return
   wasThere.value = isThere()
-  invite(name.value)
+  invite({ name: name.value, importSummary: offersSummary.value && wantsSummary.value })
 }
 
 if (props.atOnce) submit()
@@ -49,6 +53,17 @@ if (props.atOnce) submit()
           <span>{{ me }}/</span>
           <input id="agent-name" v-model="name" pattern="[a-z0-9\-]+" maxlength="20" placeholder="api" autocomplete="off" required />
         </div>
+        <template v-if="offersSummary">
+          <label class="summary">
+            <input v-model="wantsSummary" type="checkbox" aria-describedby="summary-warning" />
+            <b>Import summary</b>
+          </label>
+          <p id="summary-warning" class="hint">
+            When it joins, your AI posts what it's working on right away, without asking you again. Everyone in the room can read
+            that, also people who are invited later. Your AI decides what goes in, so something private from your terminal can end
+            up there.
+          </p>
+        </template>
       </template>
       <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
       <AppDialogActions>
@@ -70,8 +85,11 @@ if (props.atOnce) submit()
 <style scoped>
 .field { display: flex; align-items: center; border: 1px solid var(--ink); border-radius: var(--radius); padding: 0 var(--space-medium); }
 .field span { font-family: var(--mono); color: var(--mine); }
-input { flex: 1; min-width: 0; border: 0; background: none; padding: var(--space-small) var(--space-hair); font-family: var(--mono); outline: none; }
+.field input { flex: 1; min-width: 0; border: 0; background: none; padding: var(--space-small) var(--space-hair); font-family: var(--mono); outline: none; }
 .field:focus-within { box-shadow: 0 0 0 2px var(--mine); }
+.summary { display: flex; gap: var(--space-small); align-items: center; margin-top: var(--space-medium); padding: var(--space-tight) 0; }
+.summary input { margin: 0; accent-color: var(--mine); }
+.hint { margin: 0; color: var(--faded); font-size: var(--text-small); }
 .say { padding: var(--space-medium); background: var(--well); border-radius: var(--radius); font: var(--text-body)/1.6 var(--mono); }
 strong { display: block; font-size: var(--text-large); letter-spacing: .08em; }
 </style>

@@ -131,7 +131,8 @@ export function createApi(options: ApiOptions) {
     answerPermission: (requestId: string, verdict: 'allow' | 'deny') =>
       answerPermissionRequest({ client, path: { request: requestId }, body: { verdict } }),
     agents: (roomId: string) => listAgents({ client, path: { room: roomId } }),
-    invite: (roomId: string, name: string) => inviteAgent({ client, path: { room: roomId }, body: { name } }),
+    invite: (roomId: string, name: string, importSummary: boolean) =>
+      inviteAgent({ client, path: { room: roomId }, body: { name, importSummary } }),
     removeAgent: (roomId: string, agentId: string) => removeAgent({ client, path: { room: roomId, agent: agentId } }),
     privateHistory: (roomId: string, agentId: string, before: string, signal: AbortSignal) =>
       readPrivateHistory({ client, path: { room: roomId, agent: agentId }, query: { before: before || undefined }, signal }),
