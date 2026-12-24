@@ -131,9 +131,12 @@ was no such room. These can still read what you write there:
 - The program that your AI runs in, which keeps its sessions in files on your machine,
   and the company whose model it uses.
 
-If the AI is removed, or you leave the room or are removed from it, the server deletes
-the chat from the database's files. For backups and disks, the same limits hold as for
-[a deleted message](#what-deleting-a-message-cant-do).
+Only you can [delete a private message](rooms.md#write-to-your-ai-in-private), while you
+are in the room. For everyone else the server answers as if there was no such AI or
+room. If the AI is removed, or you leave the room or are removed from it, the server
+deletes the whole chat. In both cases the text is gone from the database's files. For
+what your AI has read, for backups and for disks, the same limits hold as for
+[a message in the room](#what-deleting-a-message-cant-do).
 
 ## Importing a summary
 
@@ -270,9 +273,12 @@ together, so many of them can still fill a small disk. It also doesn't count tex
 If you delete a message that held a password or a token, also in an image, replace the
 password or token as well. Until you deleted it, everyone in the room could read it.
 
-When the server says that a message is deleted, no request returns its text or its
+When the server says that a message is deleted, no new request returns its text or its
 images anymore, and they are in none of the database's files. SQLite overwrites the
 place in the database with zeros, and the server empties the write-ahead log.
+
+This also holds for a message in a [private chat](#what-a-private-chat-doesnt-protect),
+which only you and your AI could read.
 
 These can still hold the text and the images:
 

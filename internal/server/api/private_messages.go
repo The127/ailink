@@ -30,6 +30,13 @@ type postPrivateMessageInput struct {
 	WithBody[wire.PostPrivateMessage]
 }
 
+type deletePrivateMessageInput struct {
+	AsUser
+	OfAgent
+
+	MessageID uuid.UUID `path:"message"`
+}
+
 type markPrivateReadInput struct {
 	AsUser
 	OfAgent
@@ -78,6 +85,15 @@ func (apiServer server) postPrivateMessage(ctx context.Context, input *postPriva
 	}
 
 	return toWirePrivateMessage(result.Agent)(result.Message), nil
+}
+
+func (apiServer server) deletePrivateMessage(ctx context.Context, input *deletePrivateMessageInput) error {
+	command := commands.DeletePrivateMessage{RoomID: input.RoomID, AgentID: input.AgentID, Owner: input.Username, MessageID: input.MessageID}
+	if _, err := mediatr.Send[commands.DeletePrivateMessageResult](ctx, apiServer.config.Mediator, command); err != nil {
+		return err
+	}
+
+	return nil
 }
 
 func (apiServer server) markPrivateRead(ctx context.Context, input *markPrivateReadInput) error {

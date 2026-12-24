@@ -124,8 +124,8 @@ func (handler *JoinRoomHandler) Handle(ctx context.Context, command JoinRoom) (J
 		// invite says.
 		importSummary = invite.ImportSummary && agent == newcomer
 
-		// If the old session marks a private message as read before the save, that
-		// raises its version, and this starts over.
+		// If the old session marks a private message as read before the save, or the
+		// owner deletes one, that raises its version, and this starts over.
 		if privateRecent, err = recentPrivateMessages(ctx, session, agent.ID); err != nil {
 			return err
 		}
@@ -220,7 +220,7 @@ func recentThread(ctx context.Context, session *linq.Session, roomID uuid.UUID) 
 func recentPrivateMessages(ctx context.Context, session *linq.Session, agentID uuid.UUID) ([]models.PrivateMessage, error) {
 	messages, err := session.Source[models.PrivateMessage]().AsNoTracking().
 		Where(func(message models.PrivateMessage) bool {
-			return message.AgentID == agentID && (message.FromAgent || message.Received)
+			return message.AgentID == agentID && (message.FromAgent || message.Received) && !message.Deleted && message.Deletes == nil
 		}).
 		OrderByDescending(func(message models.PrivateMessage) any { return message.Position }).
 		Take(recentMessages).

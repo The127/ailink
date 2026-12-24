@@ -488,6 +488,15 @@ func (environment *Environment) SayPrivatelyAs(ctx context.Context, agent models
 	return result.Message, err
 }
 
+// DeletePrivately deletes the message in the AI's private chat, on behalf of the
+// person deleter.
+func (environment *Environment) DeletePrivately(ctx context.Context, agent models.Agent, deleter string, messageID uuid.UUID) error {
+	_, err := mediatr.Send[commands.DeletePrivateMessageResult](ctx, environment.Mediator,
+		commands.DeletePrivateMessage{RoomID: agent.RoomID, AgentID: agent.ID, Owner: deleter, MessageID: messageID})
+
+	return err
+}
+
 // MarkPrivateRead notes that the person owner has read the AI's private chat up to
 // the message.
 func (environment *Environment) MarkPrivateRead(ctx context.Context, agent models.Agent, owner string, messageID uuid.UUID) error {

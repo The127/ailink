@@ -59,6 +59,8 @@ func (privateMessageConfiguration) Configure(builder *linq.EntityBuilder[Private
 	builder.HasIndex(func(message PrivateMessage) any {
 		return PositionInPrivateChat{AgentID: message.AgentID, Position: message.Position}
 	})
+	// A message is deleted once.
+	builder.HasIndex(func(message PrivateMessage) any { return message.Deletes }).IsUnique().WithError(ErrDeleted)
 }
 
 type agentConfiguration struct{}

@@ -22,7 +22,7 @@ const textId = useId()
 const roomId = inject(roomIdKey, undefined)
 
 // The server decides it again. A choice goes away with its question.
-const deletable = computed(() => !props.isPrivate && !props.message.deleted && !props.message.answer && ownerOf(props.message.author) === props.me)
+const deletable = computed(() => !props.message.deleted && !props.message.answer && ownerOf(props.message.author) === props.me)
 
 // The server names every AI that the message waits for, also after the approval
 // and also one that isn't in the room, like a mistyped name.
@@ -79,6 +79,7 @@ i { display: inline-block; width: 8px; height: 8px; background: var(--who); bord
 /* The dialog of a private chat is as narrow as a phone. */
 .private { grid-template-columns: minmax(0, 1fr); gap: 0; }
 .private .who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-small); }
+.private .action { order: 1; }
 @media (max-width: 800px) {
   article { grid-template-columns: minmax(0, 1fr); gap: 0; padding: var(--space-small) var(--space-large); }
   .who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-small); }
