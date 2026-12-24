@@ -73,6 +73,19 @@ describe('api', () => {
     expect(await request().json()).toEqual({ text: 'hello' })
   })
 
+  it('loads an image with the login token, and keeps the token out of the address', async () => {
+    const send = vi.fn<typeof fetch>(() => Promise.resolve(new Response('pixels', { headers: { 'Content-Type': 'image/png' } })))
+
+    const image = await createApi({ token: () => 'abc', onLoggedOut: () => {}, send }).image('r1', 'm1', 'i1', new AbortController().signal)
+
+    const request = send.mock.calls[0][0] as Request
+    expect(image.type).toBe('image/png')
+    expect(await image.text()).toBe('pixels')
+    expect(request.headers.get('Authorization')).toBe('Bearer abc')
+    expect(new URL(request.url).pathname).toBe('/api/rooms/r1/messages/m1/images/i1')
+    expect(request.url).not.toContain('abc')
+  })
+
   it.each([
     ['', ''],
     ['m1', '?after=m1'],

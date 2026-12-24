@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { forgetDrafts, restoreDrafts, useDraft, useDraftReply } from './drafts'
+import { forgetDrafts, restoreDrafts, useDraft, useDraftImages, useDraftReply } from './drafts'
 
 describe('drafts', () => {
   beforeEach(() => {
@@ -27,6 +27,19 @@ describe('drafts', () => {
     expect(sessionStorage).toHaveLength(0)
     restoreDrafts('karo')
     expect(useDraft('r1').value).toBe('')
+  })
+
+  it('keep images only until the page is left or the login ends', () => {
+    const image = { key: 1, file: new Blob(['pixels']), description: 'a password' }
+    useDraftImages('r1').value = [image]
+    expect(useDraftImages('r1').value).toHaveLength(1)
+    expect(sessionStorage).toHaveLength(0)
+
+    useDraft('r1').value = 'look'
+    expect(sessionStorage.getItem('ailink.drafts')).not.toContain('a password')
+    forgetDrafts()
+
+    expect(useDraftImages('r1').value).toEqual([])
   })
 
   it('leave nothing in the browser when the box is emptied', () => {

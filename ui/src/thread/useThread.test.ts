@@ -80,6 +80,15 @@ describe('useThread', () => {
     expect(thread.firstUnreadId.value).toBeUndefined()
   })
 
+  it('drops the images of a deleted message', async () => {
+    const withImage = { ...message('1', 'look'), images: [{ id: 'i1', description: 'the password' }] }
+
+    const thread = open({ history: emptyRoom, messages: fakeReads([withImage], [{ ...message('2', ''), deletes: '1' }]) })
+    await flushPromises()
+
+    expect(thread.news.value[0]).toEqual({ id: '1', author: 'sam', sentAt: withImage.sentAt, text: '', deleted: true })
+  })
+
   it('drops the choice of a deleted question too', async () => {
     const question = { ...message('1', 'which?'), choices: ['a', 'b'] }
     const answer = { ...message('2', '@karo/api a'), answer: { messageId: '1', choice: 'a' } }

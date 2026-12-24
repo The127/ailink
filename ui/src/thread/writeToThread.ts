@@ -1,11 +1,14 @@
 import { useIsMutating, useMutation } from '@tanstack/vue-query'
 import { computed, inject, type InjectionKey, type Ref } from 'vue'
 import { useApi } from '../api'
+import type { DraftImage } from './drafts'
+import { toNewImage } from './images'
 
 export interface Sending {
   text: string
   // The ID of the message that this one answers.
   replyTo?: string
+  images: DraftImage[]
 }
 
 // The message shows up through useThread, so there is nothing to read again.
@@ -16,7 +19,10 @@ export function usePostMessage(roomId: Ref<string>, onSent: (sent: Sending) => v
   const mutationKey = computed(() => ['post', roomId.value])
   const { mutate: send, error } = useMutation({
     mutationKey,
-    mutationFn: ({ text, replyTo }: Sending) => api.post(roomId.value, text, replyTo),
+    mutationFn: async ({ text, replyTo, images }: Sending) => {
+      const room = roomId.value
+      return api.post(room, text, replyTo, await Promise.all(images.map(toNewImage)))
+    },
     onSuccess: (_, sent) => onSent(sent),
   })
   const sending = useIsMutating({ mutationKey })

@@ -22,6 +22,7 @@ import {
   openRoom,
   postMessage,
   readHistory,
+  readImage,
   readMessages,
   removeAgent,
   removeMember,
@@ -32,6 +33,7 @@ import {
   saveRoomSettings,
   saveSettings,
   type ErrorModel,
+  type NewImage,
   type SaveSettings,
 } from './generated'
 import { createClient } from './generated/client'
@@ -104,7 +106,11 @@ export function createApi(options: ApiOptions) {
       readHistory({ client, path: { room: roomId }, query: { before: before || undefined }, signal }),
     messages: (roomId: string, after: string, signal: AbortSignal) =>
       readMessages({ client, path: { room: roomId }, query: { after: after || undefined }, signal }),
-    post: (roomId: string, text: string, replyTo?: string) => postMessage({ client, path: { room: roomId }, body: { text, replyTo } }),
+    post: (roomId: string, text: string, replyTo?: string, images: NewImage[] = []) =>
+      postMessage({ client, path: { room: roomId }, body: { text, replyTo, images: images.length ? images : undefined } }),
+    // An <img> can't send the login token, so the page loads the image itself.
+    image: (roomId: string, messageId: string, imageId: string, signal: AbortSignal): Promise<Blob> =>
+      readImage({ client, path: { room: roomId, message: messageId, image: imageId }, signal, parseAs: 'blob' }),
     deleteMessage: (roomId: string, messageId: string) => deleteMessage({ client, path: { room: roomId, message: messageId } }),
     markRead: (roomId: string, messageId: string) => markRoomRead({ client, path: { room: roomId, message: messageId } }),
     approve: (roomId: string, messageId: string, agent: string) =>
