@@ -26,7 +26,7 @@ func toStatusError(ctx context.Context, err error) error {
 		// The programs of AIs stop asking after a 401, also the old ones, which don't
 		// know the header. After any other status they ask again every 2 seconds.
 		return huma.ErrorWithHeaders(huma.Error401Unauthorized(err.Error()), http.Header{wire.RefusalHeader: {wire.OwnerAway}})
-	case errors.Is(err, models.ErrApproved), errors.Is(err, models.ErrAnswered):
+	case errors.Is(err, models.ErrApproved), errors.Is(err, models.ErrAnswered), errors.Is(err, models.ErrNoImageSpace):
 		return huma.Error409Conflict(err.Error())
 	case errors.Is(err, models.ErrBadCode), errors.Is(err, models.ErrNotYourMessage), errors.Is(err, models.ErrNothingWritten),
 		errors.Is(err, models.ErrNotYourAI), errors.Is(err, models.ErrNotYourRoom), errors.Is(err, models.ErrOpenerStays):

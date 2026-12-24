@@ -47,6 +47,8 @@ func (imageConfiguration) Configure(builder *linq.EntityBuilder[Image]) {
 	builder.HasIndex(func(image Image) any {
 		return ImagePlace{MessagePosition: image.MessagePosition, Place: image.Place}
 	}).IsUnique()
+	// Adds up the images of a person without reading the images themselves.
+	builder.HasIndex(func(image Image) any { return ImageSize{Person: image.Person, Size: image.Size} })
 }
 
 type privateMessageConfiguration struct{}

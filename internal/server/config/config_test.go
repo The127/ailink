@@ -26,6 +26,7 @@ func TestDefaultsApplyWithOnlyTheIssuer(t *testing.T) {
 			UsernameClaim: "preferred_username", Scopes: "openid profile email offline_access",
 		},
 		Agents: config.Agents{DaysWithoutOwner: 30},
+		Images: config.Images{MegabytesPerPerson: 500},
 	}, loaded)
 }
 
@@ -37,7 +38,7 @@ func TestVariablesOverrideDefaults(t *testing.T) {
 		issuer, "AILINK__LISTEN_ADDRESS=:9000", "AILINK__DATABASE__PATH=/data/a.db",
 		"AILINK__OIDC__CLIENT_ID=web", "AILINK__UI__DIR=/srv/ui",
 		"AILINK__OIDC__AUDIENCE=api", "AILINK__OIDC__USERNAME_CLAIM=name", "AILINK__OIDC__SCOPES=openid api",
-		"AILINK__AGENTS__DAYS_WITHOUT_OWNER=7",
+		"AILINK__AGENTS__DAYS_WITHOUT_OWNER=7", "AILINK__IMAGES__MEGABYTES_PER_PERSON=50",
 	})
 
 	// assert
@@ -50,6 +51,7 @@ func TestVariablesOverrideDefaults(t *testing.T) {
 	assert.Equal(t, "openid api", loaded.OIDC.Scopes)
 	assert.Equal(t, "/srv/ui", loaded.UI.Dir)
 	assert.Equal(t, 7, loaded.Agents.DaysWithoutOwner)
+	assert.Equal(t, 50, loaded.Images.MegabytesPerPerson)
 }
 
 func TestEveryMistakeIsReportedAtOnce(t *testing.T) {
@@ -58,7 +60,7 @@ func TestEveryMistakeIsReportedAtOnce(t *testing.T) {
 	// act
 	_, err := config.Load([]string{
 		"AILINK__LISTEN_ADDRESS=nonsense", "AILINK__LISEN=:1", "AILINK__OIDC__ISSUER=auth.example.com",
-		"AILINK__AGENTS__DAYS_WITHOUT_OWNER=never",
+		"AILINK__AGENTS__DAYS_WITHOUT_OWNER=never", "AILINK__IMAGES__MEGABYTES_PER_PERSON=all",
 	})
 
 	// assert
@@ -67,6 +69,7 @@ func TestEveryMistakeIsReportedAtOnce(t *testing.T) {
 	assert.Contains(t, err.Error(), "AILINK__LISEN: unknown setting")
 	assert.Contains(t, err.Error(), "AILINK__OIDC__ISSUER: ")
 	assert.Contains(t, err.Error(), "AILINK__AGENTS__DAYS_WITHOUT_OWNER: ")
+	assert.Contains(t, err.Error(), "AILINK__IMAGES__MEGABYTES_PER_PERSON: ")
 }
 
 func TestTheIssuerMustBeSet(t *testing.T) {
@@ -94,6 +97,25 @@ func TestTheDaysWithoutAnOwnerMustMakeSense(t *testing.T) {
 			require.NoError(t, err, value)
 		} else {
 			require.ErrorContains(t, err, "AILINK__AGENTS__DAYS_WITHOUT_OWNER: invalid value", value)
+		}
+	}
+}
+
+func TestTheSpaceForImagesMustMakeSense(t *testing.T) {
+	t.Parallel()
+
+	for value, allowed := range map[string]bool{
+		"1": true, "1000000": true, "": true,
+		"0": false, "-1": false, "1000001": false, "0.5": false, "500MB": false, "99999999999999999999": false,
+	} {
+		// act
+		_, err := config.Load([]string{issuer, "AILINK__IMAGES__MEGABYTES_PER_PERSON=" + value})
+
+		// assert
+		if allowed {
+			require.NoError(t, err, value)
+		} else {
+			require.ErrorContains(t, err, "AILINK__IMAGES__MEGABYTES_PER_PERSON: invalid value", value)
 		}
 	}
 }

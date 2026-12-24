@@ -57,8 +57,19 @@ type Image struct {
 	ContentType string
 	// Description says what the image shows, for those who can't see it. It can be empty.
 	Description string
-	// Content comes last, so that SQLite finds the other columns without reading it.
+	// Content comes after what is read without it, so that SQLite finds those columns
+	// without reading it.
 	Content []byte
+	// Person added the image. Person and Size are read from their index, see ImageSizesOf.
+	Person string
+	// Size is how many bytes Content has.
+	Size int
+}
+
+// ImageSize is what the index holds that adds up a person's images.
+type ImageSize struct {
+	Person string
+	Size   int
 }
 
 // ImagePlace is what there is only one of for each message.
@@ -107,6 +118,14 @@ func ParseImage(content []byte, description string) (Image, error) {
 	}
 
 	return Image{ContentType: contentType, Description: description, Content: content}, nil
+}
+
+// ImageSizesOf selects how many bytes each image of the person has, in every room.
+// SQLite finds that in an index and doesn't read the images.
+func ImageSizesOf(db *linq.DB, person string) linq.Query[int] {
+	return db.Source[Image]().
+		Where(func(storedImage Image) bool { return storedImage.Person == person }).
+		Select(func(storedImage Image) int { return storedImage.Size })
 }
 
 // ImagesOf reads what is known about the images of the messages, by the ID of the

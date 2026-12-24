@@ -58,6 +58,7 @@ func Serve(ctx context.Context, version string, environ []string) error {
 	mediator := setup.Mediator(setup.Services{
 		DB: database.DB, Clock: clockService, Random: random.NewCryptoRandom(), Hub: hub.New(clockService),
 		OwnerLimit:   time.Duration(settings.Agents.DaysWithoutOwner) * 24 * time.Hour,
+		ImageSpace:   settings.Images.MegabytesPerPerson << 20,
 		EraseDeleted: database.EraseDeleted,
 	})
 	handler := api.Handler(api.Config{

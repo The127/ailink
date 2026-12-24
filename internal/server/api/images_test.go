@@ -7,7 +7,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
-	"errors"
+	"fmt"
 	"net/http"
 	"slices"
 	"strings"
@@ -104,15 +104,20 @@ func TestAMessageHasRoomForItsImagesAndOtherRequestsDoNot(t *testing.T) {
 func TestARefusedImageSaysWhy(t *testing.T) {
 	t.Parallel()
 
-	// arrange
-	refusal := errors.Join(models.ErrBadImage)
+	for refusal, wantStatus := range map[error]int{
+		models.ErrBadImage:     http.StatusUnprocessableEntity,
+		models.ErrNoImageSpace: http.StatusConflict,
+	} {
+		// arrange
+		withReason := fmt.Errorf("%w: the reason", refusal)
 
-	// act
-	response := send(mediatorAnswering[commands.PostMessage](commands.PostMessageResult{}, refusal), "POST "+roomPath+"/messages", userToken, bodyWith(t, 1, 1))
+		// act
+		response := send(mediatorAnswering[commands.PostMessage](commands.PostMessageResult{}, withReason), "POST "+roomPath+"/messages", userToken, bodyWith(t, 1, 1))
 
-	// assert
-	assert.Equal(t, http.StatusUnprocessableEntity, response.Code)
-	assert.Equal(t, models.ErrBadImage.Error(), detailOf(t, response))
+		// assert
+		assert.Equal(t, wantStatus, response.Code)
+		assert.Equal(t, withReason.Error(), detailOf(t, response))
+	}
 }
 
 func TestAQuestionThatWaitsNamesItsImages(t *testing.T) {

@@ -17,6 +17,8 @@ var (
 	ErrNoMessage = errors.New("there is no such message in the room")
 	// ErrNoImage says that there is no image with that ID, or none that the caller may see.
 	ErrNoImage = errors.New("there is no such image")
+	// ErrNoImageSpace says that a person can't store more images. What wraps it says how much they can.
+	ErrNoImageSpace = errors.New("there is no space for these images")
 	// ErrNoAgent says that the AI is not, or no longer, in a room.
 	ErrNoAgent = errors.New("there is no such AI in the room")
 	// ErrOwnerAway says that the AI lost its access, because its owner stayed away for too long.
