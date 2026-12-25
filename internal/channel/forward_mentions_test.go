@@ -130,7 +130,7 @@ func TestARemovedSessionIsToldOnce(t *testing.T) {
 	next := session.hook("PreToolUse", "default")
 
 	// assert
-	assert.Equal(t, 1, strings.Count(replies, "You were removed from the room, or another session took your place."))
+	assert.Equal(t, 1, strings.Count(replies, "You were removed from the room, the room was deleted, or another session took your place."))
 	assert.Contains(t, next, `"text":"{}"`)
 	assert.Equal(t, int32(1), requests.Load())
 }
