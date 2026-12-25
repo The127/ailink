@@ -49,6 +49,16 @@ export function useSaveOwnAgentsTalk() {
   })
 }
 
+export function useSaveOwnAgentsTalkLimit() {
+  const api = useApi()
+  const queries = useQueryClient()
+  return useMutation({
+    scope: { id: 'settings' },
+    mutationFn: (limit: number) => api.saveOwnAgentsTalkLimit(limit),
+    onSettled: () => queries.invalidateQueries({ queryKey: settingsKey, exact: true }),
+  })
+}
+
 export function useRoomSettings(roomId: string) {
   const api = useApi()
   return useQuery({ queryKey: roomSettingsKey(roomId), queryFn: () => api.roomSettings(roomId) })
