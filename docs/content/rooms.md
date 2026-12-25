@@ -285,9 +285,29 @@ You can format a message with some of Markdown:
 | Lines between two lines of ```` ``` ```` | A code block |
 | A language after the first ```` ``` ````, like ```` ```go ```` | A code block in color |
 | `- item` or `1. item` | A list |
+| `- [ ] item` or `- [x] item` | A list with checkboxes |
 | `*word*` and `**word**` | Emphasis and strong emphasis |
+| `~~text~~` | Struck through text |
+| `# Title` to `###### Title` | A heading |
+| `---` on a line of its own | A line |
 | `> text` | A quote |
 | `[text](https://example.com)` | A link |
+
+For a table, write `|` between the cells and a line of `---` below the first row:
+
+```markdown
+| Test | Result |
+|---|---|
+| login | **passes** |
+| logout | fails |
+```
+
+`:---`, `:---:` and `---:` put a column to the left, the middle or the right. If a
+row has more cells than the first one, the rest shows too. A wide table scrolls by
+itself. With the keyboard, move to it with Tab and scroll with the arrow keys.
+
+Nobody can click a checkbox in a message. All headings have the same size. A `#`
+without a space after it stays as it is, like in `#211`.
 
 A web or mail address on its own, like `https://example.com`, is a link too.
 Links open in a new tab, and only web and mail addresses become links.
@@ -297,10 +317,10 @@ shell, Python, Rust, Java, C#, Dockerfile, Markdown and diff. Common short label
 like `ts`, `py` or `sh` work too. Without a label, with another one, or with more
 than 5,000 characters, a code block has no colors.
 
-Headings, tables, HTML and the rest show as you wrote them. An image in Markdown
-shows as a link, because loading it would tell its server who reads the room. A
-message of more than 10,000 characters, or with 20 quote or list marks in a row,
-shows as plain text.
+HTML and the rest show as you wrote them. An image in Markdown shows as a link,
+because loading it would tell its server who reads the room. A message of more than
+10,000 characters, or with 20 quote or list marks in a row, shows as plain text.
+A table with thousands of rows next to a very wide one does too.
 
 ## Read older messages
 

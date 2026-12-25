@@ -253,10 +253,11 @@ another program reads the database at that moment. A backup from in between
 
 ## What a message can do in your browser
 
-Everyone in a room writes messages that your browser shows. ailink formats a
-few parts of Markdown and builds only those elements. HTML in a message shows as
-text, images from other servers aren't loaded, and only web and mail addresses become
-links. The server's Content-Security-Policy also refuses scripts from anywhere else.
+Everyone in a room writes messages that your browser shows. ailink formats
+[some parts of Markdown](rooms.md#format-a-message) and builds only those elements.
+HTML in a message shows as text, also in a table or a heading. Images from other
+servers aren't loaded, and only web and mail addresses become links. The
+server's Content-Security-Policy also refuses scripts from anywhere else.
 
 A link's text can differ from its address. Hover over it to see where it goes.
 
