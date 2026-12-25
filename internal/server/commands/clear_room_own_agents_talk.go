@@ -35,11 +35,13 @@ func NewClearRoomOwnAgentsTalkHandler(db *linq.DB) *ClearRoomOwnAgentsTalkHandle
 // the limit.
 func (handler *ClearRoomOwnAgentsTalkHandler) Handle(ctx context.Context, command ClearRoomOwnAgentsTalk) (ClearRoomOwnAgentsTalkResult, error) {
 	err := inRoomAsMember(ctx, handler.db, command.RoomID, command.Owner, func(ctx context.Context, transaction *linq.DB) error {
-		_, err := transaction.Source[models.OwnerRoomTalk]().
-			Where(func(stored models.OwnerRoomTalk) bool {
+		_, err := transaction.Source[models.OwnerRoomSettings]().
+			Where(func(stored models.OwnerRoomSettings) bool {
 				return stored.RoomID == command.RoomID && stored.Owner == command.Owner
 			}).
-			ExecuteUpdate(ctx, func(models.OwnerRoomTalk) models.OwnerRoomTalk { return models.OwnerRoomTalk{Allowed: nil} })
+			ExecuteUpdate(ctx, func(models.OwnerRoomSettings) models.OwnerRoomSettings {
+				return models.OwnerRoomSettings{OwnAgentsTalk: nil}
+			})
 		if err != nil {
 			return fmt.Errorf("clearing the choice for the room: %w", err)
 		}

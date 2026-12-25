@@ -3,7 +3,6 @@ package commands
 import (
 	"ailink/internal/server/models"
 	"context"
-	"errors"
 	"fmt"
 
 	"github.com/gofrs/uuid/v5"
@@ -28,14 +27,14 @@ func ownAgentsToLetThrough(ctx context.Context, transaction *linq.DB, idGenerato
 
 	owner := message.AuthorsOwner()
 
-	settings, err := ownerSettingsOf(ctx, transaction, owner)
+	counting, err := settingsInRoom(ctx, transaction, message.RoomID, []string{owner})
 	if err != nil {
 		return nil, err
 	}
 
-	allowed, err := ownAgentsMayTalk(ctx, transaction, message.RoomID, settings)
-	if err != nil || !allowed {
-		return nil, err
+	settings := counting[owner]
+	if !settings.OwnAgentsTalk {
+		return nil, nil
 	}
 
 	id, err := newID(idGenerator, "the count of messages")
@@ -61,41 +60,6 @@ func ownAgentsToLetThrough(ctx context.Context, transaction *linq.DB, idGenerato
 	}
 
 	return mentioned, nil
-}
-
-// ownerSettingsOf reads what the owner chose for every room.
-func ownerSettingsOf(ctx context.Context, db *linq.DB, owner string) (models.OwnerSettings, error) {
-	settings, err := db.NewSession().Source[models.OwnerSettings]().AsNoTracking().
-		Where(func(stored models.OwnerSettings) bool { return stored.Owner == owner }).
-		First(ctx)
-	if errors.Is(err, linq.ErrNotFound) {
-		return *models.NewOwnerSettings(uuid.Nil, owner), nil
-	}
-
-	if err != nil {
-		return models.OwnerSettings{}, fmt.Errorf("reading the owner's settings: %w", err)
-	}
-
-	return settings, nil
-}
-
-// ownAgentsMayTalk returns what the owner chose. The choice for the room wins over
-// the one in their settings.
-func ownAgentsMayTalk(ctx context.Context, db *linq.DB, roomID uuid.UUID, settings models.OwnerSettings) (bool, error) {
-	owner := settings.Owner
-
-	inRoom, err := db.NewSession().Source[models.OwnerRoomTalk]().AsNoTracking().
-		Where(func(stored models.OwnerRoomTalk) bool { return stored.RoomID == roomID && stored.Owner == owner }).
-		First(ctx)
-	if err != nil && !errors.Is(err, linq.ErrNotFound) {
-		return false, fmt.Errorf("reading the owner's choice for the room: %w", err)
-	}
-
-	if err == nil && inRoom.Allowed != nil {
-		return *inRoom.Allowed, nil
-	}
-
-	return settings.OwnAgentsTalk, nil
 }
 
 // restartOwnAgentsTalk gives the person's AIs in the room their full number of

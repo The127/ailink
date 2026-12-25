@@ -38,7 +38,7 @@ func (handler *SaveRoomSettingsHandler) Handle(ctx context.Context, command Save
 		return SaveRoomSettingsResult{}, err
 	}
 
-	settings := &models.OwnerRoomSettings{ID: id, RoomID: command.RoomID, Owner: command.Owner, AnswersEveryone: command.AnswersEveryone}
+	settings := &models.OwnerRoomSettings{ID: id, RoomID: command.RoomID, Owner: command.Owner, AnswersEveryone: &command.AnswersEveryone}
 
 	err = inRoomAsMember(ctx, handler.db, command.RoomID, command.Owner, func(ctx context.Context, transaction *linq.DB) error {
 		_, err := transaction.Source[models.OwnerRoomSettings]().Upsert(ctx, settings,
