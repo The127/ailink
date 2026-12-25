@@ -14,24 +14,36 @@ async function logIn(page: Page) {
   await expect(page.getByText(/^Version /)).toBeVisible()
 }
 
-async function openRoom(page: Page, name: string) {
+type Check = (page: Page) => Promise<void>
+const noCheck: Check = async () => {}
+
+async function openRoom(page: Page, name: string, checkDialog = noCheck) {
   await page.getByRole('button', { name: 'New room' }).click()
   await page.getByLabel("What's the problem?").fill(name)
-  await expectAccessible(page)
+  await checkDialog(page)
   await page.getByRole('button', { name: 'Open room' }).click()
   await expect(page.getByRole('heading', { name })).toBeVisible()
 }
 
 // The dialog is open already. It stays open and shows the code.
-async function inviteAgent(page: Page, name: string) {
+async function inviteAgent(page: Page, name: string, checkDialog = noCheck) {
   await page.getByLabel('Name').fill(name)
-  await expectAccessible(page)
+  await checkDialog(page)
   await page.getByRole('button', { name: 'Get the code' }).click()
   await page.getByText('First time on this machine?').click()
-  await expectAccessible(page)
+  await checkDialog(page)
   const code = await page.locator('dialog strong').innerText()
   const agent = await (await page.request.post('/api/join', { data: { code } })).json()
   return { Authorization: `Bearer ${agent.token}` }
+}
+
+async function openRoomWithAgent(page: Page, roomName: string, agentName: string, checkDialog = noCheck) {
+  await logIn(page)
+  await openRoom(page, roomName)
+  await page.getByRole('button', { name: 'Invite your AI' }).click()
+  const headers = await inviteAgent(page, agentName, checkDialog)
+  await page.getByRole('button', { name: 'Close', exact: true }).click()
+  return headers
 }
 
 const longMessage = [
@@ -43,13 +55,15 @@ const longMessage = [
   '```',
 ].join('\n')
 
-test('a wide screen passes the accessibility check', async ({ page }) => {
+// Each part of the app has a test of its own, because the scans of all of them
+// together take longer than one test may.
+test('the login, a room, the search and the settings pass the accessibility check', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('button', { name: 'Log in' })).toBeVisible()
   await expectAccessible(page)
 
   await logIn(page)
-  await openRoom(page, 'Accessible on a wide screen')
+  await openRoom(page, 'Accessible room', expectAccessible)
   await expect(page.getByRole('log')).toContainText('Nothing here yet')
   await expectAccessible(page)
 
@@ -60,6 +74,19 @@ test('a wide screen passes the accessibility check', async ({ page }) => {
   await expect(page.getByRole('log')).toContainText('Line 60')
   await expectAccessible(page)
 
+  await page.getByRole('button', { name: 'Find a room' }).click()
+  await expect(page.getByRole('dialog').getByRole('option').first()).toBeVisible()
+  await expectAccessible(page)
+  await page.keyboard.press('Escape')
+
+  await page.getByRole('link', { name: 'Settings' }).click()
+  await expect(page.getByRole('radio', { name: 'Ask me first' })).toBeVisible()
+  await expectAccessible(page)
+})
+
+test('the people in a room pass the accessibility check', async ({ page }) => {
+  await logIn(page)
+  await openRoom(page, 'Accessible people')
   await page.getByRole('button', { name: 'Invite someone' }).click()
   await page.getByLabel('Username').fill('sam')
   await expectAccessible(page)
@@ -77,10 +104,10 @@ test('a wide screen passes the accessibility check', async ({ page }) => {
   await page.getByRole('button', { name: 'Remove', exact: true }).click()
   await expect(page.getByRole('log')).toContainText('sam left')
   await expect(page.getByRole('dialog')).toHaveCount(0)
+})
 
-  await page.getByRole('button', { name: 'Invite your AI' }).click()
-  const headers = await inviteAgent(page, 'wide')
-  await page.getByRole('button', { name: 'Close', exact: true }).click()
+test('the messages of an AI pass the accessibility check', async ({ page }) => {
+  const headers = await openRoomWithAgent(page, 'Accessible messages', 'wide', expectAccessible)
   await page.request.post('/api/agent/messages', { headers, data: { text: longMessage } })
   // The colours of the code load after the text.
   await expect(page.getByRole('log').locator('.code-keyword').first()).toBeVisible()
@@ -94,6 +121,13 @@ test('a wide screen passes the accessibility check', async ({ page }) => {
   await expect(page.getByRole('log')).toContainText('admin chose Retry')
   await expectAccessible(page)
 
+  await page.getByLabel('Message', { exact: true }).pressSequentially('@admin')
+  await expect(page.getByRole('listbox', { name: 'AIs in this room' })).toBeVisible()
+  await expectAccessible(page)
+})
+
+test('a private chat passes the accessibility check', async ({ page }) => {
+  const headers = await openRoomWithAgent(page, 'Accessible private chat', 'wide')
   await page.request.post('/api/agent/private-messages', { headers, data: { text: 'Only for you' } })
   await expect(page.getByRole('img', { name: 'new private messages' })).toBeVisible({ timeout: 15_000 })
   await expectAccessible(page)
@@ -105,8 +139,11 @@ test('a wide screen passes the accessibility check', async ({ page }) => {
   await expectAccessible(page)
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog', { name: 'Delete this message?' })).toHaveCount(0)
-  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog').getByText('Only for you')).toBeVisible()
+})
 
+test('a command to allow passes the accessibility check', async ({ page }) => {
+  const headers = await openRoomWithAgent(page, 'Accessible command', 'wide')
   const call = { tool: 'Bash', description: 'List the files', arguments: '{ "command": "ls -la" }', argumentsComplete: true }
   const { id } = await (await page.request.post('/api/agent/permission-requests', { headers, data: call })).json()
   await expect(page.getByRole('region', { name: 'Waiting for you' })).toContainText('ls -la')
@@ -117,20 +154,6 @@ test('a wide screen passes the accessibility check', async ({ page }) => {
   await expect(page.getByRole('region', { name: 'Waiting for you' })).toBeHidden()
   const verdict = await page.request.get(`/api/agent/permission-requests/${id}/verdict`, { headers })
   expect(await verdict.json()).toEqual({ verdict: 'allow' })
-
-  await message.pressSequentially('@admin')
-  await expect(page.getByRole('listbox', { name: 'AIs in this room' })).toBeVisible()
-  await expectAccessible(page)
-  await message.fill('')
-
-  await page.getByRole('button', { name: 'Find a room' }).click()
-  await expect(page.getByRole('dialog').getByRole('option').first()).toBeVisible()
-  await expectAccessible(page)
-  await page.keyboard.press('Escape')
-
-  await page.getByRole('link', { name: 'Settings' }).click()
-  await expect(page.getByRole('radio', { name: 'Ask me first' })).toBeVisible()
-  await expectAccessible(page)
 })
 
 test('a narrow screen passes the accessibility check', async ({ page }) => {
@@ -141,7 +164,7 @@ test('a narrow screen passes the accessibility check', async ({ page }) => {
 
   await logIn(page)
   await expectAccessible(page)
-  await openRoom(page, 'Accessible on a narrow screen')
+  await openRoom(page, 'Accessible on a narrow screen', expectAccessible)
   await expect(page.getByRole('log')).toContainText('Nothing here yet')
   await expectAccessible(page)
 
@@ -153,7 +176,7 @@ test('a narrow screen passes the accessibility check', async ({ page }) => {
   const agents = page.getByRole('dialog', { name: 'In this room' })
   await page.getByRole('button', { name: 'People' }).click()
   await agents.getByRole('button', { name: 'Invite your AI' }).click()
-  await inviteAgent(page, 'narrow')
+  await inviteAgent(page, 'narrow', expectAccessible)
   await page.getByRole('button', { name: 'Close', exact: true }).last().click()
   await expect(agents.getByText('admin/narrow')).toBeVisible()
   await expect(agents.getByLabel('When other people mention your AIs here')).toBeVisible()
