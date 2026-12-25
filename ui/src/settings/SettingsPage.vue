@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, useId } from 'vue'
+import OwnImages from './OwnImages.vue'
 import { choiceNames, useSaveAutoModeWarning, useSaveOwnAgentsTalk, useSaveSettings, useSettings, type OtherPeople } from './useSettings'
 
 const name = useId()
@@ -78,6 +79,7 @@ const choices: { value: OtherPeople; meaning: string }[] = [
         <p v-if="warningProblem" class="problem" role="alert">{{ warningProblem }}</p>
       </fieldset>
     </template>
+    <OwnImages />
   </div>
 </template>
 

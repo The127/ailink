@@ -8,7 +8,7 @@ import SettingsPage from './SettingsPage.vue'
 const neverChose: Settings = { otherPeople: 'ask-first', autoModeWarningHidden: false, ownAgentsTalk: false }
 
 async function page(settings: () => Promise<Settings>, saves: Partial<Api> = {}) {
-  const wrapper = mount(SettingsPage, { global: withApi({ settings, ...saves }) })
+  const wrapper = mount(SettingsPage, { global: { ...withApi({ settings, ...saves }), stubs: { OwnImages: true } } })
   await flushPromises()
   const chosen = () => wrapper.findAll<HTMLInputElement>('input[type="radio"]').filter((input) => input.element.checked).map((input) => input.element.value)
   const hideWarning = () => wrapper.get<HTMLInputElement>('input[name="hide-auto-mode-warning"]')
