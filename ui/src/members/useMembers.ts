@@ -60,3 +60,9 @@ export function useTakeOverRoom(roomId: Ref<string>, onTakenOver: () => void) {
     onSettled: () => queries.invalidateQueries({ queryKey: membersKey(roomId.value) }),
   })
 }
+
+// It reads nothing again, because nobody is in the room anymore.
+export function useDeleteRoom(onDeleted: (roomId: string) => void) {
+  const api = useApi()
+  return useMutation({ mutationFn: (roomId: string) => api.deleteRoom(roomId), onSuccess: (_, roomId) => onDeleted(roomId) })
+}

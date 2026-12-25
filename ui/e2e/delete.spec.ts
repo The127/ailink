@@ -104,3 +104,36 @@ test.describe('on a phone', () => {
     await page.screenshot({ path: 'test-results/delete-phone-done.png' })
   })
 })
+
+test('you can delete a room after typing its name, and other open pages lose it', async ({ page, context }) => {
+  await openRoom(page, 'A room to delete')
+  await write(page, 'Nobody should keep this.')
+  const address = page.url()
+  const otherPage = await context.newPage()
+  await logIn(otherPage, address)
+  await expect(otherPage.getByRole('log')).toContainText('Nobody should keep this.')
+
+  await page.getByRole('button', { name: 'Delete room' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Delete this room?' })
+  const name = dialog.getByLabel('To delete the room, type its name')
+  await expect(name).toBeFocused()
+  await name.fill('another room')
+  await name.press('Enter')
+  await expect(dialog.getByRole('alert')).toContainText('nothing was deleted')
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme })
+    await page.screenshot({ path: `test-results/delete-room-${colorScheme}.png` })
+  }
+  await page.setViewportSize({ width: 390, height: 800 })
+  await page.screenshot({ path: 'test-results/delete-room-narrow.png' })
+  await page.setViewportSize({ width: 1280, height: 800 })
+  // The wide page has a dialog of its own, which starts empty.
+  await expect(name).toHaveValue('')
+
+  await name.fill('a room to delete')
+  await name.press('Enter')
+  await expect(dialog).toHaveCount(0)
+  await expect(page).toHaveURL('/')
+  await expect(page.getByRole('link', { name: 'A room to delete' })).toHaveCount(0)
+  await expect(otherPage.getByText("There's no such room.")).toBeVisible({ timeout: 10_000 })
+})

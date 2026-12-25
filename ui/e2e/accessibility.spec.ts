@@ -89,6 +89,15 @@ test('the login, a room, the search and the settings pass the accessibility chec
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
 
+  await page.getByRole('button', { name: 'Delete room' }).click()
+  const deletion = page.getByRole('dialog', { name: 'Delete this room?' })
+  await deletion.getByLabel('To delete the room, type its name').fill('another room')
+  await deletion.getByRole('button', { name: 'Delete room' }).click()
+  await expect(deletion.getByRole('alert')).toBeVisible()
+  await expectAccessible(page)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+
   // The thread has to scroll before the keyboard needs a way to scroll it.
   const message = page.getByLabel('Message', { exact: true })
   await message.fill(Array.from({ length: 60 }, (_, line) => `Line ${line + 1}`).join('\n'))
