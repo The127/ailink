@@ -18,6 +18,16 @@ Click "Invite someone" under "People" and type the person's username. They can
 then read all that was said in the room, also before they came, and write in it.
 They can also invite others.
 
+While you type, the page suggests people whose names hold what you typed. These are the
+people who share another room with you, also a closed one. Whoever is in this room
+already isn't suggested. Choose with the up and down arrows and press Enter, or click a
+name. With the down arrow you also see the whole list before you type. Your choice only
+fills in the name. Read it again, because names can look alike, and then click "Invite".
+
+You can also type a name that isn't suggested. Whoever runs the server can let it
+[suggest everyone](config.md#who-is-suggested-when-you-invite-someone) who has used
+ailink.
+
 You can invite someone who never logged in. They see the room once they log in
 with that username. If nobody with that name has ever used ailink, the page says so and
 asks whether to invite them anyway. Check the name then, because you may have mistyped
