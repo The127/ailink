@@ -86,6 +86,31 @@ describe('api', () => {
     expect(request.url).not.toContain('abc')
   })
 
+  it('exports a room with the login token', async () => {
+    const send = vi.fn<typeof fetch>(() => Promise.resolve(new Response('# login', { headers: { 'Content-Type': 'text/markdown; charset=utf-8' } })))
+
+    const file = await createApi({ token: () => 'abc', onLoggedOut: () => {}, send }).exportRoom('r1')
+
+    const request = send.mock.calls[0][0] as Request
+    expect(await file.text()).toBe('# login')
+    expect(request.headers.get('Authorization')).toBe('Bearer abc')
+    expect(new URL(request.url).pathname).toBe('/api/rooms/r1/export')
+  })
+
+  it('gives no part of a room when the export breaks off', async () => {
+    const send = () => {
+      const body = new ReadableStream({
+        start(answer) {
+          answer.enqueue(new TextEncoder().encode('# login'))
+          answer.error(new TypeError('network error'))
+        },
+      })
+      return Promise.resolve(new Response(body, { headers: { 'Content-Type': 'text/markdown; charset=utf-8' } }))
+    }
+
+    await expect(createApi({ token: () => 'a', onLoggedOut: () => {}, send }).exportRoom('r1')).rejects.toThrow('network error')
+  })
+
   it.each([
     ['', ''],
     ['m1', '?after=m1'],

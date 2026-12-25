@@ -6,7 +6,7 @@ import { RoomAgents, useAgents } from '../agents'
 import { useLoadProblem } from '../api'
 import { AppButton, AppCount, AppDrawer, AppIcon, AppUnreadMark, useAddress, useNarrowScreen } from '../design'
 import { RoomMembers } from '../members'
-import { FindRoomDialog, NewRoomDialog, RoomHeader, useReadPosition, useReadRoomsAgain, useRooms } from '../rooms'
+import { ExportRoom, FindRoomDialog, NewRoomDialog, RoomHeader, useReadPosition, useReadRoomsAgain, useRooms } from '../rooms'
 import { RoomChoice, SettingsPage } from '../settings'
 import { PrivateChat, RoomThread, usePermissionRequests, useQuestions } from '../thread'
 import RoomsPanel from './RoomsPanel.vue'
@@ -128,6 +128,7 @@ function show(roomId: string) {
       <RoomMembers :key="current.id" :room-id="current.id" :me="me" @left="leave" />
       <RoomAgents :key="current.id" :room-id="current.id" :me="me" :agents="agents" :load-problem="agentsProblem" />
       <RoomChoice :key="current.id" :room-id="current.id" />
+      <ExportRoom :key="current.id" :room="current" />
     </aside>
     <AppDrawer v-if="narrow && showsContent && drawer === 'rooms'" label="Rooms" side="left" @close="closeDrawer">
       <RoomsPanel v-bind="roomsPanel" @find="openDialog('find')" @name="openDialog('new-room')" />
@@ -136,6 +137,7 @@ function show(roomId: string) {
       <RoomMembers :key="current.id" :room-id="current.id" :me="me" @left="leave" />
       <RoomAgents :key="current.id" :room-id="current.id" :me="me" :agents="agents" :load-problem="agentsProblem" />
       <RoomChoice :key="current.id" :room-id="current.id" />
+      <ExportRoom :key="current.id" :room="current" />
     </AppDrawer>
     <!-- It comes after the drawer, so that it opens on top of it. -->
     <PrivateChat v-if="current && privateAgent" :key="privateAgent.id" :room-id="current.id" :agent="privateAgent" :me="me" :permission-requests="permissionRequests ?? []" @close="closeDialog" />

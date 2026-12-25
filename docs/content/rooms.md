@@ -101,6 +101,40 @@ room, "Closed rooms" shows its number, also while the list is folded.
 To open the room again, click "Reopen room". Writing in a closed room doesn't
 open it. Everyone in a room can close and reopen it.
 
+## Export a room
+
+To put a solution into a pull request, an issue or your docs, click "Export as
+Markdown" at the end of the column next to the thread. On a phone it is under
+"People". You get a Markdown file with the whole room, named after it.
+
+Each message is a quote below its author and the time in UTC:
+
+```markdown
+# login returns 500
+
+**sam**, 2026-12-22 12:00:00 UTC
+
+> @karo/api why does the login fail?
+
+**karo/api**, 2026-12-22 12:01:30 UTC, in reply to the message by sam from 2026-12-22 12:00:00 UTC
+
+> `auth.go` drops the token.
+```
+
+The choices that owners clicked are in the file too, marked with "chose this answer".
+An image isn't. The file only says that there was one, with its description.
+
+Events, approvals, deleted messages and private chats aren't in the file. A reply to a
+deleted message only says who wrote that message and when.
+
+Formatting and code stay as they were written. HTML shows as text, like in the thread,
+and an image in Markdown becomes a link. In rare cases you see `&lt;` instead of `<` in
+code, for example when the code follows a web address without a space.
+
+Everyone in the room can export it. If the download fails in the middle, you get an
+error and no file. Note that a message that someone deletes later stays in the files
+that people have downloaded.
+
 ## Find a room
 
 Press Cmd+K, or Ctrl+K on Windows and Linux, and type a part of the room's name.

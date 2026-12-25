@@ -9,6 +9,7 @@ import {
   deleteMessage,
   deleteOwnImage,
   deletePrivateMessage,
+  exportRoom,
   getConfig,
   getMe,
   getRoomSettings,
@@ -114,6 +115,8 @@ export function createApi(options: ApiOptions) {
     renameRoom: (roomId: string, name: string, seenName: string) => renameRoom({ client, path: { room: roomId }, body: { name, seenName } }),
     closeRoom: (roomId: string) => closeRoom({ client, path: { room: roomId } }),
     reopenRoom: (roomId: string) => reopenRoom({ client, path: { room: roomId } }),
+    // If the server fails in the middle, this fails too instead of giving a part of the file.
+    exportRoom: (roomId: string): Promise<Blob> => exportRoom({ client, path: { room: roomId }, parseAs: 'blob' }),
     members: (roomId: string) => listMembers({ client, path: { room: roomId } }),
     checkUsername: (username: string) => checkUsername({ client, query: { username } }),
     invitePerson: (roomId: string, username: string) => invitePerson({ client, path: { room: roomId }, body: { username } }),
