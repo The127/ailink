@@ -61,8 +61,12 @@ function toEnd() {
   if (log.value) log.value.scrollTop = log.value.scrollHeight
 }
 
+// Older messages that come in above can scroll the thread by themselves.
+let movedByOlder = false
+
 function onScroll() {
-  wantedFailed.value = false
+  if (!movedByOlder) wantedFailed.value = false
+  movedByOlder = false
   if (log.value && isAtEnd(log.value)) behind.value = false
   if (log.value?.clientHeight === heightBefore) wasAtEnd = isAtEnd(log.value)
   reportRead()
@@ -122,11 +126,13 @@ watch(
   async () => {
     const firstLine = log.value?.querySelector('article, [data-event]')
     const topBefore = firstLine?.getBoundingClientRect().top ?? 0
+    const scrolledBefore = log.value?.scrollTop
     const startHadFocus = start.value?.contains(document.activeElement)
     await nextTick()
     if (!log.value) return
     if (firstLine) log.value.scrollTop += firstLine.getBoundingClientRect().top - topBefore
     else toEnd()
+    movedByOlder = log.value.scrollTop !== scrolledBefore
     // The button is gone once everything is loaded.
     if (startHadFocus && props.older === 'none') start.value?.focus({ preventScroll: true })
     // A part can hold only approvals and deletions, which add no line to scroll past.

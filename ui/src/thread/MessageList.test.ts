@@ -591,6 +591,25 @@ describe('replies', () => {
     expect(status(list)).not.toContain("Can't load that message.")
   })
 
+  it('still say so when the last part, which came in above, has moved the thread', async () => {
+    const { list, load } = open([answering('1')])
+    // The line that holds the reader's place is 40 further down with the older message above it.
+    vi.spyOn(list.get('[data-message="9"]').element, 'getBoundingClientRect').mockImplementation(
+      () => ({ top: 40 * (list.findAll('[data-message]').length - 1) }) as DOMRect,
+    )
+    const log = list.get('[role="log"]')
+    await list.get('[data-answered]').trigger('click')
+    await load({ older: 'loading' })
+
+    await load({ older: 'none', history: [say('5'), answering('1')] })
+    expect(log.element.scrollTop).toBe(540)
+    await log.trigger('scroll')
+
+    expect(status(list)).toContain("Can't load that message.")
+    await log.trigger('scroll')
+    expect(status(list)).not.toContain("Can't load that message.")
+  })
+
   it('look again after a failure when they are clicked again', async () => {
     const { list, load, asked, focused } = open([answering('1')], 'failed')
 
