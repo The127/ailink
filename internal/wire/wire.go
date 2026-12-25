@@ -170,6 +170,13 @@ type OpenQuestion struct {
 	Images []Image `json:"images,omitempty"`
 }
 
+// Changes says which lists the caller has to load again. It holds nothing of what is in them.
+type Changes struct {
+	// Mark is what to send with the next request, so that no change is missed in between.
+	Mark  string   `json:"mark"`
+	Lists []string `json:"lists" enum:"rooms,members,agents,questions,permission-requests,mentions,private-news"`
+}
+
 // RecentMentions is what others said to the caller since an earlier message.
 type RecentMentions struct {
 	// LastMessageID is the newest message of the caller's rooms, to ask again after it. It

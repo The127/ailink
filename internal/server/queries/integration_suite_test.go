@@ -27,14 +27,22 @@ var _ = BeforeEach(func(specContext SpecContext) {
 	environment = integrationtest.NewForSpec(ctx)
 })
 
-// shortly does something while the spec is already waiting for it.
+// shortly does something while the spec is already waiting for it. The spec doesn't end
+// before it is done, because what it waits for can come while the rest still runs.
 func shortly(something func()) {
+	done := make(chan struct{})
 	timer := time.AfterFunc(20*time.Millisecond, func() {
+		defer close(done)
 		// A failed Expect panics, and on this goroutine that would end the
 		// whole test run instead of the spec.
 		defer GinkgoRecover()
 
 		something()
 	})
-	DeferCleanup(timer.Stop)
+
+	DeferCleanup(func() {
+		if !timer.Stop() {
+			<-done
+		}
+	})
 }

@@ -14,6 +14,11 @@ func waitUntilFound[Result any](ctx context.Context, changes *hub.Hub, roomID uu
 	changed, stopListening := changes.Listen(roomID)
 	defer stopListening()
 
+	return readUntilFound(ctx, changed, read)
+}
+
+// readUntilFound is waitUntilFound for someone who listens already.
+func readUntilFound[Result any](ctx context.Context, changed <-chan struct{}, read func() (result Result, found bool, err error)) (Result, error) {
 	for {
 		result, found, err := read()
 		if err != nil || found {
