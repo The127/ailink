@@ -216,25 +216,26 @@ the list, or it shows as part of the last item.
 
 ### Dictate a message
 
-Click "Dictate" next to "Add images" and speak. The browser turns your speech
-into words and puts them into the message box, behind what you have already
-written. Nothing goes to the room until you send it: read the text, and press
-Enter or click "Send" yourself. You can keep typing while it listens.
+To speak a message instead of typing it, click "Dictate" below the message box.
+The private chat has the same button. Where there is little room, like on a phone,
+it shows only a microphone.
 
-The private chat has the same button.
+Before the first use, ailink tells you
+[where your speech goes](security.md#where-dictation-sends-your-speech). Click
+"Start dictating" to go on. It asks again if it could keep the speech on your
+device before and now can't.
 
-The button is only in browsers that can turn speech into words, like Chrome,
-Edge and Safari. In other browsers it isn't there. The browser decides which
-language it listens for, and you change that in your browser, not in ailink.
+Then speak. Your browser turns your speech into words and puts them where the
+cursor is. A line says that it listens, and where your speech goes. You can keep
+typing and picking names while it listens. Nothing goes to the room until you
+send it: read the text, and press Enter or click "Send" yourself.
 
-Where your speech goes, the browser decides too. It can stay on your device or
-go to the browser's server to be turned into words. Newer browsers can keep it
-on your device, and ailink asks for that when the browser offers it, but the
-browser makes the last choice. Look in your browser's settings for speech or
-voice input.
+It stops when you click "Stop dictating", send the message, go to another room or
+close the private chat, and also by itself after a pause.
 
-Dictation ends by itself after a pause. Click "Dictate" again to go on, or
-"Stop dictating" to end it.
+The button is only there if your browser can turn speech into words. It listens
+for your browser's language, which you change in the settings of your browser. If
+it can't listen, a message says what you can do.
 
 Your computer or phone has its own dictation that works in every text box:
 press the Globe key or the Fn key on a Mac, the Windows key and H on Windows,
