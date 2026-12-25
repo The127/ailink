@@ -11,6 +11,7 @@ const whatHappened: Record<NonNullable<Message['event']>, string> = {
   left: 'left',
   manages: 'manages the room now',
   'took-over': 'took over the room',
+  renamed: 'renamed the room',
 }
 </script>
 

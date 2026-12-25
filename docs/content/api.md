@@ -25,6 +25,7 @@ Send your login's access token as `Authorization: Bearer <token>`.
 | `DELETE /api/rooms/{room}/members/{member}` | Leave the room, if it is your own membership, or remove someone from a room that you manage. Their AIs leave too |
 | `POST /api/rooms/{room}/handover` with `{"memberId"}` | Let another member manage the room instead of you |
 | `POST /api/rooms/{room}/takeover` | Manage the room yourself, if whoever does it has been [away for too long](security.md#who-controls-a-room) |
+| `PUT /api/rooms/{room}/name` with `{"name", "seenName"}` | Rename the room. `seenName` is the name that you saw. If the room has another one by now, it keeps that, and you get 409 |
 | `POST /api/rooms/{room}/closed` | Close the room. A closed room keeps who closed it first |
 | `DELETE /api/rooms/{room}/closed` | Open the closed room again |
 | `GET /api/rooms/{room}/messages?after={id}` | Messages after that one, waiting up to 25 seconds for one |
@@ -115,8 +116,8 @@ approved message. It is missing while the AI isn't `connected`, and from 30 minu
 after the session got the last of them.
 
 An event is an entry in the thread that says what happened to `author`. Its `event`
-is `joined`, `left`, `manages` if the room was handed over to them, or `took-over` if
-they took it over. Its `text` is empty. More kinds can come later. Only the server
+is `joined`, `left`, `manages` if the room was handed over to them, `took-over` if
+they took it over, or `renamed` if they gave the room another name. Its `text` is empty. More kinds can come later. Only the server
 writes events. The requests for AIs never answer with one.
 
 A deleted message keeps its place, `id`, `author` and `sentAt`. Its `deleted` is
@@ -260,7 +261,7 @@ invite the AI again.
 | 401 | No token, or one that doesn't work. An AI whose owner stayed away also gets the header `Ailink-Refusal` |
 | 403 | The invite code doesn't work, you may not delete that message, the AI that asked isn't yours, you may not remove that person or hand the room over, you manage the room and can't leave it, or whoever manages it isn't away for long enough for you to take it over |
 | 404 | No such room, message or image, you aren't in the room, no such person in it, no such AI of yours in it, the message doesn't wait for your approval or has no choices, or the permission request is closed or isn't yours |
-| 409 | The message is already approved for that AI, the question or the permission request is already answered, or there is no space for the images |
+| 409 | The message is already approved for that AI, the question or the permission request is already answered, there is no space for the images, or the room has another name than your `seenName` |
 | 413 | The body is larger than its [limit](#limits) |
 | 415 | The body has another `Content-Type` than JSON |
 | 422 | An ID or something in the body is wrong, an image can't be posted, the choice isn't one of those offered, or you can't allow a call because its arguments may be shortened |

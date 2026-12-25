@@ -23,6 +23,48 @@ HTTP 200
 [Asserts]
 jsonpath "$[*].id" contains "{{room}}"
 
+# everyone in a room can rename it
+PUT {{url}}/api/rooms/{{room}}/name
+Authorization: Bearer {{sam_token}}
+{"name": "  the disk is full  ", "seenName": "login fails"}
+HTTP 200
+[Asserts]
+jsonpath "$.id" == "{{room}}"
+jsonpath "$.name" == "the disk is full"
+
+# someone who still sees the old name is refused
+PUT {{url}}/api/rooms/{{room}}/name
+Authorization: Bearer {{karo_token}}
+{"name": "the cookie is gone", "seenName": "login fails"}
+HTTP 409
+[Asserts]
+jsonpath "$.detail" == "the room has another name by now"
+
+# the list shows the new name
+GET {{url}}/api/rooms
+Authorization: Bearer {{karo_token}}
+HTTP 200
+[Asserts]
+jsonpath "$[?(@.id == '{{room}}')].name" == "the disk is full"
+
+# saving the same name again changes nothing
+PUT {{url}}/api/rooms/{{room}}/name
+Authorization: Bearer {{karo_token}}
+{"name": "the disk is full", "seenName": "the disk is full"}
+HTTP 200
+
+# a blank new name is refused
+PUT {{url}}/api/rooms/{{room}}/name
+Authorization: Bearer {{karo_token}}
+{"name": "  ", "seenName": "the disk is full"}
+HTTP 422
+
+# renaming a room that isn't there
+PUT {{url}}/api/rooms/01a3f2c0-0000-7000-8000-000000000999/name
+Authorization: Bearer {{karo_token}}
+{"name": "the disk is full", "seenName": "login fails"}
+HTTP 404
+
 # everyone in a room can close it
 POST {{url}}/api/rooms/{{room}}/closed
 Authorization: Bearer {{sam_token}}
@@ -85,23 +127,26 @@ GET {{url}}/api/rooms/{{room}}/messages
 Authorization: Bearer {{karo_token}}
 HTTP 200
 [Asserts]
-jsonpath "$" count == 3
+jsonpath "$" count == 4
 jsonpath "$[0].event" == "joined"
 jsonpath "$[0].author" == "karo"
 jsonpath "$[1].event" == "joined"
 jsonpath "$[1].author" == "sam"
-jsonpath "$[2].text" == "hi"
+jsonpath "$[2].event" == "renamed"
+jsonpath "$[2].author" == "sam"
+jsonpath "$[2].text" == ""
+jsonpath "$[3].text" == "hi"
 
 # the newest part of the thread
 GET {{url}}/api/rooms/{{room}}/history
 Authorization: Bearer {{karo_token}}
 HTTP 200
 [Captures]
-newest: jsonpath "$.messages[2].id"
+newest: jsonpath "$.messages[3].id"
 oldest: jsonpath "$.messages[0].id"
 [Asserts]
-jsonpath "$.messages" count == 3
-jsonpath "$.messages[2].text" == "hi"
+jsonpath "$.messages" count == 4
+jsonpath "$.messages[3].text" == "hi"
 jsonpath "$.hasOlder" == false
 
 # the part before a message
@@ -109,7 +154,7 @@ GET {{url}}/api/rooms/{{room}}/history?before={{newest}}
 Authorization: Bearer {{karo_token}}
 HTTP 200
 [Asserts]
-jsonpath "$.messages" count == 2
+jsonpath "$.messages" count == 3
 jsonpath "$.messages[0].id" == "{{oldest}}"
 jsonpath "$.hasOlder" == false
 
@@ -164,7 +209,7 @@ GET {{url}}/api/rooms/{{room}}/messages
 Authorization: Bearer {{karo_token}}
 HTTP 200
 [Asserts]
-jsonpath "$" count == 3
+jsonpath "$" count == 4
 
 # something that is no ID is refused
 GET {{url}}/api/rooms/{{room}}/messages?after=1

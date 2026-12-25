@@ -14,6 +14,8 @@ var (
 	ErrManagerStays = errors.New("the person who manages the room can't leave it before they hand it over")
 	// ErrManagerNotAway says that nobody can take the room over.
 	ErrManagerNotAway = errors.New("the person who manages the room hasn't been away for long enough")
+	// ErrRenamedMeanwhile says that the room no longer has the name that the person saw.
+	ErrRenamedMeanwhile = errors.New("the room has another name by now")
 	// ErrBadCode says that an invite code is unknown, used or too old.
 	ErrBadCode = errors.New("that code doesn't work, ask for a new one")
 	// ErrNoMessage says that there is no message with that ID in the room.

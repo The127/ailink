@@ -39,8 +39,8 @@ type Message struct {
 	Approves    *uuid.UUID
 	ApprovesFor *string
 	// Event is set on what the server writes itself, when Author joins or leaves
-	// the room, or starts to manage it. Nothing a person or an AI sends can set it, so an event can't be
-	// faked, and it has no Text.
+	// the room, starts to manage it or renames it. Nothing a person or an AI sends can
+	// set it, so an event can't be faked, and it has no Text.
 	Event *string
 	// Deleted says that someone deleted what was written here. Text, WaitsFor,
 	// LetThroughTo, Choices and Choice are empty then. The rest stays, because readers
@@ -70,6 +70,9 @@ const (
 	// TookOver says that Author manages the room from now on, because whoever did it
 	// before was away for too long.
 	TookOver = "took-over"
+	// Renamed says that Author gave the room another name. The names aren't kept,
+	// because the old one can hold something that shouldn't be there.
+	Renamed = "renamed"
 )
 
 // Approval is what there is only one of for each question and AI.

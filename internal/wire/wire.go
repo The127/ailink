@@ -33,9 +33,10 @@ type Message struct {
 	// Mentions names the people and AIs that Text addresses, like "sam" or "karo/api".
 	Mentions []string `json:"mentions,omitempty"`
 	// Event is set on what the server writes when something happens to Author. They
-	// joined or left the room, manage it from now on because it was handed to them, or
-	// took it over from someone who stayed away. Such an entry has no Text.
-	Event string `json:"event,omitempty" enum:"joined,left,manages,took-over"`
+	// joined or left the room, manage it from now on because it was handed to them,
+	// took it over from someone who stayed away, or renamed it. Such an entry has no
+	// Text.
+	Event string `json:"event,omitempty" enum:"joined,left,manages,took-over,renamed"`
 	// WaitsFor names the AIs whose owners had to be asked when the message was
 	// posted. It stays when they approve it. Only the message's author is told.
 	WaitsFor []string `json:"waitsFor,omitempty"`

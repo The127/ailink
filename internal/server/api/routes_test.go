@@ -45,6 +45,7 @@ var (
 		"GET /api/username-check?username=sam",
 		"GET /api/rooms",
 		"POST /api/rooms",
+		"PUT " + roomPath + "/name",
 		"POST " + roomPath + "/closed",
 		"DELETE " + roomPath + "/closed",
 		"GET " + roomPath + "/members",
@@ -195,6 +196,11 @@ func TestAMistakeInARequestSaysWhereItIs(t *testing.T) {
 		{"POST /api/rooms", userToken, tooLong, 413, ""},
 		{"POST /api/rooms", userToken, `{"name":" "}`, 422, "body.name"},
 		{"POST /api/rooms", userToken, `{"name":"` + strings.Repeat("ü", 121) + `"}`, 422, "body.name"},
+		{"PUT " + badRoom + "/name", userToken, `hello`, 400, "path.room"},
+		{"PUT " + roomPath + "/name", userToken, `hello`, 400, "body"},
+		{"PUT " + roomPath + "/name", userToken, `{"seenName":"x","name":" "}`, 422, "body.name"},
+		{"PUT " + roomPath + "/name", userToken, `{"seenName":"x","name":"` + strings.Repeat("ü", 121) + `"}`, 422, "body.name"},
+		{"PUT " + roomPath + "/name", userToken, `{"name":"x"}`, 422, "body"},
 		{"POST " + badRoom + "/closed", userToken, ``, 422, "path.room"},
 		{"DELETE " + badRoom + "/closed", userToken, ``, 422, "path.room"},
 		{"GET " + badRoom + "/members", userToken, ``, 422, "path.room"},
@@ -720,6 +726,7 @@ func TestWhoeverIsLoggedInActsInARoom(t *testing.T) {
 	mediatr.RegisterHandler(mediator, keeping[queries.ListMembers, queries.ListMembersResult](&sent))
 	mediatr.RegisterHandler(mediator, keeping[commands.InvitePerson, commands.InvitePersonResult](&sent))
 	mediatr.RegisterHandler(mediator, keeping[commands.RemoveMember, commands.RemoveMemberResult](&sent))
+	mediatr.RegisterHandler(mediator, keeping[commands.RenameRoom, commands.RenameRoomResult](&sent))
 	mediatr.RegisterHandler(mediator, keeping[commands.ReopenRoom, commands.ReopenRoomResult](&sent))
 	mediatr.RegisterHandler(mediator, keeping[queries.ListAgents, queries.ListAgentsResult](&sent))
 	mediatr.RegisterHandler(mediator, keeping[queries.WaitMessages, queries.WaitMessagesResult](&sent))
@@ -732,6 +739,7 @@ func TestWhoeverIsLoggedInActsInARoom(t *testing.T) {
 	send(mediator, "GET "+roomPath+"/members", userToken, ``)
 	send(mediator, "POST "+roomPath+"/members", userToken, `{"username":"sam","invitedBy":"lea"}`)
 	send(mediator, "DELETE "+memberPath, userToken, ``)
+	send(mediator, "PUT "+roomPath+"/name", userToken, `{"name":" disk full ","seenName":"login","renamedBy":"lea"}`)
 	send(mediator, "DELETE "+roomPath+"/closed", userToken, ``)
 	send(mediator, "GET "+roomPath+"/agents", userToken, ``)
 	send(mediator, "GET "+roomPath+"/messages", userToken, ``)
@@ -742,6 +750,7 @@ func TestWhoeverIsLoggedInActsInARoom(t *testing.T) {
 		queries.ListMembers{RoomID: roomID, Person: "karo"},
 		commands.InvitePerson{RoomID: roomID, InvitedBy: "karo", Person: "sam"},
 		commands.RemoveMember{RoomID: roomID, MemberID: memberID, RemovedBy: "karo"},
+		commands.RenameRoom{RoomID: roomID, SeenName: "login", NewName: "disk full", RenamedBy: "karo"},
 		commands.ReopenRoom{RoomID: roomID, ReopenedBy: "karo"},
 		queries.ListAgents{RoomID: roomID, Person: "karo"},
 		queries.WaitMessages{RoomID: roomID, Person: "karo"},
@@ -830,6 +839,7 @@ func TestARefusedCommandSaysWhy(t *testing.T) {
 		models.ErrNoAgent:              http.StatusNotFound,
 		models.ErrNoQuestion:           http.StatusNotFound,
 		models.ErrApproved:             http.StatusConflict,
+		models.ErrRenamedMeanwhile:     http.StatusConflict,
 		models.ErrBadCode:              http.StatusForbidden,
 		models.ErrNotYourMessage:       http.StatusForbidden,
 		models.ErrNothingWritten:       http.StatusForbidden,

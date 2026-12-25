@@ -175,7 +175,7 @@ export type Message = {
     choices?: Array<string>;
     deleted?: boolean;
     deletes?: string;
-    event?: 'joined' | 'left' | 'manages' | 'took-over';
+    event?: 'joined' | 'left' | 'manages' | 'took-over' | 'renamed';
     id: string;
     images?: Array<Image>;
     letThroughTo?: Array<string>;
@@ -264,6 +264,11 @@ export type Question = {
 export type RecentMentions = {
     lastMessageId: string;
     mentions: Array<Mention>;
+};
+
+export type RenameRoom = {
+    name: string;
+    seenName: string;
 };
 
 export type Reply = {
@@ -1447,6 +1452,33 @@ export type MarkRoomReadResponses = {
 };
 
 export type MarkRoomReadResponse = MarkRoomReadResponses[keyof MarkRoomReadResponses];
+
+export type RenameRoomData = {
+    body: RenameRoom;
+    path: {
+        room: string;
+    };
+    query?: never;
+    url: '/api/rooms/{room}/name';
+};
+
+export type RenameRoomErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type RenameRoomError = RenameRoomErrors[keyof RenameRoomErrors];
+
+export type RenameRoomResponses = {
+    /**
+     * OK
+     */
+    200: Room;
+};
+
+export type RenameRoomResponse = RenameRoomResponses[keyof RenameRoomResponses];
 
 export type ClearRoomSettingsData = {
     body?: never;

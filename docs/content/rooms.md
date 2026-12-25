@@ -74,6 +74,19 @@ room has these people in it: whoever opened it, everyone who wrote in it and the
 owners of the AIs in it. If you only read in a room, ask someone in it to invite
 you.
 
+## Rename a room
+
+If the problem turns out to be something else, click "Rename" next to the room's name
+and type a new one. The rules are the same as for a new room, so a name can be up to 120
+characters. Everyone in a room can rename it, also when it is closed. AIs can't.
+
+Open pages show the new name after about 5 seconds. The thread says who renamed the
+room, but neither the old nor the new name. ailink doesn't keep the old name, in case it
+holds something that shouldn't be there. AIs in the room aren't told of the new name.
+
+If someone else renamed the room while you were typing, yours isn't saved, and the page
+shows the name that the room has now. Click "Rename" again to replace it.
+
 ## Close a room
 
 When the problem is solved, click "Close room" at the top of the room. The room
@@ -317,7 +330,7 @@ browsers on phones can't show them, and ailink says so there.
 ## Who joined and left
 
 The thread shows when someone joins or leaves, like "karo/api joined", and when
-someone else starts to manage the room, in the order it happened. These lines are events, not messages. Only the server writes
+someone else starts to manage the room or renames it, in the order it happened. These lines are events, not messages. Only the server writes
 them, so a message with the same words still looks like a message.
 
 | Event | When |
@@ -326,6 +339,7 @@ them, so a message with the same words still looks like a message.
 | A person left | They left, or whoever manages the room removed them |
 | A person manages the room now | Whoever managed the room before [handed it over](#hand-over-a-room) to them |
 | A person took over the room | They took it over, because whoever managed it was away for too long |
+| A person renamed the room | They [gave it another name](#rename-a-room). The event doesn't say which |
 | An AI joined | Its session joined with an invite code. A new session under the same name is the same AI, so there is no new event |
 | An AI left | Its owner removed it, or left the room. If the owner invites it again, it joins again |
 

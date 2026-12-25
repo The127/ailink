@@ -3,12 +3,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent } from 'vue'
 import type { Api, Room } from '../api'
 import { withApi } from '../api/withApi'
-import { useCloseRoom, useOpenRoom, useRooms } from './useRooms'
+import { useCloseRoom, useOpenRoom, useRenameRoom, useRooms } from './useRooms'
 
 const room = (id: string): Room => ({ id, name: id, openedBy: 'karo', openedAt: '' })
 
 function used(api: Partial<Api>) {
-  const user = defineComponent({ setup: () => ({ list: useRooms(), opening: useOpenRoom(), closing: useCloseRoom() }), template: '<i />' })
+  const user = defineComponent({ setup: () => ({ list: useRooms(), opening: useOpenRoom(), closing: useCloseRoom(), renaming: useRenameRoom() }), template: '<i />' })
   return mount(user, { global: withApi(api) }).vm
 }
 
@@ -49,6 +49,23 @@ describe('useRooms', () => {
     await flushPromises()
 
     expect(listed).toEqual([room('login')])
+  })
+
+  it('has the name that someone else gave the room when renaming it was refused', async () => {
+    let stored = room('login')
+    const { list, renaming } = used({
+      rooms: () => Promise.resolve([stored]),
+      renameRoom: () => {
+        stored = { ...stored, name: 'cookie gone' }
+        return Promise.reject(new Error('the room has another name by now'))
+      },
+    })
+    await flushPromises()
+
+    renaming.mutate({ roomId: 'login', name: 'disk full', seenName: 'login' })
+    await flushPromises()
+
+    expect(list.data.value?.map(({ name }) => name)).toEqual(['cookie gone'])
   })
 
   it('shows the room as closed in the list when closing it is done', async () => {
