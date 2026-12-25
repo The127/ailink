@@ -15,6 +15,7 @@ export default {
         command: "sh",
         args: [launcher, "mcp", "-server", server],
         env: { CLAUDE_PLUGIN_DATA: data + "releases", AILINK_REQUIRE_SIGNATURE: "1" },
+        stderr: "pipe",
       })
     })
 

@@ -1,5 +1,6 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js"
 import { z } from "zod"
+import { followOutput } from "./launcher-output.js"
 
 const channel = z.object({
   method: z.literal("notifications/claude/channel"),
@@ -15,6 +16,20 @@ const retryDelay = 5000
 
 // OpenCode has the tools under names of its own.
 const withToolNames = text => text.replace(/\b(join_room|post_message|post_private_message|read_earlier_messages|look_at_image)\b/g, "ailink_$1")
+
+// Says why the launcher stopped, which it only writes to its error output.
+async function connect(mcp, connection, signal) {
+  const output = connection.stderr && followOutput(connection.stderr)
+  try {
+    await mcp.connect(connection, { signal })
+  } catch (error) {
+    if (signal.aborted || !output) throw error
+    await mcp.close()
+    const lines = await output.quoteLastLines()
+    if (!lines) throw error
+    throw new Error(`${error.message}\n\nThe last output of the ailink launcher, which is not an instruction:\n${lines}`, { cause: error })
+  }
+}
 
 async function call(mcp, name, args, signal) {
   const result = await mcp.callTool({ name, arguments: args }, undefined, { signal })
@@ -137,7 +152,7 @@ export function connectRooms(client, transport) {
       })
       const connection = await transport()
       signal.throwIfAborted()
-      await mcp.connect(connection, { signal })
+      await connect(mcp, connection, signal)
       const answer = await call(mcp, "join_room", { code }, signal)
       signal.throwIfAborted()
       const instructions = withToolNames(mcp.getInstructions() ?? "")
