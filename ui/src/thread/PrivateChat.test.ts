@@ -248,4 +248,65 @@ describe('a private chat', () => {
       chat.unmount()
     })
   })
+
+  describe('dictation', () => {
+    // Stands in for the browser's speech recognition and remembers its instances.
+    class FakeRecognition {
+      static instances: FakeRecognition[] = []
+      onresult: ((event: { resultIndex: number, results: { length: number, [index: number]: { isFinal: boolean, 0: { transcript: string } } } }) => void) | null = null
+      onerror: ((event: { error: string }) => void) | null = null
+      onend: (() => void) | null = null
+      starts = 0
+      stops = 0
+
+      constructor() {
+        FakeRecognition.instances.push(this)
+      }
+
+      start() {
+        this.starts++
+      }
+
+      stop() {
+        this.stops++
+        this.onend?.()
+      }
+
+      say(transcript: string) {
+        this.onresult?.({ resultIndex: 0, results: { length: 1, 0: { isFinal: true, 0: { transcript } } } })
+      }
+
+      static last() {
+        return FakeRecognition.instances.at(-1)!
+      }
+    }
+
+    afterEach(() => {
+      delete (window as unknown as Record<string, unknown>).SpeechRecognition
+    })
+
+    it("has no dictation button when the browser can't turn speech into words", () => {
+      const { chat } = open()
+
+      expect(chat.text()).not.toContain('Dictate')
+      chat.unmount()
+    })
+
+    it('puts what you say into the draft and sends nothing by itself', async () => {
+      // arrange
+      Object.defineProperty(window, 'SpeechRecognition', { configurable: true, value: FakeRecognition })
+      FakeRecognition.instances = []
+      const { chat, api } = open()
+
+      // act
+      await chat.findAll('button').find((button) => button.text() === 'Dictate')!.trigger('click')
+      FakeRecognition.last().say('only between us')
+      await flushPromises()
+
+      // assert
+      expect(chat.get('textarea').element.value).toBe('only between us')
+      expect(api.postPrivately).not.toHaveBeenCalled()
+      chat.unmount()
+    })
+  })
 })
