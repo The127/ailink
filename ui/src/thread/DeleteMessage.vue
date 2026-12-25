@@ -37,14 +37,16 @@ function deleteOnce() {
 <template>
   <AppDialog v-if="message" title="Delete this message?" @close="emit('close')">
     <p class="written"><b>{{ message.author }}</b> <SentAt :time="message.sentAt" /></p>
-    <p class="text">{{ message.text }}</p>
+    <!-- Focusable, so that the keyboard can scroll a long message. -->
+    <p class="text" role="group" aria-label="The message" tabindex="0">{{ message.text }}</p>
     <p>
       You can't undo this. {{ isPrivate ? 'Your AI' : 'People and AIs' }} may have read it already. If it holds a password or a token, replace that
       too.
     </p>
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
     <AppDialogActions>
-      <AppButton look="quiet" @click="emit('close')">Cancel</AppButton>
+      <!-- The dialog would give the focus to the message otherwise. -->
+      <AppButton look="quiet" autofocus @click="emit('close')">Cancel</AppButton>
       <!-- Only marked as disabled, because it keeps the focus then, for another try. -->
       <AppButton look="solid" :aria-disabled="busy" @click="deleteOnce">Delete</AppButton>
     </AppDialogActions>

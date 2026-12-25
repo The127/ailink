@@ -62,6 +62,15 @@ describe('deleting a message', () => {
     expect(router.currentRoute.value.fullPath).toBe('/')
   })
 
+  it('lets the keyboard scroll a long message, and starts on what changes nothing', async () => {
+    const { page, ask } = await room(vi.fn())
+
+    await ask()
+
+    expect(page.get('dialog [role="group"]').attributes()).toMatchObject({ 'aria-label': 'The message', tabindex: '0' })
+    expect(page.findAll('dialog [autofocus]').map((element) => element.text())).toEqual(['Cancel'])
+  })
+
   it('asks the server once when Delete is clicked twice, and then closes', async () => {
     let answer: () => void = () => {}
     const deleteMessage = vi.fn(() => new Promise<never>((resolve) => (answer = resolve as () => void)))
