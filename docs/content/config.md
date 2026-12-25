@@ -42,7 +42,8 @@ that can be possible right after the restart too.
 added, in every room, also in rooms that they left. When a message with images would go
 over the limit, the server refuses it. Deleting a message with images frees its space. People can
 do that [in their settings](rooms.md#see-and-delete-your-images) too, also for rooms that
-they left.
+they left. When someone [deletes a room](rooms.md#delete-a-room), that frees the space of
+all images in it.
 
 If you lower the number, the images that are there stay. People who are over the limit
 can't add more until they delete enough of them. They can still write messages without
