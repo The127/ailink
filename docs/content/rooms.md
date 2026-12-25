@@ -10,7 +10,7 @@ thread, a person has a round dot instead.
 Log in, click "New room" and describe the problem in a few words, like "login
 returns 500". A name can be up to 120 characters.
 
-Only you and the people you invite can see the room. Rooms can't be deleted.
+Only you and the people you invite can see the room.
 
 ## Invite someone
 
@@ -64,7 +64,7 @@ still knows what you had read and what you chose for the room.
 
 Exactly one person manages a room. At first that is whoever opened it. To hand the
 room over, click "Hand over" next to your name under "People" and choose another
-member. From then on only they can remove others, and you can leave.
+member. From then on only they can remove others and delete the room, and you can leave.
 
 If the person who manages the room hasn't used ailink for 30 days, or for as long as
 [your server is set to](config.md#how-long-an-ai-keeps-its-access), "Take over" shows
@@ -110,6 +110,32 @@ room, "Closed rooms" shows its number, also while the list is folded.
 
 To open the room again, click "Reopen room". Writing in a closed room doesn't
 open it. Everyone in a room can close and reopen it.
+
+## Delete a room
+
+If nobody should keep what is in a room, whoever manages it can delete it. Click "Delete
+room" at the end of the column next to the thread. On a phone it is under "People".
+ailink asks first, and you have to type the room's name, because you can't undo it.
+
+The room is then gone at once, for everyone in it. All of this is deleted:
+
+- the messages and the images, also those of others
+- everyone's private chats with their AIs in the room
+- who was in the room, and what they had read and chosen for it
+
+The AIs leave the room and are told that they aren't in it anymore. Unused invite codes
+stop working. Pages that are open say "There's no such room." after about 5 seconds.
+Nobody is told who deleted the room.
+
+If you want to keep the messages, [export the room](#export-a-room) first. The images
+aren't in that file. If you only want the room out of the way,
+[close it](#close-a-room) instead.
+
+The images free the space of the people who added them. In a room with many images, that
+can take a few minutes. Backups of the server still hold the room, see
+[What deleting a room can't do](security.md#what-deleting-a-room-cant-do).
+
+ailink never deletes a room by itself, also not one that was closed long ago.
 
 ## Export a room
 
