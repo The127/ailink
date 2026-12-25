@@ -271,8 +271,13 @@ test('rename a room', async ({ page }) => {
   await expect(page).toHaveTitle(`${newName} · ailink`)
   await expect(page.locator('[data-event]')).toContainText(['admin joined', 'admin renamed the room'])
 
-  // On a phone a long name is cut off, and neither row of buttons breaks.
+  // On a phone a long name is cut off, and neither row of buttons breaks, also while
+  // "Rooms" counts what waits elsewhere. The page is told that something does.
+  await page.route('**/api/permission-requests', (route) =>
+    route.fulfill({ json: [{ id: 'p', roomId: 'elsewhere', agent: 'api', tool: 'Bash', description: '', arguments: '', argumentsComplete: true, askedAt: '2026-12-25T12:00:00Z' }] }),
+  )
   await page.setViewportSize({ width: 360, height: 700 })
+  await expect(page.getByRole('img', { name: /waiting for you in other rooms/ })).toBeVisible({ timeout: 15_000 })
   const boxOf = async (name: string) => (await page.getByRole('button', { name }).boundingBox())!
   await expect(page.getByRole('button', { name: 'People' })).toBeVisible()
   const [rename, rooms, close] = [await boxOf('Rename'), await boxOf('Rooms'), await boxOf('Close room')]
