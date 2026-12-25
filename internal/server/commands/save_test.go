@@ -35,7 +35,7 @@ func TestAFailedSaveSaysWhatItWasFor(t *testing.T) {
 
 	// act
 	err := saveWithRetry(t.Context(), database, "storing the message", func(session *linq.Session) error {
-		return session.Add(&models.Message{ID: messageID, RoomID: unknownRoomID})
+		return session.Add(&models.Message{ID: messageID, Kind: models.WrittenEntry, RoomID: unknownRoomID})
 	})
 
 	// assert

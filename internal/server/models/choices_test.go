@@ -74,7 +74,7 @@ func TestAnAnswerWakesOnlyTheAIThatAsked(t *testing.T) {
 	t.Parallel()
 
 	// arrange
-	question := Message{ID: uuid.Must(uuid.NewV4()), Author: "karo/api", Text: "Which one?"}
+	question := Message{ID: uuid.Must(uuid.NewV4()), Kind: WrittenEntry, Author: "karo/api", Text: "Which one?"}
 	question.Offer([]string{"Retry", "Give up"})
 
 	// act
@@ -90,7 +90,7 @@ func TestDeletingTakesOutTheChoicesAndTheChosenOne(t *testing.T) {
 	t.Parallel()
 
 	// arrange
-	question := Message{Author: "karo/api", Text: "Which one?"}
+	question := Message{Kind: WrittenEntry, Author: "karo/api", Text: "Which one?"}
 	question.Offer([]string{"Retry", "Give up"})
 
 	answer := NewAnswer(question, "karo", "Retry")

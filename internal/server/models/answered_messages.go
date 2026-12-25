@@ -65,7 +65,7 @@ func AnsweredVisibleTo(ctx context.Context, session *linq.Session, agent Agent, 
 // onlyKnownTo drops from the messages, which are by ID, those that the AI may not
 // see, as AnsweredVisibleTo says.
 func onlyKnownTo(ctx context.Context, session *linq.Session, agent Agent, messages map[uuid.UUID]Message) (map[uuid.UUID]Message, error) {
-	maps.DeleteFunc(messages, func(_ uuid.UUID, message Message) bool { return message.Deleted })
+	maps.DeleteFunc(messages, func(_ uuid.UUID, message Message) bool { return !message.IsWrittenAndThere() })
 
 	name := agent.FullName()
 

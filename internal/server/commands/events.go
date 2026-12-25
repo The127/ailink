@@ -17,7 +17,7 @@ func newEvent(idGenerator uuid.Generator, roomID uuid.UUID, author, event string
 		return nil, err
 	}
 
-	return &models.Message{ID: id, RoomID: roomID, Author: author, SentAt: occurredAt, Event: &event}, nil
+	return &models.Message{ID: id, Kind: models.EventEntry, RoomID: roomID, Author: author, SentAt: occurredAt, Event: &event}, nil
 }
 
 // insertEvent stores the event right away, for work in a transaction, and returns it.
@@ -63,7 +63,7 @@ func insertAsPerson(ctx context.Context, transaction *linq.DB, message *models.M
 
 	message.WaitFor(waiting)
 
-	if message.Approves == nil && message.Answers == nil {
+	if message.Kind == models.WrittenEntry {
 		if err := restartOwnAgentsTalk(ctx, transaction, message.RoomID, message.Author); err != nil {
 			return err
 		}

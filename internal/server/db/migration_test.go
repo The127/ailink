@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/The127/golinq/dialect/sqlite"
+	"github.com/The127/golinq/linq"
 	"github.com/The127/golinq/migrate"
 )
 
@@ -662,6 +663,104 @@ func TestMembersKeepWhenTheyJoinedAfterTheUpdate(t *testing.T) {
 	require.Len(t, members, 2)
 	assert.Equal(t, 103, members[0].JoinedPosition, "when eve came back")
 	assert.Zero(t, members[1].JoinedPosition, "max was there from the start")
+}
+
+func TestEntriesFromBeforeTheyHadAKindGetTheirs(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	const before = "20261225133226_limit_own_agents_talk"
+
+	path := filepath.Join(t.TempDir(), "ailink.db")
+	connection, err := sql.Open("sqlite", "file:"+path+"?_pragma=foreign_keys(1)")
+	require.NoError(t, err)
+	connection.SetMaxOpenConns(1)
+
+	migrator := migrate.NewMigrator(connection, sqlite.Dialect{}, migrate.Registered())
+	require.NoError(t, migrator.Update(t.Context(), before))
+	// The positions have gaps, and an image and an ignored question refer to two of them.
+	_, err = connection.ExecContext(t.Context(), `
+		INSERT INTO rooms (id, name, opened_by, opened_at, version)
+		VALUES ('01a3f2c0-0000-7000-8000-000000000001', 'login', 'karo', '2026-12-24 12:00:00 +0000 UTC', 1);
+		INSERT INTO messages (position, id, room_id, author, text, sent_at, event, approves, approves_for, answers, choice, deletes, deleted, waits_for, let_through_to, choices, replies_to)
+		VALUES
+			(1, '01a3f2c0-0000-7000-8000-000000000011', '01a3f2c0-0000-7000-8000-000000000001', 'karo', '', '2026-12-24 12:01:00.5 +0000 UTC', 'joined', NULL, NULL, NULL, '', NULL, false, '', '', '', NULL),
+			(4, '01a3f2c0-0000-7000-8000-000000000012', '01a3f2c0-0000-7000-8000-000000000001', 'sam', '@karo/api why?', '2026-12-24 12:02:00 +0000 UTC', NULL, NULL, NULL, NULL, '', NULL, false, 'karo/api', '', '', NULL),
+			(5, '01a3f2c0-0000-7000-8000-000000000013', '01a3f2c0-0000-7000-8000-000000000001', 'karo', 'Approved: @karo/api may reply to sam.', '2026-12-24 12:03:00 +0000 UTC', NULL, '01a3f2c0-0000-7000-8000-000000000012', 'karo/api', NULL, '', NULL, false, '', '', '', NULL),
+			(6, '01a3f2c0-0000-7000-8000-000000000014', '01a3f2c0-0000-7000-8000-000000000001', 'karo/api', '@karo/ci?', '2026-12-24 12:04:00 +0000 UTC', NULL, NULL, NULL, NULL, '', NULL, false, '', 'karo/ci', 'Retry
+Stop', '01a3f2c0-0000-7000-8000-000000000012'),
+			(7, '01a3f2c0-0000-7000-8000-000000000015', '01a3f2c0-0000-7000-8000-000000000001', 'karo', '@karo/api Retry', '2026-12-24 12:05:00 +0000 UTC', NULL, NULL, NULL, '01a3f2c0-0000-7000-8000-000000000014', 'Retry', NULL, false, '', '', '', NULL),
+			(8, '01a3f2c0-0000-7000-8000-000000000016', '01a3f2c0-0000-7000-8000-000000000001', 'karo', '', '2026-12-24 12:06:00 +0000 UTC', NULL, NULL, NULL, '01a3f2c0-0000-7000-8000-000000000017', '', NULL, true, '', '', '', NULL),
+			(9, '01a3f2c0-0000-7000-8000-000000000017', '01a3f2c0-0000-7000-8000-000000000001', 'karo/api', '', '2026-12-24 12:07:00 +0000 UTC', NULL, NULL, NULL, NULL, '', NULL, true, '', '', '', NULL),
+			(12, '01a3f2c0-0000-7000-8000-000000000018', '01a3f2c0-0000-7000-8000-000000000001', 'karo', '', '2026-12-24 12:08:00 +0000 UTC', NULL, NULL, NULL, NULL, '', '01a3f2c0-0000-7000-8000-000000000017', false, '', '', '', NULL);
+		INSERT INTO images (id, message_position, place, content_type, description, content, person, size)
+		VALUES ('01a3f2c0-0000-7000-8000-000000000021', 4, 0, 'image/png', '', x'8950', 'sam', 2);
+		INSERT INTO ignored_questions (id, message_position, agent_full_name)
+		VALUES ('01a3f2c0-0000-7000-8000-000000000022', 4, 'karo/api')`)
+	require.NoError(t, err)
+
+	// stored is every row of what the test wrote, without the kind.
+	stored := func() []string {
+		rows, err := connection.QueryContext(t.Context(), `
+			SELECT concat_ws('|', position, id, room_id, author, text, CAST(sent_at AS text), waits_for, let_through_to, coalesce(approves, '-'), coalesce(approves_for, '-'),
+				coalesce(event, '-'), deleted, coalesce(deletes, '-'), choices, coalesce(answers, '-'), choice, coalesce(replies_to, '-')) FROM messages
+			UNION ALL SELECT concat_ws('|', id, message_position, hex(content)) FROM images
+			UNION ALL SELECT concat_ws('|', id, message_position) FROM ignored_questions`)
+		require.NoError(t, err)
+
+		defer func() { _ = rows.Close() }()
+
+		var lines []string
+
+		for rows.Next() {
+			var line string
+			require.NoError(t, rows.Scan(&line))
+			lines = append(lines, line)
+		}
+
+		require.NoError(t, rows.Err())
+
+		return lines
+	}
+	storedBefore := stored()
+
+	// act: there, back and there again
+	errForth := migrator.Update(t.Context(), "")
+	storedForth := stored()
+	errBack := migrator.Update(t.Context(), before)
+	storedBack := stored()
+
+	require.NoError(t, connection.Close())
+
+	database, err := db.Open(t.Context(), path)
+
+	// assert
+	require.NoError(t, errForth)
+	require.NoError(t, errBack)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = database.Close() })
+
+	assert.Len(t, storedBefore, 10)
+	assert.Equal(t, storedBefore, storedForth)
+	assert.Equal(t, storedBefore, storedBack)
+
+	entries, err := database.NewSession().Source[models.Message]().AsNoTracking().
+		OrderBy(func(message models.Message) any { return message.Position }).
+		ToList(t.Context())
+	require.NoError(t, err)
+
+	kinds := map[int]models.EntryKind{}
+	for _, entry := range entries {
+		kinds[entry.Position] = entry.Kind
+	}
+
+	assert.Equal(t, map[int]models.EntryKind{
+		1: models.EventEntry, 4: models.WrittenEntry, 5: models.ApprovalEntry, 6: models.WrittenEntry,
+		7: models.AnswerEntry, 8: models.AnswerEntry, 9: models.WrittenEntry, 12: models.DeletionEntry,
+	}, kinds)
+
+	_, err = database.Source[models.Message]().Where(func(message models.Message) bool { return message.Position == 4 }).ExecuteDelete(t.Context())
+	require.ErrorIs(t, err, linq.ErrForeignKeyViolation, "the image still belongs to its message")
 }
 
 // split tells the events from what was said.

@@ -106,7 +106,7 @@ func (message Message) OfferedChoices() []string {
 // It mentions the AI, which wakes it like any other message of its owner.
 func NewAnswer(question Message, owner, choice string) Message {
 	return Message{
-		RoomID: question.RoomID, Author: owner, Text: "@" + question.Author + " " + choice,
+		Kind: AnswerEntry, RoomID: question.RoomID, Author: owner, Text: "@" + question.Author + " " + choice,
 		Answers: &question.ID, Choice: choice,
 	}
 }

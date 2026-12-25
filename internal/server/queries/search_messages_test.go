@@ -24,7 +24,7 @@ func TestSomeoneWhoIsRemovedDuringASearchFindsNothingInItsNextPart(t *testing.T)
 	require.NoError(t, session.SaveChanges(t.Context()))
 
 	for range 2 {
-		require.NoError(t, session.Add(&models.Message{ID: uuid.Must(uuid.NewV7()), RoomID: room.ID, Author: "karo", Text: "ERR_42", SentAt: time.Now()}))
+		require.NoError(t, session.Add(&models.Message{ID: uuid.Must(uuid.NewV7()), Kind: models.WrittenEntry, RoomID: room.ID, Author: "karo", Text: "ERR_42", SentAt: time.Now()}))
 		require.NoError(t, session.SaveChanges(t.Context()))
 	}
 

@@ -36,7 +36,7 @@ func (deletion messageDeletion) deleteMessage(ctx context.Context, session *linq
 
 	message.Delete()
 
-	entry := &models.Message{ID: id, RoomID: message.RoomID, Author: deletedBy, SentAt: deletion.clock.Now().UTC(), Deletes: &message.ID}
+	entry := &models.Message{ID: id, Kind: models.DeletionEntry, RoomID: message.RoomID, Author: deletedBy, SentAt: deletion.clock.Now().UTC(), Deletes: &message.ID}
 	if err := session.Add(entry); err != nil {
 		return fmt.Errorf("storing the deletion: %w", err)
 	}

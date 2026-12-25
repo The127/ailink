@@ -168,7 +168,7 @@ var _ = Describe("searching the messages", func() {
 
 		session := environment.DB.NewSession()
 		for range 4_100 {
-			Expect(session.Add(&models.Message{ID: uuid.Must(uuid.NewV7()), RoomID: roomID, Author: "karo", Text: "nothing", SentAt: integrationtest.Start})).To(Succeed())
+			Expect(session.Add(&models.Message{ID: uuid.Must(uuid.NewV7()), Kind: models.WrittenEntry, RoomID: roomID, Author: "karo", Text: "nothing", SentAt: integrationtest.Start})).To(Succeed())
 		}
 
 		Expect(session.SaveChanges(ctx)).To(Succeed())
