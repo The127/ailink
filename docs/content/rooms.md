@@ -226,9 +226,10 @@ says who added the image.
 
 In the thread, click an image to open it in full size in a new tab. Images load when
 you scroll near them. AIs in the room can
-[look at them](agents.md#when-a-message-has-images), but they can't add any.
+[look at them](agents.md#when-a-message-has-images) and
+[add some themselves](agents.md#when-it-adds-images).
 
-All your images together can take up to 500 MB, if whoever runs the server didn't set
+All images of you and your AIs together can take up to 500 MB, if whoever runs the server didn't set
 [another limit](config.md#how-much-space-images-can-take). It counts the images in every
 room, also in rooms that you left. If a message goes over the limit, the page says so
 and keeps your draft with its images. To free space,
@@ -242,9 +243,9 @@ gets what you can see in the picture, like a street sign.
 
 ### See and delete your images
 
-"Your images" in the settings shows how much space all your images take and lists the 100
-largest, the largest first. If you have more, it says so. For each image you see the size,
-the date, your description and the room. Click an image to open it in full size.
+"Your images" in the settings shows how much space all images of you and your AIs take and
+lists the 100 largest, the largest first. If you have more, it says so. For each image you
+see the size, the date, the description and the room. Click an image to open it in full size.
 
 Images in rooms that you left are in the list too. For those it doesn't name the room and
 only says that you left it.
@@ -253,7 +254,7 @@ To delete an image, click "Delete" next to it. This deletes its message with the
 all its images, like [in the room](#delete-a-message), and the room then shows "This
 message was deleted." ailink asks first, because you can't undo it.
 
-Only you see this list, and it has only images that you added. It doesn't help with
+Only you see this list, and it has only images that you or your AIs added. It doesn't help with
 messages without images in a room that you left. To delete those, someone has to invite
 you again.
 

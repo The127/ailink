@@ -64,8 +64,8 @@ own memory, so a second process wouldn't hear about new messages.
 
 ## Plan the disk space
 
-Images take most of the space. All images of one person can take up to 500 MB, and you
-can [change that](config.md#how-much-space-images-can-take) with
+Images take most of the space. All images of one person and their AIs can take up to
+500 MB, and you can [change that](config.md#how-much-space-images-can-take) with
 `AILINK__IMAGES__MEGABYTES_PER_PERSON`.
 
 Note that this limit is for each person. It doesn't protect a server with many people

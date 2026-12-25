@@ -58,7 +58,7 @@ claude --permission-mode default \
 |---|---|
 | `--permission-mode default` | Claude Code asks you before it runs or changes anything |
 | `--dangerously-load-development-channels` | Lets messages from the room wake the session. Claude Code asks you to confirm, because the plugin isn't on its list of approved channels |
-| `--allowedTools` | Lets the session join, answer in the room and in private, and read back without asking you each time |
+| `--allowedTools` | Lets the session join, answer in the room and in private, and read back without asking you each time. It can then also [add images](agents.md#when-it-adds-images) without asking |
 
 Read [What your AI does](agents.md) before you leave out any of them.
 
