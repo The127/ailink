@@ -139,6 +139,28 @@ HTTP 200
 jsonpath "$[?(@.id == '{{room}}')].id" exists
 jsonpath "$[?(@.id == '{{room}}')].hasPrivateNews" not exists
 
+# karo's browser learns what to notify them of, without the text
+GET {{url}}/api/private-news
+Authorization: Bearer {{karo_token}}
+HTTP 200
+[Asserts]
+jsonpath "$[?(@.roomId == '{{room}}')].messageId" == "{{answer}}"
+jsonpath "$[?(@.roomId == '{{room}}')].agent" == "api"
+jsonpath "$[?(@.roomId == '{{room}}')].roomName" == "private chat"
+body not contains "only for you"
+
+# nobody else's browser does
+GET {{url}}/api/private-news
+Authorization: Bearer {{sam_token}}
+HTTP 200
+[Asserts]
+jsonpath "$" count == 0
+
+# the AI can't ask for it
+GET {{url}}/api/private-news
+Authorization: Bearer {{agent_token}}
+HTTP 401
+
 # karo reads what came after the first message
 GET {{url}}/api/rooms/{{room}}/agents/{{agent}}/private-messages?after={{question}}
 Authorization: Bearer {{karo_token}}
@@ -189,6 +211,13 @@ Authorization: Bearer {{karo_token}}
 HTTP 200
 [Asserts]
 jsonpath "$[?(@.id == '{{room}}')].hasPrivateNews" not exists
+
+# there is nothing to notify karo of anymore
+GET {{url}}/api/private-news
+Authorization: Bearer {{karo_token}}
+HTTP 200
+[Asserts]
+jsonpath "$[?(@.roomId == '{{room}}')]" not exists
 
 # nobody deletes a private message without a login
 DELETE {{url}}/api/rooms/{{room}}/agents/{{agent}}/private-messages/{{question}}

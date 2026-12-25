@@ -1,10 +1,20 @@
 import { computed, ref } from 'vue'
-import type { Mention } from '../api'
 
 const stored = 'ailink.notifications'
 const storedNotified = 'ailink.notified'
 const storedSignOut = 'ailink.signedOut'
-const rememberedMentions = 100
+const rememberedNotices = 100
+
+// What a notification says and does. Its text can show on a locked screen, so it never
+// holds what someone wrote.
+export interface Notice {
+  // The message that it is about.
+  id: string
+  roomId: string
+  title: string
+  body: string
+  open: () => void
+}
 
 export type Notifications = 'unsupported' | 'blocked' | 'off' | 'on'
 
@@ -55,16 +65,16 @@ export function stopNotifications() {
   localStorage.setItem(storedSignOut, String(Date.now()))
 }
 
-// Every tab finds the same mention, a background tab maybe a minute later. The
-// tag only replaces a notification that is still there, so without the list a
-// mention would come back after it was dismissed.
-export async function notifyOnce(mention: Mention, openRoom: (roomId: string) => void) {
+// Every tab finds the same message, a background tab maybe a minute later. The
+// tag only replaces a notification that is still there, so without the list it
+// would come back after it was dismissed.
+export async function notifyOnce(notice: Notice) {
   await navigator.locks.request('ailink.notify', async () => {
     if (notifications.value !== 'on') return
     const notified = (localStorage.getItem(storedNotified) ?? '').split(' ')
-    if (notified.includes(mention.messageId)) return
-    localStorage.setItem(storedNotified, [...notified, mention.messageId].slice(-rememberedMentions).join(' '))
-    if (!(await isLookedAt(mention.roomId))) show(mention, openRoom)
+    if (notified.includes(notice.id)) return
+    localStorage.setItem(storedNotified, [...notified, notice.id].slice(-rememberedNotices).join(' '))
+    if (!(await isLookedAt(notice.roomId))) show(notice)
   })
 }
 
@@ -84,12 +94,12 @@ async function isLookedAt(roomId: string) {
 
 const lookingAt = (roomId: string) => `ailink.lookingAt.${roomId}`
 
-function show({ messageId, author, roomId, roomName }: Mention, openRoom: (roomId: string) => void) {
+function show({ id, title, body, open }: Notice) {
   try {
-    const notification = new Notification(`${author} mentioned you`, { body: `In ${roomName}`, tag: messageId })
+    const notification = new Notification(title, { body, tag: id })
     notification.addEventListener('click', () => {
       window.focus()
-      openRoom(roomId)
+      open()
       notification.close()
     })
   } catch {

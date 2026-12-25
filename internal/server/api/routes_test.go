@@ -72,6 +72,7 @@ var (
 		"GET /api/permission-requests",
 		"POST " + requestPath + "/verdict",
 		"GET /api/mentions",
+		"GET /api/private-news",
 		"POST /api/message-search",
 		"POST " + roomPath + "/invites",
 		"GET " + roomPath + "/agents",
@@ -337,6 +338,8 @@ func TestAnAnswerIsJSONThatNobodyKeeps(t *testing.T) {
 		{"GET " + roomPath + "/settings", userToken, mediatorAnswering[queries.ReadRoomSettings](queries.ReadRoomSettingsResult{OwnAgentsTalk: new(bool)}, nil), `{"ownAgentsTalk":false}`},
 		{"GET " + roomPath + "/history", userToken, mediatorAnswering[queries.ReadHistory](queries.ReadHistoryResult{}, nil), `{"messages":[],"hasOlder":false}`},
 		{"GET /api/mentions", userToken, mediatorAnswering[queries.ListMentions](queries.ListMentionsResult{Mentions: []models.Mention{{Author: "sam", RoomName: "login", Text: "@karo the password is hunter2"}}}, nil), `{"lastMessageId":"00000000-0000-0000-0000-000000000000","mentions":[{"roomId":"00000000-0000-0000-0000-000000000000","roomName":"login","messageId":"00000000-0000-0000-0000-000000000000","author":"sam"}]}`},
+		{"GET /api/private-news", userToken, mediatorAnswering[queries.ListPrivateNews](queries.ListPrivateNewsResult{}, nil), `[]`},
+		{"GET /api/private-news", userToken, mediatorAnswering[queries.ListPrivateNews](queries.ListPrivateNewsResult{News: []models.PrivateNews{{RoomName: "login", AgentName: "api", UnreadCount: 2}}}, nil), `[{"roomId":"00000000-0000-0000-0000-000000000000","roomName":"login","agent":"api","messageId":"00000000-0000-0000-0000-000000000000"}]`},
 		{"GET /api/permission-requests", userToken, mediatorAnswering[queries.ListPermissionRequests](queries.ListPermissionRequestsResult{}, nil), `[]`},
 		{"GET /api/permission-requests", userToken, mediatorAnswering[queries.ListPermissionRequests](queries.ListPermissionRequestsResult{Requests: []models.OwnedPermissionRequest{{AgentName: "api", Request: models.PermissionRequest{Tool: "Bash", Description: "List files", Arguments: "ls"}}}}, nil), `[{"id":"00000000-0000-0000-0000-000000000000","roomId":"00000000-0000-0000-0000-000000000000","agent":"api","tool":"Bash","description":"List files","arguments":"ls","argumentsComplete":false,"askedAt":"1970-01-01T00:00:00Z"}]`},
 		{"GET /api/agent/messages", agentToken, mediatorAnswering[queries.WaitMentions](queries.WaitMentionsResult{}, nil), `[]`},
@@ -509,6 +512,28 @@ func TestMentionsAreThoseOfWhoeverIsLoggedIn(t *testing.T) {
 		assert.Equal(t, http.StatusOK, response.Code)
 		assert.Equal(t, queries.ListMentions{Username: "karo", OnlyLast: wantOnlyLast}, query, route)
 	}
+}
+
+func TestPrivateNewsIsThatOfWhoeverIsLoggedIn(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	var query queries.ListPrivateNews
+
+	mediator := mediatr.NewMediator()
+	mediatr.RegisterHandler(mediator, recordNothing)
+	mediatr.RegisterHandler(mediator, func(_ context.Context, sent queries.ListPrivateNews) (queries.ListPrivateNewsResult, error) {
+		query = sent
+
+		return queries.ListPrivateNewsResult{}, nil
+	})
+
+	// act
+	response := send(mediator, "GET /api/private-news?owner=sam", userToken, "")
+
+	// assert
+	assert.Equal(t, http.StatusOK, response.Code)
+	assert.Equal(t, queries.ListPrivateNews{Owner: "karo"}, query)
 }
 
 func TestACommandWithNothingToSayAnswersWithoutABody(t *testing.T) {

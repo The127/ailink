@@ -12,6 +12,7 @@ import { PrivateChat, RoomThread, usePermissionRequests, useQuestions } from '..
 import RoomsPanel from './RoomsPanel.vue'
 import { useFindShortcut } from './useFindShortcut'
 import { useMentionNotifications } from './useMentionNotifications'
+import { usePrivateNotifications } from './usePrivateNotifications'
 import { useTabTitle } from './useTabTitle'
 
 const props = defineProps<{ me: string; logout: () => Promise<void> }>()
@@ -35,6 +36,7 @@ const showsSettings = computed(() => route.path === '/settings')
 const showsContent = computed(() => showsSettings.value || current.value !== undefined)
 useTabTitle(() => (showsSettings.value ? 'Settings' : current.value?.name))
 useMentionNotifications(currentId, (roomId) => void router.push(`/rooms/${roomId}`))
+usePrivateNotifications(props.me, (roomId, agent) => void router.push({ path: `/rooms/${roomId}`, query: { dialog: `private:${agent}` } }))
 // The panel lists the room's AIs, and the message box suggests their names.
 const agentsQuery = useAgents(toRef(() => current.value?.id))
 const agents = agentsQuery.data
@@ -49,9 +51,10 @@ function readPrivateNewsAgain() {
 }
 const hasPrivateNews = computed(() => agents.value?.some((agent) => agent.privateNews) ?? false)
 // The chat goes away with its AI. If the address still named it, it would open
-// again when the AI comes back.
+// again when the AI comes back. While the AIs are read, the list can be an old one from
+// the last visit, without an AI that joined since.
 watch(
-  () => agents.value && dialog.value?.startsWith('private:') && !privateAgent.value,
+  () => agents.value && !agentsQuery.isFetching.value && dialog.value?.startsWith('private:') && !privateAgent.value,
   (gone) => gone && closeDialog(),
 )
 

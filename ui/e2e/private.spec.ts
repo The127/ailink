@@ -166,3 +166,55 @@ test('a command that waits shows in the private chat on a phone, and the answer 
   const verdict = await page.request.get(`/api/agent/permission-requests/${id}/verdict`, { headers })
   expect(await verdict.json()).toEqual({ verdict: 'allow' })
 })
+
+test('a notification says that your AI wrote to you in private, and opens the chat', async ({ page }) => {
+  // Without a real one, the test can read it and click it.
+  await page.addInitScript(() => {
+    const shown: object[] = []
+    class FakeNotification extends EventTarget {
+      static readonly permission = 'granted'
+      static readonly requestPermission = () => Promise.resolve('granted')
+      constructor(readonly title: string, readonly options: object) {
+        super()
+        shown.push(this)
+      }
+      close() {}
+    }
+    Object.assign(window, { Notification: FakeNotification, shownNotifications: shown })
+  })
+  const shown = () => page.evaluate(() => (window as unknown as { shownNotifications: { title: string; options: { body: string } }[] }).shownNotifications.map(({ title, options }) => `${title} ${options.body}`))
+  const openRoom = async (name: string) => {
+    await page.getByRole('button', { name: 'New room' }).click()
+    await page.getByLabel("What's the problem?").fill(name)
+    await page.getByRole('button', { name: 'Open room' }).click()
+    await expect(page.getByRole('heading', { name })).toBeVisible()
+  }
+
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Log in' }).click()
+  await page.getByLabel('Username').fill('admin')
+  await page.getByLabel('Password').fill('admin')
+  await page.getByRole('button', { name: 'Sign In', exact: true }).click()
+  await openRoom('Told from afar')
+  await page.getByRole('button', { name: 'Invite your AI' }).click()
+  await page.getByLabel('Name').fill('herald')
+  await page.getByRole('button', { name: 'Get the code' }).click()
+  const code = await page.locator('dialog strong').innerText()
+  await page.keyboard.press('Escape')
+  const firstRound = page.waitForResponse((response) => response.url().endsWith('/api/private-news') && response.ok())
+  await page.getByRole('button', { name: 'Notify me of mentions and private messages' }).click()
+  await firstRound
+  await openRoom('Where you are instead')
+
+  // It joins only now, so the page's last list of AIs in that room doesn't have it.
+  const agent = await (await page.request.post('/api/join', { data: { code } })).json()
+  await page.request.post('/api/agent/private-messages', { headers: { Authorization: `Bearer ${agent.token}` }, data: { text: 'May I push it?' } })
+  await expect.poll(shown, { timeout: 15_000 }).toEqual(['admin/herald wrote to you in private In Told from afar'])
+
+  await page.evaluate(() => (window as unknown as { shownNotifications: EventTarget[] }).shownNotifications[0].dispatchEvent(new Event('click')))
+  const chat = page.getByRole('dialog', { name: 'Private chat with admin/herald' })
+  await expect(chat.getByRole('log')).toContainText('May I push it?')
+  await page.keyboard.press('Escape')
+  await expect(chat).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Told from afar' })).toBeVisible()
+})

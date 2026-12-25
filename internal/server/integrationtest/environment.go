@@ -566,6 +566,13 @@ func (environment *Environment) DeletePrivately(ctx context.Context, agent model
 	return err
 }
 
+// PrivateNews returns which of the person's own AIs wrote something in private that
+// they haven't read.
+func (environment *Environment) PrivateNews(ctx context.Context, owner string) ([]models.PrivateNews, error) {
+	result, err := mediatr.Send[queries.ListPrivateNewsResult](ctx, environment.Mediator, queries.ListPrivateNews{Owner: owner})
+	return result.News, err
+}
+
 // MarkPrivateRead notes that the person owner has read the AI's private chat up to
 // the message.
 func (environment *Environment) MarkPrivateRead(ctx context.Context, agent models.Agent, owner string, messageID uuid.UUID) error {

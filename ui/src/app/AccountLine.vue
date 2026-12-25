@@ -36,7 +36,7 @@ const { data: server } = useQuery({ queryKey: ['version'], queryFn: () => api.ve
         <option value="dark">Dark</option>
       </AppSelect>
     </div>
-    <AppButton v-if="notifications === 'off'" look="link" @click="turnNotificationsOn">Notify me of mentions</AppButton>
+    <AppButton v-if="notifications === 'off'" look="link" @click="turnNotificationsOn">Notify me of mentions and private messages</AppButton>
     <AppButton v-else-if="notifications === 'on'" look="link" @click="turnNotificationsOff">Stop notifying me</AppButton>
     <small v-else-if="notifications === 'blocked'">You blocked notifications in this browser.</small>
     <small v-else>This browser can't show notifications.</small>

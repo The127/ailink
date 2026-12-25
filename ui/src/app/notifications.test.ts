@@ -1,9 +1,9 @@
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Mention } from '../api'
 import { fakeNotifications } from './fakeNotifications'
+import type { Notice } from './notifications'
 
-const mention: Mention = { messageId: 'm1', roomId: 'r1', roomName: 'login fails', author: 'sam/web' }
+const notice: Notice = { id: 'm1', roomId: 'r1', title: 'sam/web mentioned you', body: 'In login fails', open: () => {} }
 
 let closeTabs = new AbortController()
 
@@ -89,31 +89,31 @@ describe('notifications', () => {
     const tab = await openTab()
     await tab.turnNotificationsOn()
 
-    await tab.notifyOnce(mention, () => {})
+    await tab.notifyOnce(notice)
 
     expect(tab.notifications.value).toBe('unsupported')
   })
 
-  it('says who and where, and opens the room on a click', async () => {
+  it('says who and where, and opens it on a click', async () => {
     const browser = fakeNotifications()
     const tab = await openTab()
     await tab.turnNotificationsOn()
-    const openRoom = vi.fn()
+    const open = vi.fn()
 
-    await tab.notifyOnce(mention, openRoom)
+    await tab.notifyOnce({ ...notice, open })
     browser.shown[0].click()
 
     expect(browser.shown).toEqual([expect.objectContaining({ title: 'sam/web mentioned you', body: 'In login fails', tag: 'm1', closed: true })])
-    expect(openRoom).toHaveBeenCalledWith('r1')
+    expect(open).toHaveBeenCalledOnce()
   })
 
-  it('notifies once, whether the tabs find the mention together or one after the other', async () => {
+  it('notifies once, whether the tabs find the message together or one after the other', async () => {
     const browser = fakeNotifications()
     localStorage.setItem('ailink.notifications', 'on')
     const [first, second, late] = [await openTab(), await openTab(), await openTab()]
 
-    await Promise.all([first.notifyOnce(mention, () => {}), second.notifyOnce(mention, () => {})])
-    await late.notifyOnce(mention, () => {})
+    await Promise.all([first.notifyOnce(notice), second.notifyOnce(notice)])
+    await late.notifyOnce(notice)
 
     expect(browser.shown).toHaveLength(1)
   })
@@ -124,11 +124,11 @@ describe('notifications', () => {
     const [first, second] = [await openTab(), await openTab()]
 
     const stopLooking = first.lookAt('r1')
-    await second.notifyOnce(mention, () => {})
+    await second.notifyOnce(notice)
     stopLooking()
     await flushPromises()
-    await first.notifyOnce(mention, () => {})
-    await second.notifyOnce({ ...mention, messageId: 'm2' }, () => {})
+    await first.notifyOnce(notice)
+    await second.notifyOnce({ ...notice, id: 'm2' })
 
     expect(browser.shown.map(({ tag }) => tag)).toEqual(['m2'])
   })
@@ -153,8 +153,8 @@ describe('notifications', () => {
 
     first.stopNotifications()
     tellOtherTabs('ailink.signedOut')
-    await first.notifyOnce(mention, () => {})
-    await second.notifyOnce(mention, () => {})
+    await first.notifyOnce(notice)
+    await second.notifyOnce(notice)
 
     expect(browser.shown).toEqual([])
     expect(second.notifications.value).toBe('off')

@@ -64,14 +64,14 @@ describe('AccountLine', () => {
     fakeNotifications({ permission: 'default' })
     restoreNotifications()
     const line = mountLine()
-    expect(buttonTexts(line)).toEqual(['Notify me of mentions', 'Sign out'])
+    expect(buttonTexts(line)).toEqual(['Notify me of mentions and private messages', 'Sign out'])
 
     await line.get('button').trigger('click')
     await flushPromises()
     expect(buttonTexts(line)).toEqual(['Stop notifying me', 'Sign out'])
 
     await line.get('button').trigger('click')
-    expect(buttonTexts(line)).toEqual(['Notify me of mentions', 'Sign out'])
+    expect(buttonTexts(line)).toEqual(['Notify me of mentions and private messages', 'Sign out'])
   })
 
   it.each([
@@ -100,7 +100,7 @@ describe('AccountLine', () => {
 
     await line.findAll('button')[1].trigger('click')
 
-    expect(buttonTexts(line)).toEqual(['Notify me of mentions', 'Sign out'])
+    expect(buttonTexts(line)).toEqual(['Notify me of mentions and private messages', 'Sign out'])
   })
   it('erases your drafts when you sign out', async () => {
     const draft = JSON.stringify({ username: 'karo', drafts: [['r1', 'only for me']] })

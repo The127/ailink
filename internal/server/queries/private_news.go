@@ -26,10 +26,17 @@ func privateNewsOf(db *linq.DB, person string) linq.Query[models.PrivateNews] {
 		}).
 		Select(func(pair memberAndAgent) models.PrivateNews {
 			return models.PrivateNews{
-				RoomID: pair.Right.RoomID, AgentID: pair.Right.ID,
+				RoomID: pair.Right.RoomID, RoomName: pair.Right.Room.Row.Name, AgentID: pair.Right.ID, AgentName: pair.Right.Name,
 				UnreadCount: db.Source[models.PrivateMessage]().Count(func(message models.PrivateMessage) bool {
 					return message.AgentID == pair.Right.ID && message.FromAgent && !message.Received
 				}),
+				NewestMessageID: db.Source[models.PrivateMessage]().
+					Where(func(message models.PrivateMessage) bool {
+						return message.AgentID == pair.Right.ID && message.FromAgent && !message.Received
+					}).
+					OrderByDescending(func(message models.PrivateMessage) any { return message.Position }).
+					Select(func(message models.PrivateMessage) uuid.UUID { return message.ID }).
+					FirstValue(),
 			}
 		})
 }
