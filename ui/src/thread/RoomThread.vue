@@ -78,7 +78,7 @@ watch(newestId, readQuestionsAgain)
   <PrivateNews :agents="agents" :me="me" @focus-lost="focusConversation" />
   <WaitingQuestions :questions="waiting" :permission-requests="waitingPermissions" :me="me" />
   <!-- The key gives every room its own draft. -->
-  <MessageComposer :key="roomId" ref="composer" :room-id="roomId" :agents="agents" :messages="[...history, ...news]" />
+  <MessageComposer :key="roomId" ref="composer" :room-id="roomId" :me="me" :agents="agents" :messages="[...history, ...news]" />
 </template>
 
 <style scoped>

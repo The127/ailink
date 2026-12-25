@@ -18,7 +18,7 @@ beforeEach(() => {
 
 function composer() {
   const post = vi.fn(() => Promise.resolve({ id: '1', author: 'karo', text: '', sentAt: '' }))
-  const wrapper = mount(MessageComposer, { props: { roomId: 'r1', agents }, global: withApi({ post }), attachTo: document.body })
+  const wrapper = mount(MessageComposer, { props: { roomId: 'r1', agents, me: 'karo' }, global: withApi({ post }), attachTo: document.body })
   const box = wrapper.get('textarea')
   // Puts the text in the box with the caret where the | is, or at the end.
   async function type(marked: string) {

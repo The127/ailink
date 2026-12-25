@@ -3,10 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Message } from '../api'
 import { withApi } from '../api/withApi'
 import { restoreDrafts } from './drafts'
+import { agreedBefore, FakeRecognition, installSpeech, onDevice, removeSpeech } from './fakeRecognition'
 import MessageComposer from './MessageComposer.vue'
 
 const composerWith = (post: (roomId: string, text: string) => Promise<Message>) =>
-  mount(MessageComposer, { props: { roomId: 'r1', agents: [] }, global: withApi({ post }) })
+  mount(MessageComposer, { props: { roomId: 'r1', agents: [], me: 'karo' }, global: withApi({ post }) })
 
 const sent: Message = { id: '1', author: 'karo', text: '', sentAt: '' }
 
@@ -57,7 +58,7 @@ describe('MessageComposer', () => {
   // Mounts the box anew with the same requests, like after a switch between rooms.
   function roomsWith(post: (roomId: string, text: string) => Promise<Message>) {
     const global = withApi({ post })
-    return (roomId: string) => mount(MessageComposer, { props: { roomId, agents: [] }, global })
+    return (roomId: string) => mount(MessageComposer, { props: { roomId, agents: [], me: 'karo' }, global })
   }
 
   it('shows the draft of a room again when you come back to it', async () => {
@@ -368,49 +369,23 @@ describe('MessageComposer', () => {
   })
 
   describe('dictation', () => {
-    // Stands in for the browser's speech recognition and remembers its instances.
-    class FakeRecognition {
-      static instances: FakeRecognition[] = []
-      onresult: ((event: { resultIndex: number, results: { length: number, [index: number]: { isFinal: boolean, 0: { transcript: string } } } }) => void) | null = null
-      onerror: ((event: { error: string }) => void) | null = null
-      onend: (() => void) | null = null
-      starts = 0
-      stops = 0
-
-      constructor() {
-        FakeRecognition.instances.push(this)
-      }
-
-      start() {
-        this.starts++
-      }
-
-      stop() {
-        this.stops++
-        this.onend?.()
-      }
-
-      say(transcript: string) {
-        this.onresult?.({ resultIndex: 0, results: { length: 1, 0: { isFinal: true, 0: { transcript } } } })
-      }
-
-      refuse(error = 'not-allowed') {
-        this.onerror?.({ error })
-      }
-
-      static last() {
-        return FakeRecognition.instances.at(-1)!
-      }
+    const button = (composer: ReturnType<typeof composerWith>, text: string) =>
+      composer.findAll('button').find((found) => found.text() === text)!
+    async function click(composer: ReturnType<typeof composerWith>, text: string) {
+      await button(composer, text).trigger('click')
+      await flushPromises()
     }
-
-    const withSpeech = () => Object.defineProperty(window, 'SpeechRecognition', { configurable: true, value: FakeRecognition })
-    const dictate = (text: string) => (composer: ReturnType<typeof composerWith>) =>
-      composer.findAll('button').find((button) => button.text() === text)!.trigger('click')
+    // Clicks "Dictate" as someone who agreed before.
+    async function dictate(post = vi.fn()) {
+      installSpeech()
+      agreedBefore('karo')
+      const composer = composerWith(post)
+      await click(composer, 'Dictate')
+      return composer
+    }
     const typed = (composer: ReturnType<typeof composerWith>) => composer.get('textarea').element.value
 
-    afterEach(() => {
-      delete (window as unknown as Record<string, unknown>).SpeechRecognition
-    })
+    afterEach(removeSpeech)
 
     it("has no dictation button when the browser can't turn speech into words", () => {
       const composer = composerWith(vi.fn())
@@ -418,69 +393,94 @@ describe('MessageComposer', () => {
       expect(composer.text()).not.toContain('Dictate')
     })
 
-    it('puts what you say into the draft and sends nothing by itself', async () => {
+    it.each([
+      ["on the browser's server", undefined, "Your browser may send what you say to its maker's server."],
+      ['on the device', () => Promise.resolve('available'), 'What you say stays on this device.'],
+    ])('says where the speech goes before the microphone starts, %s', async (_, available, expected) => {
       // arrange
-      withSpeech()
-      FakeRecognition.instances = []
-      const post = vi.fn(() => Promise.resolve(sent))
-      const composer = composerWith(post)
+      installSpeech(available && onDevice(available))
+      const composer = composerWith(vi.fn())
 
       // act
-      await dictate('Dictate')(composer)
-      FakeRecognition.last().say('hello there')
-      await flushPromises()
+      await click(composer, 'Dictate')
 
       // assert
+      expect(composer.get('dialog').text()).toContain(expected)
+      expect(FakeRecognition.sessions).toHaveLength(0)
+
+      // act
+      await click(composer, 'Start dictating')
+
+      // assert
+      expect(composer.find('dialog').exists()).toBe(false)
+      expect(FakeRecognition.sessions).toHaveLength(1)
+    })
+
+    it('shows that it is listening, and where the speech goes, until you stop it', async () => {
+      // act
+      const composer = await dictate()
+
+      // assert
+      const sign = composer.findAll('[role="status"]').find((status) => status.text().startsWith('Listening.'))!
+      expect(sign.text()).toBe("Listening. Your browser may send your speech to its maker's server.")
+      expect(sign.classes()).not.toContain('unseen')
+      expect(button(composer, 'Stop dictating').attributes('aria-pressed')).toBe('true')
+
+      // act
+      await click(composer, 'Stop dictating')
+
+      // assert
+      expect(composer.text()).not.toContain('Listening.')
+    })
+
+    it('puts what you say into the draft and sends nothing by itself', async () => {
+      const post = vi.fn(() => Promise.resolve(sent))
+      const composer = await dictate(post)
+
+      FakeRecognition.session.say('hello there')
+      await flushPromises()
+
       expect(typed(composer)).toBe('hello there')
       expect(post).not.toHaveBeenCalled()
     })
 
-    it('keeps what you wrote and puts your words behind it', async () => {
+    it('stops when you send, and later words stay out of the box', async () => {
       // arrange
-      withSpeech()
-      FakeRecognition.instances = []
-      const composer = composerWith(vi.fn())
-      await composer.get('textarea').setValue('half a thought')
+      const post = vi.fn(() => Promise.resolve(sent))
+      const composer = await dictate(post)
+      FakeRecognition.session.say('hello')
 
       // act
-      await dictate('Dictate')(composer)
-      FakeRecognition.last().say('more words')
+      await composer.get('textarea').trigger('keydown', { key: 'Enter' })
+      await flushPromises()
+      FakeRecognition.session.say('hello again')
       await flushPromises()
 
       // assert
-      expect(typed(composer)).toBe('half a thought more words')
+      expect(post).toHaveBeenCalledWith('r1', 'hello', undefined, [])
+      expect(FakeRecognition.session.aborts).toBe(1)
+      expect(typed(composer)).toBe('')
     })
 
-    it('says it is listening while it does, and stops when you click again', async () => {
+    it('leaves the draft of the next room alone after you changed rooms', async () => {
       // arrange
-      withSpeech()
-      FakeRecognition.instances = []
-      const composer = composerWith(vi.fn())
+      const first = await dictate()
+      first.unmount()
+      const next = mount(MessageComposer, { props: { roomId: 'r2', agents: [], me: 'karo' }, global: withApi({}) })
 
       // act
-      await dictate('Dictate')(composer)
+      FakeRecognition.session.say('meant for the first room')
+      await flushPromises()
 
       // assert
-      const stop = composer.findAll('button').find((button) => button.text() === 'Stop dictating')!
-      expect(stop.attributes('aria-pressed')).toBe('true')
-      expect(composer.text()).toContain('Listening.')
-      expect(composer.text()).toContain('nothing goes to the room until you send it')
-
-      // act
-      await stop.trigger('click')
-
-      // assert
-      expect(composer.text()).not.toContain('Listening.')
-      expect(FakeRecognition.last().stops).toBe(1)
+      expect(FakeRecognition.session.aborts).toBe(1)
+      expect(typed(next)).toBe('')
     })
 
     it('lets you pick a name while it listens', async () => {
       // arrange
-      withSpeech()
-      FakeRecognition.instances = []
-      const composer = composerWith(vi.fn())
+      const composer = await dictate()
       await composer.setProps({ agents: [{ id: '1', owner: 'sam', name: 'web', connected: true }] })
-      await dictate('Dictate')(composer)
 
       // act
       await composer.get('textarea').setValue('@sam')
@@ -489,20 +489,13 @@ describe('MessageComposer', () => {
       expect(composer.findAll('[role="option"]')).toHaveLength(1)
     })
 
-    it('says so when the browser does not let ailink use the microphone', async () => {
-      // arrange
-      withSpeech()
-      FakeRecognition.instances = []
-      const composer = composerWith(vi.fn())
-      await dictate('Dictate')(composer)
+    it('shows what went wrong', async () => {
+      const composer = await dictate()
 
-      // act
-      FakeRecognition.last().refuse()
+      FakeRecognition.session.fail('audio-capture')
       await flushPromises()
 
-      // assert
-      expect(composer.get('[role="alert"]').text()).toBe('Your browser does not let ailink use the microphone.')
-      expect(composer.text()).not.toContain('Listening.')
+      expect(composer.get('[role="alert"]').text()).toContain("can't use a microphone")
     })
   })
 })
