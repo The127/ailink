@@ -20,7 +20,10 @@ function submit() {
 <template>
   <AppDialog title="Hand over this room?" @close="emit('close')">
     <form @submit.prevent="submit">
-      <p>Only they can remove people then, also you. You can leave the room, and only they can give it back.</p>
+      <p>
+        Only they can remove people then, also you, and delete the room. You can leave the room, and only they can give
+        it back.
+      </p>
       <AppLabel for="next-manager">Who manages the room from now on</AppLabel>
       <AppSelect id="next-manager" v-model="chosenId" required>
         <option value="" disabled>Choose someone</option>
