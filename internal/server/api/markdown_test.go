@@ -136,21 +136,49 @@ func holds(document ast.Node, kinds ...ast.NodeKind) bool {
 	return found
 }
 
-// The longest message with the first of these once took 18 seconds.
+// The longest message with the first of these once took 18 seconds, because the time
+// grew with the square of the length. How long a text takes depends on the machine and
+// on what else it does, so this compares it with a shorter text and not with a clock.
 func TestNoTextKeepsTheServerBusy(t *testing.T) {
 	t.Parallel()
 
+	const (
+		longestLength = 65_536
+		timesLonger   = 8
+		// The square would be 64 times as long.
+		mostTimesSlower = 3 * timesLonger
+		// Something else can take the processor away while a text is timed.
+		mostTries = 3
+	)
+
 	for _, repeated := range []string{"[a](", "- ", "*a_ ", "a*b_", "<!--\n" + fence + "\n-->\n", "`a``", "|a|b|\n|-|-|\n"} {
 		// arrange
-		longest := strings.Repeat(repeated, 65_536/len(repeated)) + "<b>"
-		start := time.Now()
+		longest := strings.Repeat(repeated, longestLength/len(repeated)) + "<b>"
+		shorter := strings.Repeat(repeated, longestLength/timesLonger/len(repeated)) + "<b>"
+
+		var timesSlower float64
 
 		// act
-		asQuote(longest)
+		for range mostTries {
+			shorterTime := min(timeToQuote(shorter), timeToQuote(shorter), timeToQuote(shorter))
+			timesSlower = timeToQuote(longest).Seconds() / shorterTime.Seconds()
+
+			if timesSlower < mostTimesSlower {
+				break
+			}
+		}
 
 		// assert
-		assert.Less(t, time.Since(start), 5*time.Second, repeated)
+		assert.Less(t, timesSlower, float64(mostTimesSlower), repeated)
 	}
+}
+
+func timeToQuote(written string) time.Duration {
+	start := time.Now()
+
+	asQuote(written)
+
+	return time.Since(start)
 }
 
 func TestATerminalGetsNoCommands(t *testing.T) {
