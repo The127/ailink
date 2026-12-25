@@ -85,6 +85,7 @@ func (apiServer server) addRoutes(router chi.Router) huma.API {
 	handleSilently(users, "takeOverRoom", "POST /api/rooms/{room}/takeover", apiServer.takeOverRoom)
 	handle(users, "readMessages", "GET /api/rooms/{room}/messages", apiServer.readMessages)
 	handle(users, "readHistory", "GET /api/rooms/{room}/history", apiServer.readHistory)
+	handleMarkdownFile(users, "exportRoom", "GET /api/rooms/{room}/export", apiServer.exportRoom)
 	handleWithImages(users, "postMessage", "POST /api/rooms/{room}/messages", apiServer.postMessage)
 	handleImage(users, "readImage", "GET /api/rooms/{room}/messages/{message}/images/{image}", apiServer.readImage)
 	handleSilently(users, "deleteMessage", "DELETE /api/rooms/{room}/messages/{message}", apiServer.deleteMessage)

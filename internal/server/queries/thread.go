@@ -70,3 +70,21 @@ func messagesBefore(ctx context.Context, db *linq.DB, roomID uuid.UUID, position
 
 	return messages, nil
 }
+
+// writtenAfter is the first messages after a position that people and AIs wrote
+// and nobody deleted, at most count of them, the oldest first.
+func writtenAfter(ctx context.Context, db *linq.DB, roomID uuid.UUID, position, count int) ([]models.Message, error) {
+	messages, err := db.NewSession().Source[models.Message]().AsNoTracking().
+		Where(func(storedMessage models.Message) bool {
+			return storedMessage.RoomID == roomID && storedMessage.Position > position && !storedMessage.Deleted &&
+				storedMessage.Event == nil && storedMessage.Approves == nil && storedMessage.Deletes == nil
+		}).
+		OrderBy(func(storedMessage models.Message) any { return storedMessage.Position }).
+		Take(count).
+		ToList(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("reading what was written: %w", err)
+	}
+
+	return messages, nil
+}

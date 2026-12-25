@@ -4,6 +4,8 @@ import (
 	"ailink/internal/server/models"
 	"context"
 	"encoding/json"
+	"io"
+	"iter"
 	"net/http"
 	"reflect"
 	"strconv"
@@ -148,6 +150,68 @@ func handleImage[Input any](api huma.API, id, pattern string, handler func(ctx c
 
 		return &imageAnswer{ContentType: image.ContentType, Body: image.Content}, nil
 	})
+}
+
+// markdownAnswer is a Markdown file as huma wants it.
+type markdownAnswer struct {
+	ContentType string `header:"Content-Type"`
+	Body        func(huma.Context)
+}
+
+// handleMarkdownFile adds a route that answers with a Markdown file, one part after
+// the other. If the first part fails, the answer is an error like on any other route.
+func handleMarkdownFile[Input any](api huma.API, id, pattern string, handler func(ctx context.Context, input *Input) iter.Seq2[string, error]) {
+	operation := operationFor(id, pattern, nil)
+	operation.Responses = map[string]*huma.Response{
+		strconv.Itoa(http.StatusOK): {
+			Description: "The file. If the connection ends early, the file isn't complete",
+			Content:     map[string]*huma.MediaType{"text/markdown": {Schema: &huma.Schema{Type: huma.TypeString, Format: "binary"}}},
+		},
+	}
+
+	huma.Register(api, operation, func(ctx context.Context, input *Input) (*markdownAnswer, error) {
+		parts, err := withCaller(ctx, input, func(ctx context.Context, input *Input) (iter.Seq2[string, error], error) {
+			return handler(ctx, input), nil
+		})
+		if err != nil {
+			return nil, toStatusError(ctx, err)
+		}
+
+		nextPart, stop := iter.Pull2(parts)
+
+		firstPart, err, _ := nextPart()
+		if err != nil {
+			stop()
+			return nil, toStatusError(ctx, err)
+		}
+
+		return &markdownAnswer{ContentType: "text/markdown; charset=utf-8", Body: func(answer huma.Context) {
+			defer stop()
+
+			sendParts(ctx, answer.BodyWriter(), firstPart, nextPart)
+		}}, nil
+	})
+}
+
+// sendParts ends the connection if a part fails. The status is already sent then, and
+// ending the answer as usual would make the file look complete.
+func sendParts(ctx context.Context, body io.Writer, part string, nextPart func() (string, error, bool)) {
+	for hasPart := true; hasPart; {
+		if _, err := io.WriteString(body, part); err != nil {
+			// The caller went away, so there is nobody to tell.
+			panic(http.ErrAbortHandler)
+		}
+
+		var err error
+
+		part, err, hasPart = nextPart()
+		if err != nil {
+			// This logs what isn't meant for the caller. There is no status left to send.
+			_ = toStatusError(ctx, err)
+
+			panic(http.ErrAbortHandler)
+		}
+	}
 }
 
 // handleSilently adds a route that answers with a 204 and no body.
