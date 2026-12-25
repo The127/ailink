@@ -63,24 +63,18 @@ type agentInRoom = linq.Pair[models.Agent, models.Message]
 
 // gotCandidate is a message that the AI's session got and that may have woken it.
 type gotCandidate struct {
-	AgentID   uuid.UUID
-	Position  int
-	MessageID uuid.UUID
-	Author    string
-	Text      string
-	WaitsFor  string
-	// LetThroughTo, like WaitsFor, is what Asks and Wakes decide by.
-	LetThroughTo string
-	Approves     *uuid.UUID
-	ApprovesFor  *string
+	AgentID  uuid.UUID
+	Position int
 }
 
-// Handle reads the AIs of the room, in one more query what they got, and in another
+// Handle reads the AIs of the room, in two more queries what they got, and in another
 // how many private messages of their own the person hasn't read.
 func (handler *ListAgentsHandler) Handle(ctx context.Context, query ListAgents) (ListAgentsResult, error) {
 	var (
 		agents     []models.Agent
 		candidates []gotCandidate
+		// messages are those of the candidates, by position.
+		messages map[int]models.Message
 
 		privateNews []models.PrivateNews
 	)
@@ -99,6 +93,16 @@ func (handler *ListAgentsHandler) Handle(ctx context.Context, query ListAgents) 
 		candidates, err = gotCandidates(transaction, query.RoomID, handler.clock.Now().Add(-showsGotFor).Unix()).ToList(ctx)
 		if err != nil {
 			return fmt.Errorf("reading what the AIs got: %w", err)
+		}
+
+		positions := make([]int, 0, len(candidates))
+		for _, candidate := range candidates {
+			positions = append(positions, candidate.Position)
+		}
+
+		messages, err = messagesAt(ctx, transaction, positions)
+		if err != nil {
+			return err
 		}
 
 		privateNews, err = privateNewsInRoom(transaction, query.RoomID, query.Person).ToList(ctx)
@@ -123,7 +127,7 @@ func (handler *ListAgentsHandler) Handle(ctx context.Context, query ListAgents) 
 			Agent: agent, Connected: handler.hub.Connected(agent.SessionID), UnreadPrivateCount: unreadPrivateCounts[agent.ID],
 		}
 		if presence.Connected {
-			presence.GotMessageIDs = messagesThatWoke(agent, candidates)
+			presence.GotMessageIDs = messagesThatWoke(agent, candidates, messages)
 		}
 
 		present = append(present, presence)
@@ -156,23 +160,17 @@ func gotCandidates(db *linq.DB, roomID uuid.UUID, gotSince int64) linq.Query[got
 			})
 		}).
 		Select(func(pair agentInRoom) gotCandidate {
-			return gotCandidate{
-				AgentID: pair.Left.ID, Position: pair.Right.Position, MessageID: pair.Right.ID, Author: pair.Right.Author, Text: pair.Right.Text,
-				WaitsFor: pair.Right.WaitsFor, LetThroughTo: pair.Right.LetThroughTo, Approves: pair.Right.Approves, ApprovesFor: pair.Right.ApprovesFor,
-			}
+			return gotCandidate{AgentID: pair.Left.ID, Position: pair.Right.Position}
 		})
 }
 
 // messagesThatWoke keeps the AI's candidates that really woke it. For an approval
 // it names the question, because the page shows the approval there.
-func messagesThatWoke(agent models.Agent, candidates []gotCandidate) []uuid.UUID {
+func messagesThatWoke(agent models.Agent, candidates []gotCandidate, messages map[int]models.Message) []uuid.UUID {
 	var got []models.Message
 
 	for _, candidate := range candidates {
-		message := models.Message{
-			Position: candidate.Position, ID: candidate.MessageID, Author: candidate.Author, Text: candidate.Text,
-			WaitsFor: candidate.WaitsFor, LetThroughTo: candidate.LetThroughTo, Approves: candidate.Approves, ApprovesFor: candidate.ApprovesFor,
-		}
+		message := messages[candidate.Position]
 		if candidate.AgentID == agent.ID && models.Wakes(agent, models.VisibleTo(agent, []models.Message{message})) {
 			got = append(got, message)
 		}

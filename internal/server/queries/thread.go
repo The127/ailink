@@ -16,6 +16,10 @@ import (
 // afterTheNewest is a position that no message reaches.
 const afterTheNewest = math.MaxInt
 
+// positionsPerRead keeps a read below the number of values that SQLite takes in one
+// statement.
+const positionsPerRead = 1000
+
 // positionOf is where in the thread a reader is, after the message with that ID.
 // Without one, the reader is at the start.
 func positionOf(ctx context.Context, db *linq.DB, roomID, messageID uuid.UUID) (int, error) {
@@ -67,6 +71,26 @@ func messagesBefore(ctx context.Context, db *linq.DB, roomID uuid.UUID, position
 	}
 
 	slices.Reverse(messages)
+
+	return messages, nil
+}
+
+// messagesAt reads the messages at the positions, by their position.
+func messagesAt(ctx context.Context, db *linq.DB, positions []int) (map[int]models.Message, error) {
+	messages := make(map[int]models.Message, len(positions))
+
+	for chunk := range slices.Chunk(positions, positionsPerRead) {
+		stored, err := db.NewSession().Source[models.Message]().AsNoTracking().
+			Where(func(storedMessage models.Message) bool { return slices.Contains(chunk, storedMessage.Position) }).
+			ToList(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("reading the messages: %w", err)
+		}
+
+		for _, message := range stored {
+			messages[message.Position] = message
+		}
+	}
 
 	return messages, nil
 }
