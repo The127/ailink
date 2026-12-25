@@ -11,7 +11,12 @@ import (
 )
 
 func main() {
-	data, err := json.Marshal(map[string]any{"arguments": os.Args[1:], "environment": os.Environ()})
+	folder, err := os.Getwd()
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	data, err := json.Marshal(map[string]any{"arguments": os.Args[1:], "environment": os.Environ(), "folder": folder})
 	if err != nil {
 		log.Fatal(err)
 	}

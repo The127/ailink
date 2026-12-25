@@ -82,8 +82,12 @@ func joinAsAI(ctx context.Context, version string, args []string) error {
 		return channel.ServeCodex(ctx, &mcp.StdioTransport{}, version, *serverURL, *socket)
 	}
 
+	// Claude Code starts the program in the folder of the session. Without a folder, the
+	// session can do everything but send images.
+	folder, _ := os.Getwd()
+
 	return channel.Serve(ctx, &mcp.StdioTransport{}, channel.Config{
-		Version: version, BaseURL: *serverURL,
+		Version: version, BaseURL: *serverURL, Folder: folder,
 		// The plugin's launcher sets this when it couldn't check the program's signature.
 		Warning:              os.Getenv("AILINK_WARNING"),
 		PermissionsInBrowser: slices.Contains(flags.Args(), permissionsInBrowser),
