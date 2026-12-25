@@ -76,7 +76,7 @@ are removed from the room.
 
 | Answer | Fields |
 |---|---|
-| Room | `id`, `name`, `openedBy`, `openedAt`, `closedBy` and `closedAt` while it is closed, and in the list of rooms `unread` if you haven't read everything and `invitedBy` if someone invited you and you haven't read the room since |
+| Room | `id`, `name`, `openedBy`, `openedAt`, `closedBy` and `closedAt` while it is closed, and in the list of rooms `unread` if you haven't read everything, `hasPrivateNews` if one of your AIs there wrote to you in private and you haven't read it, and `invitedBy` if someone invited you and you haven't read the room since |
 | Member | `id`, `username`, `manages` on the one who manages the room, and in the list also `away` on that one if the others can take the room over. The `id` is a new one if the person comes back later |
 | Username check | `hasUsedAilink` |
 | Suggested person | `username` |

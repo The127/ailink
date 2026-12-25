@@ -41,4 +41,15 @@ describe('RoomList', () => {
 
     expect(marks).toEqual([[], ['new messages']])
   })
+
+  it('has one mark for private messages too, and says which of the two it is', () => {
+    const list = mount(RoomList, {
+      props: { rooms: [{ ...room('1'), hasPrivateNews: true }, { ...room('2'), hasPrivateNews: true, unread: true }], waiting: new Map() },
+      global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } },
+    })
+
+    const marks = list.findAll('li').map((item) => item.findAll('[role="img"]').map((mark) => mark.attributes('aria-label')))
+
+    expect(marks).toEqual([['new private messages'], ['new messages, new private messages']])
+  })
 })

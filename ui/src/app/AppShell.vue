@@ -45,6 +45,7 @@ const privateAgent = computed(() => agents.value?.find((agent) => agent.owner ==
 // What says that there is something new goes away without waiting for the next round.
 function readPrivateNewsAgain() {
   void agentsQuery.refetch()
+  void readRoomsAgain()
 }
 const hasPrivateNews = computed(() => agents.value?.some((agent) => agent.privateNews) ?? false)
 // The chat goes away with its AI. If the address still named it, it would open

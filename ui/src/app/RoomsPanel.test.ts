@@ -51,6 +51,13 @@ describe('RoomsPanel', () => {
     expect(markOn([{ ...openRoom, ...unread }, closedRoom]).exists()).toBe(false)
   })
 
+  it('marks the folded list when your AI wrote to you in private in a closed room', () => {
+    const markOf = (news: Partial<Room>) => panelWith([openRoom, { ...closedRoom, ...news }]).get('summary [role="img"]').attributes('aria-label')
+
+    expect(markOf({ hasPrivateNews: true })).toBe('new private messages in closed rooms')
+    expect(markOf({ hasPrivateNews: true, unread: true })).toBe('new messages in closed rooms, new private messages in closed rooms')
+  })
+
   it('marks the folded list when someone invited you to a closed room', () => {
     const panel = panelWith([openRoom, { ...closedRoom, invitedBy: 'sam' }])
 

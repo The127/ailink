@@ -819,7 +819,7 @@ func TestWhatWasReadIsThatOfWhoeverIsLoggedIn(t *testing.T) {
 	})
 	mediatr.RegisterHandler(mediator, func(_ context.Context, query queries.ListRooms) (queries.ListRoomsResult, error) {
 		listed = query
-		return queries.ListRoomsResult{Rooms: []models.RoomForPerson{{Unread: true}, {}}}, nil
+		return queries.ListRoomsResult{Rooms: []models.RoomForPerson{{Unread: true}, {HasPrivateNews: true}, {}}}, nil
 	})
 	mediatr.RegisterHandler(mediator, func(_ context.Context, query queries.ReadHistory) (queries.ReadHistoryResult, error) {
 		read = query
@@ -839,6 +839,7 @@ func TestWhatWasReadIsThatOfWhoeverIsLoggedIn(t *testing.T) {
 	}, moved)
 	assert.Equal(t, "karo", listed.Person)
 	assert.Equal(t, 1, strings.Count(rooms.Body.String(), `"unread":true`))
+	assert.Equal(t, 1, strings.Count(rooms.Body.String(), `"hasPrivateNews":true`))
 	assert.Equal(t, "karo", read.Person)
 	assert.Contains(t, history.Body.String(), `"firstUnreadId":"00000000-0000-0000-0000-000000000000"`)
 }

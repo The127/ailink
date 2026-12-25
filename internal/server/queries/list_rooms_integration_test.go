@@ -122,6 +122,109 @@ var _ = Describe("listing the rooms", func() {
 		})
 	})
 
+	Describe("what an AI wrote to its owner in private", func() {
+		var (
+			roomID uuid.UUID
+			api    models.Agent
+		)
+
+		BeforeEach(func() {
+			var err error
+
+			roomID, err = environment.Room(ctx, "login", "sam")
+			Expect(err).NotTo(HaveOccurred())
+			_, err = environment.Room(ctx, "quiet", "sam")
+			Expect(err).NotTo(HaveOccurred())
+			joined, err := environment.Join(ctx, roomID, "karo", "api")
+			Expect(err).NotTo(HaveOccurred())
+
+			api = joined.Agent
+		})
+
+		roomsOf := func(person string) []models.RoomForPerson {
+			GinkgoHelper()
+
+			result, err := mediatr.Send[queries.ListRoomsResult](ctx, environment.Mediator, queries.ListRooms{Person: person})
+			Expect(err).NotTo(HaveOccurred())
+
+			return result.Rooms
+		}
+		roomsWithPrivateNews := func(person string) []string {
+			GinkgoHelper()
+
+			var names []string
+
+			for _, room := range roomsOf(person) {
+				if room.HasPrivateNews {
+					names = append(names, room.Room.Name)
+				}
+			}
+
+			return names
+		}
+
+		It("marks that room for the owner until they read it, and changes nothing for anyone else", func() {
+			web, err := environment.Join(ctx, roomID, "sam", "web")
+			Expect(err).NotTo(HaveOccurred())
+
+			forSam := roomsOf("sam")
+
+			Expect(roomsWithPrivateNews("karo")).To(BeEmpty())
+
+			written, err := environment.SayPrivatelyAs(ctx, api, "@sam between us")
+			Expect(err).NotTo(HaveOccurred())
+
+			Expect(roomsWithPrivateNews("karo")).To(HaveExactElements("login"))
+			Expect(environment.UnreadRooms(ctx, "karo")).To(BeEmpty(), "it isn't part of the thread")
+			Expect(roomsOf("sam")).To(Equal(forSam))
+
+			for _, aiName := range []string{"karo/api", "karo/web", web.Agent.FullName()} {
+				Expect(roomsOf(aiName)).To(BeEmpty())
+			}
+
+			Expect(environment.MarkPrivateRead(ctx, api, "karo", written.ID)).To(Succeed())
+
+			Expect(roomsWithPrivateNews("karo")).To(BeEmpty())
+		})
+
+		It("keeps the mark when the owner reads the room", func() {
+			_, err := environment.SayPrivatelyAs(ctx, api, "between us")
+			Expect(err).NotTo(HaveOccurred())
+			inRoom, err := environment.Post(ctx, roomID, "sam", "since when?")
+			Expect(err).NotTo(HaveOccurred())
+
+			Expect(environment.ReadUpTo(ctx, inRoom, "karo")).To(Succeed())
+
+			Expect(environment.UnreadRooms(ctx, "karo")).To(BeEmpty())
+			Expect(roomsWithPrivateNews("karo")).To(HaveExactElements("login"))
+		})
+
+		It("marks a closed room too", func() {
+			_, err := environment.CloseRoom(ctx, roomID, "karo")
+			Expect(err).NotTo(HaveOccurred())
+			_, err = environment.SayPrivatelyAs(ctx, api, "between us")
+			Expect(err).NotTo(HaveOccurred())
+
+			Expect(roomsWithPrivateNews("karo")).To(HaveExactElements("login"))
+		})
+
+		It("leaves out what the owner wrote", func() {
+			_, err := environment.SayPrivately(ctx, api, "karo", "are you there?")
+			Expect(err).NotTo(HaveOccurred())
+
+			Expect(roomsWithPrivateNews("karo")).To(BeEmpty())
+		})
+
+		It("takes the mark away when the AI is removed", func() {
+			_, err := environment.SayPrivatelyAs(ctx, api, "between us")
+			Expect(err).NotTo(HaveOccurred())
+
+			Expect(environment.Remove(ctx, api, "karo")).To(Succeed())
+
+			Expect(roomsWithPrivateNews("karo")).To(BeEmpty())
+		})
+	})
+
 	Describe("what a person hasn't read", func() {
 		var roomID uuid.UUID
 

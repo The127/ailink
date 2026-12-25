@@ -34,6 +34,9 @@ type PositionInRoom struct {
 type RoomForPerson struct {
 	Room   Room
 	Unread bool
+	// HasPrivateNews says that one of the person's own AIs in the room wrote to them in
+	// private and they haven't read it. Reading the room doesn't change it.
+	HasPrivateNews bool
 	// InvitedBy is who invited the person, or nil once they have read the room since.
 	InvitedBy *string
 }

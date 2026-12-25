@@ -310,6 +310,7 @@ export type Reply = {
 export type Room = {
     closedAt?: string;
     closedBy?: string;
+    hasPrivateNews?: boolean;
     id: string;
     invitedBy?: string;
     name: string;

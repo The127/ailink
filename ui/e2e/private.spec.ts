@@ -26,6 +26,9 @@ test('you and your AI write to each other in private, and the room shows none of
   const line = page.getByText('admin/confidant wrote to you in private.')
   await expect(line).toBeVisible()
   await expect(page.getByRole('main')).not.toContainText('May I push it?')
+  // The room is open and read, but the private message isn't.
+  const mark = page.getByRole('navigation').getByRole('link', { name: 'Between us' }).getByRole('img', { name: 'new private messages' })
+  await expect(mark).toBeVisible({ timeout: 15_000 })
   await page.screenshot({ path: 'test-results/private-line.png' })
 
   await page.getByRole('button', { name: 'Open the chat with admin/confidant' }).press('Enter')
@@ -67,6 +70,7 @@ test('you and your AI write to each other in private, and the room shows none of
   await expect(chat).toHaveCount(0)
   await expect(count).toHaveCount(0)
   await expect(line).toHaveCount(0)
+  await expect(mark).toHaveCount(0)
   await expect(page.getByRole('log')).toBeFocused()
   await expect(page.getByRole('log')).not.toContainText('Not yet')
   await expect(page.getByRole('log')).not.toContainText('May I push it?')
@@ -98,6 +102,12 @@ test('a phone shows that your AI wrote to you in private, until you read it', as
   await expect(page.getByRole('button', { name: 'People' }).getByRole('img', { name: 'new private messages' })).toBeVisible()
   await expectAccessible(page)
   await page.screenshot({ path: 'test-results/private-line-phone.png' })
+
+  await page.getByRole('button', { name: 'Rooms' }).click()
+  const room = page.getByRole('dialog', { name: 'Rooms' }).getByRole('link', { name: 'News between us' })
+  await expect(room.getByRole('img', { name: 'new private messages' })).toBeVisible({ timeout: 15_000 })
+  await expectAccessible(page)
+  await page.keyboard.press('Escape')
 
   await page.getByRole('button', { name: 'Open the chat with admin/confidant' }).click()
   await expect(page.getByRole('dialog').getByRole('log')).toContainText('May I push it?')

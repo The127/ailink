@@ -10,7 +10,8 @@ const waitingInAll = computed(() => props.rooms.reduce((sum, room) => sum + (pro
 const news = computed(() => {
   const unread = props.rooms.some((room) => room.unread) && 'new messages in closed rooms'
   const invited = props.rooms.some((room) => room.invitedBy) && 'someone invited you to a closed room'
-  return [unread, invited].filter(Boolean).join(', ')
+  const privately = props.rooms.some((room) => room.hasPrivateNews) && 'new private messages in closed rooms'
+  return [unread, privately, invited].filter(Boolean).join(', ')
 })
 </script>
 
