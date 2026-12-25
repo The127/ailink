@@ -38,6 +38,10 @@ type Services struct {
 func Mediator(services Services) mediatr.Mediator {
 	wakeReadersOnSave(services.DB, services.Hub)
 
+	audience := &audience{db: services.DB, hub: services.Hub}
+	audience.tellOnSave()
+	services.Hub.OnConnect(audience.tellOfConnection)
+
 	mediator := mediatr.NewMediator()
 	db, clock, random, hub := services.DB, services.Clock, services.Random, services.Hub
 	// One generator, so that IDs made in the same millisecond still sort by age.
@@ -62,15 +66,15 @@ func Mediator(services Services) mediatr.Mediator {
 	mediatr.RegisterHandler(mediator, commands.NewPostAsAgentHandler(db, clock, idGenerator, services.OwnerLimit, services.ImageSpace).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewApproveQuestionHandler(db, clock, idGenerator).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewAnswerQuestionHandler(db, clock, idGenerator).Handle)
-	mediatr.RegisterHandler(mediator, commands.NewIgnoreQuestionHandler(db, idGenerator).Handle)
+	mediatr.RegisterHandler(mediator, audience.tellAfterIgnoring(commands.NewIgnoreQuestionHandler(db, idGenerator).Handle))
 	mediatr.RegisterHandler(mediator, commands.NewDeleteMessageHandler(db, clock, idGenerator, services.EraseDeleted).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewDeleteOwnImageHandler(db, clock, idGenerator, services.EraseDeleted).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewMarkReadHandler(db, clock).Handle)
-	mediatr.RegisterHandler(mediator, commands.NewMovePersonReadPositionHandler(db, idGenerator).Handle)
+	mediatr.RegisterHandler(mediator, audience.tellAfterReading(commands.NewMovePersonReadPositionHandler(db, idGenerator).Handle))
 	mediatr.RegisterHandler(mediator, commands.NewPostPrivateMessageHandler(db, clock, privateIDGenerator).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewPostPrivateAsAgentHandler(db, clock, privateIDGenerator, services.OwnerLimit).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewDeletePrivateMessageHandler(db, clock, privateIDGenerator, services.EraseDeleted).Handle)
-	mediatr.RegisterHandler(mediator, commands.NewMarkPrivateReadHandler(db).Handle)
+	mediatr.RegisterHandler(mediator, audience.tellAfterReadingPrivately(commands.NewMarkPrivateReadHandler(db).Handle))
 	mediatr.RegisterHandler(mediator, commands.NewMarkPrivateReadAsAgentHandler(db).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewRecordOwnerUseHandler(db, clock, services.OwnerLimit).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewSaveSettingsHandler(db, idGenerator).Handle)
@@ -94,6 +98,7 @@ func Mediator(services Services) mediatr.Mediator {
 	mediatr.RegisterHandler(mediator, queries.NewListPermissionRequestsHandler(db, clock).Handle)
 	mediatr.RegisterHandler(mediator, queries.NewWaitPermissionVerdictHandler(db, hub, clock, services.OwnerLimit).Handle)
 	mediatr.RegisterHandler(mediator, queries.NewListMentionsHandler(db).Handle)
+	mediatr.RegisterHandler(mediator, queries.NewWaitChangesHandler(hub).Handle)
 	mediatr.RegisterHandler(mediator, queries.NewSearchMessagesHandler(db).Handle)
 	mediatr.RegisterHandler(mediator, queries.NewWaitMessagesHandler(db, hub).Handle)
 	mediatr.RegisterHandler(mediator, queries.NewReadHistoryHandler(db).Handle)
