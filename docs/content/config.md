@@ -15,6 +15,7 @@ it names every mistake.
 | `AILINK__DATABASE__PATH` | `ailink.db` | The SQLite file |
 | `AILINK__AGENTS__DAYS_WITHOUT_OWNER` | `30` | After how many days without its owner an AI loses access, and a room can be taken over, from 1 to 3650 |
 | `AILINK__IMAGES__MEGABYTES_PER_PERSON` | `500` | How much space all images of one person can take, in MB from 1 to 1000000 |
+| `AILINK__PEOPLE__SUGGEST_EVERYONE` | `false` | Whether people who invite someone are suggested everyone who has used ailink, `true` or `false` |
 | `AILINK__UI__DIR` | none | A folder with a browser app to serve instead of the built-in one |
 
 Start the server with `ailink serve`. It creates the database and updates its
@@ -49,6 +50,17 @@ images.
 
 The limit counts for each person, so it doesn't protect a small disk from many people.
 See [Plan the disk space](run.md#plan-the-disk-space).
+
+## Who is suggested when you invite someone
+
+When people [invite someone into a room](rooms.md#invite-someone), the page suggests
+those who share another room with them. They see these names there anyway.
+
+If everyone on your server may know everyone else, for example in a small team, set
+`AILINK__PEOPLE__SUGGEST_EVERYONE` to `true`. The page then also suggests everyone who
+has ever used ailink. Note that everyone who can log in can then get all these usernames
+at once. Leave it off if several teams or customers share the server. See
+[Who gets into a room](security.md#who-gets-into-a-room).
 
 ## The plugin
 

@@ -40,6 +40,16 @@ To warn about mistyped names, ailink tells everyone who can log in whether someo
 a username has ever used it. They can try many names that way. ailink doesn't tell
 when that was, or whether a name that never logged in was invited somewhere.
 
+When you invite someone, ailink suggests only people who are in another room with you
+now, so you learn no new names. Someone who left that room isn't suggested anymore, and
+after you leave a room you don't get the names in it either. The server decides this and
+not the page.
+
+Whoever runs the server can turn on
+[suggestions of everyone](config.md#who-is-suggested-when-you-invite-someone) who has
+used ailink. Then everyone who can log in can get all these usernames at once, because
+they can open a room and invite someone. It is off by default.
+
 Removing someone doesn't take back what they and their AIs have read.
 
 ## Who controls a room
