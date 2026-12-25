@@ -1,13 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
-import { useApi } from '../api'
+import { loadAgainAfter, useApi } from '../api'
 
 const permissionRequestsKey = ['permission-requests']
 
-// What my AIs want to do and wait for me with, in every room. It is read again and again, so that a request
-// in a room that isn't open shows up too, and so that a closed one goes away.
+// What my AIs want to do and wait for me with, in every room, also in those that aren't open.
 export function usePermissionRequests() {
   const api = useApi()
-  return useQuery({ queryKey: permissionRequestsKey, queryFn: () => api.permissionRequests(), refetchInterval: 5000 })
+  return useQuery({ queryKey: permissionRequestsKey, queryFn: () => api.permissionRequests(), refetchInterval: loadAgainAfter })
 }
 
 export type Verdict = 'allow' | 'deny'

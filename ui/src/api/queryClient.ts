@@ -6,7 +6,7 @@ export function createQueryClient() {
   const networkMode = 'always'
   return new QueryClient({
     defaultOptions: {
-      // The lists are read every few seconds anyway, which is the next try.
+      // Waiting for changes loads a list again that failed.
       queries: { networkMode, retry: false },
       mutations: { networkMode },
     },

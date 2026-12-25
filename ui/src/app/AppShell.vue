@@ -10,6 +10,7 @@ import { ExportRoom, FindRoomDialog, NewRoomDialog, RoomHeader, SearchMessagesDi
 import { RoomChoice, SettingsPage } from '../settings'
 import { PrivateChat, RoomThread, usePermissionRequests, useQuestions } from '../thread'
 import RoomsPanel from './RoomsPanel.vue'
+import { useChanges } from './useChanges'
 import { useFindShortcut } from './useFindShortcut'
 import { useMentionNotifications } from './useMentionNotifications'
 import { usePrivateNotifications } from './usePrivateNotifications'
@@ -35,8 +36,9 @@ const showsSettings = computed(() => route.path === '/settings')
 // Without either there is nothing next to the rooms.
 const showsContent = computed(() => showsSettings.value || current.value !== undefined)
 useTabTitle(() => (showsSettings.value ? 'Settings' : current.value?.name))
-useMentionNotifications(currentId, (roomId) => void router.push(`/rooms/${roomId}`))
-usePrivateNotifications(props.me, (roomId, agent) => void router.push({ path: `/rooms/${roomId}`, query: { dialog: `private:${agent}` } }))
+const changes = useChanges()
+useMentionNotifications(changes, currentId, (roomId) => void router.push(`/rooms/${roomId}`))
+usePrivateNotifications(changes, props.me, (roomId, agent) => void router.push({ path: `/rooms/${roomId}`, query: { dialog: `private:${agent}` } }))
 // The panel lists the room's AIs, and the message box suggests their names.
 const agentsQuery = useAgents(toRef(() => current.value?.id))
 const agents = agentsQuery.data
@@ -44,7 +46,7 @@ const agentsProblem = useLoadProblem(agentsQuery)
 
 // The address could name any AI, so only one of mine counts.
 const privateAgent = computed(() => agents.value?.find((agent) => agent.owner === props.me && dialog.value === `private:${agent.name}`))
-// What says that there is something new goes away without waiting for the next round.
+// What says that there is something new goes away right away.
 function readPrivateNewsAgain() {
   void agentsQuery.refetch()
   void readRoomsAgain()
