@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/gofrs/uuid/v5"
 
@@ -42,15 +41,7 @@ type agentAndMessage = linq.Pair[models.Agent, models.Message]
 // openQuestionCandidate is a message that may ask the AI with AgentName.
 type openQuestionCandidate struct {
 	Position  int
-	RoomID    uuid.UUID
-	MessageID uuid.UUID
-	Author    string
-	Text      string
-	WaitsFor  string
-	// LetThroughTo, like WaitsFor, is what Asks decides by.
-	LetThroughTo string
-	SentAt       time.Time
-	AgentName    string
+	AgentName string
 }
 
 // Handle reads the messages that may ask one of the owner's AIs, and keeps those
@@ -78,14 +69,22 @@ func (handler *ListOpenQuestionsHandler) Handle(ctx context.Context, query ListO
 			})
 		}).
 		Select(func(pair agentAndMessage) openQuestionCandidate {
-			return openQuestionCandidate{
-				Position: pair.Right.Position, RoomID: pair.Right.RoomID, MessageID: pair.Right.ID, Author: pair.Right.Author,
-				Text: pair.Right.Text, WaitsFor: pair.Right.WaitsFor, LetThroughTo: pair.Right.LetThroughTo, SentAt: pair.Right.SentAt, AgentName: pair.Left.Name,
-			}
+			return openQuestionCandidate{Position: pair.Right.Position, AgentName: pair.Left.Name}
 		}).
 		ToList(ctx)
 	if err != nil {
 		return ListOpenQuestionsResult{}, fmt.Errorf("listing the open questions: %w", err)
+	}
+
+	positions := make([]int, 0, len(candidates))
+	for _, candidate := range candidates {
+		positions = append(positions, candidate.Position)
+	}
+
+	// Someone may delete a message before this reads it. Then it asks nothing anymore.
+	messagesByPosition, err := messagesAt(ctx, handler.db, positions)
+	if err != nil {
+		return ListOpenQuestionsResult{}, err
 	}
 
 	var (
@@ -94,12 +93,12 @@ func (handler *ListOpenQuestionsHandler) Handle(ctx context.Context, query ListO
 	)
 
 	for _, candidate := range candidates {
-		message := models.Message{Position: candidate.Position, ID: candidate.MessageID, Author: candidate.Author, Text: candidate.Text, WaitsFor: candidate.WaitsFor, LetThroughTo: candidate.LetThroughTo}
+		message := messagesByPosition[candidate.Position]
 		if message.Asks(models.Agent{Owner: query.Owner, Name: candidate.AgentName}.FullName()) {
 			messages = append(messages, message)
 			questions = append(questions, models.OpenQuestion{
-				Position: candidate.Position, RoomID: candidate.RoomID, MessageID: candidate.MessageID, Author: candidate.Author,
-				Text: candidate.Text, AskedAt: candidate.SentAt, AgentName: candidate.AgentName,
+				Position: message.Position, RoomID: message.RoomID, MessageID: message.ID, Author: message.Author,
+				Text: message.Text, AskedAt: message.SentAt, AgentName: candidate.AgentName,
 			})
 		}
 	}
