@@ -96,6 +96,9 @@ func (ownerSettingsConfiguration) Configure(builder *linq.EntityBuilder[OwnerSet
 	// golinq would add another s.
 	builder.ToTable("owner_settings")
 	builder.HasIndex(func(settings OwnerSettings) any { return settings.Owner }).IsUnique()
+	builder.HasCheckConstraint("ck_owner_settings_own_agents_talk_limit", func(settings OwnerSettings) bool {
+		return settings.OwnAgentsTalkLimit >= SmallestOwnAgentsTalkLimit && settings.OwnAgentsTalkLimit <= LargestOwnAgentsTalkLimit
+	}).WithError(ErrBadOwnAgentsTalkLimit)
 }
 
 type ownerRoomSettingsConfiguration struct{}

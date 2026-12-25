@@ -119,6 +119,7 @@ func (apiServer server) addRoutes(router chi.Router) huma.API {
 	handleSilently(users, "saveRoomSettings", "PUT /api/rooms/{room}/settings", apiServer.saveRoomSettings)
 	handleSilently(users, "clearRoomSettings", "DELETE /api/rooms/{room}/settings", apiServer.clearRoomSettings)
 	handleSilently(users, "saveOwnAgentsTalk", "PUT /api/settings/own-agents-talk", apiServer.saveOwnAgentsTalk)
+	handleSilently(users, "saveOwnAgentsTalkLimit", "PUT /api/settings/own-agents-talk-limit", apiServer.saveOwnAgentsTalkLimit)
 	handleSilently(users, "saveRoomOwnAgentsTalk", "PUT /api/rooms/{room}/settings/own-agents-talk", apiServer.saveRoomOwnAgentsTalk)
 	handleSilently(users, "clearRoomOwnAgentsTalk", "DELETE /api/rooms/{room}/settings/own-agents-talk", apiServer.clearRoomOwnAgentsTalk)
 

@@ -17,6 +17,14 @@ type OwnerSettings struct {
 	AutoModeWarningHidden bool
 	// OwnAgentsTalk lets the person's AIs reach each other without asking the person.
 	OwnAgentsTalk bool
+	// OwnAgentsTalkLimit is how many messages the person's AIs can send each other
+	// in a row in a room. Then the next one waits until the person writes there.
+	OwnAgentsTalkLimit int
+}
+
+// NewOwnerSettings returns the settings of someone who never chose.
+func NewOwnerSettings(id uuid.UUID, owner string) *OwnerSettings {
+	return &OwnerSettings{ID: id, Owner: owner, OwnAgentsTalkLimit: DefaultOwnAgentsTalkLimit}
 }
 
 // OwnerRoomSettings is what a person chose for their AIs in one room. It wins
@@ -29,10 +37,14 @@ type OwnerRoomSettings struct {
 	AnswersEveryone bool
 }
 
-// OwnAgentsTalkLimit is how many messages a person's AIs can send each other in a
-// room until the person writes there. Without it, two AIs could keep answering
-// each other and use up the person's quota or money.
-const OwnAgentsTalkLimit = 10
+// These are the numbers that OwnerSettings.OwnAgentsTalkLimit can have. Without a
+// largest one, two AIs could keep answering each other and use up the person's
+// quota or money.
+const (
+	SmallestOwnAgentsTalkLimit = 1
+	DefaultOwnAgentsTalkLimit  = 10
+	LargestOwnAgentsTalkLimit  = 100
+)
 
 // OwnerRoomTalk is about a person's AIs talking to each other in one room. It is
 // apart from OwnerRoomSettings, so that saving or clearing the one choice can't

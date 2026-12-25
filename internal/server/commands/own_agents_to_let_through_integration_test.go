@@ -16,7 +16,7 @@ import (
 )
 
 var _ = Describe("an AI mentioning another AI of its owner", func() {
-	const limit = models.OwnAgentsTalkLimit
+	const limit = models.DefaultOwnAgentsTalkLimit
 
 	var (
 		roomID            uuid.UUID
@@ -308,6 +308,85 @@ var _ = Describe("an AI mentioning another AI of its owner", func() {
 
 			Expect(errs).To(HaveEach(Succeed()))
 			Expect(waitingFor("karo")).To(HaveLen(len(agents) - limit))
+		})
+
+		It("waits after the number that the owner chose, in every room and also where only the room lets them talk", func() {
+			otherRoomID, err := environment.Room(ctx, "upload", "sam")
+			Expect(err).NotTo(HaveOccurred())
+
+			elsewhere := join(otherRoomID, "karo", "api")
+
+			Expect(environment.LetOwnAgentsTalk(ctx, "karo", false)).To(Succeed())
+			Expect(environment.LetOwnAgentsTalkInRoom(ctx, roomID, "karo", true)).To(Succeed())
+			Expect(environment.LetOwnAgentsTalkInRoom(ctx, otherRoomID, "karo", true)).To(Succeed())
+			Expect(environment.LimitOwnAgentsTalk(ctx, "karo", 2)).To(Succeed())
+
+			for _, agent := range []models.Agent{api, elsewhere} {
+				Expect(letThroughTo(agent, "@karo/hetzner first")).To(HaveLen(1))
+				Expect(letThroughTo(agent, "@karo/hetzner second")).To(HaveLen(1))
+				Expect(letThroughTo(agent, "@karo/hetzner third")).To(BeEmpty())
+			}
+		})
+
+		It("counts a new number from the next message on, and what already waits keeps waiting", func() {
+			Expect(environment.LimitOwnAgentsTalk(ctx, "karo", 1)).To(Succeed())
+			Expect(letThroughTo(api, "@karo/hetzner first")).To(HaveLen(1))
+			waiting := say(api, "@karo/hetzner second")
+
+			Expect(environment.LimitOwnAgentsTalk(ctx, "karo", 3)).To(Succeed())
+
+			Expect(waitingFor("karo")).To(HaveExactElements(Equal(waiting.ID)))
+			Expect(letThroughTo(api, "@karo/hetzner third")).To(HaveLen(1))
+			Expect(letThroughTo(api, "@karo/hetzner fourth")).To(BeEmpty())
+
+			Expect(environment.Say(ctx, roomID, "karo", "go on")).To(Succeed())
+			Expect(letThroughTo(api, "@karo/hetzner fifth")).To(HaveLen(1))
+			Expect(environment.LimitOwnAgentsTalk(ctx, "karo", 1)).To(Succeed())
+			Expect(letThroughTo(api, "@karo/hetzner sixth")).To(BeEmpty())
+		})
+
+		DescribeTable("doesn't get past the chosen number when many AIs post at the same moment", func(chosen int) {
+			Expect(environment.LimitOwnAgentsTalk(ctx, "karo", chosen)).To(Succeed())
+
+			var agents []models.Agent
+			for index := range 30 {
+				agents = append(agents, join(roomID, "karo", "worker-"+strconv.Itoa(index)))
+			}
+
+			errs := integrationtest.AtOnce(len(agents), func(index int) error {
+				_, err := environment.SayAs(ctx, agents[index], "@karo/api next")
+				return err
+			})
+
+			Expect(errs).To(HaveEach(Succeed()))
+			Expect(waitingFor("karo")).To(HaveLen(len(agents) - chosen))
+		},
+			Entry("fewer than the default", 3),
+			Entry("more than the default", 17),
+		)
+
+		It("doesn't get past the higher number when the owner changes it at that moment", func() {
+			Expect(environment.LimitOwnAgentsTalk(ctx, "karo", 5)).To(Succeed())
+
+			var agents []models.Agent
+			for index := range 30 {
+				agents = append(agents, join(roomID, "karo", "worker-"+strconv.Itoa(index)))
+			}
+
+			errs := integrationtest.AtOnce(2*len(agents), func(index int) error {
+				if index%2 == 0 {
+					return environment.LimitOwnAgentsTalk(ctx, "karo", 5+index%4*5)
+				}
+
+				_, err := environment.SayAs(ctx, agents[index/2], "@karo/api next")
+
+				return err
+			})
+
+			Expect(errs).To(HaveEach(Succeed()))
+
+			// The changes alternate between 5 and 15.
+			Expect(len(agents) - len(waitingFor("karo"))).To(And(BeNumerically(">=", 5), BeNumerically("<=", 15)))
 		})
 
 		It("either waits or goes through while the owner changes the choices, never both or neither", func() {

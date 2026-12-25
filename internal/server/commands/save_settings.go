@@ -38,7 +38,8 @@ func (handler *SaveSettingsHandler) Handle(ctx context.Context, command SaveSett
 		return SaveSettingsResult{}, err
 	}
 
-	settings := &models.OwnerSettings{ID: id, Owner: command.Owner, AnswersEveryone: command.AnswersEveryone}
+	settings := models.NewOwnerSettings(id, command.Owner)
+	settings.AnswersEveryone = command.AnswersEveryone
 
 	_, err = handler.db.Source[models.OwnerSettings]().Upsert(ctx, settings,
 		func(stored models.OwnerSettings) any { return stored.Owner },

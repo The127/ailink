@@ -33,7 +33,8 @@ func toStatusError(ctx context.Context, err error) error {
 		errors.Is(err, models.ErrNotYourAI), errors.Is(err, models.ErrNotYourRoom), errors.Is(err, models.ErrManagerStays),
 		errors.Is(err, models.ErrManagerNotAway):
 		return huma.Error403Forbidden(err.Error())
-	case errors.Is(err, models.ErrBadChoices), errors.Is(err, models.ErrNotOffered), errors.Is(err, models.ErrBadImage), errors.Is(err, models.ErrNotAllShown):
+	case errors.Is(err, models.ErrBadChoices), errors.Is(err, models.ErrNotOffered), errors.Is(err, models.ErrBadImage), errors.Is(err, models.ErrNotAllShown),
+		errors.Is(err, models.ErrBadOwnAgentsTalkLimit):
 		return huma.Error422UnprocessableEntity(err.Error())
 	case errors.Is(err, models.ErrNotErased):
 		log.Print(err)

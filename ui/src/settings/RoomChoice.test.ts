@@ -14,7 +14,7 @@ async function choiceIn(stored: RoomSettings, fails = false) {
   const wrapper = mount(RoomChoice, {
     props: { roomId: 'r1' },
     global: withApi({
-      settings: () => Promise.resolve({ otherPeople: 'ask-first', autoModeWarningHidden: false, ownAgentsTalk: false }), roomSettings: () => Promise.resolve(stored), saveRoomSettings, clearRoomSettings,
+      settings: () => Promise.resolve({ otherPeople: 'ask-first', autoModeWarningHidden: false, ownAgentsTalk: false, ownAgentsTalkLimit: 10 }), roomSettings: () => Promise.resolve(stored), saveRoomSettings, clearRoomSettings,
       saveRoomOwnAgentsTalk, clearRoomOwnAgentsTalk,
     }),
   })

@@ -333,6 +333,7 @@ func TestWhatAnAIAskedBeforeOwnersCouldLetTheirAIsTalkStillWaits(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, settings, 1)
 	assert.False(t, settings[0].OwnAgentsTalk)
+	assert.Equal(t, 10, settings[0].OwnAgentsTalkLimit, "the number from before people could choose it")
 	assert.True(t, settings[0].AnswersEveryone, "the other choices stay")
 	assert.True(t, settings[0].AutoModeWarningHidden, "the other choices stay")
 }
