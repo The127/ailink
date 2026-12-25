@@ -6,21 +6,20 @@ import { withApi } from '../api/withApi'
 import RoomChoice from './RoomChoice.vue'
 
 async function choiceIn(stored: RoomSettings, fails = false) {
-  const answer = (change: RoomSettings) => (fails ? Promise.reject(new Error('the server is away')) : Promise.resolve(void (stored = change)))
-  const saveRoomSettings = vi.fn<Api['saveRoomSettings']>((...[, settings]) => answer(settings))
-  const clearRoomSettings = vi.fn<(roomId: string) => Promise<void>>(() => answer({}))
-  const saveRoomOwnAgentsTalk = vi.fn<Api['saveRoomOwnAgentsTalk']>((...[, allowed]) => answer({ ...stored, ownAgentsTalk: allowed }))
-  const clearRoomOwnAgentsTalk = vi.fn<(roomId: string) => Promise<void>>(() => answer({ otherPeople: stored.otherPeople }))
+  const saveRoomSettings = vi.fn<Api['saveRoomSettings']>((_, { otherPeople = stored.otherPeople, ownAgentsTalk = stored.ownAgentsTalk }) => {
+    if (fails) return Promise.reject(new Error('the server is away'))
+    stored = { otherPeople: otherPeople ?? undefined, ownAgentsTalk: ownAgentsTalk ?? undefined }
+    return Promise.resolve()
+  })
   const wrapper = mount(RoomChoice, {
     props: { roomId: 'r1' },
     global: withApi({
-      settings: () => Promise.resolve({ otherPeople: 'ask-first', autoModeWarningHidden: false, ownAgentsTalk: false, ownAgentsTalkLimit: 10 }), roomSettings: () => Promise.resolve(stored), saveRoomSettings, clearRoomSettings,
-      saveRoomOwnAgentsTalk, clearRoomOwnAgentsTalk,
+      settings: () => Promise.resolve({ otherPeople: 'ask-first', autoModeWarningHidden: false, ownAgentsTalk: false, ownAgentsTalkLimit: 10 }), roomSettings: () => Promise.resolve(stored), saveRoomSettings,
     }),
   })
   await flushPromises()
   const [select, talkSelect] = wrapper.findAll<HTMLSelectElement>('select')
-  return { wrapper, select, talkSelect, saveRoomSettings, clearRoomSettings, saveRoomOwnAgentsTalk, clearRoomOwnAgentsTalk }
+  return { wrapper, select, talkSelect, saveRoomSettings }
 }
 
 describe('RoomChoice', () => {
@@ -42,13 +41,12 @@ describe('RoomChoice', () => {
   })
 
   it('goes back to your settings', async () => {
-    const { select, clearRoomSettings, saveRoomSettings } = await choiceIn({ otherPeople: 'answer-everyone' })
+    const { select, saveRoomSettings } = await choiceIn({ otherPeople: 'answer-everyone' })
 
     await select.setValue('')
     await flushPromises()
 
-    expect(clearRoomSettings).toHaveBeenCalledExactlyOnceWith('r1')
-    expect(saveRoomSettings).not.toHaveBeenCalled()
+    expect(saveRoomSettings).toHaveBeenCalledExactlyOnceWith('r1', { otherPeople: null })
     expect(select.element.value).toBe('')
   })
 
@@ -63,31 +61,29 @@ describe('RoomChoice', () => {
   })
 
   it('saves whether your AIs talk to each other here, and nothing else', async () => {
-    const { select, talkSelect, saveRoomOwnAgentsTalk, saveRoomSettings } = await choiceIn({ otherPeople: 'answer-everyone' })
+    const { select, talkSelect, saveRoomSettings } = await choiceIn({ otherPeople: 'answer-everyone' })
     expect(talkSelect.get('option').text()).toBe('My settings (ask me first)')
     expect(talkSelect.element.value).toBe('')
 
     await talkSelect.setValue('talk')
     await flushPromises()
-    expect(saveRoomOwnAgentsTalk).toHaveBeenLastCalledWith('r1', true)
+    expect(saveRoomSettings).toHaveBeenLastCalledWith('r1', { ownAgentsTalk: true })
     expect(talkSelect.element.value).toBe('talk')
 
     await talkSelect.setValue('ask')
     await flushPromises()
-    expect(saveRoomOwnAgentsTalk).toHaveBeenLastCalledWith('r1', false)
+    expect(saveRoomSettings).toHaveBeenLastCalledWith('r1', { ownAgentsTalk: false })
     expect(talkSelect.element.value).toBe('ask')
     expect(select.element.value).toBe('answer-everyone')
-    expect(saveRoomSettings).not.toHaveBeenCalled()
   })
 
   it('goes back to your settings for your own AIs only', async () => {
-    const { select, talkSelect, clearRoomOwnAgentsTalk, clearRoomSettings } = await choiceIn({ otherPeople: 'answer-everyone', ownAgentsTalk: true })
+    const { select, talkSelect, saveRoomSettings } = await choiceIn({ otherPeople: 'answer-everyone', ownAgentsTalk: true })
 
     await talkSelect.setValue('')
     await flushPromises()
 
-    expect(clearRoomOwnAgentsTalk).toHaveBeenCalledExactlyOnceWith('r1')
-    expect(clearRoomSettings).not.toHaveBeenCalled()
+    expect(saveRoomSettings).toHaveBeenCalledExactlyOnceWith('r1', { ownAgentsTalk: null })
     expect(talkSelect.element.value).toBe('')
     expect(select.element.value).toBe('answer-everyone')
   })

@@ -39,7 +39,6 @@ var bodies = map[string]string{
 	"inviteAgent":             `{"name":"cli"}`,
 	"saveRoomSettings":        `{"otherPeople":"answer-everyone"}`,
 	"postPrivateMessage":      `{"text":"let me in"}`,
-	"saveRoomOwnAgentsTalk":   `{"allowed":true}`,
 	"answerPermissionRequest": `{"verdict":"allow"}`,
 }
 
@@ -104,7 +103,7 @@ func TestARoomDoesNotExistForSomeoneWhoIsNotInIt(t *testing.T) {
 			continue
 		}
 
-		for _, operation := range []*huma.Operation{described.Get, described.Put, described.Post, described.Delete} {
+		for _, operation := range []*huma.Operation{described.Get, described.Put, described.Post, described.Patch, described.Delete} {
 			if operation == nil {
 				continue
 			}

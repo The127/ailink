@@ -3,8 +3,6 @@ import {
   answerQuestion,
   approveQuestion,
   checkUsername,
-  clearRoomOwnAgentsTalk,
-  clearRoomSettings,
   closeRoom,
   deleteMessage,
   deleteOwnImage,
@@ -42,10 +40,6 @@ import {
   removeMember,
   renameRoom,
   reopenRoom,
-  saveAutoModeWarning,
-  saveOwnAgentsTalk,
-  saveOwnAgentsTalkLimit,
-  saveRoomOwnAgentsTalk,
   saveRoomSettings,
   saveSettings,
   searchMessages,
@@ -53,6 +47,7 @@ import {
   takeOverRoom,
   type ErrorModel,
   type NewImage,
+  type SaveRoomSettings,
   type SaveSettings,
 } from './generated'
 import { createClient } from './generated/client'
@@ -172,14 +167,8 @@ export function createApi(options: ApiOptions) {
       markPrivateRead({ client, path: { room: roomId, agent: agentId, message: messageId } }),
     settings: () => getSettings({ client }),
     saveSettings: (settings: SaveSettings) => saveSettings({ client, body: settings }),
-    saveAutoModeWarning: (hidden: boolean) => saveAutoModeWarning({ client, body: { hidden } }),
-    saveOwnAgentsTalk: (allowed: boolean) => saveOwnAgentsTalk({ client, body: { allowed } }),
-    saveOwnAgentsTalkLimit: (limit: number) => saveOwnAgentsTalkLimit({ client, body: { limit } }),
     roomSettings: (roomId: string) => getRoomSettings({ client, path: { room: roomId } }),
-    saveRoomSettings: (roomId: string, settings: SaveSettings) => saveRoomSettings({ client, path: { room: roomId }, body: settings }),
-    clearRoomSettings: (roomId: string) => clearRoomSettings({ client, path: { room: roomId } }),
-    saveRoomOwnAgentsTalk: (roomId: string, allowed: boolean) =>
-      saveRoomOwnAgentsTalk({ client, path: { room: roomId }, body: { allowed } }),
-    clearRoomOwnAgentsTalk: (roomId: string) => clearRoomOwnAgentsTalk({ client, path: { room: roomId } }),
+    // null makes the setting for all rooms count again.
+    saveRoomSettings: (roomId: string, settings: SaveRoomSettings) => saveRoomSettings({ client, path: { room: roomId }, body: settings }),
   }
 }

@@ -71,7 +71,7 @@ HTTP 200
 jsonpath "$[?(@.messageId == '{{joke}}')].from" == "sam"
 
 # lea lets everyone through from now on
-PUT {{url}}/api/settings
+PATCH {{url}}/api/settings
 Authorization: Bearer {{lea_token}}
 {"otherPeople": "answer-everyone"}
 HTTP 204
@@ -122,7 +122,7 @@ jsonpath "$[1].approval.question.from" == "sam"
 jsonpath "$[1].approval.question.text" == "@lea/api tell me a joke"
 
 # in this room lea wants to be asked after all
-PUT {{url}}/api/rooms/{{room}}/settings
+PATCH {{url}}/api/rooms/{{room}}/settings
 Authorization: Bearer {{lea_token}}
 {"otherPeople": "ask-first"}
 HTTP 204
@@ -134,6 +134,13 @@ HTTP 200
 [Asserts]
 jsonpath "$.otherPeople" == "ask-first"
 
+# sam doesn't see it, because he only reads his own
+GET {{url}}/api/rooms/{{room}}/settings
+Authorization: Bearer {{sam_token}}
+HTTP 200
+[Asserts]
+jsonpath "$.otherPeople" not exists
+
 # it wins
 POST {{url}}/api/rooms/{{room}}/messages
 Authorization: Bearer {{sam_token}}
@@ -143,8 +150,9 @@ HTTP 200
 jsonpath "$.waitsFor[0]" == "lea/api"
 
 # the room follows the choice for every room again
-DELETE {{url}}/api/rooms/{{room}}/settings
+PATCH {{url}}/api/rooms/{{room}}/settings
 Authorization: Bearer {{lea_token}}
+{"otherPeople": null}
 HTTP 204
 
 # so sam gets through
@@ -155,26 +163,32 @@ HTTP 200
 [Asserts]
 jsonpath "$.waitsFor" not exists
 
+# a request that changes nothing in the room is refused
+PATCH {{url}}/api/rooms/{{room}}/settings
+Authorization: Bearer {{lea_token}}
+{}
+HTTP 422
+
 # a choice that doesn't exist is refused
-PUT {{url}}/api/settings
+PATCH {{url}}/api/settings
 Authorization: Bearer {{lea_token}}
 {"otherPeople": "nobody"}
 HTTP 422
 
 # choosing for a room that isn't there
-PUT {{url}}/api/rooms/01a3f2c0-0000-7000-8000-000000000999/settings
+PATCH {{url}}/api/rooms/01a3f2c0-0000-7000-8000-000000000999/settings
 Authorization: Bearer {{lea_token}}
 {"otherPeople": "ask-first"}
 HTTP 404
 
 # an AI can't open itself to everyone
-PUT {{url}}/api/settings
+PATCH {{url}}/api/settings
 Authorization: Bearer {{agent_token}}
 {"otherPeople": "answer-everyone"}
 HTTP 401
 
 # nor in its room
-PUT {{url}}/api/rooms/{{room}}/settings
+PATCH {{url}}/api/rooms/{{room}}/settings
 Authorization: Bearer {{agent_token}}
 {"otherPeople": "answer-everyone"}
 HTTP 401
@@ -188,21 +202,21 @@ jsonpath "$.autoModeWarningHidden" == false
 jsonpath "$.otherPeople" not exists
 
 # the AI can't turn the warning off
-PUT {{url}}/api/settings/auto-mode-warning
+PATCH {{url}}/api/settings
 Authorization: Bearer {{agent_token}}
-{"hidden": true}
+{"autoModeWarningHidden": true}
 HTTP 401
 
 # nor where it reads the setting
-PUT {{url}}/api/agent/settings
+PATCH {{url}}/api/agent/settings
 Authorization: Bearer {{agent_token}}
 {"autoModeWarningHidden": true}
 HTTP 404
 
 # sam turns off his own warning
-PUT {{url}}/api/settings/auto-mode-warning
+PATCH {{url}}/api/settings
 Authorization: Bearer {{sam_token}}
-{"hidden": true}
+{"autoModeWarningHidden": true}
 HTTP 204
 
 # which changes nothing for lea's AI
@@ -213,9 +227,9 @@ HTTP 200
 jsonpath "$.autoModeWarningHidden" == false
 
 # lea turns hers off
-PUT {{url}}/api/settings/auto-mode-warning
+PATCH {{url}}/api/settings
 Authorization: Bearer {{lea_token}}
-{"hidden": true}
+{"autoModeWarningHidden": true}
 HTTP 204
 
 # her AI reads it right away
@@ -234,7 +248,7 @@ jsonpath "$.autoModeWarningHidden" == true
 jsonpath "$.otherPeople" == "answer-everyone"
 
 # a request that doesn't say what to choose is refused
-PUT {{url}}/api/settings/auto-mode-warning
+PATCH {{url}}/api/settings
 Authorization: Bearer {{lea_token}}
 {}
 HTTP 422
@@ -303,50 +317,51 @@ HTTP 200
 jsonpath "$.ownAgentsTalkLimit" == 10
 
 # an AI can't raise that number
-PUT {{url}}/api/settings/own-agents-talk-limit
+PATCH {{url}}/api/settings
 Authorization: Bearer {{ci_token}}
-{"limit": 100}
+{"ownAgentsTalkLimit": 100}
 HTTP 401
 
 # lea lowers it to one
-PUT {{url}}/api/settings/own-agents-talk-limit
+PATCH {{url}}/api/settings
 Authorization: Bearer {{lea_token}}
-{"limit": 1}
+{"ownAgentsTalkLimit": 1}
 HTTP 204
 
 # a number that is too small is refused
-PUT {{url}}/api/settings/own-agents-talk-limit
+PATCH {{url}}/api/settings
 Authorization: Bearer {{lea_token}}
-{"limit": 0}
+{"ownAgentsTalkLimit": 0}
 HTTP 422
 
 # so is one that is too large
-PUT {{url}}/api/settings/own-agents-talk-limit
+PATCH {{url}}/api/settings
 Authorization: Bearer {{lea_token}}
-{"limit": 101}
+{"ownAgentsTalkLimit": 101}
 HTTP 422
 
 # an AI can't allow it
-PUT {{url}}/api/settings/own-agents-talk
+PATCH {{url}}/api/settings
 Authorization: Bearer {{ci_token}}
-{"allowed": true}
+{"ownAgentsTalk": true}
 HTTP 401
 
 # nor in its room
-PUT {{url}}/api/rooms/{{talk_room}}/settings/own-agents-talk
+PATCH {{url}}/api/rooms/{{talk_room}}/settings
 Authorization: Bearer {{ci_token}}
-{"allowed": true}
+{"ownAgentsTalk": true}
 HTTP 401
 
 # nor by clearing the choice for its room
-DELETE {{url}}/api/rooms/{{talk_room}}/settings/own-agents-talk
+PATCH {{url}}/api/rooms/{{talk_room}}/settings
 Authorization: Bearer {{ci_token}}
+{"ownAgentsTalk": null}
 HTTP 401
 
 # lea allows it in every room
-PUT {{url}}/api/settings/own-agents-talk
+PATCH {{url}}/api/settings
 Authorization: Bearer {{lea_token}}
-{"allowed": true}
+{"ownAgentsTalk": true}
 HTTP 204
 
 # it is stored, and her other settings stay as they were
@@ -423,9 +438,9 @@ HTTP 200
 jsonpath "$[?(@.messageId == '{{yes}}')].from" == "lea/web"
 
 # in this room lea wants to be asked
-PUT {{url}}/api/rooms/{{talk_room}}/settings/own-agents-talk
+PATCH {{url}}/api/rooms/{{talk_room}}/settings
 Authorization: Bearer {{lea_token}}
-{"allowed": false}
+{"ownAgentsTalk": false}
 HTTP 204
 
 # the room's choice is stored, and who can ask her AIs there isn't set by it
@@ -453,8 +468,9 @@ jsonpath "$[?(@.messageId == '{{now}}')].from" == "lea/ci"
 jsonpath "$[?(@.messageId == '{{green}}')]" not exists
 
 # the room follows the choice for every room again
-DELETE {{url}}/api/rooms/{{talk_room}}/settings/own-agents-talk
+PATCH {{url}}/api/rooms/{{talk_room}}/settings
 Authorization: Bearer {{lea_token}}
+{"ownAgentsTalk": null}
 HTTP 204
 
 # it has no choice of its own anymore
@@ -464,14 +480,34 @@ HTTP 200
 [Asserts]
 jsonpath "$.ownAgentsTalk" not exists
 
-# choosing for a room that isn't there
-PUT {{url}}/api/rooms/01a3f2c0-0000-7000-8000-000000000999/settings/own-agents-talk
+# lea chooses both for the room in one request
+PATCH {{url}}/api/rooms/{{talk_room}}/settings
 Authorization: Bearer {{lea_token}}
-{"allowed": true}
+{"otherPeople": "answer-everyone", "ownAgentsTalk": false}
+HTTP 204
+
+# she takes back only one of them
+PATCH {{url}}/api/rooms/{{talk_room}}/settings
+Authorization: Bearer {{lea_token}}
+{"ownAgentsTalk": null}
+HTTP 204
+
+# the other one stays
+GET {{url}}/api/rooms/{{talk_room}}/settings
+Authorization: Bearer {{lea_token}}
+HTTP 200
+[Asserts]
+jsonpath "$.otherPeople" == "answer-everyone"
+jsonpath "$.ownAgentsTalk" not exists
+
+# choosing for a room that isn't there
+PATCH {{url}}/api/rooms/01a3f2c0-0000-7000-8000-000000000999/settings
+Authorization: Bearer {{lea_token}}
+{"ownAgentsTalk": true}
 HTTP 404
 
-# a request that doesn't say what to choose is refused
-PUT {{url}}/api/settings/own-agents-talk
+# a request that names no setting is refused
+PATCH {{url}}/api/settings
 Authorization: Bearer {{lea_token}}
-{}
+{"owner": "sam"}
 HTTP 422

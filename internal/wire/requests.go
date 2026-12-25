@@ -1,6 +1,10 @@
 package wire
 
-import "github.com/gofrs/uuid/v5"
+import (
+	"encoding/json"
+
+	"github.com/gofrs/uuid/v5"
+)
 
 // OpenRoom asks for a new room.
 type OpenRoom struct {
@@ -97,27 +101,35 @@ type IgnoreQuestion struct {
 	Agent string `json:"agent"`
 }
 
-// SaveSettings is the caller's choice for their AIs, in every room or in one.
+// SaveSettings changes what the caller chose for their AIs in every room. What is
+// left out stays as it is.
 type SaveSettings struct {
-	OtherPeople string `json:"otherPeople" enum:"ask-first,answer-everyone"`
+	OtherPeople           *string `json:"otherPeople,omitempty" enum:"ask-first,answer-everyone"`
+	AutoModeWarningHidden *bool   `json:"autoModeWarningHidden,omitempty"`
+	OwnAgentsTalk         *bool   `json:"ownAgentsTalk,omitempty"`
+	OwnAgentsTalkLimit    *int    `json:"ownAgentsTalkLimit,omitempty" minimum:"1" maximum:"100"`
 }
 
-// SaveAutoModeWarning is whether the caller is warned that a session of theirs is
-// in auto mode.
-type SaveAutoModeWarning struct {
-	Hidden bool `json:"hidden"`
+// SaveRoomSettings changes what the caller chose for their AIs in one room. What is
+// left out stays as it is, and null makes the caller's Settings count there again.
+type SaveRoomSettings struct {
+	OtherPeople   RoomChoice[string] `json:"otherPeople,omitzero" enum:"ask-first,answer-everyone"`
+	OwnAgentsTalk RoomChoice[bool]   `json:"ownAgentsTalk,omitzero"`
 }
 
-// SaveOwnAgentsTalk is whether the caller's AIs reach each other without asking the
-// caller, in every room or in one.
-type SaveOwnAgentsTalk struct {
-	Allowed bool `json:"allowed"`
+// RoomChoice is a field of SaveRoomSettings. It tells apart a field that is left out
+// from one that is null, which a pointer can't.
+type RoomChoice[Value any] struct {
+	Sent bool
+	// Value is nil if the field is null.
+	Value *Value
 }
 
-// SaveOwnAgentsTalkLimit is how many messages the caller's AIs can send each other
-// in a row in a room.
-type SaveOwnAgentsTalkLimit struct {
-	Limit int `json:"limit" minimum:"1" maximum:"100"`
+// UnmarshalJSON is only called for a field that isn't left out.
+func (choice *RoomChoice[Value]) UnmarshalJSON(data []byte) error {
+	choice.Sent = true
+
+	return json.Unmarshal(data, &choice.Value)
 }
 
 // JoinRoom trades an invite code for a place in the room.

@@ -265,16 +265,26 @@ func (environment *Environment) ReplyAs(ctx context.Context, agent models.Agent,
 	return result.Message, err
 }
 
+// ChangeSettings changes what the owner chose for every room.
+func (environment *Environment) ChangeSettings(ctx context.Context, command commands.SaveSettings) error {
+	_, err := mediatr.Send[commands.SaveSettingsResult](ctx, environment.Mediator, command)
+	return err
+}
+
+// ChangeRoomSettings changes what the owner chose for one room.
+func (environment *Environment) ChangeRoomSettings(ctx context.Context, command commands.SaveRoomSettings) error {
+	_, err := mediatr.Send[commands.SaveRoomSettingsResult](ctx, environment.Mediator, command)
+	return err
+}
+
 // SaveSettings stores whether the owner's AIs answer everyone, in every room.
 func (environment *Environment) SaveSettings(ctx context.Context, owner string, answersEveryone bool) error {
-	_, err := mediatr.Send[commands.SaveSettingsResult](ctx, environment.Mediator, commands.SaveSettings{Owner: owner, AnswersEveryone: answersEveryone})
-	return err
+	return environment.ChangeSettings(ctx, commands.SaveSettings{Owner: owner, AnswersEveryone: &answersEveryone})
 }
 
 // HideAutoModeWarning stores whether the owner isn't warned about auto mode.
 func (environment *Environment) HideAutoModeWarning(ctx context.Context, owner string, hidden bool) error {
-	_, err := mediatr.Send[commands.SaveAutoModeWarningResult](ctx, environment.Mediator, commands.SaveAutoModeWarning{Owner: owner, Hidden: hidden})
-	return err
+	return environment.ChangeSettings(ctx, commands.SaveSettings{Owner: owner, AutoModeWarningHidden: &hidden})
 }
 
 // AutoModeWarningHidden returns whether the owner isn't warned about auto mode.
@@ -286,8 +296,7 @@ func (environment *Environment) AutoModeWarningHidden(ctx context.Context, owner
 // LetOwnAgentsTalk stores whether the owner's AIs reach each other without asking
 // the owner, in every room.
 func (environment *Environment) LetOwnAgentsTalk(ctx context.Context, owner string, allowed bool) error {
-	_, err := mediatr.Send[commands.SaveOwnAgentsTalkResult](ctx, environment.Mediator, commands.SaveOwnAgentsTalk{Owner: owner, Allowed: allowed})
-	return err
+	return environment.ChangeSettings(ctx, commands.SaveSettings{Owner: owner, OwnAgentsTalk: &allowed})
 }
 
 // OwnAgentsTalk returns whether the owner's AIs may talk to each other, in every room.
@@ -299,8 +308,7 @@ func (environment *Environment) OwnAgentsTalk(ctx context.Context, owner string)
 // LimitOwnAgentsTalk stores how many messages the owner's AIs can send each other
 // in a row in a room.
 func (environment *Environment) LimitOwnAgentsTalk(ctx context.Context, owner string, limit int) error {
-	_, err := mediatr.Send[commands.SaveOwnAgentsTalkLimitResult](ctx, environment.Mediator, commands.SaveOwnAgentsTalkLimit{Owner: owner, Limit: limit})
-	return err
+	return environment.ChangeSettings(ctx, commands.SaveSettings{Owner: owner, OwnAgentsTalkLimit: &limit})
 }
 
 // OwnAgentsTalkLimit returns how many messages that is.
@@ -311,16 +319,12 @@ func (environment *Environment) OwnAgentsTalkLimit(ctx context.Context, owner st
 
 // LetOwnAgentsTalkInRoom stores whether they reach each other in one room.
 func (environment *Environment) LetOwnAgentsTalkInRoom(ctx context.Context, roomID uuid.UUID, owner string, allowed bool) error {
-	_, err := mediatr.Send[commands.SaveRoomOwnAgentsTalkResult](ctx, environment.Mediator,
-		commands.SaveRoomOwnAgentsTalk{RoomID: roomID, Owner: owner, Allowed: allowed})
-
-	return err
+	return environment.ChangeRoomSettings(ctx, commands.SaveRoomSettings{RoomID: roomID, Owner: owner, OwnAgentsTalk: models.RoomChoiceChange[bool]{Changes: true, To: &allowed}})
 }
 
 // ClearOwnAgentsTalkInRoom makes the owner's general choice about it count in the room again.
 func (environment *Environment) ClearOwnAgentsTalkInRoom(ctx context.Context, roomID uuid.UUID, owner string) error {
-	_, err := mediatr.Send[commands.ClearRoomOwnAgentsTalkResult](ctx, environment.Mediator, commands.ClearRoomOwnAgentsTalk{RoomID: roomID, Owner: owner})
-	return err
+	return environment.ChangeRoomSettings(ctx, commands.SaveRoomSettings{RoomID: roomID, Owner: owner, OwnAgentsTalk: models.RoomChoiceChange[bool]{Changes: true}})
 }
 
 // OwnAgentsTalkInRoom returns whether the owner's AIs may talk to each other in
@@ -332,16 +336,12 @@ func (environment *Environment) OwnAgentsTalkInRoom(ctx context.Context, roomID 
 
 // SaveRoomSettings stores whether the owner's AIs answer everyone in the room.
 func (environment *Environment) SaveRoomSettings(ctx context.Context, roomID uuid.UUID, owner string, answersEveryone bool) error {
-	_, err := mediatr.Send[commands.SaveRoomSettingsResult](ctx, environment.Mediator,
-		commands.SaveRoomSettings{RoomID: roomID, Owner: owner, AnswersEveryone: answersEveryone})
-
-	return err
+	return environment.ChangeRoomSettings(ctx, commands.SaveRoomSettings{RoomID: roomID, Owner: owner, AnswersEveryone: models.RoomChoiceChange[bool]{Changes: true, To: &answersEveryone}})
 }
 
-// ClearRoomSettings makes the owner's general choice count in the room again.
+// ClearRoomSettings makes the owner's general choice about it count in the room again.
 func (environment *Environment) ClearRoomSettings(ctx context.Context, roomID uuid.UUID, owner string) error {
-	_, err := mediatr.Send[commands.ClearRoomSettingsResult](ctx, environment.Mediator, commands.ClearRoomSettings{RoomID: roomID, Owner: owner})
-	return err
+	return environment.ChangeRoomSettings(ctx, commands.SaveRoomSettings{RoomID: roomID, Owner: owner, AnswersEveryone: models.RoomChoiceChange[bool]{Changes: true}})
 }
 
 // Settings returns whether the owner's AIs answer everyone, in every room.

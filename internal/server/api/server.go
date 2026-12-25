@@ -114,15 +114,9 @@ func (apiServer server) addRoutes(router chi.Router) huma.API {
 	handleSilently(users, "markPrivateRead", "POST /api/rooms/{room}/agents/{agent}/private-messages/{message}/read", apiServer.markPrivateRead)
 
 	handle(users, "getSettings", "GET /api/settings", apiServer.getSettings)
-	handleSilently(users, "saveSettings", "PUT /api/settings", apiServer.saveSettings)
-	handleSilently(users, "saveAutoModeWarning", "PUT /api/settings/auto-mode-warning", apiServer.saveAutoModeWarning)
+	handleSilently(users, "saveSettings", "PATCH /api/settings", apiServer.saveSettings)
 	handle(users, "getRoomSettings", "GET /api/rooms/{room}/settings", apiServer.getRoomSettings)
-	handleSilently(users, "saveRoomSettings", "PUT /api/rooms/{room}/settings", apiServer.saveRoomSettings)
-	handleSilently(users, "clearRoomSettings", "DELETE /api/rooms/{room}/settings", apiServer.clearRoomSettings)
-	handleSilently(users, "saveOwnAgentsTalk", "PUT /api/settings/own-agents-talk", apiServer.saveOwnAgentsTalk)
-	handleSilently(users, "saveOwnAgentsTalkLimit", "PUT /api/settings/own-agents-talk-limit", apiServer.saveOwnAgentsTalkLimit)
-	handleSilently(users, "saveRoomOwnAgentsTalk", "PUT /api/rooms/{room}/settings/own-agents-talk", apiServer.saveRoomOwnAgentsTalk)
-	handleSilently(users, "clearRoomOwnAgentsTalk", "DELETE /api/rooms/{room}/settings/own-agents-talk", apiServer.clearRoomOwnAgentsTalk)
+	handleSilently(users, "saveRoomSettings", "PATCH /api/rooms/{room}/settings", apiServer.saveRoomSettings)
 
 	agents := authenticatedBy(anyone, agentCaller, authenticateAgent(anyone, apiServer.config.Mediator))
 	handle(agents, "readMentions", "GET /api/agent/messages", apiServer.readMentions)
@@ -136,6 +130,7 @@ func (apiServer server) addRoutes(router chi.Router) huma.API {
 	handle(agents, "getOwnerSettings", "GET /api/agent/settings", apiServer.getOwnerSettings)
 
 	ignoreUnknownFields(anyone)
+	describeNullChoices(anyone)
 
 	return anyone
 }

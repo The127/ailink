@@ -1,26 +1,25 @@
 <script setup lang="ts">
 import { computed, ref, useId } from 'vue'
 import OwnImages from './OwnImages.vue'
-import {
-  choiceNames, useSaveAutoModeWarning, useSaveOwnAgentsTalk, useSaveOwnAgentsTalkLimit, useSaveSettings, useSettings, type OtherPeople,
-} from './useSettings'
+import { choiceNames, useSaveSettings, useSettings, type OtherPeople } from './useSettings'
 
 const name = useId()
 const { data: settings, error: loadError } = useSettings()
+// Each setting has a save of its own, so that its error shows next to it.
 const { mutate: save, isPending: saving, variables: saved, error } = useSaveSettings()
-const chosen = computed(() => (saving.value ? saved.value : settings.value?.otherPeople))
+const chosen = computed(() => (saving.value ? saved.value?.otherPeople : settings.value?.otherPeople))
 const problem = computed(() => error.value && `Your choice wasn't saved: ${error.value.message}`)
 
-const { mutate: saveWarning, isPending: savingWarning, variables: savedWarning, error: warningError } = useSaveAutoModeWarning()
-const warningHidden = computed(() => (savingWarning.value ? savedWarning.value : settings.value?.autoModeWarningHidden))
+const { mutate: saveWarning, isPending: savingWarning, variables: savedWarning, error: warningError } = useSaveSettings()
+const warningHidden = computed(() => (savingWarning.value ? savedWarning.value?.autoModeWarningHidden : settings.value?.autoModeWarningHidden))
 const warningProblem = computed(() => warningError.value && `Your choice wasn't saved: ${warningError.value.message}`)
 
-const { mutate: saveTalk, isPending: savingTalk, variables: savedTalk, error: talkError } = useSaveOwnAgentsTalk()
-const agentsTalk = computed(() => (savingTalk.value ? savedTalk.value : settings.value?.ownAgentsTalk))
+const { mutate: saveTalk, isPending: savingTalk, variables: savedTalk, error: talkError } = useSaveSettings()
+const agentsTalk = computed(() => (savingTalk.value ? savedTalk.value?.ownAgentsTalk : settings.value?.ownAgentsTalk))
 const talkProblem = computed(() => talkError.value && `Your choice wasn't saved: ${talkError.value.message}`)
 
-const { mutate: saveTalkLimit, isPending: savingTalkLimit, variables: savedTalkLimit, error: talkLimitError } = useSaveOwnAgentsTalkLimit()
-const talkLimit = computed(() => (savingTalkLimit.value ? savedTalkLimit.value : settings.value?.ownAgentsTalkLimit))
+const { mutate: saveTalkLimit, isPending: savingTalkLimit, variables: savedTalkLimit, error: talkLimitError } = useSaveSettings()
+const talkLimit = computed(() => (savingTalkLimit.value ? savedTalkLimit.value?.ownAgentsTalkLimit : settings.value?.ownAgentsTalkLimit))
 const talkLimitRefused = ref(false)
 const talkLimitProblem = computed(() => {
   const reason = talkLimitRefused.value ? 'choose a whole number from 1 to 100' : talkLimitError.value?.message
@@ -31,7 +30,7 @@ function changeTalkLimit(event: Event) {
   const input = event.target as HTMLInputElement
   talkLimitRefused.value = !input.checkValidity()
   if (talkLimitRefused.value) input.value = String(talkLimit.value)
-  else saveTalkLimit(input.valueAsNumber)
+  else saveTalkLimit({ ownAgentsTalkLimit: input.valueAsNumber })
 }
 
 const choices: { value: OtherPeople; meaning: string }[] = [
@@ -52,7 +51,7 @@ const choices: { value: OtherPeople; meaning: string }[] = [
       <fieldset>
         <legend>When other people mention your AIs</legend>
         <label v-for="choice in choices" :key="choice.value">
-          <input type="radio" :name="name" :value="choice.value" :checked="chosen === choice.value" @change="save(choice.value)" />
+          <input type="radio" :name="name" :value="choice.value" :checked="chosen === choice.value" @change="save({ otherPeople: choice.value })" />
           <span><b>{{ choiceNames[choice.value] }}</b><small>{{ choice.meaning }}</small></span>
         </label>
         <p>
@@ -64,7 +63,7 @@ const choices: { value: OtherPeople; meaning: string }[] = [
       <fieldset>
         <legend>When your AIs mention each other</legend>
         <label>
-          <input type="checkbox" name="own-agents-talk" :checked="agentsTalk" @change="saveTalk(($event.target as HTMLInputElement).checked)" />
+          <input type="checkbox" name="own-agents-talk" :checked="agentsTalk" @change="saveTalk({ ownAgentsTalk: ($event.target as HTMLInputElement).checked })" />
           <span>
             <b>Let my AIs talk to each other without asking me</b>
             <small>A message from one of your AIs to another doesn't wait for you.</small>
@@ -91,7 +90,7 @@ const choices: { value: OtherPeople; meaning: string }[] = [
       <fieldset>
         <legend>When your AI's session is in auto mode</legend>
         <label>
-          <input type="checkbox" name="hide-auto-mode-warning" :checked="warningHidden" @change="saveWarning(($event.target as HTMLInputElement).checked)" />
+          <input type="checkbox" name="hide-auto-mode-warning" :checked="warningHidden" @change="saveWarning({ autoModeWarningHidden: ($event.target as HTMLInputElement).checked })" />
           <span>
             <b>Don't warn me about auto mode</b>
             <small>In auto mode, a message from the room can lead to commands on your machine without a question.</small>

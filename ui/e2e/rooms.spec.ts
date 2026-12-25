@@ -181,7 +181,7 @@ test('log in, open a room and write in it', async ({ page }) => {
   await page.getByRole('radio', { name: 'Answer everyone' }).check()
   const hideWarning = page.getByRole('checkbox', { name: "Don't warn me about auto mode" })
   await expect(hideWarning).not.toBeChecked()
-  const saved = page.waitForResponse('**/api/settings/auto-mode-warning')
+  const saved = page.waitForResponse((response) => response.url().endsWith('/api/settings') && response.request().method() === 'PATCH')
   await hideWarning.check()
   expect((await saved).status()).toBe(204)
   await page.reload()
@@ -197,7 +197,7 @@ test('log in, open a room and write in it', async ({ page }) => {
   await page.screenshot({ path: 'test-results/room-choice.png' })
 
   // My AIs reach each other without a click once I choose it here.
-  const talkSaved = page.waitForResponse('**/settings/own-agents-talk')
+  const talkSaved = page.waitForResponse((response) => response.url().endsWith('/settings') && response.request().method() === 'PATCH')
   await page.getByLabel('When your AIs mention each other here').selectOption('Let them talk')
   expect((await talkSaved).status()).toBe(204)
   await page.request.post('/api/agent/messages', {
