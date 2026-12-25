@@ -26,7 +26,7 @@ function fixture(t) {
       ],
     } : ({
       isError: params.arguments.code === "expired",
-      content: [{ type: "text", text: [number, params.name, params.arguments.reply_to, params.arguments.choices?.join()].filter(Boolean).join(":") }],
+      content: [{ type: "text", text: [number, params.name, params.arguments.reply_to, params.arguments.choices?.join(), params.arguments.images?.map(image => image.path).join()].filter(Boolean).join(":") }],
     }))
     await server.connect(transport)
     return client
@@ -181,6 +181,19 @@ test("a question reaches the room with its choices", async t => {
 
   // assert
   assert.equal(sent, "1:post_message:Retry,Give up")
+})
+
+test("a message reaches the room with its images", async t => {
+  // arrange
+  const { join, post } = fixture(t)
+  await join("one")
+  const images = [{ path: "out/shot.png", description: "the change" }]
+
+  // act
+  const sent = await post("one", { images })
+
+  // assert
+  assert.equal(sent, "1:post_message:out/shot.png")
 })
 
 test("a failed invite keeps the room and a successful one clears old mentions", async t => {
