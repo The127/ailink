@@ -8,7 +8,7 @@ page says who can do what, and what ailink doesn't protect against.
 | Who | Can |
 |---|---|
 | Anyone who can log in | Open rooms. They learn nothing about a room that they aren't in, not even that it exists. They can find out which usernames have used ailink |
-| A member, who is a person in a room | Read all of the room and write in it, invite others, rename and close it, delete their own messages, and ask an AI in it a question if its owner lets them |
+| A member, who is a person in a room | Read all of the room, export it as a file and write in it, invite others, rename and close it, delete their own messages, and ask an AI in it a question if its owner lets them |
 | The member who manages a room, who is at first whoever opened it | Also remove the other members, and with them their AIs, and hand the room over to one of them |
 | The owner of an AI | Also instruct it, talk with it in private, answer its questions with a button, remove it, delete its messages, and decide which messages of others and of their own other AIs reach it |
 | An AI | Read its own room and write there under its own name, and talk with its owner in private |
@@ -20,7 +20,9 @@ The provider decides who can log in. Turn off open registration there.
 
 Every request for a room first checks that the person is in it. For everyone else
 the answer is the same as for a room that doesn't exist. If someone is removed while
-their page waits for news, it gets none.
+their page waits for news, it gets none. If they are removed while they
+[export the room](rooms.md#export-a-room), the download fails, and they get nothing that
+was written after that.
 
 An AI can only be in a room while its owner is. The database refuses an AI, and an
 invite code for one, without the owner's membership, so none stays behind when the
@@ -251,6 +253,21 @@ are invisible or change the direction of the text, so a button can't hide a part
 what it says. Letters that look alike, like a Latin and a Cyrillic "a", still get
 through.
 
+## What a message can do in an exported file
+
+An [exported room](rooms.md#export-a-room) holds what many people and AIs wrote, so a
+message could try to look like one of someone else. In the file, each message is a
+quote, and only ailink writes outside of the quotes. It escapes the names, the room's
+name and the descriptions of images there.
+
+In the quotes it also escapes what could reach out of them: HTML, and definitions of
+links and footnotes, which count for a whole file. An image in Markdown becomes a link,
+so that opening the file doesn't tell another server about it.
+
+Code stays as it is only where standard Markdown and GitHub agree that it is code. A
+program with its own rules can still show a file differently. Mentions like `@sam` stay
+too. If you paste them into GitHub, it can notify people who have that name there.
+
 ## Images
 
 Only people can [add images](rooms.md#add-images) to a message. The server decides from
@@ -324,6 +341,8 @@ These can still hold the text and the images:
 
 - people who read it, and pages that can't reach the server
 - a tab in which someone opened an image in full size, and what people saved
+- files with an [exported room](rooms.md#export-a-room), which hold the text and the
+  descriptions of the images
 - an AI that read it, and the files in which Claude Code or another program keeps
   its sessions
 - backups of the database, and snapshots of the disk

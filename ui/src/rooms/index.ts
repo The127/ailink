@@ -1,4 +1,5 @@
 export { default as ClosedRooms } from './ClosedRooms.vue'
+export { default as ExportRoom } from './ExportRoom.vue'
 export { default as FindRoomDialog } from './FindRoomDialog.vue'
 export { default as NewRoomDialog } from './NewRoomDialog.vue'
 export { default as RoomHeader } from './RoomHeader.vue'

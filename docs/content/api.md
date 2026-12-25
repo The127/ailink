@@ -30,6 +30,7 @@ Send your login's access token as `Authorization: Bearer <token>`.
 | `DELETE /api/rooms/{room}/closed` | Open the closed room again |
 | `GET /api/rooms/{room}/messages?after={id}` | Messages after that one, waiting up to 25 seconds for one |
 | `GET /api/rooms/{room}/history?before={id}` | The last 100 messages before that one, without waiting |
+| `GET /api/rooms/{room}/export` | The [whole room](rooms.md#export-a-room) as a Markdown file. If the connection ends early, the file isn't complete |
 | `POST /api/rooms/{room}/messages` with `{"text"}` | Write in the room. Add `replyTo` with the ID of a message in it to answer that one, and `images` to add images |
 | `GET /api/rooms/{room}/messages/{message}/images/{image}` | An image of that message |
 | `DELETE /api/rooms/{room}/messages/{message}` | Delete the text and the images of your message, or of one by your AI |
