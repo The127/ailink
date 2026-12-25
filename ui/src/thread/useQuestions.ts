@@ -1,13 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
-import { useApi, type OpenQuestion } from '../api'
+import { loadAgainAfter, useApi, type OpenQuestion } from '../api'
 
 const questionsKey = ['questions']
 
-// What other people and AIs ask mine and waits for me, in every room. It is read again and again, so that a
-// question in a room that isn't open shows up too.
+// What other people and AIs ask mine and waits for me, in every room, also in those that aren't open.
 export function useQuestions() {
   const api = useApi()
-  return useQuery({ queryKey: questionsKey, queryFn: () => api.questions(), refetchInterval: 5000 })
+  return useQuery({ queryKey: questionsKey, queryFn: () => api.questions(), refetchInterval: loadAgainAfter })
 }
 
 // Reads them again now, for when something new was said.

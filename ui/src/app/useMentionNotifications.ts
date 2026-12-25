@@ -1,14 +1,15 @@
 import { computed, onScopeDispose, ref, watch, type Ref } from 'vue'
 import { useApi } from '../api'
 import { lookAt, notifications, notifyOnce } from './notifications'
+import type { Changes } from './useChanges'
 import { useNotificationRounds } from './useNotificationRounds'
 
 // Notifies you of mentions in every room but the one you look at.
-export function useMentionNotifications(roomId: Ref<string | undefined>, openRoom: (roomId: string) => void) {
+export function useMentionNotifications(changes: Changes, roomId: Ref<string | undefined>, openRoom: (roomId: string) => void) {
   const api = useApi()
   const looking = useLooking()
 
-  useNotificationRounds(() => {
+  useNotificationRounds(changes, 'mentions', () => {
     let lastMessageId: string | undefined
     return async (signal) => {
       const recent = await api.mentions(lastMessageId, signal)

@@ -1,16 +1,16 @@
 import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, type Ref } from 'vue'
-import { useApi } from '../api'
+import { loadAgainAfter, useApi } from '../api'
 
 const agentsKey = (roomId?: string) => ['agents', roomId]
 
-// useAgents keeps reading the AIs of the room that is shown, if one is.
+// useAgents has the AIs of the room that is shown, if one is.
 export function useAgents(roomId: Ref<string | undefined>) {
   const api = useApi()
   return useQuery(
     computed(() => {
       const shown = roomId.value
-      return { queryKey: agentsKey(shown), queryFn: shown ? () => api.agents(shown) : skipToken, refetchInterval: 3000 }
+      return { queryKey: agentsKey(shown), queryFn: shown ? () => api.agents(shown) : skipToken, refetchInterval: loadAgainAfter }
     }),
   )
 }
