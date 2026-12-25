@@ -47,6 +47,7 @@ describe('a private chat', () => {
     await chat.get('[role="log"]').trigger('scroll')
 
     expect(api.markPrivateRead).toHaveBeenCalledExactlyOnceWith('r1', 'a1', '2')
+    expect(chat.emitted('read')).toHaveLength(1)
     chat.unmount()
   })
 

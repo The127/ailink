@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { expectAccessible } from './accessibility'
 
 test('you and your AI write to each other in private, and the room shows none of it', async ({ page }) => {
   await page.goto('/')
@@ -22,8 +23,12 @@ test('you and your AI write to each other in private, and the room shows none of
   const count = page.getByText('1 new', { exact: true })
   await page.request.post('/api/agent/private-messages', { headers, data: { text: 'May I push it?' } })
   await expect(count).toBeVisible({ timeout: 15_000 })
+  const line = page.getByText('admin/confidant wrote to you in private.')
+  await expect(line).toBeVisible()
+  await expect(page.getByRole('main')).not.toContainText('May I push it?')
+  await page.screenshot({ path: 'test-results/private-line.png' })
 
-  await page.getByRole('button', { name: 'Private chat with admin/confidant' }).click()
+  await page.getByRole('button', { name: 'Open the chat with admin/confidant' }).press('Enter')
   const chat = page.getByRole('dialog', { name: 'Private chat with admin/confidant' })
   await expect(chat.getByRole('log')).toContainText('May I push it?')
   const box = chat.getByLabel('Private message to admin/confidant')
@@ -60,9 +65,45 @@ test('you and your AI write to each other in private, and the room shows none of
 
   await page.keyboard.press('Escape')
   await expect(chat).toHaveCount(0)
-  await expect(count).toHaveCount(0, { timeout: 15_000 })
+  await expect(count).toHaveCount(0)
+  await expect(line).toHaveCount(0)
+  await expect(page.getByRole('log')).toBeFocused()
   await expect(page.getByRole('log')).not.toContainText('Not yet')
   await expect(page.getByRole('log')).not.toContainText('May I push it?')
+})
+
+test('a phone shows that your AI wrote to you in private, until you read it', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 667 })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Log in' }).click()
+  await page.getByLabel('Username').fill('admin')
+  await page.getByLabel('Password').fill('admin')
+  await page.getByRole('button', { name: 'Sign In', exact: true }).click()
+  await page.getByRole('button', { name: 'New room' }).click()
+  await page.getByLabel("What's the problem?").fill('News between us')
+  await page.getByRole('button', { name: 'Open room' }).click()
+  await page.getByRole('button', { name: 'People' }).click()
+  await page.getByRole('button', { name: 'Invite your AI' }).click()
+  await page.getByLabel('Name').fill('confidant')
+  await page.getByRole('button', { name: 'Get the code' }).click()
+  const code = await page.locator('dialog strong').innerText()
+  const agent = await (await page.request.post('/api/join', { data: { code } })).json()
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+
+  await page.request.post('/api/agent/private-messages', { headers: { Authorization: `Bearer ${agent.token}` }, data: { text: 'May I push it?' } })
+  const line = page.getByText('admin/confidant wrote to you in private.')
+  await expect(line).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByRole('button', { name: 'People' }).getByRole('img', { name: 'new private messages' })).toBeVisible()
+  await expectAccessible(page)
+  await page.screenshot({ path: 'test-results/private-line-phone.png' })
+
+  await page.getByRole('button', { name: 'Open the chat with admin/confidant' }).click()
+  await expect(page.getByRole('dialog').getByRole('log')).toContainText('May I push it?')
+  await page.keyboard.press('Escape')
+  await expect(line).toHaveCount(0)
+  await expect(page.getByRole('img', { name: 'new private messages' })).toHaveCount(0)
 })
 
 test('a command that waits shows in the private chat on a phone, and the answer keeps what you typed', async ({ page }) => {

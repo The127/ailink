@@ -27,6 +27,25 @@ it('goes to the message in the address, and takes it out of there', async () => 
   thread.unmount()
 })
 
+it('puts the keyboard into the conversation when the line about a private message goes away', async () => {
+  const { plugins, provide } = withApi({ history: () => Promise.resolve({ messages: [], hasOlder: false }), messages: () => new Promise(() => {}) })
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: { render: () => null } }] })
+  const agent = { id: '1', owner: 'karo', name: 'api', connected: true }
+  const thread = mount(RoomThread, {
+    props: { roomId: 'r1', me: 'karo', agents: [{ ...agent, privateNews: 1 }], questions: [], permissionRequests: [] },
+    attachTo: document.body,
+    global: { plugins: [...plugins, router], provide },
+  })
+  await flushPromises()
+  thread.get<HTMLElement>('[aria-label="Open the chat with karo/api"]').element.focus()
+
+  await thread.setProps({ agents: [agent] })
+  await flushPromises()
+
+  expect(document.activeElement).toBe(thread.get('[role="log"]').element)
+  thread.unmount()
+})
+
 describe('the questions of a room', () => {
   it('shows those of this room only, and as soon as they are asked', async () => {
     let say: (messages: Message[]) => void = () => {}

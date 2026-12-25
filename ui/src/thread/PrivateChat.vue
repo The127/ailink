@@ -12,7 +12,7 @@ import WaitingQuestions from './WaitingQuestions.vue'
 
 // The key has to be the AI, because it stays the same one for as long as this is open.
 const props = defineProps<{ roomId: string; agent: Agent; me: string; permissionRequests: PermissionRequest[] }>()
-const emit = defineEmits<{ close: [] }>()
+const emit = defineEmits<{ close: []; read: [] }>()
 const api = useApi()
 
 const agentId = ref(props.agent.id)
@@ -58,6 +58,7 @@ async function markRead(messageId: string) {
   markedId = messageId
   try {
     await api.markPrivateRead(props.roomId, props.agent.id, messageId)
+    emit('read')
   } catch {
     if (markedId === messageId) markedId = ''
   }
