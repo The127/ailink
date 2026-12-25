@@ -507,6 +507,45 @@ describe('what I have read', () => {
   })
 })
 
+describe('a message named from outside', () => {
+  const say = (id: string): Message => ({ id, author: 'sam', text: id, sentAt: '2026-12-22T12:00:00Z' })
+  const focused = () => (document.activeElement as HTMLElement).dataset.message
+
+  function open(messageIdToShow: string | undefined, older: OlderMessages, history: Message[]) {
+    const list = mount(MessageList, { props: { history, news: [], older, me: 'karo', agents: [], messageIdToShow }, attachTo: document.body })
+    onTestFinished(() => list.unmount())
+    return list
+  }
+
+  it('gets the focus once the newest part of the room is there', async () => {
+    const list = open('1', 'unknown', [])
+    await flushPromises()
+    expect(list.emitted('showing')).toBeUndefined()
+
+    await list.setProps({ older: 'none', history: [say('1'), say('2')] })
+    await flushPromises()
+
+    expect(focused()).toBe('1')
+    expect(list.emitted('showing')).toHaveLength(1)
+  })
+
+  it('gets the focus in a room that is open already', async () => {
+    const list = open(undefined, 'none', [say('1'), say('2')])
+
+    await list.setProps({ messageIdToShow: '1' })
+    await flushPromises()
+
+    expect(focused()).toBe('1')
+  })
+
+  it('says so when the room has no such message', async () => {
+    const list = open('gone', 'none', [say('1')])
+    await flushPromises()
+
+    expect(list.text()).toContain("Can't load that message.")
+  })
+})
+
 describe('replies', () => {
   const say = (id: string, more: Partial<Message> = {}): Message => ({ id, author: 'sam', text: id, sentAt: '2026-12-22T12:00:00Z', ...more })
   const answering = (messageId: string, more = {}) => say('9', { replyTo: { messageId, author: 'lea', text: 'why **now**?', ...more } })

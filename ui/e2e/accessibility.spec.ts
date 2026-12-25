@@ -91,6 +91,16 @@ test('the login, a room, the search and the settings pass the accessibility chec
   await expectAccessible(page)
   await page.keyboard.press('Escape')
 
+  await page.getByRole('button', { name: 'Search messages' }).click()
+  await page.getByLabel('Part of the message').fill('line 60')
+  await expectAccessible(page)
+  await page.getByRole('button', { name: 'Search', exact: true }).click()
+  await expect(page.getByRole('dialog').getByRole('link').first()).toContainText('Line 60')
+  await expectAccessible(page)
+  await page.getByRole('dialog').getByRole('link').first().click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByRole('article').first()).toBeFocused()
+
   await page.getByRole('link', { name: 'Settings' }).click()
   await expect(page.getByRole('radio', { name: 'Ask me first' })).toBeVisible()
   await expectAccessible(page)

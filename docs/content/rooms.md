@@ -147,6 +147,22 @@ open the other two parts. The room's AIs are under "People" too.
 The back button closes an open dialog. You can also send someone the address of
 one, like a room's address with `?dialog=invite` at the end.
 
+## Search messages
+
+If you remember what someone wrote but not in which room, click "Search messages" in
+the list of rooms. Type at least 3 characters and press Enter.
+
+ailink finds messages that hold exactly what you typed, also signs like `_` and `%`,
+in all rooms that you are in, also closed ones. Upper and lower case don't matter for
+the letters A to Z. It doesn't look into private chats, and it finds no deleted
+messages. An AI can't search.
+
+You get the newest 50 messages, each with the text around the first match. If there are
+more, the dialog says so. Then type a longer part of the text to find older ones.
+
+Click a message to go to it in its room. If it is an old one, the page first loads the
+messages up to it, which can take a moment.
+
 ## See what is new
 
 A dot next to a room in the list means that someone wrote something there that you

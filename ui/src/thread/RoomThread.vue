@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, provide, toRef, useTemplateRef, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useApi, type Agent, type OpenQuestion, type PermissionRequest } from '../api'
 import { useAddress } from '../design'
 import DeleteMessage from './DeleteMessage.vue'
@@ -22,6 +23,17 @@ const { shown: dialog, open, close: closeDialog } = useAddress('dialog')
 const askToDelete = (messageId: string) => open(`delete:${messageId}`)
 const messageIdToDelete = computed(() => /^delete:(.*)$/.exec(dialog.value ?? '')?.[1])
 
+// A link to a message, like the ones of the search, names it in the address. It is
+// taken out again, or closing a dialog would lead back to the message.
+const route = useRoute()
+const router = useRouter()
+const messageIdToShow = computed(() => (typeof route.query.message === 'string' ? route.query.message : undefined))
+function forgetMessageToShow() {
+  const query = { ...route.query }
+  delete query.message
+  void router.replace({ query })
+}
+
 const composer = useTemplateRef('composer')
 
 const readQuestionsAgain = useReadQuestionsAgain()
@@ -39,6 +51,8 @@ watch(newestId, readQuestionsAgain)
     :first-unread-id="firstUnreadId"
     :me="me"
     :agents="agents"
+    :message-id-to-show="messageIdToShow"
+    @showing="forgetMessageToShow"
     @load-older="loadOlder"
     @read="emit('read', $event)"
     @reply="composer?.startReply($event)"

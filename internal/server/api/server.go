@@ -99,6 +99,7 @@ func (apiServer server) addRoutes(router chi.Router) huma.API {
 	handle(users, "listOpenQuestions", "GET /api/questions", apiServer.listOpenQuestions)
 	handle(users, "listPermissionRequests", "GET /api/permission-requests", apiServer.listPermissionRequests)
 	handleSilently(users, "answerPermissionRequest", "POST /api/permission-requests/{request}/verdict", apiServer.answerPermissionRequest)
+	handle(users, "searchMessages", "POST /api/message-search", apiServer.searchMessages)
 	handle(users, "listMentions", "GET /api/mentions", apiServer.listMentions)
 	handle(users, "inviteAgent", "POST /api/rooms/{room}/invites", apiServer.inviteAgent)
 	handle(users, "listAgents", "GET /api/rooms/{room}/agents", apiServer.listAgents)

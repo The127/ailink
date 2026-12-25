@@ -184,6 +184,24 @@ type Mention struct {
 	Author    string    `json:"author"`
 }
 
+// FoundMessages is what a search found in the caller's rooms, the newest first.
+type FoundMessages struct {
+	Messages []FoundMessage `json:"messages"`
+	// HasMore says that older messages hold the text too. A search returns up to 50.
+	HasMore bool `json:"hasMore"`
+}
+
+// FoundMessage is a message that holds the text of a search.
+type FoundMessage struct {
+	RoomID    uuid.UUID `json:"roomId"`
+	RoomName  string    `json:"roomName"`
+	MessageID uuid.UUID `json:"messageId"`
+	Author    string    `json:"author"`
+	SentAt    time.Time `json:"sentAt"`
+	// Excerpt is the part of the message around the first match.
+	Excerpt string `json:"excerpt"`
+}
+
 // Member is a person in a room. For everyone else the room doesn't exist.
 type Member struct {
 	ID       uuid.UUID `json:"id"`

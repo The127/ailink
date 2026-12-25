@@ -102,6 +102,20 @@ export type ErrorModel = {
     type?: string;
 };
 
+export type FoundMessage = {
+    author: string;
+    excerpt: string;
+    messageId: string;
+    roomId: string;
+    roomName: string;
+    sentAt: string;
+};
+
+export type FoundMessages = {
+    hasMore: boolean;
+    messages: Array<FoundMessage>;
+};
+
 export type HandOverRoom = {
     memberId: string;
 };
@@ -319,6 +333,10 @@ export type SaveOwnAgentsTalk = {
 
 export type SaveSettings = {
     otherPeople: 'ask-first' | 'answer-everyone';
+};
+
+export type SearchMessages = {
+    text: string;
 };
 
 export type Settings = {
@@ -762,6 +780,31 @@ export type ListMentionsResponses = {
 };
 
 export type ListMentionsResponse = ListMentionsResponses[keyof ListMentionsResponses];
+
+export type SearchMessagesData = {
+    body: SearchMessages;
+    path?: never;
+    query?: never;
+    url: '/api/message-search';
+};
+
+export type SearchMessagesErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type SearchMessagesError = SearchMessagesErrors[keyof SearchMessagesErrors];
+
+export type SearchMessagesResponses = {
+    /**
+     * OK
+     */
+    200: FoundMessages;
+};
+
+export type SearchMessagesResponse = SearchMessagesResponses[keyof SearchMessagesResponses];
 
 export type ListPermissionRequestsData = {
     body?: never;

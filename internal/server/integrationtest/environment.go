@@ -421,6 +421,11 @@ func (environment *Environment) Mentions(ctx context.Context, username string, a
 	return mediatr.Send[queries.ListMentionsResult](ctx, environment.Mediator, queries.ListMentions{Username: username, After: afterID})
 }
 
+// SearchMessages returns the messages with that text in the rooms of the person.
+func (environment *Environment) SearchMessages(ctx context.Context, person, text string) (queries.SearchMessagesResult, error) {
+	return mediatr.Send[queries.SearchMessagesResult](ctx, environment.Mediator, queries.SearchMessages{Person: person, Text: text})
+}
+
 // Approve lets the message through to owner/name.
 func (environment *Environment) Approve(ctx context.Context, message models.Message, owner, name string) error {
 	_, err := mediatr.Send[commands.ApproveQuestionResult](ctx, environment.Mediator,

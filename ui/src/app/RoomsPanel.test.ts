@@ -30,7 +30,7 @@ describe('RoomsPanel', () => {
   it('has an icon in front of every action', () => {
     const actions = panelWith([]).findAll('.actions > *')
 
-    expect(actions.map((action) => action.findAll('svg').length)).toEqual([1, 1, 1])
+    expect(actions.map((action) => action.findAll('svg').length)).toEqual([1, 1, 1, 1])
   })
 
   it('has no list of closed rooms when there are none', () => {

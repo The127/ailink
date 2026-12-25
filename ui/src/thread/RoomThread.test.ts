@@ -8,6 +8,25 @@ import { RoomThread, useQuestions } from '.'
 
 const asks = (roomId: string, text: string): OpenQuestion => ({ roomId, messageId: text, agent: 'api', from: 'sam/web', text, askedAt: '2026-12-22T12:00:00Z' })
 
+it('goes to the message in the address, and takes it out of there', async () => {
+  const message = (id: string): Message => ({ id, author: 'sam', text: id, sentAt: '2026-12-22T12:00:00Z' })
+  const history = vi.fn(() => Promise.resolve({ messages: [message('m1'), message('m2')], hasOlder: false }))
+  const { plugins, provide } = withApi({ history, messages: () => new Promise(() => {}) })
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: { render: () => null } }] })
+  await router.push('/?message=m1&dialog=x')
+
+  const thread = mount(RoomThread, {
+    props: { roomId: 'r1', me: 'karo', agents: [], questions: [], permissionRequests: [] },
+    attachTo: document.body,
+    global: { plugins: [...plugins, router], provide },
+  })
+  await flushPromises()
+
+  expect((document.activeElement as HTMLElement).dataset.message).toBe('m1')
+  expect(router.currentRoute.value.query).toEqual({ dialog: 'x' })
+  thread.unmount()
+})
+
 describe('the questions of a room', () => {
   it('shows those of this room only, and as soon as they are asked', async () => {
     let say: (messages: Message[]) => void = () => {}

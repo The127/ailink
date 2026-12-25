@@ -6,7 +6,7 @@ import { RoomAgents, useAgents } from '../agents'
 import { useLoadProblem } from '../api'
 import { AppButton, AppCount, AppDrawer, AppIcon, AppUnreadMark, useAddress, useNarrowScreen } from '../design'
 import { RoomMembers } from '../members'
-import { ExportRoom, FindRoomDialog, NewRoomDialog, RoomHeader, useReadPosition, useReadRoomsAgain, useRooms } from '../rooms'
+import { ExportRoom, FindRoomDialog, NewRoomDialog, RoomHeader, SearchMessagesDialog, useReadPosition, useReadRoomsAgain, useRooms } from '../rooms'
 import { RoomChoice, SettingsPage } from '../settings'
 import { PrivateChat, RoomThread, usePermissionRequests, useQuestions } from '../thread'
 import RoomsPanel from './RoomsPanel.vue'
@@ -78,7 +78,7 @@ function closeAgents() {
 }
 
 // These dialogs take the place of a drawer, so that going back leads to the conversation.
-function openDialog(value: 'find' | 'new-room') {
+function openDialog(value: 'find' | 'search' | 'new-room') {
   void router.push({ query: { dialog: value }, replace: drawer.value !== undefined })
 }
 
@@ -99,7 +99,7 @@ function show(roomId: string) {
   <div class="app" :class="{ narrow }">
     <!-- Without a room or the settings, on a narrow screen the rooms take their place. -->
     <div v-if="!narrow || !showsContent" class="column">
-      <RoomsPanel v-bind="roomsPanel" @find="openDialog('find')" @name="openDialog('new-room')" />
+      <RoomsPanel v-bind="roomsPanel" @find="openDialog('find')" @search="openDialog('search')" @name="openDialog('new-room')" />
     </div>
     <main>
       <SettingsPage v-if="showsSettings">
@@ -131,7 +131,7 @@ function show(roomId: string) {
       <ExportRoom :key="current.id" :room="current" />
     </aside>
     <AppDrawer v-if="narrow && showsContent && drawer === 'rooms'" label="Rooms" side="left" @close="closeDrawer">
-      <RoomsPanel v-bind="roomsPanel" @find="openDialog('find')" @name="openDialog('new-room')" />
+      <RoomsPanel v-bind="roomsPanel" @find="openDialog('find')" @search="openDialog('search')" @name="openDialog('new-room')" />
     </AppDrawer>
     <AppDrawer v-if="narrow && current && showsAgents" label="In this room" side="right" @close="closeAgents">
       <RoomMembers :key="current.id" :room-id="current.id" :me="me" @left="leave" />
@@ -142,6 +142,7 @@ function show(roomId: string) {
     <!-- It comes after the drawer, so that it opens on top of it. -->
     <PrivateChat v-if="current && privateAgent" :key="privateAgent.id" :room-id="current.id" :agent="privateAgent" :me="me" :permission-requests="permissionRequests ?? []" @close="closeDialog" />
     <FindRoomDialog v-if="dialog === 'find'" :rooms="rooms ?? []" @picked="show" @close="closeDialog" />
+    <SearchMessagesDialog v-if="dialog === 'search'" @close="closeDialog" />
     <NewRoomDialog v-if="dialog === 'new-room'" @opened="show" @close="closeDialog" />
   </div>
 </template>
