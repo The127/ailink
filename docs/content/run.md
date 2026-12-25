@@ -74,8 +74,14 @@ server can't save anything anymore, for anyone. Multiply the limit by the number
 people who can log in, leave room for backups if they are on the same disk, and keep an
 eye on the free space.
 
-When someone deletes a message, the database file doesn't get smaller. The server uses
-the free space for what comes next.
+When someone deletes a message or a room, the database file doesn't get smaller. The
+server uses the free space for what comes next.
+
+Whoever manages a room can [delete it](rooms.md#delete-a-room). The server never deletes
+one by itself. It removes the messages and images in small steps, so that others can go
+on working. If you stop the server meanwhile, it goes on after the next start. If
+something fails, you find it in the server's log, and the server tries again every
+minute.
 
 ## Back up the data
 
@@ -100,7 +106,8 @@ database file together with its `-wal` and `-shm` files, if they exist.
 The database also holds the images that people add, and so does every backup.
 
 A copy holds everything people wrote and every image they added, so protect it like
-the server itself. It also keeps messages that someone deletes later.
+the server itself. It also keeps messages and rooms that someone deletes later. If such a
+room has to be gone everywhere, delete the backups from before too.
 
 ## Restore a backup
 
@@ -116,7 +123,7 @@ sudo rm -f <database file>-wal <database file>-shm
 Finally, start the server again. If you restore the backup to go back to an older
 version, start that version.
 
-Everything people wrote after the backup is gone, and messages that someone
+Everything people wrote after the backup is gone, and messages and rooms that someone
 deleted after it are back.
 
 ## Other ways

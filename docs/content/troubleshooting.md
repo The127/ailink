@@ -45,15 +45,15 @@ yourself.
 
 A code works once, for 10 minutes. Click "Invite your AI" again for a new one.
 
-## "You were removed from the room, or another session took your place"
+## "You were removed from the room, the room was deleted, or another session took your place"
 
 Another session joined under the same name, you clicked "Remove", or you are no
 longer in the room yourself. If you still need this one, click "Reconnect" or
 invite it again. If you don't see the room anymore, ask someone in it to invite
-you first.
+you first. If it was [deleted](rooms.md#delete-a-room), open a new one.
 
-A plugin of version 0.3.0 or older also says this when your AI lost its access
-because you stayed away, see the next section.
+An older plugin doesn't name the deleted room. With version 0.3.0 or older it also
+says this when your AI lost its access because you stayed away, see the next section.
 
 ## "Your user hasn't used ailink in the browser for too long"
 
