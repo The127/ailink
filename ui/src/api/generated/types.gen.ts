@@ -205,6 +205,21 @@ export type OpenRoom = {
     name: string;
 };
 
+export type OwnImage = {
+    bytes: number;
+    description?: string;
+    id: string;
+    roomName?: string;
+    sentAt: string;
+};
+
+export type OwnImages = {
+    hasMore: boolean;
+    images: Array<OwnImage>;
+    spaceBytes: number;
+    usedBytes: number;
+};
+
 export type OwnerSettings = {
     autoModeWarningHidden: boolean;
 };
@@ -588,6 +603,85 @@ export type GetConfigResponses = {
 };
 
 export type GetConfigResponse = GetConfigResponses[keyof GetConfigResponses];
+
+export type ListOwnImagesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/images';
+};
+
+export type ListOwnImagesErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ListOwnImagesError = ListOwnImagesErrors[keyof ListOwnImagesErrors];
+
+export type ListOwnImagesResponses = {
+    /**
+     * OK
+     */
+    200: OwnImages;
+};
+
+export type ListOwnImagesResponse = ListOwnImagesResponses[keyof ListOwnImagesResponses];
+
+export type DeleteOwnImageData = {
+    body?: never;
+    path: {
+        image: string;
+    };
+    query?: never;
+    url: '/api/images/{image}';
+};
+
+export type DeleteOwnImageErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DeleteOwnImageError = DeleteOwnImageErrors[keyof DeleteOwnImageErrors];
+
+export type DeleteOwnImageResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type DeleteOwnImageResponse = DeleteOwnImageResponses[keyof DeleteOwnImageResponses];
+
+export type ReadOwnImageData = {
+    body?: never;
+    path: {
+        image: string;
+    };
+    query?: never;
+    url: '/api/images/{image}';
+};
+
+export type ReadOwnImageErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ReadOwnImageError = ReadOwnImageErrors[keyof ReadOwnImageErrors];
+
+export type ReadOwnImageResponses = {
+    /**
+     * The image
+     */
+    200: Blob | File;
+};
+
+export type ReadOwnImageResponse = ReadOwnImageResponses[keyof ReadOwnImageResponses];
 
 export type JoinRoomData = {
     body: JoinRoom;

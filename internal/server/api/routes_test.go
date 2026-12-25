@@ -31,6 +31,7 @@ const (
 	agentPath   = roomPath + "/agents/01a3f2c0-0000-7000-8000-000000000003"
 	memberPath  = roomPath + "/members/01a3f2c0-0000-7000-8000-000000000004"
 
+	ownImagePath   = "/api/images/01a3f2c0-0000-7000-8000-000000000004"
 	agentImagePath = "/api/agent/images/01a3f2c0-0000-7000-8000-000000000004"
 
 	userToken  = "good"
@@ -58,6 +59,9 @@ var (
 		"POST " + roomPath + "/messages",
 		"DELETE " + messagePath,
 		"GET " + imagePath,
+		"GET /api/images",
+		"GET " + ownImagePath,
+		"DELETE " + ownImagePath,
 		"POST " + messagePath + "/approvals",
 		"POST " + messagePath + "/answers",
 		"POST " + messagePath + "/ignored",
@@ -219,6 +223,8 @@ func TestAMistakeInARequestSaysWhereItIs(t *testing.T) {
 		{"POST " + roomPath + "/messages", userToken, `{"text":" \n "}`, 422, "body.text"},
 		{"DELETE " + badRoom + "/messages/x", userToken, ``, 422, "path.room"},
 		{"DELETE " + roomPath + "/messages/x", userToken, ``, 422, "path.message"},
+		{"GET /api/images/x", userToken, ``, 422, "path.image"},
+		{"DELETE /api/images/x", userToken, ``, 422, "path.image"},
 		{"POST " + badRoom + "/messages/x/approvals", userToken, `hello`, 400, "path.room"},
 		{"POST " + roomPath + "/messages/x/approvals", userToken, `hello`, 400, "path.message"},
 		{"POST " + messagePath + "/approvals", userToken, `hello`, 400, "body"},
@@ -302,6 +308,9 @@ func TestAnAnswerIsJSONThatNobodyKeeps(t *testing.T) {
 		{"GET " + roomPath + "/members", userToken, mediatorAnswering[queries.ListMembers](queries.ListMembersResult{Members: []models.RoomMember{{Person: "sam"}}}, nil), `[{"id":"00000000-0000-0000-0000-000000000000","username":"sam"}]`},
 		{"GET " + roomPath + "/agents", userToken, mediatorAnswering[queries.ListAgents](queries.ListAgentsResult{}, nil), `[]`},
 		{"GET " + roomPath + "/messages", userToken, mediatorAnswering[queries.WaitMessages](queries.WaitMessagesResult{}, nil), `[]`},
+		{"GET /api/images", userToken, mediatorAnswering[queries.ListOwnImages](queries.ListOwnImagesResult{SpaceBytes: 9}, nil), `{"usedBytes":0,"spaceBytes":9,"images":[],"hasMore":false}`},
+		{"GET /api/images", userToken, mediatorAnswering[queries.ListOwnImages](queries.ListOwnImagesResult{Images: []queries.OwnImage{{Size: 5}}, HasMore: true, UsedBytes: 7, SpaceBytes: 9}, nil), `{"usedBytes":7,"spaceBytes":9,"images":[{"id":"00000000-0000-0000-0000-000000000000","bytes":5,"sentAt":"0001-01-01T00:00:00Z"}],"hasMore":true}`},
+		{"GET /api/images", userToken, mediatorAnswering[queries.ListOwnImages](queries.ListOwnImagesResult{Images: []queries.OwnImage{{Description: "the dialog", RoomName: new("login")}}}, nil), `{"usedBytes":0,"spaceBytes":0,"images":[{"id":"00000000-0000-0000-0000-000000000000","description":"the dialog","bytes":0,"sentAt":"0001-01-01T00:00:00Z","roomName":"login"}],"hasMore":false}`},
 		{"GET /api/settings", userToken, mediatorAnswering[queries.ReadSettings](queries.ReadSettingsResult{}, nil), `{"otherPeople":"ask-first","autoModeWarningHidden":false,"ownAgentsTalk":false}`},
 		{"GET /api/settings", userToken, mediatorAnswering[queries.ReadSettings](queries.ReadSettingsResult{AnswersEveryone: true, AutoModeWarningHidden: true, OwnAgentsTalk: true}, nil), `{"otherPeople":"answer-everyone","autoModeWarningHidden":true,"ownAgentsTalk":true}`},
 		{"GET /api/agent/settings", agentToken, mediatorAnswering[queries.ReadSettings](queries.ReadSettingsResult{}, nil), `{"autoModeWarningHidden":false}`},

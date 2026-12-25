@@ -159,3 +159,65 @@ jsonpath "$.detail" == "there is no such room"
 GET {{url}}/api/rooms/{{room}}/messages/{{other_message}}/images/{{other_image}}
 Authorization: Bearer {{karo_token}}
 HTTP 200
+
+# nobody lists their images without a login
+GET {{url}}/api/images
+HTTP 401
+
+# the AI's token doesn't work on the list for people
+GET {{url}}/api/images
+Authorization: Bearer {{aiToken}}
+HTTP 401
+
+# sam still finds his image in his list, without the name of the room that he left
+GET {{url}}/api/images
+Authorization: Bearer {{sam_token}}
+HTTP 200
+[Asserts]
+jsonpath "$.usedBytes" > 0
+jsonpath "$.spaceBytes" == 524288000
+jsonpath "$.hasMore" == false
+jsonpath "$.images[?(@.id == '{{other_image}}')].bytes" > 0
+jsonpath "$.images[?(@.id == '{{other_image}}')].roomName" not exists
+
+# he can look at it there
+GET {{url}}/api/images/{{other_image}}
+Authorization: Bearer {{sam_token}}
+HTTP 200
+Content-Type: image/png
+X-Content-Type-Options: nosniff
+Cache-Control: no-store
+
+# for karo it isn't an own image, so there is none
+GET {{url}}/api/images/{{other_image}}
+Authorization: Bearer {{karo_token}}
+HTTP 404
+[Asserts]
+jsonpath "$.detail" == "there is no such image"
+
+# karo can't delete it either
+DELETE {{url}}/api/images/{{other_image}}
+Authorization: Bearer {{karo_token}}
+HTTP 404
+[Asserts]
+jsonpath "$.detail" == "there is no such image"
+
+# sam deletes the message of the image, although he left the room
+DELETE {{url}}/api/images/{{other_image}}
+Authorization: Bearer {{sam_token}}
+HTTP 204
+
+# there is no such image anymore
+DELETE {{url}}/api/images/{{other_image}}
+Authorization: Bearer {{sam_token}}
+HTTP 404
+[Asserts]
+jsonpath "$.detail" == "there is no such image"
+
+# karo sees that the message was deleted
+GET {{url}}/api/rooms/{{room}}/history
+Authorization: Bearer {{karo_token}}
+HTTP 200
+[Asserts]
+jsonpath "$.messages[?(@.id == '{{other_message}}')].deleted" == true
+jsonpath "$.messages[?(@.id == '{{other_message}}')].images" not exists

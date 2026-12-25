@@ -99,6 +99,10 @@ func toWireImages(images []models.ImageInfo) []wire.Image {
 	})
 }
 
+func toWireOwnImage(image queries.OwnImage) wire.OwnImage {
+	return wire.OwnImage{ID: image.ID, Description: image.Description, Bytes: image.Size, SentAt: image.SentAt, RoomName: image.RoomName}
+}
+
 // withImages puts the images on their messages, and on the approved questions
 // that come with an approval.
 func withImages(messages []wire.Message, images map[uuid.UUID][]models.ImageInfo) []wire.Message {

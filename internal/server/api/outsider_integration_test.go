@@ -8,6 +8,7 @@ import (
 	"ailink/internal/server/models"
 	"context"
 	"encoding/base64"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -67,14 +68,17 @@ func TestARoomDoesNotExistForSomeoneWhoIsNotInIt(t *testing.T) {
 	require.NoError(t, err)
 
 	// A route without a room in its path gets the ID of something in the room instead.
-	missingRoomID, missingRequestID := uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7())
+	type targets struct{ roomID, permissionRequestID, imageID uuid.UUID }
+
+	hiddenTargets := targets{roomID: roomID, permissionRequestID: permissionRequestID, imageID: imageID}
+	missingTargets := targets{roomID: uuid.Must(uuid.NewV7()), permissionRequestID: uuid.Must(uuid.NewV7()), imageID: uuid.Must(uuid.NewV7())}
 	config := Config{Verifier: tokenIsName{}, Mediator: environment.Mediator}
 	handler := Handler(config)
 
-	ask := func(operation *huma.Operation, roomID, permissionRequestID uuid.UUID) *httptest.ResponseRecorder {
+	ask := func(operation *huma.Operation, target targets) *httptest.ResponseRecorder {
 		path := strings.NewReplacer(
-			"{room}", roomID.String(), "{message}", question.ID.String(), "{agent}", joined.Agent.ID.String(), "{member}", sam.ID.String(),
-			"{image}", imageID.String(), "{request}", permissionRequestID.String(),
+			"{room}", target.roomID.String(), "{message}", question.ID.String(), "{agent}", joined.Agent.ID.String(), "{member}", sam.ID.String(),
+			"{image}", target.imageID.String(), "{request}", target.permissionRequestID.String(),
 		).Replace(operation.Path)
 		require.NotContains(t, path, "{", "the test doesn't know what to put there")
 
@@ -108,10 +112,16 @@ func TestARoomDoesNotExistForSomeoneWhoIsNotInIt(t *testing.T) {
 			routeCount++
 
 			// act
-			hidden, missing := ask(operation, roomID, permissionRequestID), ask(operation, missingRoomID, missingRequestID)
+			hidden, missing := ask(operation, hiddenTargets), ask(operation, missingTargets)
 
-			want := models.ErrNoRoom
-			if !strings.Contains(path, "{room}") {
+			var want error
+
+			switch {
+			case strings.Contains(path, "{room}"):
+				want = models.ErrNoRoom
+			case strings.Contains(path, "{image}"):
+				want = models.ErrNoImage
+			default:
 				want = models.ErrNoPermissionRequest
 			}
 
@@ -133,6 +143,80 @@ func TestARoomDoesNotExistForSomeoneWhoIsNotInIt(t *testing.T) {
 	waiting, err := environment.PermissionRequests(t.Context(), "karo")
 	require.NoError(t, err)
 	assert.Len(t, waiting, 1, "a refused request answered for the owner")
+}
+
+// Someone who left still gets their own images. Everything else about the room, also
+// how it goes on, has to stay out of the answers, and so have the errors.
+func TestOwnImagesTellNothingElseAboutARoomThatThePersonLeft(t *testing.T) {
+	t.Parallel()
+
+	// arrange: lea and karo post an image each, then lea leaves and the room goes on
+	environment, err := integrationtest.New(t.Context(), t.TempDir())
+	require.NoError(t, err)
+	t.Cleanup(func() { assert.NoError(t, environment.Close()) })
+
+	roomID, err := environment.Room(t.Context(), "secret", "lea")
+	require.NoError(t, err)
+
+	content := integrationtest.Picture("by lea")
+	posted, err := environment.PostImages(t.Context(), roomID, "lea", "the text", commands.NewImage{Content: content, Description: "mine"})
+	require.NoError(t, err)
+	karos, err := environment.PostImages(t.Context(), roomID, "karo", "for lea", commands.NewImage{Content: integrationtest.Picture("by karo")})
+	require.NoError(t, err)
+
+	lea, err := environment.Member(t.Context(), roomID, "lea")
+	require.NoError(t, err)
+	require.NoError(t, environment.RemoveMember(t.Context(), lea, "karo"))
+	require.NoError(t, environment.Say(t.Context(), roomID, "karo", "lea is gone"))
+
+	handler := Handler(Config{Verifier: tokenIsName{}, Mediator: environment.Mediator})
+	ask := func(method, path string) *httptest.ResponseRecorder {
+		request := httptest.NewRequest(method, path, nil)
+		request.Header.Set("Authorization", "Bearer lea")
+
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, request)
+
+		return response
+	}
+
+	imageID := posted.Images[posted.Message.ID][0].ID
+	ownPath := "/api/images/" + imageID.String()
+	karosPath := "/api/images/" + karos.Images[karos.Message.ID][0].ID.String()
+	missingPath := "/api/images/" + uuid.Must(uuid.NewV7()).String()
+
+	// act
+	list := ask(http.MethodGet, "/api/images")
+	read := ask(http.MethodGet, ownPath)
+	readKaros, readMissing := ask(http.MethodGet, karosPath), ask(http.MethodGet, missingPath)
+	deletedKaros, deletedMissing := ask(http.MethodDelete, karosPath), ask(http.MethodDelete, missingPath)
+	deleted := ask(http.MethodDelete, ownPath)
+	readAgain, deletedAgain := ask(http.MethodGet, ownPath), ask(http.MethodDelete, ownPath)
+
+	// assert: the whole answers, so that nothing can be added to them unnoticed
+	assert.Equal(t, fmt.Sprintf(
+		`{"usedBytes":%d,"spaceBytes":%d,"images":[{"id":"%s","description":"mine","bytes":%d,"sentAt":"2026-12-22T12:00:00Z"}],"hasMore":false}`+"\n",
+		len(content), integrationtest.ImageSpace, imageID, len(content),
+	), list.Body.String())
+	assert.Equal(t, content, read.Body.Bytes())
+	assert.Equal(t, http.StatusNoContent, deleted.Code)
+	assert.Empty(t, deleted.Body.String())
+
+	for _, refused := range []*httptest.ResponseRecorder{readKaros, readAgain} {
+		assert.Equal(t, http.StatusNotFound, refused.Code)
+		assert.Equal(t, readMissing.Body.String(), refused.Body.String())
+		assert.Equal(t, readMissing.Header(), refused.Header())
+	}
+
+	for _, refused := range []*httptest.ResponseRecorder{deletedKaros, deletedAgain} {
+		assert.Equal(t, http.StatusNotFound, refused.Code)
+		assert.Equal(t, deletedMissing.Body.String(), refused.Body.String())
+		assert.Equal(t, deletedMissing.Header(), refused.Header())
+	}
+
+	history, err := environment.ReadHistory(t.Context(), roomID, uuid.Nil)
+	require.NoError(t, err)
+	assert.Len(t, history.Images[karos.Message.ID], 1, "karo's image is still there")
 }
 
 // These routes answer for all rooms at once.
