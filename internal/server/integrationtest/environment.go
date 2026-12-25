@@ -231,6 +231,23 @@ func (environment *Environment) ReadImageAs(ctx context.Context, agent models.Ag
 	return result.Image, err
 }
 
+// OwnImages returns the largest images that the person added, in every room.
+func (environment *Environment) OwnImages(ctx context.Context, person string) (queries.ListOwnImagesResult, error) {
+	return mediatr.Send[queries.ListOwnImagesResult](ctx, environment.Mediator, queries.ListOwnImages{Person: person})
+}
+
+// ReadOwnImage returns an image that the person added, in any room.
+func (environment *Environment) ReadOwnImage(ctx context.Context, person string, imageID uuid.UUID) (models.Image, error) {
+	result, err := mediatr.Send[queries.ReadOwnImageResult](ctx, environment.Mediator, queries.ReadOwnImage{ImageID: imageID, Person: person})
+	return result.Image, err
+}
+
+// DeleteOwnImage deletes the message of an image that the person added, in any room.
+func (environment *Environment) DeleteOwnImage(ctx context.Context, person string, imageID uuid.UUID) error {
+	_, err := mediatr.Send[commands.DeleteOwnImageResult](ctx, environment.Mediator, commands.DeleteOwnImage{ImageID: imageID, Person: person})
+	return err
+}
+
 // Reply posts a message that answers another one, and returns it.
 func (environment *Environment) Reply(ctx context.Context, roomID uuid.UUID, author, text string, answeredID uuid.UUID) (models.Message, error) {
 	result, err := mediatr.Send[commands.PostMessageResult](ctx, environment.Mediator,

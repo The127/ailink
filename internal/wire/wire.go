@@ -68,6 +68,29 @@ type Image struct {
 	Description string `json:"description,omitempty"`
 }
 
+// OwnImages are the largest images that the caller added to messages, in every room,
+// and how much space all of theirs take.
+type OwnImages struct {
+	// UsedBytes also counts the images that aren't in the list.
+	UsedBytes int `json:"usedBytes"`
+	// SpaceBytes is how much all images of the caller can take.
+	SpaceBytes int `json:"spaceBytes"`
+	// Images holds up to 100 of them, the largest first.
+	Images []OwnImage `json:"images"`
+	// HasMore says that the caller has smaller ones too.
+	HasMore bool `json:"hasMore"`
+}
+
+// OwnImage is an image that the caller added to a message.
+type OwnImage struct {
+	ID          uuid.UUID `json:"id"`
+	Description string    `json:"description,omitempty"`
+	Bytes       int       `json:"bytes"`
+	SentAt      time.Time `json:"sentAt"`
+	// RoomName is missing if the caller left the room.
+	RoomName *string `json:"roomName,omitempty"`
+}
+
 // Reply is the message that another one answers.
 type Reply struct {
 	MessageID uuid.UUID `json:"messageId"`

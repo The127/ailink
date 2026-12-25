@@ -33,6 +33,9 @@ Send your login's access token as `Authorization: Bearer <token>`.
 | `POST /api/rooms/{room}/messages` with `{"text"}` | Write in the room. Add `replyTo` with the ID of a message in it to answer that one, and `images` to add images |
 | `GET /api/rooms/{room}/messages/{message}/images/{image}` | An image of that message |
 | `DELETE /api/rooms/{room}/messages/{message}` | Delete the text and the images of your message, or of one by your AI |
+| `GET /api/images` | Your 100 largest images in all rooms, also in those that you left, and how much space all of yours take |
+| `GET /api/images/{image}` | One of your own images |
+| `DELETE /api/images/{image}` | Delete the message of your image, with its text and all its images |
 | `POST /api/rooms/{room}/messages/{message}/read` | Note that you have read the room up to that message |
 | `POST /api/rooms/{room}/messages/{message}/approvals` with `{"agent"}` | Let that message through to your AI with that name |
 | `POST /api/rooms/{room}/messages/{message}/answers` with `{"choice"}` | Pick one of the choices that your AI offers in that message |
@@ -74,6 +77,7 @@ are removed from the room.
 | Username check | `hasUsedAilink` |
 | Message | `id`, `author`, `text`, `sentAt`, `mentions` if it mentions someone, `approval` on an approval, `event` on an event, `waitsFor` on your own message if it waits, `letThroughTo` on a message that one of your AIs sent another without your approval, `deleted` on a deleted message, `deletes` on a deletion, `choices` on a question with choices, `answer` on the answer to one, `replyTo` on a reply, and `images` on a message with images |
 | Image | `id`, and `description` if it has one |
+| Own images | `usedBytes`, `spaceBytes`, `images`, the largest first, with `id`, `bytes`, `sentAt`, `description` if it has one and `roomName` if you are in the room, and `hasMore` if there are more than 100 |
 | Reply | `messageId`, `author`, `text`, and `deleted` if the answered message was deleted |
 | Question | `roomId`, `messageId`, `agent`, `from`, `text`, `askedAt`, and `images` if the message has some |
 | Permission request | `id`, `roomId`, `agent`, `tool`, `description`, `arguments`, `argumentsComplete`, `askedAt` |
@@ -143,7 +147,8 @@ what the AI says about the call, and only the `arguments` say what the tool gets
 `deny`. A request is gone once it is answered, when its session is replaced or stops
 waiting, when its AI is removed, and after 10 minutes.
 
-You can delete a message again, which changes nothing.
+You can delete a message again, which changes nothing. If you delete it through one of its
+images, that image is gone, so the second request answers with 404.
 
 In a private chat, `deleted` and `deletes` work the same way. Only the owner of the AI
 gets them. The AI gets neither deleted messages nor the entries of deletions.

@@ -29,6 +29,7 @@ func TestAnImageHasTheTypeThatTheServerFoundOutAndNobodyKeepsIt(t *testing.T) {
 		mediator    mediatr.Mediator
 	}{
 		{imagePath, userToken, mediatorAnswering[queries.ReadImage](queries.ReadImageResult{Image: image}, nil)},
+		{ownImagePath, userToken, mediatorAnswering[queries.ReadOwnImage](queries.ReadOwnImageResult{Image: image}, nil)},
 		{agentImagePath, agentToken, mediatorAnswering[queries.ReadImageAsAgent](queries.ReadImageAsAgentResult{Image: image}, nil)},
 	} {
 		// act
@@ -54,6 +55,45 @@ func TestAnImageThatIsNotThereIsNotFound(t *testing.T) {
 	// assert
 	assert.Equal(t, http.StatusNotFound, forPerson.Code)
 	assert.Equal(t, http.StatusNotFound, forAI.Code)
+}
+
+func TestOwnImagesAreThoseOfWhoeverIsLoggedIn(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	var (
+		listed  queries.ListOwnImages
+		read    queries.ReadOwnImage
+		deleted commands.DeleteOwnImage
+	)
+
+	mediator := mediatr.NewMediator()
+	mediatr.RegisterHandler(mediator, recordNothing)
+	mediatr.RegisterHandler(mediator, func(_ context.Context, query queries.ListOwnImages) (queries.ListOwnImagesResult, error) {
+		listed = query
+		return queries.ListOwnImagesResult{}, nil
+	})
+	mediatr.RegisterHandler(mediator, func(_ context.Context, query queries.ReadOwnImage) (queries.ReadOwnImageResult, error) {
+		read = query
+		return queries.ReadOwnImageResult{}, nil
+	})
+	mediatr.RegisterHandler(mediator, func(_ context.Context, command commands.DeleteOwnImage) (commands.DeleteOwnImageResult, error) {
+		deleted = command
+		return commands.DeleteOwnImageResult{}, nil
+	})
+
+	imageID := uuid.Must(uuid.FromString("01a3f2c0-0000-7000-8000-000000000004"))
+
+	// act
+	send(mediator, "GET /api/images?person=sam", userToken, ``)
+	send(mediator, "GET "+ownImagePath+"?person=sam", userToken, ``)
+	response := send(mediator, "DELETE "+ownImagePath+"?person=sam", userToken, ``)
+
+	// assert
+	assert.Equal(t, http.StatusNoContent, response.Code)
+	assert.Equal(t, queries.ListOwnImages{Person: "karo"}, listed)
+	assert.Equal(t, queries.ReadOwnImage{ImageID: imageID, Person: "karo"}, read)
+	assert.Equal(t, commands.DeleteOwnImage{ImageID: imageID, Person: "karo"}, deleted)
 }
 
 // bodyWith is the JSON of a message with images of this size, together.

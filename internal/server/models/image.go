@@ -146,6 +146,14 @@ func ImageSizesOf(db *linq.DB, person string) linq.Query[int] {
 		Select(func(storedImage Image) int { return storedImage.Size })
 }
 
+// OwnImage matches the image with that ID, if the person added it. Being in the room
+// doesn't matter for it.
+func OwnImage(person string, imageID uuid.UUID) linq.Predicate[Image] {
+	return linq.NewPredicate(func(storedImage Image) bool {
+		return storedImage.ID == imageID && storedImage.Person == person
+	})
+}
+
 // ImagesOf reads what is known about the images of the messages, by the ID of the
 // message and in their order. It doesn't read their content.
 func ImagesOf(ctx context.Context, db *linq.DB, messages []Message) (map[uuid.UUID][]ImageInfo, error) {
