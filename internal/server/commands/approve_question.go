@@ -56,7 +56,7 @@ func (handler *ApproveQuestionHandler) Handle(ctx context.Context, command Appro
 		}
 
 		approval = models.Message{
-			ID:     id,
+			ID: id, Kind: models.ApprovalEntry,
 			RoomID: command.RoomID, Author: command.Owner, SentAt: handler.clock.Now().UTC(),
 			Text:     fmt.Sprintf("Approved: @%s may reply to %s.", name, question.Author),
 			Approves: &question.ID, ApprovesFor: &name,

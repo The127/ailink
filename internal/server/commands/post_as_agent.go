@@ -133,7 +133,7 @@ func (handler *PostAsAgentHandler) store(ctx context.Context, transaction *linq.
 		}
 
 		message = &models.Message{
-			ID: id, RoomID: agent.RoomID, Author: agent.FullName(), Text: command.Text, SentAt: handler.clock.Now().UTC(), RepliesTo: command.RepliesTo,
+			ID: id, Kind: models.WrittenEntry, RoomID: agent.RoomID, Author: agent.FullName(), Text: command.Text, SentAt: handler.clock.Now().UTC(), RepliesTo: command.RepliesTo,
 		}
 
 		if answered, err = models.AnsweredVisibleTo(ctx, session, *agent, []models.Message{*message}); err != nil {

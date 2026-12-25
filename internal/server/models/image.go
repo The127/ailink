@@ -163,7 +163,7 @@ func ImagesOf(ctx context.Context, db *linq.DB, messages []Message) (map[uuid.UU
 	for _, message := range messages {
 		// Nothing else has images.
 		_, seen := messageIDs[message.Position]
-		if !seen && message.IsWritten() && !message.Deleted {
+		if !seen && message.IsWrittenAndThere() {
 			messageIDs[message.Position] = message.ID
 			positions = append(positions, message.Position)
 		}

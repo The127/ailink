@@ -12,6 +12,7 @@ func (roomConfiguration) Configure(builder *linq.EntityBuilder[Room]) {
 type messageConfiguration struct{}
 
 func (messageConfiguration) Configure(builder *linq.EntityBuilder[Message]) {
+	configureEntryKind(builder)
 	builder.HasKey(func(message Message) any { return message.Position })
 	builder.HasIndex(func(message Message) any { return message.ID }).IsUnique()
 	// Finds the newest messages of one room without reading those of the others.

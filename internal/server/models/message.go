@@ -18,7 +18,9 @@ type Message struct {
 	// round, and a reader would miss one. Nothing outside the database sees it.
 	Position int
 	ID       uuid.UUID
-	RoomID   uuid.UUID
+	// Kind says which of the fields below the entry has.
+	Kind   EntryKind
+	RoomID uuid.UUID
 	// Room makes the database refuse a message for a room that isn't there.
 	Room   linq.ManyToOne[Room]
 	Author string
@@ -157,16 +159,11 @@ func (message Message) DeletableBy(username string) error {
 	}
 
 	// An answer only goes with its question.
-	if !message.IsWritten() || message.Answers != nil {
+	if message.Kind != WrittenEntry {
 		return ErrNothingWritten
 	}
 
 	return nil
-}
-
-// IsWritten reports whether a person or an AI wrote the message, and not the server.
-func (message Message) IsWritten() bool {
-	return message.Event == nil && message.Approves == nil && message.Deletes == nil
 }
 
 // Delete takes out what was written.
@@ -193,12 +190,10 @@ func VisibleTo(agent Agent, thread []Message) []Message {
 }
 
 // ConversationOf is everything that the AI may see of the thread, with its own
-// messages. It drops events and deletions, which nobody said, what was deleted,
-// approvals for other AIs and what waits for its owner's approval.
+// messages.
 func ConversationOf(agent Agent, thread []Message) []Message {
 	return slices.DeleteFunc(slices.Clone(thread), func(message Message) bool {
-		return message.Event != nil || message.Deleted || message.Deletes != nil ||
-			message.ApprovesForAnother(agent.FullName()) || message.Asks(agent.FullName())
+		return !message.VisibleToAgent(agent)
 	})
 }
 

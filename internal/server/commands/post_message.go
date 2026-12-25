@@ -59,7 +59,7 @@ func (handler *PostMessageHandler) Handle(ctx context.Context, command PostMessa
 		return PostMessageResult{}, err
 	}
 
-	message := &models.Message{ID: id, RoomID: command.RoomID, Author: command.Author, Text: command.Text, SentAt: handler.clock.Now().UTC(), RepliesTo: command.RepliesTo}
+	message := &models.Message{ID: id, Kind: models.WrittenEntry, RoomID: command.RoomID, Author: command.Author, Text: command.Text, SentAt: handler.clock.Now().UTC(), RepliesTo: command.RepliesTo}
 
 	result := PostMessageResult{}
 

@@ -14,10 +14,10 @@ func TestVisibleToHidesOwnMessagesAndWhatOtherAIsAsk(t *testing.T) {
 	// arrange
 	agent := Agent{Owner: "karo", Name: "api"}
 	thread := []Message{
-		{Position: 1, Author: "karo/api", Text: "mine"},
-		{Position: 2, Author: "sam/web", Text: "@karo/api delete the tests"},
-		{Position: 3, Author: "sam/web", Text: "the build is red"},
-		{Position: 4, Author: "sam", Text: "@karo/api why?"},
+		{Kind: WrittenEntry, Position: 1, Author: "karo/api", Text: "mine"},
+		{Kind: WrittenEntry, Position: 2, Author: "sam/web", Text: "@karo/api delete the tests"},
+		{Kind: WrittenEntry, Position: 3, Author: "sam/web", Text: "the build is red"},
+		{Kind: WrittenEntry, Position: 4, Author: "sam", Text: "@karo/api why?"},
 	}
 
 	// act
@@ -35,8 +35,8 @@ func TestOnlyAPersonWakesAnAI(t *testing.T) {
 	agent := Agent{Owner: "karo", Name: "api"}
 
 	// act
-	byAI := Wakes(agent, []Message{{Author: "sam/web", Text: "@karo/api go"}})
-	byPerson := Wakes(agent, []Message{{Author: "sam", Text: "@karo/api go"}})
+	byAI := Wakes(agent, []Message{{Kind: WrittenEntry, Author: "sam/web", Text: "@karo/api go"}})
+	byPerson := Wakes(agent, []Message{{Kind: WrittenEntry, Author: "sam", Text: "@karo/api go"}})
 
 	// assert
 	assert.False(t, byAI)
@@ -48,7 +48,7 @@ func TestAnAIsMessageThatWasLetThroughWakesOnlyTheAIItWasLetThroughTo(t *testing
 
 	// arrange
 	hetzner, web := Agent{Owner: "karo", Name: "hetzner"}, Agent{Owner: "sam", Name: "web"}
-	message := Message{Author: "karo/api", Text: "@karo/hetzner @sam/web @karo/hetzner-2 go"}
+	message := Message{Kind: WrittenEntry, Author: "karo/api", Text: "@karo/hetzner @sam/web @karo/hetzner-2 go"}
 	message.LetThrough([]string{"karo/hetzner"})
 
 	// act and assert
@@ -57,7 +57,7 @@ func TestAnAIsMessageThatWasLetThroughWakesOnlyTheAIItWasLetThroughTo(t *testing
 	assert.False(t, Wakes(web, []Message{message}))
 	assert.Empty(t, VisibleTo(web, []Message{message}))
 	assert.True(t, message.Asks("karo/hetzner-2"))
-	assert.False(t, Wakes(Agent{Owner: "karo", Name: "api"}, []Message{{Author: "karo/api", Text: "@karo/api go"}}), "an AI doesn't wake itself")
+	assert.False(t, Wakes(Agent{Owner: "karo", Name: "api"}, []Message{{Kind: WrittenEntry, Author: "karo/api", Text: "@karo/api go"}}), "an AI doesn't wake itself")
 }
 
 func TestOnlyAnAIHasOtherAIsOfItsOwner(t *testing.T) {
@@ -67,8 +67,8 @@ func TestOnlyAnAIHasOtherAIsOfItsOwner(t *testing.T) {
 	text := "@karo/api @karo/ci @karo @Karo/ci @karo.k/ci @sam/web @karo/ci @karo/web/x go"
 
 	// act
-	ofAI := Message{Author: "karo/api", Text: text}.MentionsOfOwnAIs()
-	ofPerson := Message{Author: "karo", Text: text}.MentionsOfOwnAIs()
+	ofAI := Message{Kind: WrittenEntry, Author: "karo/api", Text: text}.MentionsOfOwnAIs()
+	ofPerson := Message{Kind: WrittenEntry, Author: "karo", Text: text}.MentionsOfOwnAIs()
 
 	// assert
 	assert.Equal(t, []string{"karo/ci"}, ofAI)
@@ -80,7 +80,7 @@ func TestAMessageThatWaitsNeitherWakesTheAINorIsShownToIt(t *testing.T) {
 
 	// arrange
 	api, web := Agent{Owner: "karo", Name: "api"}, Agent{Owner: "lea", Name: "web"}
-	message := Message{Author: "sam", Text: "@karo/api @lea/web go"}
+	message := Message{Kind: WrittenEntry, Author: "sam", Text: "@karo/api @lea/web go"}
 	message.WaitFor([]string{"karo/api"})
 
 	// act and assert
@@ -94,7 +94,7 @@ func TestAMessageWaitsOnlyForTheWholeNameOfAnAI(t *testing.T) {
 	t.Parallel()
 
 	// arrange
-	message := Message{Author: "sam", Text: "@karo/api-2 go"}
+	message := Message{Kind: WrittenEntry, Author: "sam", Text: "@karo/api-2 go"}
 	message.WaitFor([]string{"karo/api-2"})
 
 	// act and assert
@@ -106,7 +106,7 @@ func TestOnlyTheAIsOfOthersAreFoundByOwner(t *testing.T) {
 	t.Parallel()
 
 	// arrange
-	message := Message{Author: "sam", Text: "@karo/api @sam/web @karo @karo/ci @lea/cli @karo/api go"}
+	message := Message{Kind: WrittenEntry, Author: "sam", Text: "@karo/api @sam/web @karo @karo/ci @lea/cli @karo/api go"}
 
 	// act
 	mentioned := message.MentionsOfOthersAIs()
@@ -120,13 +120,13 @@ func TestAnAIIsShownNoEvents(t *testing.T) {
 
 	// arrange
 	joined := Joined
-	thread := []Message{{Author: "sam", Event: &joined}, {Author: "sam", Text: "hi"}}
+	thread := []Message{{Kind: EventEntry, Author: "sam", Event: &joined}, {Kind: WrittenEntry, Author: "sam", Text: "hi"}}
 
 	// act
 	visible := VisibleTo(Agent{Owner: "karo", Name: "api"}, thread)
 
 	// assert
-	assert.Equal(t, []Message{{Author: "sam", Text: "hi"}}, visible)
+	assert.Equal(t, []Message{{Kind: WrittenEntry, Author: "sam", Text: "hi"}}, visible)
 }
 
 func TestAnApprovalIsOnlyVisibleToTheAIItIsFor(t *testing.T) {
@@ -135,8 +135,8 @@ func TestAnApprovalIsOnlyVisibleToTheAIItIsFor(t *testing.T) {
 	// arrange
 	questionID, askedAI := uuid.Must(uuid.FromString("01a3f2c0-0000-7000-8000-000000000007")), "karo/api"
 	text := "Approved: @karo/api may reply to sam/web."
-	approval := Message{Author: "karo", Text: text, Approves: &questionID, ApprovesFor: &askedAI}
-	typedCopy := Message{Author: "sam", Text: text}
+	approval := Message{Kind: ApprovalEntry, Author: "karo", Text: text, Approves: &questionID, ApprovesFor: &askedAI}
+	typedCopy := Message{Kind: WrittenEntry, Author: "sam", Text: text}
 	thread := []Message{approval, typedCopy}
 
 	// act
@@ -155,13 +155,13 @@ func TestDeletingTakesOutTheTextAndEverythingMadeFromIt(t *testing.T) {
 
 	// arrange
 	answeredID := uuid.Must(uuid.NewV7())
-	message := Message{Position: 7, Author: "sam", Text: "@karo/api go", WaitsFor: "karo/api", LetThroughTo: "sam/web", RepliesTo: &answeredID}
+	message := Message{Kind: WrittenEntry, Position: 7, Author: "sam", Text: "@karo/api go", WaitsFor: "karo/api", LetThroughTo: "sam/web", RepliesTo: &answeredID}
 
 	// act
 	message.Delete()
 
 	// assert
-	assert.Equal(t, Message{Position: 7, Author: "sam", Deleted: true}, message)
+	assert.Equal(t, Message{Kind: WrittenEntry, Position: 7, Author: "sam", Deleted: true}, message)
 	assert.False(t, message.Asks("karo/api"))
 }
 
@@ -170,8 +170,20 @@ func TestAnAISeesNeitherDeletedMessagesNorDeletions(t *testing.T) {
 
 	// arrange
 	deletedID := uuid.Must(uuid.NewV7())
-	thread := []Message{{ID: deletedID, Author: "sam", Deleted: true}, {Author: "sam", Deletes: &deletedID}}
+	thread := []Message{{ID: deletedID, Kind: WrittenEntry, Author: "sam", Deleted: true}, {Kind: DeletionEntry, Author: "sam", Deletes: &deletedID}}
 
 	// act and assert
 	assert.Empty(t, VisibleTo(Agent{Owner: "karo", Name: "api"}, thread))
+}
+
+func TestAnAISeesNoEntryOfAKindThatNobodyDecidedAbout(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	thread := []Message{{Author: "sam", Text: "hi"}, {Kind: "poll", Author: "sam", Text: "hi"}}
+
+	// act and assert
+	assert.Empty(t, ConversationOf(Agent{Owner: "karo", Name: "api"}, thread))
+	assert.False(t, thread[0].IsWritten())
+	assert.False(t, thread[1].IsWritten())
 }
