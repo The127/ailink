@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { useMutation } from '@tanstack/vue-query'
-import { SendIcon } from '@lucide/vue'
+import { MicIcon, MicOffIcon, SendIcon } from '@lucide/vue'
 import { computed, nextTick, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
 import { agentFullName, useApi, type Agent, type PermissionRequest } from '../api'
 import { AppButton, AppDialog, AppIcon, useAddress } from '../design'
 import DeleteMessage from './DeleteMessage.vue'
 import { useDraft } from './drafts'
 import MessageList from './MessageList.vue'
+import { useDictation } from './useDictation'
 import { useThread } from './useThread'
 import WaitingQuestions from './WaitingQuestions.vue'
 
@@ -29,6 +30,7 @@ const name = computed(() => agentFullName(props.agent))
 const waitingPermissions = computed(() => props.permissionRequests.filter((request) => request.roomId === props.roomId))
 const announcementId = useId()
 const draft = useDraft(props.agent.id)
+const { supported, listening, problem: dictationProblem, toggle: toggleDictation } = useDictation(draft)
 const { mutate: send, isPending: busy, error } = useMutation({
   mutationFn: (text: string) => api.postPrivately(props.roomId, props.agent.id, text),
   // What you wrote while the message was being sent stays.
@@ -130,8 +132,15 @@ onMounted(() => box.value?.focus())
     </div>
     <form @submit.prevent="submit">
       <textarea ref="box" v-model="draft" rows="2" :aria-label="`Private message to ${name}`" :aria-describedby="waitingPermissions.length ? announcementId : undefined" :placeholder="`Write to ${name} in private`" @keydown.enter="submitOnEnter" />
+      <p class="unseen" role="status">
+        {{ listening ? 'Listening. Your browser turns your speech into words, on this device or on its own server. The words go into the message box, and nothing goes to the AI until you send it.' : '' }}
+      </p>
+      <p v-if="dictationProblem" class="problem" role="alert">{{ dictationProblem }}</p>
       <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
       <div class="row">
+        <AppButton v-if="supported" look="quiet" :aria-pressed="listening" @click="toggleDictation">
+          <AppIcon :icon="listening ? MicOffIcon : MicIcon" />{{ listening ? 'Stop dictating' : 'Dictate' }}
+        </AppButton>
         <AppButton look="quiet" @click="emit('close')">Close</AppButton>
         <AppButton look="solid" type="submit" :disabled="busy"><AppIcon :icon="SendIcon" />Send privately</AppButton>
       </div>
@@ -154,5 +163,5 @@ onMounted(() => box.value?.focus())
 .chat { display: flex; flex-direction: column; height: min(420px, 45dvh); margin: 0 calc(-1 * var(--space-wide)); border-block: 1px solid var(--rule); }
 .chat .waiting { max-height: 70%; }
 textarea { display: block; width: 100%; margin-top: var(--space-medium); padding: var(--space-small) var(--space-medium); border: 1px solid var(--ink); border-radius: var(--radius); background: none; resize: vertical; }
-.row { display: flex; justify-content: flex-end; gap: var(--space-small); margin-top: var(--space-medium); }
+.row { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-small); margin-top: var(--space-medium); }
 </style>

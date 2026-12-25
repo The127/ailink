@@ -214,6 +214,32 @@ number. In an empty item it removes the bullet or number, which ends the list.
 Enter sends the message there too. Leave an empty line before text that follows
 the list, or it shows as part of the last item.
 
+### Dictate a message
+
+Click "Dictate" next to "Add images" and speak. The browser turns your speech
+into words and puts them into the message box, behind what you have already
+written. Nothing goes to the room until you send it: read the text, and press
+Enter or click "Send" yourself. You can keep typing while it listens.
+
+The private chat has the same button.
+
+The button is only in browsers that can turn speech into words, like Chrome,
+Edge and Safari. In other browsers it isn't there. The browser decides which
+language it listens for, and you change that in your browser, not in ailink.
+
+Where your speech goes, the browser decides too. It can stay on your device or
+go to the browser's server to be turned into words. Newer browsers can keep it
+on your device, and ailink asks for that when the browser offers it, but the
+browser makes the last choice. Look in your browser's settings for speech or
+voice input.
+
+Dictation ends by itself after a pause. Click "Dictate" again to go on, or
+"Stop dictating" to end it.
+
+Your computer or phone has its own dictation that works in every text box:
+press the Globe key or the Fn key on a Mac, the Windows key and H on Windows,
+or the microphone of your phone's keyboard.
+
 ### Add images
 
 To show a screenshot or a photo, click "Add images", paste it into the message box or
