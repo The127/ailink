@@ -11,8 +11,8 @@ export function useMembers(roomId: string) {
 }
 
 // Unless told to invite them anyway, it first looks whether anyone with that name has
-// used ailink. If not, it invites nobody and calls onUnknown.
-export function useInvitePerson(roomId: Ref<string>, onInvited: () => void, onUnknown: (username: string) => void) {
+// used ailink. If not, it invites nobody and its result is false.
+export function useInvitePerson(roomId: Ref<string>, onInvited: () => void) {
   const api = useApi()
   const queries = useQueryClient()
   return useMutation({
@@ -21,8 +21,12 @@ export function useInvitePerson(roomId: Ref<string>, onInvited: () => void, onUn
       await api.invitePerson(roomId.value, username)
       return true
     },
-    onSuccess: (invited, { username }) => (invited ? onInvited() : onUnknown(username)),
-    onSettled: () => queries.invalidateQueries({ queryKey: membersKey(roomId.value) }),
+    onSuccess: (invited) => {
+      if (invited) onInvited()
+    },
+    // It stays pending until the list is there. If nobody was invited, that would only
+    // hold up the answer to the question whether to invite them anyway.
+    onSettled: (invited) => (invited === false ? undefined : queries.invalidateQueries({ queryKey: membersKey(roomId.value) })),
   })
 }
 

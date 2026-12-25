@@ -14,14 +14,17 @@ const unknown = ref('')
 const { mutate: invite, isPending: busy, error } = useInvitePerson(
   toRef(props, 'roomId'),
   () => emit('close'),
-  (name) => (unknown.value = name),
 )
 const asks = computed(() => unknown.value !== '' && unknown.value === username.value)
 const problem = computed(() => error.value && `Nobody was invited: ${error.value.message}`)
 
 function submit(anyway: boolean) {
   hide()
-  if (!busy.value) invite({ username: username.value, anyway })
+  if (busy.value) return
+  const name = username.value
+  // Here and not in useInvitePerson, because this runs once it is no longer busy. The
+  // question would otherwise show while its button still does nothing.
+  invite({ username: name, anyway }, { onSuccess: (invited) => { if (!invited) unknown.value = name } })
 }
 </script>
 

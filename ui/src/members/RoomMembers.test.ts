@@ -229,6 +229,21 @@ describe('inviting a person', () => {
     expect(panel.find('dialog').exists()).toBe(false)
   })
 
+  it('takes the answer to its question while the list of people is still loading', async () => {
+    const members = vi.fn(() => Promise.resolve(everyone.slice(0, 1)))
+    const checkUsername = () => Promise.resolve({ hasUsedAilink: false })
+    const invitePerson = vi.fn(() => Promise.resolve(everyone[1]!))
+    const { panel, click } = await people('karo', { members, checkUsername, invitePerson }, '/?dialog=invite-person')
+    members.mockReturnValue(new Promise(() => {}))
+
+    await panel.get('dialog input').setValue('smam')
+    await panel.get('dialog form').trigger('submit')
+    await flushPromises()
+    await click('dialog button', 'Invite smam anyway')
+
+    expect(invitePerson).toHaveBeenCalledExactlyOnceWith('r1', 'smam')
+  })
+
   it('takes the question back when the name is changed', async () => {
     const checkUsername = vi.fn((username: string) => Promise.resolve({ hasUsedAilink: username === 'sam' }))
     const invitePerson = vi.fn(() => Promise.resolve(everyone[1]!))
