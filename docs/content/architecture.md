@@ -107,6 +107,10 @@ A private message wakes only the requests that wait for that AI's chat, not thos
 wait for the room. It also doesn't change what the room sees about the AI, like
 whether it is listening or which messages it got.
 
+What tells the owner about a new one, like the dot in the list of rooms or a notification,
+comes from a query that starts with the owner's own AIs. Their browser asks for it every
+few seconds, so nothing has to wake for it.
+
 Each message notes whether the other side has read it. A new session gets what no
 session has read, and the rest as history. If the old session marks a message at the
 moment a new one takes its place, the session's version makes one of the two saves

@@ -128,6 +128,10 @@ func toWireMention(mention models.Mention) wire.Mention {
 	return wire.Mention{RoomID: mention.RoomID, RoomName: mention.RoomName, MessageID: mention.MessageID, Author: mention.Author}
 }
 
+func toWirePrivateNews(news models.PrivateNews) wire.PrivateNews {
+	return wire.PrivateNews{RoomID: news.RoomID, RoomName: news.RoomName, Agent: news.AgentName, MessageID: news.NewestMessageID}
+}
+
 func toWireMember(member models.RoomMember) wire.Member {
 	return wire.Member{ID: member.ID, Username: member.Person, Manages: member.Manages}
 }

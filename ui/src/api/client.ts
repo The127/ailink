@@ -25,6 +25,7 @@ import {
   listOpenQuestions,
   listOwnImages,
   listPermissionRequests,
+  listPrivateNews,
   listRooms,
   markPrivateRead,
   markRoomRead,
@@ -150,6 +151,7 @@ export function createApi(options: ApiOptions) {
       ignoreQuestion({ client, path: { room: roomId, message: messageId }, body: { agent } }),
     searchMessages: (text: string, signal: AbortSignal) => searchMessages({ client, body: { text }, signal }),
     mentions: (after: string | undefined, signal: AbortSignal) => listMentions({ client, query: { after }, signal }),
+    privateNews: (signal: AbortSignal) => listPrivateNews({ client, signal }),
     questions: () => listOpenQuestions({ client }),
     permissionRequests: () => listPermissionRequests({ client }),
     answerPermission: (requestId: string, verdict: 'allow' | 'deny') =>

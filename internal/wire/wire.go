@@ -257,6 +257,18 @@ type PrivateMessage struct {
 	Deletes *uuid.UUID `json:"deletes,omitempty"`
 }
 
+// PrivateNews says that one of the caller's own AIs wrote to them in private and they
+// haven't read it. It doesn't hold what the AI wrote, because the browser shows it in a
+// notification.
+type PrivateNews struct {
+	RoomID   uuid.UUID `json:"roomId"`
+	RoomName string    `json:"roomName"`
+	// Agent is the AI's name without its owner, like "api".
+	Agent string `json:"agent"`
+	// MessageID is the newest message that the caller hasn't read.
+	MessageID uuid.UUID `json:"messageId"`
+}
+
 // PrivateHistory is a part of a private chat.
 type PrivateHistory struct {
 	// Messages are in order, the oldest first.

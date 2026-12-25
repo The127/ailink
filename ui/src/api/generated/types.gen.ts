@@ -283,6 +283,13 @@ export type PrivateMessage = {
     text: string;
 };
 
+export type PrivateNews = {
+    agent: string;
+    messageId: string;
+    roomId: string;
+    roomName: string;
+};
+
 export type Question = {
     from: string;
     images?: Array<Image>;
@@ -867,6 +874,31 @@ export type AnswerPermissionRequestResponses = {
 };
 
 export type AnswerPermissionRequestResponse = AnswerPermissionRequestResponses[keyof AnswerPermissionRequestResponses];
+
+export type ListPrivateNewsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/private-news';
+};
+
+export type ListPrivateNewsErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ListPrivateNewsError = ListPrivateNewsErrors[keyof ListPrivateNewsErrors];
+
+export type ListPrivateNewsResponses = {
+    /**
+     * OK
+     */
+    200: Array<PrivateNews>;
+};
+
+export type ListPrivateNewsResponse = ListPrivateNewsResponses[keyof ListPrivateNewsResponses];
 
 export type ListOpenQuestionsData = {
     body?: never;

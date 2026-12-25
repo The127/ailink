@@ -106,6 +106,7 @@ func (apiServer server) addRoutes(router chi.Router) huma.API {
 	handle(users, "listAgents", "GET /api/rooms/{room}/agents", apiServer.listAgents)
 	handleSilently(users, "removeAgent", "DELETE /api/rooms/{room}/agents/{agent}", apiServer.removeAgent)
 
+	handle(users, "listPrivateNews", "GET /api/private-news", apiServer.listPrivateNews)
 	handle(users, "readPrivateMessages", "GET /api/rooms/{room}/agents/{agent}/private-messages", apiServer.readPrivateMessages)
 	handle(users, "readPrivateHistory", "GET /api/rooms/{room}/agents/{agent}/private-history", apiServer.readPrivateHistory)
 	handle(users, "postPrivateMessage", "POST /api/rooms/{room}/agents/{agent}/private-messages", apiServer.postPrivateMessage)
