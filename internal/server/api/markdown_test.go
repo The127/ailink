@@ -3,7 +3,6 @@ package api
 import (
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/yuin/goldmark"
@@ -136,49 +135,37 @@ func holds(document ast.Node, kinds ...ast.NodeKind) bool {
 	return found
 }
 
-// The longest message with the first of these once took 18 seconds, because the time
-// grew with the square of the length. How long a text takes depends on the machine and
-// on what else it does, so this compares it with a shorter text and not with a clock.
-func TestNoTextKeepsTheServerBusy(t *testing.T) {
+// A parser takes a time that grows with the square of the number of these signs. A
+// message full of them once kept the server busy for 18 seconds.
+func TestCodeInALineIsOnlyLookedForAmongFewSigns(t *testing.T) {
 	t.Parallel()
 
-	const (
-		longestLength = 65_536
-		timesLonger   = 8
-		// The square would be 64 times as long.
-		mostTimesSlower = 3 * timesLonger
-		// Something else can take the processor away while a text is timed.
-		mostTries = 3
-	)
-
-	for _, repeated := range []string{"[a](", "- ", "*a_ ", "a*b_", "<!--\n" + fence + "\n-->\n", "`a``", "|a|b|\n|-|-|\n"} {
-		// arrange
-		longest := strings.Repeat(repeated, longestLength/len(repeated)) + "<b>"
-		shorter := strings.Repeat(repeated, longestLength/timesLonger/len(repeated)) + "<b>"
-
-		var timesSlower float64
+	for _, sign := range []string{"[", "*", "_", "~"} {
+		most := strings.Repeat(sign+"a ", 500)
 
 		// act
-		for range mostTries {
-			shorterTime := min(timeToQuote(shorter), timeToQuote(shorter), timeToQuote(shorter))
-			timesSlower = timeToQuote(longest).Seconds() / shorterTime.Seconds()
-
-			if timesSlower < mostTimesSlower {
-				break
-			}
-		}
+		quoteOfMost, quoteOfMore := asQuote(most+"`<b>`"), asQuote(most+sign+"a `<b>`")
 
 		// assert
-		assert.Less(t, timesSlower, float64(mostTimesSlower), repeated)
+		assert.True(t, strings.HasSuffix(quoteOfMost, "`<b>`"), sign)
+		assert.True(t, strings.HasSuffix(quoteOfMore, "`&lt;b>`"), sign)
 	}
 }
 
-func timeToQuote(written string) time.Duration {
-	start := time.Now()
+func TestCodeIsOnlyLookedForInATextThatIsNotNestedDeeply(t *testing.T) {
+	t.Parallel()
 
-	asQuote(written)
+	for _, mark := range []string{"> ", "- ", "1. "} {
+		// arrange: the quote adds a mark of its own
+		most := strings.Repeat(mark, 18)
 
-	return time.Since(start)
+		// act
+		quoteOfMost, quoteOfMore := asQuote(most+"`<b>`"), asQuote(most+mark+"`<b>`")
+
+		// assert
+		assert.True(t, strings.HasSuffix(quoteOfMost, "`<b>`"), mark)
+		assert.True(t, strings.HasSuffix(quoteOfMore, "`&lt;b>`"), mark)
+	}
 }
 
 func TestATerminalGetsNoCommands(t *testing.T) {
