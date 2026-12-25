@@ -60,6 +60,8 @@ func Serve(ctx context.Context, version string, environ []string) error {
 		OwnerLimit:   time.Duration(settings.Agents.DaysWithoutOwner) * 24 * time.Hour,
 		ImageSpace:   settings.Images.MegabytesPerPerson << 20,
 		EraseDeleted: database.EraseDeleted,
+
+		SuggestsEveryone: settings.People.SuggestEveryone,
 	})
 	handler := api.Handler(api.Config{
 		Mediator: mediator,

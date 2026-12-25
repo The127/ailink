@@ -51,6 +51,7 @@ var (
 		"DELETE " + roomPath + "/closed",
 		"GET " + roomPath + "/members",
 		"POST " + roomPath + "/members",
+		"GET " + roomPath + "/suggested-people",
 		"DELETE " + memberPath,
 		"POST " + roomPath + "/handover",
 		"POST " + roomPath + "/takeover",
@@ -210,6 +211,7 @@ func TestAMistakeInARequestSaysWhereItIs(t *testing.T) {
 		{"POST " + badRoom + "/closed", userToken, ``, 422, "path.room"},
 		{"DELETE " + badRoom + "/closed", userToken, ``, 422, "path.room"},
 		{"GET " + badRoom + "/members", userToken, ``, 422, "path.room"},
+		{"GET " + badRoom + "/suggested-people", userToken, ``, 422, "path.room"},
 		{"POST " + badRoom + "/members", userToken, `hello`, 400, "path.room"},
 		{"POST " + roomPath + "/members", userToken, `hello`, 400, "body"},
 		{"POST " + roomPath + "/members", userToken, `{"username":""}`, 422, "body.username"},
@@ -313,6 +315,8 @@ func TestAnAnswerIsJSONThatNobodyKeeps(t *testing.T) {
 		{"GET /api/version", userToken, mediatorAnswering[struct{}](struct{}{}, nil), `{"version":"0.4.0"}`},
 		{"GET /api/rooms", userToken, mediatorAnswering[queries.ListRooms](queries.ListRoomsResult{}, nil), `[]`},
 		{"GET " + roomPath + "/members", userToken, mediatorAnswering[queries.ListMembers](queries.ListMembersResult{Members: []models.RoomMember{{Person: "sam"}}}, nil), `[{"id":"00000000-0000-0000-0000-000000000000","username":"sam"}]`},
+		{"GET " + roomPath + "/suggested-people", userToken, mediatorAnswering[queries.SuggestPeople](queries.SuggestPeopleResult{}, nil), `[]`},
+		{"GET " + roomPath + "/suggested-people", userToken, mediatorAnswering[queries.SuggestPeople](queries.SuggestPeopleResult{People: []string{"sam"}}, nil), `[{"username":"sam"}]`},
 		{"GET " + roomPath + "/agents", userToken, mediatorAnswering[queries.ListAgents](queries.ListAgentsResult{}, nil), `[]`},
 		{"GET " + roomPath + "/messages", userToken, mediatorAnswering[queries.WaitMessages](queries.WaitMessagesResult{}, nil), `[]`},
 		{"GET /api/images", userToken, mediatorAnswering[queries.ListOwnImages](queries.ListOwnImagesResult{SpaceBytes: 9}, nil), `{"usedBytes":0,"spaceBytes":9,"images":[],"hasMore":false}`},
@@ -740,6 +744,7 @@ func TestWhoeverIsLoggedInActsInARoom(t *testing.T) {
 	mediator := mediatr.NewMediator()
 	mediatr.RegisterHandler(mediator, recordNothing)
 	mediatr.RegisterHandler(mediator, keeping[queries.ListMembers, queries.ListMembersResult](&sent))
+	mediatr.RegisterHandler(mediator, keeping[queries.SuggestPeople, queries.SuggestPeopleResult](&sent))
 	mediatr.RegisterHandler(mediator, keeping[commands.InvitePerson, commands.InvitePersonResult](&sent))
 	mediatr.RegisterHandler(mediator, keeping[commands.RemoveMember, commands.RemoveMemberResult](&sent))
 	mediatr.RegisterHandler(mediator, keeping[commands.RenameRoom, commands.RenameRoomResult](&sent))
@@ -753,6 +758,7 @@ func TestWhoeverIsLoggedInActsInARoom(t *testing.T) {
 
 	// act: the user is karo, whatever the body says
 	send(mediator, "GET "+roomPath+"/members", userToken, ``)
+	send(mediator, "GET "+roomPath+"/suggested-people?username=sam", userToken, ``)
 	send(mediator, "POST "+roomPath+"/members", userToken, `{"username":"sam","invitedBy":"lea"}`)
 	send(mediator, "DELETE "+memberPath, userToken, ``)
 	send(mediator, "PUT "+roomPath+"/name", userToken, `{"name":" disk full ","seenName":"login","renamedBy":"lea"}`)
@@ -764,6 +770,7 @@ func TestWhoeverIsLoggedInActsInARoom(t *testing.T) {
 	// assert
 	assert.Equal(t, []any{
 		queries.ListMembers{RoomID: roomID, Person: "karo"},
+		queries.SuggestPeople{RoomID: roomID, Person: "karo"},
 		commands.InvitePerson{RoomID: roomID, InvitedBy: "karo", Person: "sam"},
 		commands.RemoveMember{RoomID: roomID, MemberID: memberID, RemovedBy: "karo"},
 		commands.RenameRoom{RoomID: roomID, SeenName: "login", NewName: "disk full", RenamedBy: "karo"},
