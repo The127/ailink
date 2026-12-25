@@ -42,6 +42,10 @@ const agentsProblem = useLoadProblem(agentsQuery)
 
 // The address could name any AI, so only one of mine counts.
 const privateAgent = computed(() => agents.value?.find((agent) => agent.owner === props.me && dialog.value === `private:${agent.name}`))
+// What says that there is something new goes away without waiting for the next round.
+function readPrivateNewsAgain() {
+  void agentsQuery.refetch()
+}
 const hasPrivateNews = computed(() => agents.value?.some((agent) => agent.privateNews) ?? false)
 // The chat goes away with its AI. If the address still named it, it would open
 // again when the AI comes back.
@@ -140,7 +144,7 @@ function show(roomId: string) {
       <ExportRoom :key="current.id" :room="current" />
     </AppDrawer>
     <!-- It comes after the drawer, so that it opens on top of it. -->
-    <PrivateChat v-if="current && privateAgent" :key="privateAgent.id" :room-id="current.id" :agent="privateAgent" :me="me" :permission-requests="permissionRequests ?? []" @close="closeDialog" />
+    <PrivateChat v-if="current && privateAgent" :key="privateAgent.id" :room-id="current.id" :agent="privateAgent" :me="me" :permission-requests="permissionRequests ?? []" @read="readPrivateNewsAgain" @close="closeDialog" />
     <FindRoomDialog v-if="dialog === 'find'" :rooms="rooms ?? []" @picked="show" @close="closeDialog" />
     <SearchMessagesDialog v-if="dialog === 'search'" @close="closeDialog" />
     <NewRoomDialog v-if="dialog === 'new-room'" @opened="show" @close="closeDialog" />

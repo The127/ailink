@@ -238,6 +238,7 @@ test('a private chat passes the accessibility check', async ({ page }) => {
   const headers = await openRoomWithAgent(page, 'Accessible private chat', 'wide')
   await page.request.post('/api/agent/private-messages', { headers, data: { text: 'Only for you' } })
   await expect(page.getByText('1 new', { exact: true })).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('admin/wide wrote to you in private.')).toBeVisible()
   await expectAccessible(page)
   await page.getByRole('button', { name: 'Private chat with admin/wide' }).click()
   await expect(page.getByRole('dialog').getByText('Only for you')).toBeVisible()

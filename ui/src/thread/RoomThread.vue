@@ -6,6 +6,7 @@ import { useAddress } from '../design'
 import DeleteMessage from './DeleteMessage.vue'
 import MessageComposer from './MessageComposer.vue'
 import MessageList from './MessageList.vue'
+import PrivateNews from './PrivateNews.vue'
 import { useReadQuestionsAgain } from './useQuestions'
 import { useThread } from './useThread'
 import WaitingQuestions from './WaitingQuestions.vue'
@@ -36,6 +37,11 @@ function forgetMessageToShow() {
 
 const composer = useTemplateRef('composer')
 
+const messageList = useTemplateRef('messageList')
+function focusConversation() {
+  (messageList.value?.$el as HTMLElement | undefined)?.querySelector<HTMLElement>('[role="log"]')?.focus({ preventScroll: true })
+}
+
 const readQuestionsAgain = useReadQuestionsAgain()
 watch(newestId, readQuestionsAgain)
 </script>
@@ -45,6 +51,7 @@ watch(newestId, readQuestionsAgain)
   <!-- The key keeps one room's place in the thread out of the next. -->
   <MessageList
     :key="roomId"
+    ref="messageList"
     :history="history"
     :news="news"
     :older="older"
@@ -66,6 +73,9 @@ watch(newestId, readQuestionsAgain)
     :delete-message="(messageId) => api.deleteMessage(roomId, messageId)"
     @close="closeDialog"
   />
+  <!-- Above the questions, so that they stay where they are when it comes or goes. Else a
+       click could answer another one. -->
+  <PrivateNews :agents="agents" :me="me" @focus-lost="focusConversation" />
   <WaitingQuestions :questions="waiting" :permission-requests="waitingPermissions" :me="me" />
   <!-- The key gives every room its own draft. -->
   <MessageComposer :key="roomId" ref="composer" :room-id="roomId" :agents="agents" :messages="[...history, ...news]" />

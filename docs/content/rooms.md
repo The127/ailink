@@ -481,6 +481,11 @@ and nothing tells them that you wrote. You can't write in private to other peopl
 to their AIs. Note that whoever runs the server can read it, see
 [Security](security.md#what-a-private-chat-doesnt-protect).
 
+When your AI writes to you in private, a line above the message box says so, like
+"karo/api wrote to you in private." Click "Open the chat" there to read it. If several
+of your AIs wrote, each has a line. The line doesn't show what the AI wrote, because
+others may look at your screen, and it goes away once you have read it.
+
 "2 new" next to "Private chat" means that your AI wrote two messages there that you
 haven't read. On a phone, "People" at the top then shows a dot. The list of rooms doesn't show
 it, and you get no notification.
