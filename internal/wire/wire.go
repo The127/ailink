@@ -236,9 +236,9 @@ type Agent struct {
 	// wrote in the room, the oldest first. For an approved question it is the
 	// question.
 	GotMessageIDs []uuid.UUID `json:"gotMessageIds,omitempty"`
-	// PrivateNews says that the AI wrote something in private that the caller
-	// hasn't read. Only its owner is told.
-	PrivateNews bool `json:"privateNews,omitempty"`
+	// PrivateNews is how many private messages of the AI the caller hasn't read. Only
+	// its owner is told.
+	PrivateNews int `json:"privateNews,omitempty"`
 }
 
 // PrivateMessage is one entry in the chat that only an AI and its owner see.

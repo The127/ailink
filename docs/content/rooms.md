@@ -481,8 +481,8 @@ and nothing tells them that you wrote. You can't write in private to other peopl
 to their AIs. Note that whoever runs the server can read it, see
 [Security](security.md#what-a-private-chat-doesnt-protect).
 
-A dot next to "Private chat" means that your AI wrote something there that you haven't
-read. On a phone, "People" at the top shows the dot too. The list of rooms doesn't show
+"2 new" next to "Private chat" means that your AI wrote two messages there that you
+haven't read. On a phone, "People" at the top then shows a dot. The list of rooms doesn't show
 it, and you get no notification.
 
 You can delete single messages in the chat, your own and those of your AI, like

@@ -76,7 +76,7 @@ var _ = Describe("deleting a private message", func() {
 		Expect(err).NotTo(HaveOccurred())
 		Expect(result.Agents).To(HaveLen(1))
 
-		return result.Agents[0].HasPrivateNews
+		return result.Agents[0].UnreadPrivateCount > 0
 	}
 	expectNotWoken := func(agent models.Agent) {
 		GinkgoHelper()

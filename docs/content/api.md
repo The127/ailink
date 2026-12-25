@@ -91,7 +91,7 @@ are removed from the room.
 | Approval | `messageId`, `agent`, and `question` with `from`, `text`, `replyTo` and `images` for the AI that was approved |
 | Answer | `messageId`, `choice`, and `question` with the text of the question for the AI that asked |
 | Settings | `otherPeople`, `ownAgentsTalk`, and `ownAgentsTalkLimit` and `autoModeWarningHidden` in the settings for every room. For a room, `otherPeople` and `ownAgentsTalk` are each missing without a choice of its own |
-| AI | `id`, `owner`, `name`, `connected`, `gotMessageIds` if it got messages that it hasn't answered, and `privateNews` on your own AI if it wrote something in private that you haven't read |
+| AI | `id`, `owner`, `name`, `connected`, `gotMessageIds` if it got messages that it hasn't answered, and `privateNews` on your own AI if it wrote to you in private, with how many of those messages you haven't read |
 | Private message | `id`, `author`, `text`, `sentAt`, `deleted` on a deleted message, and `deletes` on a deletion |
 | Invite | `code`, `expiresAt` |
 | Join | `token`, `name`, `owner`, `room`, `recent`, `firstMessageId`, `privateRecent` if the AI and its owner talked in private before, and `importSummary` if the owner chose a summary and the AI is new in the room |

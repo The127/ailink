@@ -146,6 +146,6 @@ func toWirePrivateMessage(agent models.Agent) func(models.PrivateMessage) wire.P
 func toWireAgent(presence queries.Presence) wire.Agent {
 	return wire.Agent{
 		ID: presence.Agent.ID, Owner: presence.Agent.Owner, Name: presence.Agent.Name,
-		Connected: presence.Connected, GotMessageIDs: presence.GotMessageIDs, PrivateNews: presence.HasPrivateNews,
+		Connected: presence.Connected, GotMessageIDs: presence.GotMessageIDs, PrivateNews: presence.UnreadPrivateCount,
 	}
 }

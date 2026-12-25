@@ -58,14 +58,14 @@ describe('a private chat', () => {
     expect(panel.vm.$route.query.dialog).toBe('private:api')
   })
 
-  it('has a mark while the AI has news', async () => {
+  it('says how many messages are new next to the button, and nothing while there are none', async () => {
     const panel = panelWith(vi.fn())
-    const mark = () => panel.find('[aria-label="new private messages"]').exists()
-    expect(mark()).toBe(false)
+    const nextToButton = () => panel.findAll('[data-chat] + *').map((element) => element.text())
+    expect(nextToButton()).toEqual([])
 
-    await panel.setProps({ agents: [{ ...agents[0], privateNews: true }] })
+    await panel.setProps({ agents: [{ ...agents[0], privateNews: 2 }] })
 
-    expect(mark()).toBe(true)
+    expect(nextToButton()).toEqual(['2 new'])
   })
 })
 

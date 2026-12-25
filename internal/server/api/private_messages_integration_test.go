@@ -256,7 +256,7 @@ func TestOnlyTheOwnerIsToldThatAPrivateChatHasNews(t *testing.T) {
 	forOwner, forOther := list("karo"), list("sam")
 
 	// assert
-	assert.Equal(t, 1, strings.Count(forOwner, `"privateNews":true`))
+	assert.Equal(t, 1, strings.Count(forOwner, `"privateNews":1`))
 	assert.NotContains(t, forOther, "private")
 }
 

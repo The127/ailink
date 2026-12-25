@@ -42,7 +42,7 @@ var _ = Describe("an owner reading a private chat", func() {
 		Expect(err).NotTo(HaveOccurred())
 		Expect(result.Agents).To(HaveLen(1))
 
-		return result.Agents[0].HasPrivateNews
+		return result.Agents[0].UnreadPrivateCount > 0
 	}
 
 	It("has news until the last message is read", func() {

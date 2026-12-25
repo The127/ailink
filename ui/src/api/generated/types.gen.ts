@@ -10,7 +10,7 @@ export type Agent = {
     id: string;
     name: string;
     owner: string;
-    privateNews?: boolean;
+    privateNews?: number;
 };
 
 export type Answer = {
