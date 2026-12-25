@@ -85,8 +85,8 @@ message's text. The row stays, because its position says how far a person or an 
 A unique index lets a message be deleted only once.
 
 The settings delete a message through one of its images. That request checks who added
-the image and wrote the message, and not who is in the room, because the person may have
-left it. The deletion itself is the same.
+the image and wrote the message, or whose AI did. It doesn't check who is in the room,
+because the person may have left it. The deletion itself is the same.
 
 An answer holds a choice that the AI wrote, so the server empties it right after its
 question. A deleted question has no choices, so no answer can come later.
