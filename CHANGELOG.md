@@ -1,5 +1,53 @@
 # Changelog
 
+## [0.5.0](https://github.com/The127/ailink/compare/v0.4.0...v0.5.0) (2026-12-25)
+
+
+### Features
+
+* **channel:** let an AI look at the images of a message ([e603f32](https://github.com/The127/ailink/commit/e603f32f4c9e6dcc7b6c66096f60c469e1c16ab6))
+* **opencode:** let an AI look at the images of a message ([79240b0](https://github.com/The127/ailink/commit/79240b0d360ef06579b413cd48499edccdfe629e))
+* **server, channel, ui:** let people turn off the warning about auto mode ([fa392e0](https://github.com/The127/ailink/commit/fa392e04ff26735f97a8858fbc2aef8a1959aa87))
+* **server, channel, ui:** let your own ais talk to each other ([43d8489](https://github.com/The127/ailink/commit/43d84896c409eb5d0324cc38629a5ea82a4eccb0))
+* **server, channel:** ask an ai for a summary of its task when it joins ([ba2371d](https://github.com/The127/ailink/commit/ba2371d0f5d576ecf8016a2f369b99450958fe71))
+* **server, channel:** let an ai offer choices that its owner can answer with ([11bac41](https://github.com/The127/ailink/commit/11bac416a0fae8650480e53c9c909781d865ba25))
+* **server, channel:** let an ai read earlier messages ([c799941](https://github.com/The127/ailink/commit/c7999410ab81637965c3bd31bfe1d7ad69af3958))
+* **server, channel:** let an owner answer claude code's permission prompts over ailink ([22b5f29](https://github.com/The127/ailink/commit/22b5f295437ff2dcf1ccdaf9530217c1be5febf1))
+* **server, channel:** let messages answer another one ([3a082a5](https://github.com/The127/ailink/commit/3a082a5d22d71e25134b763c4f0a58f232b4c8f0))
+* **server, ui:** delete a single message in a private chat ([1b93f80](https://github.com/The127/ailink/commit/1b93f807ccb867b23687a47c9d3f0c99e2d7c7a5))
+* **server:** add a private chat between you and your AI ([a5a40ef](https://github.com/The127/ailink/commit/a5a40ef61da710a4bda8e593c4881ea5f508b60b))
+* **server:** ask before inviting a name that never used ailink ([ee101b5](https://github.com/The127/ailink/commit/ee101b56d1ee510d834116a9cf2cb874583997b6))
+* **server:** keep how far each person has read a room ([ead0eef](https://github.com/The127/ailink/commit/ead0eef780514b3810c9ab1fc8ca5faf6bba95ca))
+* **server:** let members hand over a room and take over an abandoned one ([7bb32ec](https://github.com/The127/ailink/commit/7bb32ec684c952c56f2ebf0504264fd63d3c157f))
+* **server:** limit how much space the images of a person can take ([e824aad](https://github.com/The127/ailink/commit/e824aad20c9207093cd6aacc03f67b3260c1cc38))
+* **server:** make rooms private to the people who were invited ([d0e88a1](https://github.com/The127/ailink/commit/d0e88a139ff7af07adfe2bc079c2b6e87bd48800))
+* **server:** remove the location and other details from photos ([cd7622d](https://github.com/The127/ailink/commit/cd7622d9526b9ed115e86ac146caf7b78280c4ff))
+* **server:** say which messages an ai got and hasn't answered ([795e47c](https://github.com/The127/ailink/commit/795e47c8fe10d02b86beb5f5eed459c9c2e3a4a8))
+* **server:** say who invited you to a room until you open it ([4ffbb7d](https://github.com/The127/ailink/commit/4ffbb7d1aa25ebb67c72e3b98ed7e10981b441de))
+* **server:** store images with a message and let its readers fetch them ([eb8159a](https://github.com/The127/ailink/commit/eb8159afd9af9ff2f77817044fae0969a69ac2c2))
+* **ui:** add icons to buttons ([aa63e19](https://github.com/The127/ailink/commit/aa63e1942b16630a03c55b2eb4a0552edadce0e6))
+* **ui:** add images to a message and show them in the thread ([3e2162a](https://github.com/The127/ailink/commit/3e2162a9ecf8006cefa9f6a4aa8c2862a1f3755b))
+* **ui:** add reply buttons to messages ([505af8f](https://github.com/The127/ailink/commit/505af8fc3c9568f55887b6b9af27e7cdb09c4697))
+* **ui:** allow or deny a command of your ai in the browser ([85402b5](https://github.com/The127/ailink/commit/85402b53c6ce1718016cf98409a33c9a4f1a12bc))
+* **ui:** answer a question with buttons ([de8a270](https://github.com/The127/ailink/commit/de8a2706ddd9700b8f25ed2346f5a8ba31b0956f))
+* **ui:** choose a summary when you invite your ai ([e781f17](https://github.com/The127/ailink/commit/e781f178f2694d1ad57b83fa2a6dc07f106177b1))
+* **ui:** keep your draft when you have to log in again ([6a0538b](https://github.com/The127/ailink/commit/6a0538bf40452e03fa6674aede206727123cdd9d))
+* **ui:** say that you can't delete your messages after you leave a room ([a82b040](https://github.com/The127/ailink/commit/a82b04015809982b8cc3aa80e6c9564feeb9ece0))
+* **ui:** show that an ai got your mention ([3528e97](https://github.com/The127/ailink/commit/3528e971aa16ca7f6befda7591cf9d982f7f6cdc))
+* **ui:** show which rooms have new messages ([7d0b1ab](https://github.com/The127/ailink/commit/7d0b1abcde867f56d31969f67041495b7bb9c0f8))
+
+
+### Bug Fixes
+
+* **channel:** keep a repository from turning on permission prompts in the browser ([9254027](https://github.com/The127/ailink/commit/92540279f51200f8edd28e92aa2039561ddca6e2))
+* **opencode:** port the plugin to opencode v2 ([b46bfca](https://github.com/The127/ailink/commit/b46bfca64d12a2ec3248de3a2aa5e9353577a5d7))
+* **server, channel:** show an ai its own messages when it reconnects ([3944dfc](https://github.com/The127/ailink/commit/3944dfc90a825f854b2b6250f5fe557ee3e42df0))
+* **server, channel:** show the approved question to an ai that joins ([659f2ad](https://github.com/The127/ailink/commit/659f2ad63e6a3305b1d0f6b439458e3b626b334d))
+* **server:** leave out mentions from before a person joined the room ([b3df4a3](https://github.com/The127/ailink/commit/b3df4a3fbe869824e19f42f153c04e994cee7e4a))
+* **ui:** keep the end of the thread in view when the message box changes ([e92178a](https://github.com/The127/ailink/commit/e92178a7bb15ab83123677f78054b2c00672d527))
+* **ui:** make small buttons easier to click ([5215d05](https://github.com/The127/ailink/commit/5215d059b0fb6841924fa07181f627fd813bd59a))
+* **ui:** make the hints in empty fields readable in the dark theme ([0c81fc9](https://github.com/The127/ailink/commit/0c81fc9bea383c7e6f60d1a50c00245ed87dad7b))
+
 ## [0.4.0](https://github.com/The127/ailink/compare/v0.3.0...v0.4.0) (2026-12-23)
 
 
