@@ -345,6 +345,10 @@ export type Settings = {
     ownAgentsTalk: boolean;
 };
 
+export type SuggestedPerson = {
+    username: string;
+};
+
 export type UsernameCheck = {
     hasUsedAilink: boolean;
 };
@@ -1778,6 +1782,33 @@ export type SaveRoomOwnAgentsTalkResponses = {
 };
 
 export type SaveRoomOwnAgentsTalkResponse = SaveRoomOwnAgentsTalkResponses[keyof SaveRoomOwnAgentsTalkResponses];
+
+export type SuggestPeopleData = {
+    body?: never;
+    path: {
+        room: string;
+    };
+    query?: never;
+    url: '/api/rooms/{room}/suggested-people';
+};
+
+export type SuggestPeopleErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type SuggestPeopleError = SuggestPeopleErrors[keyof SuggestPeopleErrors];
+
+export type SuggestPeopleResponses = {
+    /**
+     * OK
+     */
+    200: Array<SuggestedPerson>;
+};
+
+export type SuggestPeopleResponse = SuggestPeopleResponses[keyof SuggestPeopleResponses];
 
 export type TakeOverRoomData = {
     body?: never;

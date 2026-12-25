@@ -221,6 +221,11 @@ type UsernameCheck struct {
 	HasUsedAilink bool `json:"hasUsedAilink"`
 }
 
+// SuggestedPerson is someone whom the reader may want to invite into a room.
+type SuggestedPerson struct {
+	Username string `json:"username"`
+}
+
 // Agent is an AI in a room.
 type Agent struct {
 	ID        uuid.UUID `json:"id"`

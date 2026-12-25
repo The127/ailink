@@ -28,6 +28,7 @@ type Config struct {
 	UI            UI       `koanf:"ui"`
 	Agents        Agents   `koanf:"agents"`
 	Images        Images   `koanf:"images"`
+	People        People   `koanf:"people"`
 }
 
 // Database holds where the data is kept.
@@ -65,6 +66,13 @@ type Images struct {
 	MegabytesPerPerson int `koanf:"megabytes_per_person"`
 }
 
+// People holds what people learn about each other.
+type People struct {
+	// SuggestEveryone says that whoever invites someone is suggested everyone who has
+	// used ailink, and not only the people they share a room with.
+	SuggestEveryone bool `koanf:"suggest_everyone"`
+}
+
 // wholeNumber is what a setting with a number may be.
 type wholeNumber struct {
 	unit string
@@ -75,6 +83,11 @@ type wholeNumber struct {
 var wholeNumbers = map[string]wholeNumber{
 	"agents.days_without_owner":   {unit: "days", most: 3650},
 	"images.megabytes_per_person": {unit: "megabytes", most: 1_000_000},
+}
+
+// yesOrNo are the settings that are either on or off, by key.
+var yesOrNo = map[string]bool{
+	"people.suggest_everyone": true,
 }
 
 var defaults = Config{
@@ -128,6 +141,16 @@ func Load(environ []string) (Config, error) {
 				return key, number
 			}
 
+			if yesOrNo[key] {
+				isOn, err := parseYesOrNo(name, value)
+				if err != nil {
+					mistakes = append(mistakes, err)
+					return "", nil
+				}
+
+				return key, isOn
+			}
+
 			return key, value
 		},
 		EnvironFunc: func() []string { return environ },
@@ -160,6 +183,18 @@ func (allowed wholeNumber) parse(name, value string) (int, error) {
 	}
 
 	return number, nil
+}
+
+// parseYesOrNo takes only two words, so that nobody turns something on by mistake.
+func parseYesOrNo(name, value string) (bool, error) {
+	switch value {
+	case "true":
+		return true, nil
+	case "false":
+		return false, nil
+	default:
+		return false, fmt.Errorf("%s: invalid value %q, want true or false", name, value)
+	}
 }
 
 func validate(config Config) []error {

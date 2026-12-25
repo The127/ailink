@@ -52,6 +52,19 @@ func (apiServer server) listMembers(ctx context.Context, input *inRoomInput) ([]
 	}), nil
 }
 
+func (apiServer server) suggestPeople(ctx context.Context, input *inRoomInput) ([]wire.SuggestedPerson, error) {
+	query := queries.SuggestPeople{RoomID: input.RoomID, Person: input.Username}
+
+	result, err := mediatr.Send[queries.SuggestPeopleResult](ctx, apiServer.config.Mediator, query)
+	if err != nil {
+		return nil, err
+	}
+
+	return toWireList(result.People, func(username string) wire.SuggestedPerson {
+		return wire.SuggestedPerson{Username: username}
+	}), nil
+}
+
 func (apiServer server) invitePerson(ctx context.Context, input *invitePersonInput) (wire.Member, error) {
 	command := commands.InvitePerson{RoomID: input.RoomID, InvitedBy: input.Username, Person: input.Body.Username}
 

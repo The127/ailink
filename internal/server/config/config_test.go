@@ -39,6 +39,7 @@ func TestVariablesOverrideDefaults(t *testing.T) {
 		"AILINK__OIDC__CLIENT_ID=web", "AILINK__UI__DIR=/srv/ui",
 		"AILINK__OIDC__AUDIENCE=api", "AILINK__OIDC__USERNAME_CLAIM=name", "AILINK__OIDC__SCOPES=openid api",
 		"AILINK__AGENTS__DAYS_WITHOUT_OWNER=7", "AILINK__IMAGES__MEGABYTES_PER_PERSON=50",
+		"AILINK__PEOPLE__SUGGEST_EVERYONE=true",
 	})
 
 	// assert
@@ -52,6 +53,7 @@ func TestVariablesOverrideDefaults(t *testing.T) {
 	assert.Equal(t, "/srv/ui", loaded.UI.Dir)
 	assert.Equal(t, 7, loaded.Agents.DaysWithoutOwner)
 	assert.Equal(t, 50, loaded.Images.MegabytesPerPerson)
+	assert.True(t, loaded.People.SuggestEveryone)
 }
 
 func TestEveryMistakeIsReportedAtOnce(t *testing.T) {
@@ -61,6 +63,7 @@ func TestEveryMistakeIsReportedAtOnce(t *testing.T) {
 	_, err := config.Load([]string{
 		"AILINK__LISTEN_ADDRESS=nonsense", "AILINK__LISEN=:1", "AILINK__OIDC__ISSUER=auth.example.com",
 		"AILINK__AGENTS__DAYS_WITHOUT_OWNER=never", "AILINK__IMAGES__MEGABYTES_PER_PERSON=all",
+		"AILINK__PEOPLE__SUGGEST_EVERYONE=maybe",
 	})
 
 	// assert
@@ -70,6 +73,7 @@ func TestEveryMistakeIsReportedAtOnce(t *testing.T) {
 	assert.Contains(t, err.Error(), "AILINK__OIDC__ISSUER: ")
 	assert.Contains(t, err.Error(), "AILINK__AGENTS__DAYS_WITHOUT_OWNER: ")
 	assert.Contains(t, err.Error(), "AILINK__IMAGES__MEGABYTES_PER_PERSON: ")
+	assert.Contains(t, err.Error(), "AILINK__PEOPLE__SUGGEST_EVERYONE: ")
 }
 
 func TestTheIssuerMustBeSet(t *testing.T) {
@@ -117,5 +121,26 @@ func TestTheSpaceForImagesMustMakeSense(t *testing.T) {
 		} else {
 			require.ErrorContains(t, err, "AILINK__IMAGES__MEGABYTES_PER_PERSON: invalid value", value)
 		}
+	}
+}
+
+func TestEveryoneIsOnlySuggestedWithTheWordTrue(t *testing.T) {
+	t.Parallel()
+
+	for value, want := range map[string]bool{"true": true, "false": false, "": false} {
+		// act
+		loaded, err := config.Load([]string{issuer, "AILINK__PEOPLE__SUGGEST_EVERYONE=" + value})
+
+		// assert
+		require.NoError(t, err, value)
+		assert.Equal(t, want, loaded.People.SuggestEveryone, value)
+	}
+
+	for _, value := range []string{"1", "0", "yes", "True", " true"} {
+		// act
+		_, err := config.Load([]string{issuer, "AILINK__PEOPLE__SUGGEST_EVERYONE=" + value})
+
+		// assert
+		require.ErrorContains(t, err, "AILINK__PEOPLE__SUGGEST_EVERYONE: invalid value", value)
 	}
 }

@@ -27,6 +27,9 @@ type Services struct {
 	OwnerLimit time.Duration
 	// ImageSpace is how many bytes all images of one person can have together.
 	ImageSpace int
+	// SuggestsEveryone says that people who invite someone are suggested everyone who
+	// has used ailink, and not only those who share a room with them.
+	SuggestsEveryone bool
 	// EraseDeleted removes from the files what the database still keeps of deleted rows.
 	EraseDeleted func(ctx context.Context) error
 }
@@ -85,6 +88,7 @@ func Mediator(services Services) mediatr.Mediator {
 	mediatr.RegisterHandler(mediator, queries.NewListRoomsHandler(db).Handle)
 	mediatr.RegisterHandler(mediator, queries.NewListMembersHandler(db, clock, services.OwnerLimit).Handle)
 	mediatr.RegisterHandler(mediator, queries.NewCheckUsernameHandler(db).Handle)
+	mediatr.RegisterHandler(mediator, queries.NewSuggestPeopleHandler(db, services.SuggestsEveryone).Handle)
 	mediatr.RegisterHandler(mediator, queries.NewListOpenQuestionsHandler(db).Handle)
 	mediatr.RegisterHandler(mediator, queries.NewListPermissionRequestsHandler(db, clock).Handle)
 	mediatr.RegisterHandler(mediator, queries.NewWaitPermissionVerdictHandler(db, hub, clock, services.OwnerLimit).Handle)
