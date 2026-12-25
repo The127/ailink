@@ -170,6 +170,10 @@ mediator and encodes the answer. [chi](https://go-chi.io) finds the
 handler for a path. [huma](https://huma.rocks) reads the IDs and the body, writes
 the answer and describes the API from the same Go types. Each command and query has its own handler.
 
+An [exported room](rooms.md#export-a-room) can be longer than what fits into memory. Its
+handler sends one query for each part and writes the part before it asks for the next.
+The database has only one connection, and others can use it while a part is sent.
+
 [golinq](https://github.com/The127/golinq) reads and writes the database in
 sessions. Rules that two requests could break at the same time are left to the
 database, with unique indexes, foreign keys and versions. For example, two
