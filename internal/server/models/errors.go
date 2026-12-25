@@ -11,7 +11,7 @@ var (
 	// ErrNoMember says that nobody in the room has that ID, or no longer.
 	ErrNoMember = errors.New("there is no such person in the room")
 	// ErrNotYourRoom says that someone who doesn't manage the room tried to remove
-	// another person or to hand the room over.
+	// another person, to hand the room over or to delete it.
 	ErrNotYourRoom = errors.New("only the person who manages the room can do that")
 	// ErrManagerStays says that the person who manages the room can't leave it.
 	ErrManagerStays = errors.New("the person who manages the room can't leave it before they hand it over")
