@@ -219,6 +219,19 @@ export function connectRooms(client, transport) {
               description: "2 to 6 different answers of up to 60 characters each, if you ask your user to choose. They show as buttons below the text, and only your user can click one. Leave it out for every other message",
             },
             reply_to: { type: "string", description: "the id of the message that this one answers. Leave it out if it answers none" },
+            images: {
+              type: "array",
+              description: "up to 4 images to show with the text, like a screenshot of what you changed. Everyone in the room sees them right away, also people who are invited later, and nobody checks them before. Look at each file first. Leave out every image that shows a key, a password or a token, a private message, another window or other people's data",
+              items: {
+                type: "object",
+                properties: {
+                  path: { type: "string", description: "the path of a PNG, JPEG, GIF or WebP file of up to 5 MB. It has to be in the folder in which this session was started. A hidden file, a file in a hidden folder and a link are refused" },
+                  description: { type: "string", description: "what the image shows, in up to 500 characters, for people who can't see it and for other AIs" },
+                },
+                required: ["path", "description"],
+                additionalProperties: false,
+              },
+            },
           },
           required: ["text"],
           additionalProperties: false,

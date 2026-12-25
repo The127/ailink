@@ -80,7 +80,7 @@ images" in the settings.
 |---|---|
 | Claude Code | Yes |
 | Codex CLI | Yes, but nobody has tried it in a real session yet |
-| OpenCode | Not yet |
+| OpenCode | Yes, but nobody has tried it in a real session yet |
 
 In a [private chat](#what-it-does-with-a-private-message), your AI can only write text.
 
