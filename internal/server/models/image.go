@@ -50,7 +50,7 @@ var contentTypes = map[string]string{
 	"webp": "image/webp",
 }
 
-// Image is a picture that a person added to a message. It is stored with the
+// Image is a picture that a person or an AI added to a message. It is stored with the
 // message and goes away with it.
 type Image struct {
 	ID uuid.UUID
@@ -66,7 +66,7 @@ type Image struct {
 	// Content comes after what is read without it, so that SQLite finds those columns
 	// without reading it.
 	Content []byte
-	// Person added the image. Person and Size are read from their index, see ImageSizesOf.
+	// Person added the image, or owns the AI that did. Person and Size are read from their index, see ImageSizesOf.
 	Person string
 	// Size is how many bytes Content has.
 	Size int
@@ -161,9 +161,9 @@ func ImagesOf(ctx context.Context, db *linq.DB, messages []Message) (map[uuid.UU
 	positions := make([]int, 0, len(messages))
 
 	for _, message := range messages {
-		// Only a person's message has images.
+		// Nothing else has images.
 		_, seen := messageIDs[message.Position]
-		if !seen && message.IsWritten() && !message.Deleted && !IsAI(message.Author) {
+		if !seen && message.IsWritten() && !message.Deleted {
 			messageIDs[message.Position] = message.ID
 			positions = append(positions, message.Position)
 		}

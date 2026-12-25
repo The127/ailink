@@ -71,12 +71,12 @@ type Image struct {
 	Description string `json:"description,omitempty"`
 }
 
-// OwnImages are the largest images that the caller added to messages, in every room,
-// and how much space all of theirs take.
+// OwnImages are the largest images that the caller and their AIs added to messages, in
+// every room, and how much space all of them take.
 type OwnImages struct {
 	// UsedBytes also counts the images that aren't in the list.
 	UsedBytes int `json:"usedBytes"`
-	// SpaceBytes is how much all images of the caller can take.
+	// SpaceBytes is how much all images of the caller and their AIs can take.
 	SpaceBytes int `json:"spaceBytes"`
 	// Images holds up to 100 of them, the largest first.
 	Images []OwnImage `json:"images"`
@@ -84,7 +84,7 @@ type OwnImages struct {
 	HasMore bool `json:"hasMore"`
 }
 
-// OwnImage is an image that the caller added to a message.
+// OwnImage is an image that the caller or one of their AIs added to a message.
 type OwnImage struct {
 	ID          uuid.UUID `json:"id"`
 	Description string    `json:"description,omitempty"`

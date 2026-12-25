@@ -14,8 +14,8 @@ import (
 // mostOwnImages is how many images ListOwnImages returns.
 const mostOwnImages = 100
 
-// ListOwnImages asks for the largest images that the person added to messages, in
-// every room, also in those that they left.
+// ListOwnImages asks for the largest images that the person and their AIs added to
+// messages, in every room, also in those that they left.
 type ListOwnImages struct {
 	Person string
 }

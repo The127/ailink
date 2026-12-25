@@ -7,6 +7,7 @@ import (
 	"ailink/internal/server/integrationtest"
 	"ailink/internal/server/models"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/gofrs/uuid/v5"
@@ -218,6 +219,142 @@ var _ = Describe("an AI posting", func() {
 
 			Expect(environment.ReadHistory(ctx, roomID, uuid.Nil)).To(
 				HaveField("Answered", HaveKeyWithValue(answer.ID, HaveField("Text", ""))))
+		})
+	})
+
+	Describe("with images", func() {
+		picture := commands.NewImage{Content: integrationtest.Picture("a"), Description: "the dialog"}
+
+		// postWithSpaceFor posts the pictures while a person can store no more than most of them.
+		postWithSpaceFor := func(most, count int) error {
+			handler := commands.NewPostAsAgentHandler(environment.DB, environment.Clock, uuid.NewGen(), integrationtest.OwnerLimit, most*len(picture.Content))
+			_, err := handler.Handle(ctx, commands.PostAsAgent{
+				SessionID: joined.Agent.SessionID, Text: "look", Images: slices.Repeat([]commands.NewImage{picture}, count),
+			})
+
+			return err
+		}
+		stored := func() int {
+			GinkgoHelper()
+
+			count, err := environment.DB.Source[models.Image]().CountRows(ctx)
+			Expect(err).NotTo(HaveOccurred())
+
+			return int(count)
+		}
+
+		It("keeps them in their order, and everyone in the room can see them", func() {
+			posted, err := environment.PostImagesAs(ctx, joined.Agent, "look", picture,
+				commands.NewImage{Content: integrationtest.Picture("b"), Description: " the list "})
+			Expect(err).NotTo(HaveOccurred())
+
+			images := posted.Images[posted.Message.ID]
+			Expect(images).To(HaveExactElements(HaveField("Description", "the dialog"), HaveField("Description", "the list")))
+
+			history, err := environment.ReadHistory(ctx, roomID, uuid.Nil)
+			Expect(err).NotTo(HaveOccurred())
+			Expect(history.Images).To(HaveKeyWithValue(posted.Message.ID, Equal(images)))
+			Expect(environment.ReadImageAsPerson(ctx, "sam", posted.Message, images[1].ID)).To(HaveField("Content", integrationtest.Picture("b")))
+		})
+
+		It("removes what the picture doesn't need", func() {
+			posted, err := environment.PostImagesAs(ctx, joined.Agent, "look",
+				commands.NewImage{Content: append(integrationtest.Picture("a"), "52.5N 13.4E"...), Description: "the dialog"})
+			Expect(err).NotTo(HaveOccurred())
+
+			Expect(environment.ReadImage(ctx, posted.Message, posted.Images[posted.Message.ID][0].ID)).To(HaveField("Content", integrationtest.Picture("a")))
+		})
+
+		DescribeTable("stores nothing if one can't be posted",
+			func(reason string, images ...commands.NewImage) {
+				_, err := environment.PostImagesAs(ctx, joined.Agent, "look", images...)
+
+				Expect(err).To(MatchError(models.ErrBadImage))
+				Expect(err).To(MatchError(ContainSubstring(reason)))
+				Expect(happenedSince(peopleCame, roomID)).To(Equal([]string{"karo/api joined"}))
+				Expect(stored()).To(BeZero())
+			},
+			Entry("because it has no description", "describe each image", picture, commands.NewImage{Content: integrationtest.Picture("b")}),
+			Entry("because its description is empty", "describe each image", commands.NewImage{Content: integrationtest.Picture("b"), Description: " \n"}),
+			Entry("because its description is too long", "500 characters",
+				commands.NewImage{Content: integrationtest.Picture("b"), Description: strings.Repeat("x", models.LongestImageDescription+1)}),
+			Entry("because it is an SVG", "no PNG, JPEG, GIF or WebP", picture, commands.NewImage{Content: []byte("<svg/>"), Description: "a drawing"}),
+			Entry("because it is too large", "larger than 5 MB",
+				commands.NewImage{Content: append(integrationtest.Picture("b"), make([]byte, models.MostImageBytes)...), Description: "large"}),
+			Entry("because there are too many", "can have 4", picture, picture, picture, picture, picture),
+		)
+
+		It("is refused once the AI was removed, and stores none of them", func() {
+			Expect(environment.Remove(ctx, joined.Agent, "karo")).To(Succeed())
+
+			Expect(environment.PostImagesAs(ctx, joined.Agent, "look", picture)).Error().To(MatchError(models.ErrNoAgent))
+
+			Expect(stored()).To(BeZero())
+		})
+
+		It("stores the images of its messages and no others when it is removed at that moment", func() {
+			errs := integrationtest.AtOnce(20, func(index int) error {
+				if index == 10 {
+					return environment.Remove(ctx, joined.Agent, "karo")
+				}
+
+				_, err := environment.PostImagesAs(ctx, joined.Agent, "look", picture)
+
+				return err
+			})
+
+			Expect(errs[10]).To(Succeed())
+			Expect(errs).To(HaveEach(SatisfyAny(Succeed(), MatchError(models.ErrNoAgent))))
+			Expect(stored()).To(Equal(succeeded(errs) - 1))
+		})
+
+		It("goes away with the message, which its owner can delete", func() {
+			posted, err := environment.PostImagesAs(ctx, joined.Agent, "look", picture)
+			Expect(err).NotTo(HaveOccurred())
+
+			Expect(environment.Delete(ctx, posted.Message, "sam")).To(MatchError(models.ErrNotYourMessage))
+			Expect(stored()).To(Equal(1))
+			Expect(environment.Delete(ctx, posted.Message, "karo")).To(Succeed())
+
+			Expect(stored()).To(BeZero())
+		})
+
+		It("counts them toward the space of the owner, together with the owner's own", func() {
+			_, err := environment.PostImages(ctx, roomID, "karo", "look", picture)
+			Expect(err).NotTo(HaveOccurred())
+			_, err = environment.PostImages(ctx, roomID, "sam", "look", picture)
+			Expect(err).NotTo(HaveOccurred())
+
+			Expect(postWithSpaceFor(2, 1)).To(Succeed())
+
+			before := happened(roomID)
+
+			Expect(postWithSpaceFor(2, 1)).To(MatchError(models.ErrNoImageSpace))
+
+			Expect(happened(roomID)).To(Equal(before))
+			Expect(postWithSpaceFor(2, 0)).To(Succeed())
+			Expect(environment.OwnImages(ctx, "karo")).To(HaveField("UsedBytes", 2*len(picture.Content)))
+		})
+
+		It("can't pass the space of the owner by uploads of the AI and the owner at once", func() {
+			for range 10 {
+				before := stored()
+				most := before + 1
+
+				errs := integrationtest.AtOnce(8, func(index int) error {
+					if index%2 == 0 {
+						return postWithSpaceFor(most, 1)
+					}
+
+					handler := commands.NewPostMessageHandler(environment.DB, environment.Clock, uuid.NewGen(), most*len(picture.Content))
+					_, err := handler.Handle(ctx, commands.PostMessage{RoomID: roomID, Author: "karo", Text: "look", Images: []commands.NewImage{picture}})
+
+					return err
+				})
+
+				Expect(errs).To(integrationtest.HaveOneWinner(models.ErrNoImageSpace))
+				Expect(stored()).To(Equal(most))
+			}
 		})
 	})
 })

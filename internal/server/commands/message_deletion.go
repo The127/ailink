@@ -3,6 +3,7 @@ package commands
 import (
 	"ailink/internal/server/models"
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/gofrs/uuid/v5"
@@ -64,6 +65,26 @@ func (deletion messageDeletion) removeImages(ctx context.Context, session *linq.
 	}
 
 	return nil
+}
+
+// deleteAnswer empties the answer to a deleted question, if there is one. The question
+// has no choices anymore, so no answer can come after this. One that came while the
+// question was deleted is found too.
+func (deletion messageDeletion) deleteAnswer(ctx context.Context, questionID uuid.UUID) error {
+	return saveWithRetry(ctx, deletion.db, "deleting the answer", func(session *linq.Session) error {
+		answer, err := session.Source[models.Message]().Where(models.AnswerTo(questionID)).First(ctx)
+		if errors.Is(err, linq.ErrNotFound) {
+			return nil
+		}
+
+		if err != nil {
+			return fmt.Errorf("reading the answer: %w", err)
+		}
+
+		answer.Delete()
+
+		return nil
+	})
 }
 
 // eraseFromFiles removes what the database's files still hold of deleted messages.

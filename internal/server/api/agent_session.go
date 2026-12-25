@@ -86,6 +86,7 @@ func (apiServer server) readEarlierMessages(ctx context.Context, input *readEarl
 func (apiServer server) postAsAgent(ctx context.Context, input *postAsAgentInput) (wire.Message, error) {
 	command := commands.PostAsAgent{
 		SessionID: input.Agent.SessionID, Text: input.Body.Text, Choices: input.Body.Choices, RepliesTo: input.Body.ReplyTo,
+		Images: toNewImages(input.Body.Images),
 	}
 
 	result, err := mediatr.Send[commands.PostAsAgentResult](ctx, apiServer.config.Mediator, command)
@@ -93,7 +94,9 @@ func (apiServer server) postAsAgent(ctx context.Context, input *postAsAgentInput
 		return wire.Message{}, err
 	}
 
-	return withQuote(toWireMessage(result.Message), result.Answered), nil
+	message := withQuote(toWireMessage(result.Message), result.Answered)
+
+	return withImages([]wire.Message{message}, result.Images)[0], nil
 }
 
 // withQuestions puts each approved question next to its approval, for the AI

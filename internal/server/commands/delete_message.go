@@ -53,9 +53,7 @@ func (handler *DeleteMessageHandler) Handle(ctx context.Context, command DeleteM
 	// The message is out of the thread now, so a caller who leaves must not stop the rest.
 	ctx = context.WithoutCancel(ctx)
 
-	// The question has no choices anymore, so no answer can come after this. One that
-	// came during the save above is found too.
-	if err := handler.deleteAnswer(ctx, command.MessageID); err != nil {
+	if err := handler.deletion.deleteAnswer(ctx, command.MessageID); err != nil {
 		return DeleteMessageResult{}, err
 	}
 
@@ -91,21 +89,4 @@ func (handler *DeleteMessageHandler) deleteWrittenIn(ctx context.Context, sessio
 	}
 
 	return handler.deletion.deleteMessage(ctx, session, message, command.DeletedBy)
-}
-
-func (handler *DeleteMessageHandler) deleteAnswer(ctx context.Context, questionID uuid.UUID) error {
-	return saveWithRetry(ctx, handler.db, "deleting the answer", func(session *linq.Session) error {
-		answer, err := session.Source[models.Message]().Where(models.AnswerTo(questionID)).First(ctx)
-		if errors.Is(err, linq.ErrNotFound) {
-			return nil
-		}
-
-		if err != nil {
-			return fmt.Errorf("reading the answer: %w", err)
-		}
-
-		answer.Delete()
-
-		return nil
-	})
 }
