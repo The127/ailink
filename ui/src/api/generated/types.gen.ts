@@ -48,6 +48,11 @@ export type AskedPermission = {
     id: string;
 };
 
+export type Changes = {
+    lists: Array<'rooms' | 'members' | 'agents' | 'questions' | 'permission-requests' | 'mentions' | 'private-news'>;
+    mark: string;
+};
+
 export type Config = {
     clientId: string;
     issuer: string;
@@ -614,6 +619,36 @@ export type GetOwnerSettingsResponses = {
 };
 
 export type GetOwnerSettingsResponse = GetOwnerSettingsResponses[keyof GetOwnerSettingsResponses];
+
+export type WaitForChangesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * The mark of your last request. Leave it out to get every list.
+         */
+        mark?: string;
+    };
+    url: '/api/changes';
+};
+
+export type WaitForChangesErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type WaitForChangesError = WaitForChangesErrors[keyof WaitForChangesErrors];
+
+export type WaitForChangesResponses = {
+    /**
+     * OK
+     */
+    200: Changes;
+};
+
+export type WaitForChangesResponse = WaitForChangesResponses[keyof WaitForChangesResponses];
 
 export type GetConfigData = {
     body?: never;

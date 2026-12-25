@@ -73,6 +73,7 @@ func (apiServer server) addRoutes(router chi.Router) huma.API {
 	handle(users, "getMe", "GET /api/me", apiServer.getMe)
 	handle(users, "getVersion", "GET /api/version", apiServer.getVersion)
 	handle(users, "checkUsername", "GET /api/username-check", apiServer.checkUsername)
+	handle(users, "waitForChanges", "GET /api/changes", apiServer.waitForChanges)
 	handle(users, "listRooms", "GET /api/rooms", apiServer.listRooms)
 	handle(users, "openRoom", "POST /api/rooms", apiServer.openRoom)
 	handle(users, "renameRoom", "PUT /api/rooms/{room}/name", apiServer.renameRoom)

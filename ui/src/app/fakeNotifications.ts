@@ -46,7 +46,7 @@ export function fakeNotifications({ permission = 'granted' as NotificationPermis
 
 function fakeLocks() {
   const held: { name: string }[] = []
-  let exclusive = Promise.resolve()
+  const exclusive = new Map<string, Promise<void>>()
 
   async function hold(name: string, whileHeld: () => Promise<void>) {
     const lock = { name }
@@ -58,9 +58,12 @@ function fakeLocks() {
   return {
     query: () => Promise.resolve({ held: [...held] }),
     request(name: string, ...rest: [() => Promise<void>] | [LockOptions, () => Promise<void>]) {
-      if (rest.length === 2) return hold(name, rest[1])
-      exclusive = exclusive.then(() => hold(name, rest[0]))
-      return exclusive
+      const [options, whileHeld] = rest.length === 2 ? rest : [{}, rest[0]]
+      if (options.mode === 'shared') return hold(name, whileHeld)
+      const before = exclusive.get(name) ?? Promise.resolve()
+      const holding = before.then(() => (options.signal?.aborted ? undefined : hold(name, whileHeld)))
+      exclusive.set(name, holding)
+      return holding
     },
   }
 }

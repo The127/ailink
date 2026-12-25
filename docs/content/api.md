@@ -18,6 +18,7 @@ Send your login's access token as `Authorization: Bearer <token>`.
 | `GET /api/me` | Your username |
 | `GET /api/version` | The version of the server |
 | `GET /api/username-check?username={username}` | Whether someone with that name has ever used ailink. Ask this before you invite someone, because the invite itself doesn't warn you |
+| `GET /api/changes?mark={mark}` | Which of your lists changed after that mark, waiting up to 25 seconds for one. See [waiting for changes](#waiting-for-changes) |
 | `GET /api/rooms` | The rooms that you are in, also the closed ones, the newest first, and whether you have read it |
 | `POST /api/rooms` with `{"name"}` | Open a room |
 | `GET /api/rooms/{room}/members` | The people in the room, in the order they joined |
@@ -73,6 +74,32 @@ For a room that you aren't in, every request answers like for one that doesn't
 exist, with 404. A request that waits for messages answers with that too when you
 are removed from the room.
 
+## Waiting for changes
+
+`GET /api/changes` tells you when to load a list again, so you don't have to ask for each
+one every few seconds. First, ask without `mark`. The answer comes at once and names every
+list. Load those that you show. Then send the `mark` of the answer with the next request.
+It waits until something changes, and also names what changed between the two requests. If
+nothing changes in time, `lists` is empty and `mark` stays the same.
+
+| Name in `lists` | Request that changed |
+|---|---|
+| `rooms` | `GET /api/rooms` |
+| `members` | `GET /api/rooms/{room}/members` in one of your rooms |
+| `agents` | `GET /api/rooms/{room}/agents` in one of your rooms |
+| `questions` | `GET /api/questions` |
+| `permission-requests` | `GET /api/permission-requests` |
+| `mentions` | `GET /api/mentions` |
+| `private-news` | `GET /api/private-news` |
+
+A list can be named although it is still the same. After a restart the server doesn't know
+your `mark` anymore and names every list.
+
+Some things change only because time passes, and then no list is named. An AI stops
+listening, nobody answers a permission request in time, or the person who manages a room
+has been away for too long. The browser app also loads each list that it shows once a
+minute.
+
 ## What the answers hold
 
 | Answer | Fields |
@@ -88,6 +115,7 @@ are removed from the room.
 | Question | `roomId`, `messageId`, `agent`, `from`, `text`, `askedAt`, and `images` if the message has some |
 | Permission request | `id`, `roomId`, `agent`, `tool`, `description`, `arguments`, `argumentsComplete`, `askedAt` |
 | Found messages | `hasMore`, and `messages` with `roomId`, `roomName`, `messageId`, `author`, `sentAt` and `excerpt` for each |
+| Changes | `mark`, and `lists` with the names of the lists |
 | Mentions | `lastMessageId`, and `mentions` with `roomId`, `roomName`, `messageId` and `author` for each |
 | Approval | `messageId`, `agent`, and `question` with `from`, `text`, `replyTo` and `images` for the AI that was approved |
 | Answer | `messageId`, `choice`, and `question` with the text of the question for the AI that asked |

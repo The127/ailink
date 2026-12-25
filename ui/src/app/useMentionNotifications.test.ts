@@ -3,12 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, ref } from 'vue'
 import type { Api, Mention } from '../api'
 import { withApi } from '../api/withApi'
+import { fakeChanges } from './fakeChanges'
 import { fakeNotifications } from './fakeNotifications'
 import { restoreNotifications, stopNotifications, turnNotificationsOff, turnNotificationsOn } from './notifications'
+import { useChanges } from './useChanges'
 import { useMentionNotifications } from './useMentionNotifications'
 
 const mentionIn = (roomId: string, messageId: string): Mention => ({ messageId, roomId, roomName: roomId, author: 'sam' })
-const nextRound = () => vi.advanceTimersByTimeAsync(5000)
 
 // Answers each request once from the list, then with nothing new.
 function fakeMentions(...replies: (Mention[] | Error)[]) {
@@ -24,13 +25,19 @@ describe('useMentionNotifications', () => {
   const roomId = ref<string>()
   const tabs: { unmount: () => void }[] = []
   let browser: ReturnType<typeof fakeNotifications>
+  let server: ReturnType<typeof fakeChanges>
+  const nextRound = async () => {
+    server.tell('mentions')
+    // Long enough for another try after a failure.
+    await vi.advanceTimersByTimeAsync(2000)
+  }
 
   function openTab(mentions: Api['mentions']) {
     const Tab = defineComponent({
-      setup: () => useMentionNotifications(roomId, () => {}),
+      setup: () => useMentionNotifications(useChanges(), roomId, () => {}),
       render: () => null,
     })
-    const tab = mount(Tab, { global: withApi({ mentions }) })
+    const tab = mount(Tab, { global: withApi({ mentions, changes: server.changes }) })
     tabs.push(tab)
     return tab
   }
@@ -41,6 +48,7 @@ describe('useMentionNotifications', () => {
     roomId.value = undefined
     vi.spyOn(document, 'hasFocus').mockReturnValue(true)
     browser = fakeNotifications()
+    server = fakeChanges()
     restoreNotifications()
     await turnNotificationsOn()
   })
@@ -66,7 +74,6 @@ describe('useMentionNotifications', () => {
     const mentions = fakeMentions([], new Error('offline'), [mentionIn('r1', 'm1')])
     openTab(mentions)
     await flushPromises()
-    await nextRound()
     await nextRound()
 
     expect(mentions.mock.calls.map(([after]) => after)).toEqual([undefined, 'last1', 'last1'])

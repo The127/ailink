@@ -44,6 +44,7 @@ var (
 		"GET /api/me",
 		"GET /api/version",
 		"GET /api/username-check?username=sam",
+		"GET /api/changes",
 		"GET /api/rooms",
 		"POST /api/rooms",
 		"PUT " + roomPath + "/name",

@@ -528,6 +528,15 @@ func (environment *Environment) WaitForMessagesAs(ctx context.Context, limit tim
 	return result.Messages, err
 }
 
+// WaitForChanges returns which lists changed for the person after the mark. If there
+// are none, it waits for at most limit.
+func (environment *Environment) WaitForChanges(ctx context.Context, limit time.Duration, person, mark string) (queries.WaitChangesResult, error) {
+	waiting, cancel := context.WithTimeout(ctx, limit)
+	defer cancel()
+
+	return mediatr.Send[queries.WaitChangesResult](waiting, environment.Mediator, queries.WaitChanges{Person: person, Mark: mark})
+}
+
 // ReadHistory returns the last messages before the one with the ID beforeID, or
 // the newest ones if that is uuid.Nil. The Opener reads.
 func (environment *Environment) ReadHistory(ctx context.Context, roomID, beforeID uuid.UUID) (queries.ReadHistoryResult, error) {

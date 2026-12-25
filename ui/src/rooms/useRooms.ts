@@ -1,12 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
-import { useApi } from '../api'
+import { loadAgainAfter, useApi } from '../api'
 
 const roomsKey = ['rooms']
 
-// The list is read again and again, so that rooms others open or close show up.
 export function useRooms() {
   const api = useApi()
-  return useQuery({ queryKey: roomsKey, queryFn: () => api.rooms(), refetchInterval: 5000 })
+  return useQuery({ queryKey: roomsKey, queryFn: () => api.rooms(), refetchInterval: loadAgainAfter })
 }
 
 // Reads the list again now, for when something in it was read.

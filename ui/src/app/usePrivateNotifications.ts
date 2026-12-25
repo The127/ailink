@@ -1,13 +1,14 @@
 import { agentFullName, useApi } from '../api'
 import { notifyOnce } from './notifications'
+import type { Changes } from './useChanges'
 import { useNotificationRounds } from './useNotificationRounds'
 
 // Notifies you when one of your AIs writes to you in private, in every room but the
 // one you look at. What was there before the first round isn't new.
-export function usePrivateNotifications(me: string, openChat: (roomId: string, agent: string) => void) {
+export function usePrivateNotifications(changes: Changes, me: string, openChat: (roomId: string, agent: string) => void) {
   const api = useApi()
 
-  useNotificationRounds(() => {
+  useNotificationRounds(changes, 'private-news', () => {
     let knownIds: Set<string> | undefined
     return async (signal) => {
       const news = await api.privateNews(signal)

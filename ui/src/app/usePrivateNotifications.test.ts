@@ -3,22 +3,29 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent } from 'vue'
 import type { Api, PrivateNews } from '../api'
 import { withApi } from '../api/withApi'
+import { fakeChanges } from './fakeChanges'
 import { fakeNotifications } from './fakeNotifications'
 import { lookAt, restoreNotifications, stopNotifications, turnNotificationsOn } from './notifications'
+import { useChanges } from './useChanges'
 import { usePrivateNotifications } from './usePrivateNotifications'
 
 const newsOf = (agent: string, messageId: string, roomId = 'r1'): PrivateNews => ({ agent, messageId, roomId, roomName: `room ${roomId}` })
-const nextRound = () => vi.advanceTimersByTimeAsync(5000)
 
 describe('usePrivateNotifications', () => {
   const tabs: { unmount: () => void }[] = []
   const openChat = vi.fn()
   let browser: ReturnType<typeof fakeNotifications>
+  let server: ReturnType<typeof fakeChanges>
+  const nextRound = async () => {
+    server.tell('private-news')
+    // Long enough for another try after a failure.
+    await vi.advanceTimersByTimeAsync(2000)
+  }
   let unread: PrivateNews[]
 
   function openTab(privateNews: Api['privateNews'] = () => Promise.resolve(unread)) {
-    const Tab = defineComponent({ setup: () => usePrivateNotifications('karo', openChat), render: () => null })
-    const tab = mount(Tab, { global: withApi({ privateNews }) })
+    const Tab = defineComponent({ setup: () => usePrivateNotifications(useChanges(), 'karo', openChat), render: () => null })
+    const tab = mount(Tab, { global: withApi({ privateNews, changes: server.changes }) })
     tabs.push(tab)
     return flushPromises()
   }
@@ -29,6 +36,7 @@ describe('usePrivateNotifications', () => {
     localStorage.clear()
     unread = []
     browser = fakeNotifications()
+    server = fakeChanges()
     restoreNotifications()
     await turnNotificationsOn()
   })
