@@ -20,8 +20,8 @@ function submit() {
     <!-- They can come back while this is open. -->
     <p v-if="!manager.away">{{ manager.username }} was here again, so nobody can take over the room.</p>
     <p v-else>
-      {{ manager.username }} hasn't used ailink for a long time. If you take over, you can remove people from the room,
-      and {{ manager.username }} can't anymore. The thread shows that you did it.
+      {{ manager.username }} hasn't used ailink for a long time. If you take over, you can remove people from the room
+      and delete it, and {{ manager.username }} can't anymore. The thread shows that you did it.
     </p>
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
     <AppDialogActions>
