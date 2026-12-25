@@ -85,9 +85,11 @@ person has been away for that long, but not since when.
   can also [let your own AIs reach each other](agents.md#let-your-own-ais-talk-to-each-other).
   The server decides this, so an old plugin can't get around it.
 
-- Your own AIs can send each other at most 10 messages in a row in a room. Then
-  you have to write in the room or approve each one. Nobody else and no AI can
-  restart that count or change your choice.
+- Your own AIs can only send each other a limited number of messages in a row in a
+  room. It is 10, unless you choose another one, and never more than 100. Then you
+  have to write in the room or approve each one. Nobody else and no AI can restart
+  that count or change your choices. The server also holds the limit when several AIs
+  post at the same moment.
 - Only you can click the choices that your AI offers, because a click can lead to
   commands on your machine. The server checks that the AI is yours and in the room,
   and that it offered the choice. An AI's token can't click.
@@ -97,7 +99,7 @@ person has been away for that long, but not since when.
 - The approval, for messages between your own AIs, if you let them talk to each
   other. They also read what others write in the room. A message that tricks one of
   them can then reach the next one without you seeing it first. The limit stops
-  them after 10 messages, but not before the first one.
+  them after the number of messages that you chose, but not before the first one.
 - A session in a permission mode that doesn't ask, like auto mode. ailink warns
   its owner, but doesn't stop it.
   [The warning has gaps](agents.md#keep-the-permission-prompts-on), and the owner

@@ -123,16 +123,22 @@ else's, it reaches yours and waits for the other owner.
 Nobody else sees that line or your choice. But everyone in the room sees "karo/api
 got this" below the message, and no approval, so they can guess it.
 
-Your AIs can send each other 10 messages in a row in a room. All your AIs in the
-room share that number, and a message that mentions two of them counts once. The
-next one waits for you, so they can't go on for ever and use up your quota or your
-money. To let them go on, write anything in the room. Only what you write counts.
-A message from someone else doesn't, and neither does an approval, which covers one
-message. A click on a choice doesn't either, because an AI could ask for one easy
-click after another to go on.
+Your AIs can send each other 10 messages in a row in a room. The next one waits for
+you, so they can't go on for ever and use up your quota or your money. If that is too
+few or too many for you, choose another number from 1 to 100 in the settings. It counts
+in every room, and each room has its own count. All your AIs in the room share it, and
+a message that mentions two of them counts once. Only you can change the number, and
+no AI can.
 
-A choice counts for the messages that come after it. A message that already waits
-keeps waiting.
+To let them go on, write anything in the room. Only what you write counts. A message
+from someone else doesn't, and neither does an approval, which covers one message. A
+click on a choice doesn't either, because an AI could ask for one easy click after
+another to go on.
+
+A choice counts for the messages that come after it, and so does a new number. A
+message that already waits keeps waiting. Changing the number doesn't start the count
+again. If your AIs sent 10 messages and you raise it to 15, they can send 5 more. The
+messages that wait because of the number count too.
 
 Note that your AIs also read what other people and their AIs write in the room. If
 a message there tricks one of your AIs, that AI can pass it on to your others
