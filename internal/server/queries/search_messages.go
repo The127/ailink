@@ -103,13 +103,12 @@ func (handler *SearchMessagesHandler) newestPosition(ctx context.Context) (int, 
 // newest first. It checks who is in a room in the same query, so someone who is
 // removed during a search finds nothing more in that room.
 func messagesHolding(db *linq.DB, query SearchMessages, afterPosition, upToPosition int) linq.Query[models.FoundMessage] {
-	return linq.Join(db.Source[models.Message](), db.Source[models.Room](),
+	return linq.Join(db.Source[models.Message]().Where(models.WrittenAndThere()), db.Source[models.Room](),
 		func(message models.Message) uuid.UUID { return message.RoomID },
 		func(room models.Room) uuid.UUID { return room.ID },
 	).
 		Where(func(pair messageAndRoom) bool {
 			return pair.Left.Position > afterPosition && pair.Left.Position <= upToPosition &&
-				!pair.Left.Deleted && pair.Left.Event == nil && pair.Left.Approves == nil && pair.Left.Deletes == nil &&
 				strings.Contains(pair.Left.Text, query.Text)
 		}).
 		Where(func(pair messageAndRoom) bool {

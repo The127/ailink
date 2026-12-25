@@ -41,19 +41,10 @@ type RoomForPerson struct {
 	InvitedBy *string
 }
 
-// CountsAsUnread matches what others said. It leaves out what the person wrote,
-// what was deleted, and the entries that nobody wrote, like events, approvals
-// and deletions. What the person's own AIs say counts,
-// and so does the answer that someone else gave their AI.
-//
-// It negates one condition for those entries. With a condition like Deletes ==
-// nil, SQLite would look up the nil in the index of Deletes, where it finds nearly
-// every message of all rooms, and not use the index of the room.
+// CountsAsUnread matches what others wrote and nobody deleted. What the person's own
+// AIs say counts, and so does the answer that someone else gave their AI.
 func CountsAsUnread(person string) linq.Predicate[Message] {
-	writtenByNobody := linq.NewPredicate(func(message Message) bool {
-		return message.Event != nil || message.Approves != nil || message.Deletes != nil
-	})
-	byOthers := linq.NewPredicate(func(message Message) bool { return message.Author != person && !message.Deleted })
+	byOthers := linq.NewPredicate(func(message Message) bool { return message.Author != person })
 
-	return byOthers.And(writtenByNobody.Not())
+	return byOthers.And(WrittenAndThere())
 }
