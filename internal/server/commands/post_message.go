@@ -21,12 +21,6 @@ type PostMessage struct {
 	Images    []NewImage
 }
 
-// NewImage is an image as its sender describes it.
-type NewImage struct {
-	Content     []byte
-	Description string
-}
-
 // PostMessageResult is the stored message.
 type PostMessageResult struct {
 	Message models.Message
@@ -41,13 +35,13 @@ type PostMessageHandler struct {
 	db          *linq.DB
 	clock       clock.Service
 	idGenerator uuid.Generator
-	imageSpace  int
+	images      messageImages
 }
 
 // NewPostMessageHandler returns the handler. imageSpace is how many bytes all images
 // of one person can have together.
 func NewPostMessageHandler(db *linq.DB, clock clock.Service, idGenerator uuid.Generator, imageSpace int) *PostMessageHandler {
-	return &PostMessageHandler{db: db, clock: clock, idGenerator: idGenerator, imageSpace: imageSpace}
+	return &PostMessageHandler{db: db, clock: clock, idGenerator: idGenerator, images: messageImages{idGenerator: idGenerator, space: imageSpace}}
 }
 
 // Handle stores the message and its images in one transaction, so nobody ever sees
@@ -55,7 +49,7 @@ func NewPostMessageHandler(db *linq.DB, clock clock.Service, idGenerator uuid.Ge
 // while this one is posted. The reply is stored all the same, because its author
 // would lose what they wrote, and readers see that the other one was deleted.
 func (handler *PostMessageHandler) Handle(ctx context.Context, command PostMessage) (PostMessageResult, error) {
-	images, err := handler.parseImages(command.Author, command.Images)
+	images, err := handler.images.parse(command.Author, command.Images)
 	if err != nil {
 		return PostMessageResult{}, err
 	}
@@ -85,15 +79,7 @@ func (handler *PostMessageHandler) Handle(ctx context.Context, command PostMessa
 			return fmt.Errorf("storing the message: %w", err)
 		}
 
-		if err := handler.requireImageSpace(ctx, transaction, command.Author, images); err != nil {
-			return err
-		}
-
-		if err := insertImages(ctx, transaction, *message, images); err != nil {
-			return err
-		}
-
-		result.Images, err = models.ImagesOf(ctx, transaction, []models.Message{*message})
+		result.Images, err = handler.images.store(ctx, transaction, *message, images)
 
 		return err
 	})
@@ -104,70 +90,4 @@ func (handler *PostMessageHandler) Handle(ctx context.Context, command PostMessa
 	result.Message = *message
 
 	return result, nil
-}
-
-func (handler *PostMessageHandler) parseImages(person string, sent []NewImage) ([]models.Image, error) {
-	if len(sent) > models.MostImages {
-		return nil, fmt.Errorf("%w: a message can have %d of them", models.ErrBadImage, models.MostImages)
-	}
-
-	images := make([]models.Image, 0, len(sent))
-
-	for place, newImage := range sent {
-		image, err := models.ParseImage(newImage.Content, newImage.Description)
-		if err != nil {
-			return nil, err
-		}
-
-		if image.ID, err = newID(handler.idGenerator, "the image"); err != nil {
-			return nil, err
-		}
-
-		image.Place, image.Person, image.Size = place, person, len(image.Content)
-		images = append(images, image)
-	}
-
-	return images, nil
-}
-
-// requireImageSpace returns why the person can't store the images too, or nil if they
-// can. The transaction has to have written something before. SQLite lets only one
-// transaction write at a time, so no other upload can come between this sum and the
-// images that are stored after it.
-func (handler *PostMessageHandler) requireImageSpace(ctx context.Context, transaction *linq.DB, person string, images []models.Image) error {
-	if len(images) == 0 {
-		return nil
-	}
-
-	needed, err := models.ImageSizesOf(transaction, person).SumOf(ctx, func(size int) int { return size })
-	if err != nil {
-		return fmt.Errorf("adding up the person's images: %w", err)
-	}
-
-	for _, image := range images {
-		needed += image.Size
-	}
-
-	if needed > handler.imageSpace {
-		return fmt.Errorf("%w: all your images together can take %d MB. Delete messages with images to make space", models.ErrNoImageSpace, handler.imageSpace>>20)
-	}
-
-	return nil
-}
-
-func insertImages(ctx context.Context, transaction *linq.DB, message models.Message, images []models.Image) error {
-	session := transaction.NewSession()
-
-	for index := range images {
-		images[index].MessagePosition = message.Position
-		if err := session.Add(&images[index]); err != nil {
-			return fmt.Errorf("storing an image: %w", err)
-		}
-	}
-
-	if err := session.SaveChanges(ctx); err != nil {
-		return fmt.Errorf("storing the images: %w", err)
-	}
-
-	return nil
 }
