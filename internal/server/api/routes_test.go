@@ -82,15 +82,9 @@ var (
 		"POST " + agentPath + "/private-messages",
 		"POST " + agentPath + "/private-messages/01a3f2c0-0000-7000-8000-000000000002/read",
 		"GET /api/settings",
-		"PUT /api/settings",
-		"PUT /api/settings/auto-mode-warning",
+		"PATCH /api/settings",
 		"GET " + roomPath + "/settings",
-		"PUT " + roomPath + "/settings",
-		"DELETE " + roomPath + "/settings",
-		"PUT /api/settings/own-agents-talk",
-		"PUT /api/settings/own-agents-talk-limit",
-		"PUT " + roomPath + "/settings/own-agents-talk",
-		"DELETE " + roomPath + "/settings/own-agents-talk",
+		"PATCH " + roomPath + "/settings",
 	}
 	agentRoutes = []string{
 		"GET /api/agent/messages",
@@ -250,24 +244,19 @@ func TestAMistakeInARequestSaysWhereItIs(t *testing.T) {
 		{"GET " + agentPath + "/private-history?before=1", userToken, ``, 422, "query.before"},
 		{"POST " + agentPath + "/private-messages", userToken, `{"text":" "}`, 422, "body.text"},
 		{"POST " + agentPath + "/private-messages/x/read", userToken, ``, 422, "path.message"},
-		{"PUT /api/settings", userToken, `hello`, 400, "body"},
-		{"PUT /api/settings", userToken, `{}`, 422, "body"},
-		{"PUT /api/settings", userToken, `{"otherPeople":"everyone"}`, 422, "body.otherPeople"},
-		{"PUT /api/settings/auto-mode-warning", userToken, `{}`, 422, "body"},
-		{"PUT /api/settings/auto-mode-warning", userToken, `{"hidden":"yes"}`, 422, "body.hidden"},
+		{"PATCH /api/settings", userToken, `hello`, 400, "body"},
+		{"PATCH /api/settings", userToken, `null`, 422, ""},
+		{"PATCH /api/settings", userToken, `{"otherPeople":"everyone"}`, 422, "body.otherPeople"},
+		{"PATCH /api/settings", userToken, `{"autoModeWarningHidden":"yes"}`, 422, "body.autoModeWarningHidden"},
+		{"PATCH /api/settings", userToken, `{"ownAgentsTalk":"yes"}`, 422, "body.ownAgentsTalk"},
+		{"PATCH /api/settings", userToken, `{"ownAgentsTalkLimit":0}`, 422, "body.ownAgentsTalkLimit"},
+		{"PATCH /api/settings", userToken, `{"ownAgentsTalkLimit":101}`, 422, "body.ownAgentsTalkLimit"},
+		{"PATCH /api/settings", userToken, `{"ownAgentsTalkLimit":1.5}`, 422, "body.ownAgentsTalkLimit"},
+		{"PATCH /api/settings", userToken, `{"ownAgentsTalkLimit":"20"}`, 422, "body.ownAgentsTalkLimit"},
 		{"GET " + badRoom + "/settings", userToken, ``, 422, "path.room"},
-		{"PUT " + badRoom + "/settings", userToken, `hello`, 400, "path.room"},
-		{"PUT " + roomPath + "/settings", userToken, `{"otherPeople":""}`, 422, "body.otherPeople"},
-		{"DELETE " + badRoom + "/settings", userToken, ``, 422, "path.room"},
-		{"PUT /api/settings/own-agents-talk", userToken, `{}`, 422, "body"},
-		{"PUT /api/settings/own-agents-talk", userToken, `{"allowed":"yes"}`, 422, "body.allowed"},
-		{"PUT /api/settings/own-agents-talk-limit", userToken, `{}`, 422, "body"},
-		{"PUT /api/settings/own-agents-talk-limit", userToken, `{"limit":0}`, 422, "body.limit"},
-		{"PUT /api/settings/own-agents-talk-limit", userToken, `{"limit":101}`, 422, "body.limit"},
-		{"PUT /api/settings/own-agents-talk-limit", userToken, `{"limit":1.5}`, 422, "body.limit"},
-		{"PUT /api/settings/own-agents-talk-limit", userToken, `{"limit":"20"}`, 422, "body.limit"},
-		{"PUT " + roomPath + "/settings/own-agents-talk", userToken, `{}`, 422, "body"},
-		{"DELETE " + badRoom + "/settings/own-agents-talk", userToken, ``, 422, "path.room"},
+		{"PATCH " + badRoom + "/settings", userToken, `hello`, 400, "path.room"},
+		{"PATCH " + roomPath + "/settings", userToken, `{"otherPeople":""}`, 422, "body.otherPeople"},
+		{"PATCH " + roomPath + "/settings", userToken, `{"ownAgentsTalk":"yes"}`, 422, "body.ownAgentsTalk"},
 		{"POST /api/message-search", userToken, `{}`, 422, "body"},
 		{"POST /api/message-search", userToken, `{"text":"üü"}`, 422, "body.text"},
 		{"POST /api/message-search", userToken, `{"text":"    "}`, 422, "body.text"},
@@ -596,45 +585,6 @@ func TestOnlyTheOwnerIsToldThatTheirAIsMessageWasLetThrough(t *testing.T) {
 	assert.NotContains(t, toAgent.Body.String(), "letThroughTo")
 }
 
-func TestWhetherTheOwnAIsTalkIsSavedForWhoeverIsLoggedIn(t *testing.T) {
-	t.Parallel()
-
-	// arrange
-	var (
-		saved   commands.SaveOwnAgentsTalk
-		inRoom  commands.SaveRoomOwnAgentsTalk
-		cleared commands.ClearRoomOwnAgentsTalk
-	)
-
-	mediator := mediatr.NewMediator()
-	mediatr.RegisterHandler(mediator, recordNothing)
-	mediatr.RegisterHandler(mediator, func(_ context.Context, command commands.SaveOwnAgentsTalk) (commands.SaveOwnAgentsTalkResult, error) {
-		saved = command
-		return commands.SaveOwnAgentsTalkResult{}, nil
-	})
-	mediatr.RegisterHandler(mediator, func(_ context.Context, command commands.SaveRoomOwnAgentsTalk) (commands.SaveRoomOwnAgentsTalkResult, error) {
-		inRoom = command
-		return commands.SaveRoomOwnAgentsTalkResult{}, nil
-	})
-	mediatr.RegisterHandler(mediator, func(_ context.Context, command commands.ClearRoomOwnAgentsTalk) (commands.ClearRoomOwnAgentsTalkResult, error) {
-		cleared = command
-		return commands.ClearRoomOwnAgentsTalkResult{}, nil
-	})
-
-	// act
-	body := `{"allowed":true,"owner":"sam"}`
-	send(mediator, "PUT /api/settings/own-agents-talk", userToken, body)
-	send(mediator, "PUT "+roomPath+"/settings/own-agents-talk", userToken, body)
-	send(mediator, "DELETE "+roomPath+"/settings/own-agents-talk", userToken, ``)
-
-	// assert
-	assert.Equal(t, commands.SaveOwnAgentsTalk{Owner: "karo", Allowed: true}, saved)
-	assert.Equal(t, "karo", inRoom.Owner)
-	assert.True(t, inRoom.Allowed)
-	assert.False(t, inRoom.RoomID.IsNil())
-	assert.Equal(t, commands.ClearRoomOwnAgentsTalk{RoomID: inRoom.RoomID, Owner: "karo"}, cleared)
-}
-
 func TestAChoiceIsTheOneOfWhoeverIsLoggedIn(t *testing.T) {
 	t.Parallel()
 
@@ -677,47 +627,87 @@ func TestARefusedChoiceSaysWhy(t *testing.T) {
 func TestSettingsAreSavedForWhoeverIsLoggedIn(t *testing.T) {
 	t.Parallel()
 
-	// arrange
-	var (
-		saved   commands.SaveSettings
-		warning commands.SaveAutoModeWarning
-		inRoom  commands.SaveRoomSettings
-		cleared commands.ClearRoomSettings
-	)
+	for body, want := range map[string]commands.SaveSettings{
+		`{"otherPeople":"answer-everyone"}`: {AnswersEveryone: new(true)},
+		`{"otherPeople":"ask-first"}`:       {AnswersEveryone: new(false)},
+		`{"autoModeWarningHidden":true}`:    {AutoModeWarningHidden: new(true)},
+		`{"ownAgentsTalk":false}`:           {OwnAgentsTalk: new(false)},
+		`{"ownAgentsTalkLimit":20}`:         {OwnAgentsTalkLimit: new(20)},
+		`{"otherPeople":"ask-first","autoModeWarningHidden":false,"ownAgentsTalk":true,"ownAgentsTalkLimit":1}`: {
+			AnswersEveryone: new(false), AutoModeWarningHidden: new(false), OwnAgentsTalk: new(true), OwnAgentsTalkLimit: new(1),
+		},
+		`{}`: {},
+		`{"owner":"sam","Owner":"sam","username":"sam","ownAgentsTalk":true}`: {OwnAgentsTalk: new(true)},
+	} {
+		// arrange
+		var saved commands.SaveSettings
 
-	mediator := mediatr.NewMediator()
-	mediatr.RegisterHandler(mediator, recordNothing)
-	mediatr.RegisterHandler(mediator, func(_ context.Context, command commands.SaveSettings) (commands.SaveSettingsResult, error) {
-		saved = command
-		return commands.SaveSettingsResult{}, nil
-	})
-	mediatr.RegisterHandler(mediator, func(_ context.Context, command commands.SaveAutoModeWarning) (commands.SaveAutoModeWarningResult, error) {
-		warning = command
-		return commands.SaveAutoModeWarningResult{}, nil
-	})
-	mediatr.RegisterHandler(mediator, func(_ context.Context, command commands.SaveRoomSettings) (commands.SaveRoomSettingsResult, error) {
-		inRoom = command
-		return commands.SaveRoomSettingsResult{}, nil
-	})
-	mediatr.RegisterHandler(mediator, func(_ context.Context, command commands.ClearRoomSettings) (commands.ClearRoomSettingsResult, error) {
-		cleared = command
-		return commands.ClearRoomSettingsResult{}, nil
-	})
+		mediator := mediatr.NewMediator()
+		mediatr.RegisterHandler(mediator, recordNothing)
+		mediatr.RegisterHandler(mediator, func(_ context.Context, command commands.SaveSettings) (commands.SaveSettingsResult, error) {
+			saved = command
+			return commands.SaveSettingsResult{}, nil
+		})
+
+		// act
+		response := send(mediator, "PATCH /api/settings", userToken, body)
+
+		// assert
+		want.Owner = "karo"
+
+		assert.Equal(t, http.StatusNoContent, response.Code, body)
+		assert.Equal(t, want, saved, body)
+	}
+}
+
+func TestAChoiceForARoomIsAValueOrTheGeneralOneOrLeftOut(t *testing.T) {
+	t.Parallel()
+
+	type change = models.RoomChoiceChange[bool]
+
+	general := change{Changes: true}
+
+	for body, want := range map[string]commands.SaveRoomSettings{
+		`{"otherPeople":"answer-everyone"}`:         {AnswersEveryone: change{Changes: true, To: new(true)}},
+		`{"otherPeople":"ask-first"}`:               {AnswersEveryone: change{Changes: true, To: new(false)}},
+		`{"otherPeople":null}`:                      {AnswersEveryone: general},
+		`{"ownAgentsTalk":true}`:                    {OwnAgentsTalk: change{Changes: true, To: new(true)}},
+		`{"ownAgentsTalk":false}`:                   {OwnAgentsTalk: change{Changes: true, To: new(false)}},
+		`{"ownAgentsTalk":null}`:                    {OwnAgentsTalk: general},
+		`{"otherPeople":null,"ownAgentsTalk":true}`: {AnswersEveryone: general, OwnAgentsTalk: change{Changes: true, To: new(true)}},
+		`{}`: {},
+		`{"owner":"sam","username":"sam","otherPeople":null}`: {AnswersEveryone: general},
+	} {
+		// arrange
+		var saved commands.SaveRoomSettings
+
+		mediator := mediatr.NewMediator()
+		mediatr.RegisterHandler(mediator, recordNothing)
+		mediatr.RegisterHandler(mediator, func(_ context.Context, command commands.SaveRoomSettings) (commands.SaveRoomSettingsResult, error) {
+			saved = command
+			return commands.SaveRoomSettingsResult{}, nil
+		})
+
+		// act
+		response := send(mediator, "PATCH "+roomPath+"/settings", userToken, body)
+
+		// assert
+		want.Owner, want.RoomID = "karo", uuid.Must(uuid.FromString(strings.TrimPrefix(roomPath, "/api/rooms/")))
+
+		assert.Equal(t, http.StatusNoContent, response.Code, body)
+		assert.Equal(t, want, saved, body)
+	}
+}
+
+func TestARequestThatChangesNoSettingIsRefused(t *testing.T) {
+	t.Parallel()
 
 	// act
-	body := `{"otherPeople":"answer-everyone"}`
-	send(mediator, "PUT /api/settings", userToken, body)
-	send(mediator, "PUT /api/settings/auto-mode-warning", userToken, `{"hidden":true,"owner":"sam"}`)
-	send(mediator, "PUT "+roomPath+"/settings", userToken, body)
-	send(mediator, "DELETE "+roomPath+"/settings", userToken, ``)
+	response := send(mediatorAnswering[commands.SaveSettings](commands.SaveSettingsResult{}, models.ErrNoSettingToChange), "PATCH /api/settings", userToken, `{}`)
 
 	// assert
-	assert.Equal(t, commands.SaveSettings{Owner: "karo", AnswersEveryone: true}, saved)
-	assert.Equal(t, commands.SaveAutoModeWarning{Owner: "karo", Hidden: true}, warning)
-	assert.Equal(t, "karo", inRoom.Owner)
-	assert.True(t, inRoom.AnswersEveryone)
-	assert.Equal(t, "karo", cleared.Owner)
-	assert.Equal(t, inRoom.RoomID, cleared.RoomID)
+	assert.Equal(t, http.StatusUnprocessableEntity, response.Code)
+	assert.Equal(t, models.ErrNoSettingToChange.Error(), detailOf(t, response))
 }
 
 func TestAnAIReadsTheSettingsOfItsOwner(t *testing.T) {

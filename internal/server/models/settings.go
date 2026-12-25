@@ -40,18 +40,36 @@ type OwnerRoomSettings struct {
 
 // InRoom works out what counts in a room where the person chose inRoom.
 func (settings OwnerSettings) InRoom(inRoom OwnerRoomSettings) OwnerSettings {
-	settings.AnswersEveryone = chosenOr(inRoom.AnswersEveryone, settings.AnswersEveryone)
-	settings.OwnAgentsTalk = chosenOr(inRoom.OwnAgentsTalk, settings.OwnAgentsTalk)
+	settings.AnswersEveryone = ChosenOr(inRoom.AnswersEveryone, settings.AnswersEveryone)
+	settings.OwnAgentsTalk = ChosenOr(inRoom.OwnAgentsTalk, settings.OwnAgentsTalk)
 
 	return settings
 }
 
-func chosenOr[Choice any](chosen *Choice, general Choice) Choice {
+// ChosenOr returns what is chosen, or the other one if that is nil.
+func ChosenOr[Choice any](chosen *Choice, other Choice) Choice {
 	if chosen != nil {
 		return *chosen
 	}
 
-	return general
+	return other
+}
+
+// RoomChoiceChange is a change to one choice in OwnerRoomSettings. The zero value
+// changes nothing.
+type RoomChoiceChange[Choice any] struct {
+	Changes bool
+	// To is nil to make the choice in OwnerSettings count in the room again.
+	To *Choice
+}
+
+// Over returns what the choice is after the change.
+func (change RoomChoiceChange[Choice]) Over(stored *Choice) *Choice {
+	if change.Changes {
+		return change.To
+	}
+
+	return stored
 }
 
 // These are the numbers that OwnerSettings.OwnAgentsTalkLimit can have. Without a

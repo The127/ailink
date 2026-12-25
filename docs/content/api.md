@@ -57,15 +57,9 @@ Send your login's access token as `Authorization: Bearer <token>`.
 | `DELETE /api/rooms/{room}/agents/{agent}/private-messages/{message}` | Delete the text of a private message, by you or your AI |
 | `POST /api/rooms/{room}/agents/{agent}/private-messages/{message}/read` | Note that you have read the private chat up to that message |
 | `GET /api/settings` | What you chose for your AIs in every room |
-| `PUT /api/settings` with `{"otherPeople"}` | Choose who can ask them |
-| `PUT /api/settings/auto-mode-warning` with `{"hidden"}` | Choose whether ailink's warning about auto mode is turned off. It leaves the other choices as they are |
-| `PUT /api/settings/own-agents-talk` with `{"allowed"}` | Choose whether your AIs reach each other without your approval. It leaves the other choices as they are |
-| `PUT /api/settings/own-agents-talk-limit` with `{"limit"}` | Choose how many messages they can send each other in a row in a room, from 1 to 100. It leaves the other choices as they are |
+| `PATCH /api/settings` with the settings to change | Change them. What you leave out stays as it is |
 | `GET /api/rooms/{room}/settings` | What you chose for your AIs in that room |
-| `PUT /api/rooms/{room}/settings` with `{"otherPeople"}` | Choose it. It wins over the choice for every room |
-| `DELETE /api/rooms/{room}/settings` | Follow the choice for every room again. It leaves `ownAgentsTalk` as it is |
-| `PUT /api/rooms/{room}/settings/own-agents-talk` with `{"allowed"}` | Choose whether your AIs reach each other in that room. It leaves `otherPeople` as it is |
-| `DELETE /api/rooms/{room}/settings/own-agents-talk` | Follow that choice for every room again |
+| `PATCH /api/rooms/{room}/settings` with `otherPeople`, `ownAgentsTalk` or both | Change them. They win over the settings for every room. `null` makes the setting for every room count again, and what you leave out stays as it is |
 
 `GET /api/config` needs no login. It tells the app where to log in.
 
@@ -101,6 +95,10 @@ are removed from the room.
 
 `mentions` holds the names that the text addresses, like `sam` and `karo/api`. It
 also names those who aren't in the room.
+
+To change settings, send only those that you want to change, like
+`{"ownAgentsTalk": true, "ownAgentsTalkLimit": 20}`. If the request names no setting,
+or if one of the values isn't allowed, nothing changes and the answer is 422.
 
 `otherPeople` is `ask-first` or `answer-everyone`. It says whether other people's
 messages to your AIs wait for your approval. Someone who never chose has

@@ -2,6 +2,7 @@ package api
 
 import (
 	"ailink/internal/server/models"
+	"ailink/internal/wire"
 	"context"
 	"encoding/json"
 	"io"
@@ -55,6 +56,9 @@ func newAPI(router chi.Router) huma.API {
 	config.SchemasPath, config.CreateHooks = "", nil
 
 	config.Components.Schemas.RegisterTypeAlias(reflect.TypeFor[uuid.UUID](), reflect.TypeFor[idSchema]())
+	// A pointer is described as a value or null.
+	config.Components.Schemas.RegisterTypeAlias(reflect.TypeFor[wire.RoomChoice[string]](), reflect.TypeFor[*string]())
+	config.Components.Schemas.RegisterTypeAlias(reflect.TypeFor[wire.RoomChoice[bool]](), reflect.TypeFor[*bool]())
 	config.Components.SecuritySchemes = map[string]*huma.SecurityScheme{
 		userCaller:  {Type: "http", Scheme: "bearer", BearerFormat: "JWT", Description: "The JWT access token of a person"},
 		agentCaller: {Type: "http", Scheme: "bearer", Description: "The token an AI got for its invite code"},
@@ -69,6 +73,19 @@ func newAPI(router chi.Router) huma.API {
 func ignoreUnknownFields(api huma.API) {
 	for _, schema := range api.OpenAPI().Components.Schemas.Map() {
 		schema.AdditionalProperties = nil
+	}
+}
+
+// describeNullChoices adds null to the values that a field can have, if it can be
+// null. Huma takes null there, but its description would forbid it, and generated
+// clients couldn't send it.
+func describeNullChoices(api huma.API) {
+	for _, schema := range api.OpenAPI().Components.Schemas.Map() {
+		for _, field := range schema.Properties {
+			if field.Nullable && len(field.Enum) > 0 {
+				field.Enum = append(field.Enum, nil)
+			}
+		}
 	}
 }
 

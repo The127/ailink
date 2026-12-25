@@ -46,27 +46,25 @@ describe('SettingsPage', () => {
 
   it('warns about auto mode until you turn it off, and saves only that', async () => {
     let stored = neverChose
-    const saveAutoModeWarning = vi.fn<Api['saveAutoModeWarning']>((hidden) => Promise.resolve(void (stored = { ...stored, autoModeWarningHidden: hidden })))
-    const saveSettings = vi.fn<Api['saveSettings']>()
-    const { hideWarning } = await page(() => Promise.resolve(stored), { saveAutoModeWarning, saveSettings })
+    const saveSettings = vi.fn<Api['saveSettings']>((choice) => Promise.resolve(void (stored = { ...stored, ...choice })))
+    const { hideWarning } = await page(() => Promise.resolve(stored), { saveSettings })
     expect(hideWarning().element.checked).toBe(false)
 
     await hideWarning().setValue(true)
     await flushPromises()
-    expect(saveAutoModeWarning).toHaveBeenLastCalledWith(true)
+    expect(saveSettings).toHaveBeenLastCalledWith({ autoModeWarningHidden: true })
     expect(hideWarning().element.checked).toBe(true)
 
     await hideWarning().setValue(false)
     await flushPromises()
-    expect(saveAutoModeWarning).toHaveBeenLastCalledWith(false)
+    expect(saveSettings).toHaveBeenLastCalledWith({ autoModeWarningHidden: false })
     expect(hideWarning().element.checked).toBe(false)
-    expect(saveSettings).not.toHaveBeenCalled()
   })
 
   it('shows that the warning stays when turning it off fails', async () => {
     const { wrapper, hideWarning } = await page(
       () => Promise.resolve(neverChose),
-      { saveAutoModeWarning: () => Promise.reject(new Error('the server is away')) },
+      { saveSettings: () => Promise.reject(new Error('the server is away')) },
     )
 
     await hideWarning().setValue(true)
@@ -78,23 +76,21 @@ describe('SettingsPage', () => {
 
   it('lets your AIs talk to each other once you choose it, and saves only that', async () => {
     let stored = neverChose
-    const saveOwnAgentsTalk = vi.fn<Api['saveOwnAgentsTalk']>((allowed) => Promise.resolve(void (stored = { ...stored, ownAgentsTalk: allowed })))
-    const saveSettings = vi.fn<Api['saveSettings']>()
-    const { letAgentsTalk } = await page(() => Promise.resolve(stored), { saveOwnAgentsTalk, saveSettings })
+    const saveSettings = vi.fn<Api['saveSettings']>((choice) => Promise.resolve(void (stored = { ...stored, ...choice })))
+    const { letAgentsTalk } = await page(() => Promise.resolve(stored), { saveSettings })
     expect(letAgentsTalk().element.checked).toBe(false)
 
     await letAgentsTalk().setValue(true)
     await flushPromises()
 
-    expect(saveOwnAgentsTalk).toHaveBeenCalledExactlyOnceWith(true)
+    expect(saveSettings).toHaveBeenCalledExactlyOnceWith({ ownAgentsTalk: true })
     expect(letAgentsTalk().element.checked).toBe(true)
-    expect(saveSettings).not.toHaveBeenCalled()
   })
 
   it('shows that your AIs still ask you when saving that fails', async () => {
     const { wrapper, letAgentsTalk } = await page(
       () => Promise.resolve(neverChose),
-      { saveOwnAgentsTalk: () => Promise.reject(new Error('the server is away')) },
+      { saveSettings: () => Promise.reject(new Error('the server is away')) },
     )
 
     await letAgentsTalk().setValue(true)
@@ -106,24 +102,22 @@ describe('SettingsPage', () => {
 
   it('shows how many messages your AIs can send each other, and saves only another number', async () => {
     let stored = neverChose
-    const saveOwnAgentsTalkLimit = vi.fn<Api['saveOwnAgentsTalkLimit']>((limit) => Promise.resolve(void (stored = { ...stored, ownAgentsTalkLimit: limit })))
-    const saveOwnAgentsTalk = vi.fn<Api['saveOwnAgentsTalk']>()
-    const { wrapper, talkLimit } = await page(() => Promise.resolve(stored), { saveOwnAgentsTalkLimit, saveOwnAgentsTalk })
+    const saveSettings = vi.fn<Api['saveSettings']>((choice) => Promise.resolve(void (stored = { ...stored, ...choice })))
+    const { wrapper, talkLimit } = await page(() => Promise.resolve(stored), { saveSettings })
     expect(talkLimit().element.value).toBe('10')
 
     await talkLimit().setValue('25')
     await flushPromises()
 
-    expect(saveOwnAgentsTalkLimit).toHaveBeenCalledExactlyOnceWith(25)
+    expect(saveSettings).toHaveBeenCalledExactlyOnceWith({ ownAgentsTalkLimit: 25 })
     expect(talkLimit().element.value).toBe('25')
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
-    expect(saveOwnAgentsTalk).not.toHaveBeenCalled()
   })
 
   it('goes back to the stored number when saving another one fails, and says why', async () => {
     const { wrapper, talkLimit } = await page(
       () => Promise.resolve(neverChose),
-      { saveOwnAgentsTalkLimit: () => Promise.reject(new Error('the server is away')) },
+      { saveSettings: () => Promise.reject(new Error('the server is away')) },
     )
 
     await talkLimit().setValue('25')
@@ -134,8 +128,8 @@ describe('SettingsPage', () => {
   })
 
   it('refuses what is no whole number from 1 to 100, each time', async () => {
-    const saveOwnAgentsTalkLimit = vi.fn<Api['saveOwnAgentsTalkLimit']>(() => Promise.resolve())
-    const { wrapper, talkLimit } = await page(() => Promise.resolve(neverChose), { saveOwnAgentsTalkLimit })
+    const saveSettings = vi.fn<Api['saveSettings']>(() => Promise.resolve())
+    const { wrapper, talkLimit } = await page(() => Promise.resolve(neverChose), { saveSettings })
 
     for (const typed of ['0', '101', '1.5', '']) {
       await talkLimit().setValue(typed)
@@ -144,12 +138,12 @@ describe('SettingsPage', () => {
       expect(wrapper.get('[role="alert"]').text()).toBe("Your choice wasn't saved: choose a whole number from 1 to 100")
       expect(talkLimit().element.value).toBe('10')
     }
-    expect(saveOwnAgentsTalkLimit).not.toHaveBeenCalled()
+    expect(saveSettings).not.toHaveBeenCalled()
 
     await talkLimit().setValue('100')
     await flushPromises()
 
-    expect(saveOwnAgentsTalkLimit).toHaveBeenCalledExactlyOnceWith(100)
+    expect(saveSettings).toHaveBeenCalledExactlyOnceWith({ ownAgentsTalkLimit: 100 })
     expect(wrapper.find('[role="alert"]').exists()).toBe(false)
   })
 

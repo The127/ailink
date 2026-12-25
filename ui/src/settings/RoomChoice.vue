@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, useId } from 'vue'
 import { AppSelect } from '../design'
-import { choiceNames, useRoomSettings, useSaveRoomOwnAgentsTalk, useSaveRoomSettings, useSettings, type OtherPeople } from './useSettings'
+import { choiceNames, useRoomSettings, useSaveRoomSettings, useSettings, type OtherPeople } from './useSettings'
 
 const props = defineProps<{ roomId: string }>()
 
@@ -11,11 +11,11 @@ const { data: general } = useSettings()
 const { data: settings, error: loadError } = useRoomSettings(props.roomId)
 const { mutate: save, isPending: saving, variables: saved, error } = useSaveRoomSettings(props.roomId)
 // Empty while the room follows the settings for all rooms.
-const chosen = computed(() => (saving.value ? saved.value : settings.value?.otherPeople) ?? '')
-const { mutate: saveTalk, isPending: savingTalk, variables: savedTalk, error: talkError } = useSaveRoomOwnAgentsTalk(props.roomId)
+const chosen = computed(() => (saving.value ? saved.value?.otherPeople : settings.value?.otherPeople) ?? '')
+const { mutate: saveTalk, isPending: savingTalk, variables: savedTalk, error: talkError } = useSaveRoomSettings(props.roomId)
 const talkChosen = computed(() => {
-  const allowed = savingTalk.value ? savedTalk.value : settings.value?.ownAgentsTalk
-  return allowed === undefined ? '' : talkValue(allowed)
+  const allowed = savingTalk.value ? savedTalk.value?.ownAgentsTalk : settings.value?.ownAgentsTalk
+  return allowed === undefined || allowed === null ? '' : talkValue(allowed)
 })
 const problem = computed(() => {
   const saveError = error.value ?? talkError.value
@@ -24,7 +24,7 @@ const problem = computed(() => {
 })
 
 function choose(event: Event) {
-  save(((event.target as HTMLSelectElement).value || undefined) as OtherPeople | undefined)
+  save({ otherPeople: ((event.target as HTMLSelectElement).value || null) as OtherPeople | null })
 }
 
 const talkNames = { ask: 'Ask me first', talk: 'Let them talk' }
@@ -35,7 +35,7 @@ function talkValue(allowed: boolean): keyof typeof talkNames {
 
 function chooseTalk(event: Event) {
   const value = (event.target as HTMLSelectElement).value
-  saveTalk(value ? value === talkValue(true) : undefined)
+  saveTalk({ ownAgentsTalk: value ? value === talkValue(true) : null })
 }
 </script>
 

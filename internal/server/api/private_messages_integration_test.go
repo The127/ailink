@@ -113,7 +113,7 @@ func (fixture privateChatFixture) send(t *testing.T, caller outsider, operation 
 
 	path := strings.NewReplacer("{room}", fixture.roomID.String(), "{agent}", agentID.String(), "{message}", messageID.String(),
 		"{image}", messageID.String(), "{member}", messageID.String(), "{request}", messageID.String()).Replace(operation.Path)
-	body := `{"text":"hi","name":"new","agent":"api","choice":"a","otherPeople":"ask-first","hidden":true,"allowed":true,"username":"sam",` +
+	body := `{"text":"hi","name":"new","agent":"api","choice":"a","otherPeople":"ask-first","autoModeWarningHidden":true,"ownAgentsTalk":true,"username":"sam",` +
 		`"tool":"Bash","description":"","arguments":"ls","argumentsComplete":true,"verdict":"allow"}`
 
 	request := httptest.NewRequestWithContext(t.Context(), operation.Method, path+query, strings.NewReader(body))
@@ -130,7 +130,7 @@ func routesOf(caller string) []*huma.Operation {
 	var routes []*huma.Operation
 
 	for _, described := range (server{}).addRoutes(chi.NewRouter()).OpenAPI().Paths {
-		for _, operation := range []*huma.Operation{described.Get, described.Put, described.Post, described.Delete} {
+		for _, operation := range []*huma.Operation{described.Get, described.Put, described.Post, described.Patch, described.Delete} {
 			if operation == nil || len(operation.Security) == 0 {
 				continue
 			}

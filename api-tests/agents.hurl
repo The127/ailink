@@ -61,7 +61,7 @@ POST {{url}}/api/join
 HTTP 403
 
 # its owner lets everyone in this room ask it
-PUT {{url}}/api/rooms/{{room}}/settings
+PATCH {{url}}/api/rooms/{{room}}/settings
 Authorization: Bearer {{karo_token}}
 {"otherPeople": "answer-everyone"}
 HTTP 204

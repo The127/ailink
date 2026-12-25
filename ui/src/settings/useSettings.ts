@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
-import { useApi, type Settings } from '../api'
+import { useApi, type SaveRoomSettings, type SaveSettings, type Settings } from '../api'
 
 export type OtherPeople = Settings['otherPeople']
 
@@ -17,44 +17,15 @@ export function useSettings() {
   return useQuery({ queryKey: settingsKey, queryFn: () => api.settings() })
 }
 
-// The scope sends quick changes one after the other, so the last one stays. The
-// settings are read again before a save counts as done, so nothing old shows.
+// It changes only the settings that it gets. The scope sends quick changes one after
+// the other, so the last one stays. The settings are read again before a save counts
+// as done, so nothing old shows.
 export function useSaveSettings() {
   const api = useApi()
   const queries = useQueryClient()
   return useMutation({
     scope: { id: 'settings' },
-    mutationFn: (otherPeople: OtherPeople) => api.saveSettings({ otherPeople }),
-    onSettled: () => queries.invalidateQueries({ queryKey: settingsKey, exact: true }),
-  })
-}
-
-export function useSaveAutoModeWarning() {
-  const api = useApi()
-  const queries = useQueryClient()
-  return useMutation({
-    scope: { id: 'settings' },
-    mutationFn: (hidden: boolean) => api.saveAutoModeWarning(hidden),
-    onSettled: () => queries.invalidateQueries({ queryKey: settingsKey, exact: true }),
-  })
-}
-
-export function useSaveOwnAgentsTalk() {
-  const api = useApi()
-  const queries = useQueryClient()
-  return useMutation({
-    scope: { id: 'settings' },
-    mutationFn: (allowed: boolean) => api.saveOwnAgentsTalk(allowed),
-    onSettled: () => queries.invalidateQueries({ queryKey: settingsKey, exact: true }),
-  })
-}
-
-export function useSaveOwnAgentsTalkLimit() {
-  const api = useApi()
-  const queries = useQueryClient()
-  return useMutation({
-    scope: { id: 'settings' },
-    mutationFn: (limit: number) => api.saveOwnAgentsTalkLimit(limit),
+    mutationFn: (settings: SaveSettings) => api.saveSettings(settings),
     onSettled: () => queries.invalidateQueries({ queryKey: settingsKey, exact: true }),
   })
 }
@@ -64,30 +35,13 @@ export function useRoomSettings(roomId: string) {
   return useQuery({ queryKey: roomSettingsKey(roomId), queryFn: () => api.roomSettings(roomId) })
 }
 
-// Without a choice, the room follows the settings for all rooms.
+// A setting that is null follows the one for all rooms again.
 export function useSaveRoomSettings(roomId: string) {
   const api = useApi()
   const queries = useQueryClient()
   return useMutation({
     scope: { id: `settings ${roomId}` },
-    mutationFn: async (otherPeople: OtherPeople | undefined) => {
-      if (otherPeople) await api.saveRoomSettings(roomId, { otherPeople })
-      else await api.clearRoomSettings(roomId)
-    },
-    onSettled: () => queries.invalidateQueries({ queryKey: roomSettingsKey(roomId) }),
-  })
-}
-
-// It is a choice of its own, so it leaves alone who can ask the AIs in the room.
-export function useSaveRoomOwnAgentsTalk(roomId: string) {
-  const api = useApi()
-  const queries = useQueryClient()
-  return useMutation({
-    scope: { id: `settings ${roomId}` },
-    mutationFn: async (allowed: boolean | undefined) => {
-      if (allowed === undefined) await api.clearRoomOwnAgentsTalk(roomId)
-      else await api.saveRoomOwnAgentsTalk(roomId, allowed)
-    },
+    mutationFn: (settings: SaveRoomSettings) => api.saveRoomSettings(roomId, settings),
     onSettled: () => queries.invalidateQueries({ queryKey: roomSettingsKey(roomId) }),
   })
 }
