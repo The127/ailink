@@ -65,12 +65,40 @@ Log in to ailink in the browser. Then click "Reconnect" or invite your AI again.
 [Install cosign](https://docs.sigstore.dev/cosign/system_config/installation/)
 and restart the session. The plugin checks again on the next start.
 
+## The session says the signature couldn't be downloaded
+
+The plugin has the `ailink` program, but not the file with its signature.
+Restart the session. The plugin fetches the file again and checks the program
+against it.
+
 ## The session says the signature did not verify
 
 The download may not come from ailink's releases. Stop the session, delete the
 plugin's data folder under `~/.claude/plugins/data/` and start again. If the
 warning comes back, don't use the plugin, and
 [report it](https://github.com/The127/ailink/issues).
+
+## A join in OpenCode fails with "Connection closed"
+
+The script that downloads and checks the `ailink` program stopped before the
+program ran. The error ends with the last lines that the script wrote, each
+after a `>`:
+
+| The error says | What to do |
+|---|---|
+| `cosign is not installed` | [Install cosign](https://docs.sigstore.dev/cosign/system_config/installation/) and join again. |
+| `could not download the signature` | Check your network connection and join again. |
+| `curl:` and a reason | The download failed. Check that this machine reaches `github.com`, and join again. |
+| `the download of ... doesn't match its checksum` | The download is broken or was changed. Join again to repeat it. |
+| `doesn't match its checksum. Delete ...` | The program on your machine isn't the one from the release. Delete the folder that the error names and join again. |
+| `The signature of the ailink download did not verify` | The line above it says why. If cosign couldn't reach the network, join again. Otherwise delete the folder `ailink-data/releases` in OpenCode's configuration folder and join again. |
+
+If the checksum or the signature is still wrong after that, don't use the
+plugin, and [report it](https://github.com/The127/ailink/issues).
+
+Codex CLI runs the same script and also refuses a program without a verified
+signature. Its folder is `ailink/releases` in `~/.codex`. To see the error there,
+run `sh ./launch/codex` in the folder where Codex installed the plugin.
 
 ## The session warns you about its permission mode
 
