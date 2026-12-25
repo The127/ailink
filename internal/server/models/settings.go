@@ -27,14 +27,31 @@ func NewOwnerSettings(id uuid.UUID, owner string) *OwnerSettings {
 	return &OwnerSettings{ID: id, Owner: owner, OwnAgentsTalkLimit: DefaultOwnAgentsTalkLimit}
 }
 
-// OwnerRoomSettings is what a person chose for their AIs in one room. It wins
-// over their OwnerSettings.
+// OwnerRoomSettings is what a person chose for their AIs in one room. A choice
+// that is nil isn't made there, and then the one in their OwnerSettings counts.
 type OwnerRoomSettings struct {
 	ID              uuid.UUID
 	RoomID          uuid.UUID
 	Room            linq.ManyToOne[Room]
 	Owner           string
-	AnswersEveryone bool
+	AnswersEveryone *bool
+	OwnAgentsTalk   *bool
+}
+
+// InRoom works out what counts in a room where the person chose inRoom.
+func (settings OwnerSettings) InRoom(inRoom OwnerRoomSettings) OwnerSettings {
+	settings.AnswersEveryone = chosenOr(inRoom.AnswersEveryone, settings.AnswersEveryone)
+	settings.OwnAgentsTalk = chosenOr(inRoom.OwnAgentsTalk, settings.OwnAgentsTalk)
+
+	return settings
+}
+
+func chosenOr[Choice any](chosen *Choice, general Choice) Choice {
+	if chosen != nil {
+		return *chosen
+	}
+
+	return general
 }
 
 // These are the numbers that OwnerSettings.OwnAgentsTalkLimit can have. Without a
@@ -45,21 +62,6 @@ const (
 	DefaultOwnAgentsTalkLimit  = 10
 	LargestOwnAgentsTalkLimit  = 100
 )
-
-// OwnerRoomTalk is about a person's AIs talking to each other in one room. It is
-// apart from OwnerRoomSettings, so that saving or clearing the one choice can't
-// change the other.
-type OwnerRoomTalk struct {
-	ID     uuid.UUID
-	RoomID uuid.UUID
-	Room   linq.ManyToOne[Room]
-	Owner  string
-	// Allowed is nil if OwnerSettings.OwnAgentsTalk counts in the room.
-	Allowed *bool
-	// SentInARow counts the messages since the person last wrote in the room. Those
-	// that came after the limit count too.
-	SentInARow int
-}
 
 // OwnerRoomKey is what there is only one of for each room and person.
 type OwnerRoomKey struct {

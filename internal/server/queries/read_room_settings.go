@@ -51,8 +51,6 @@ func (handler *ReadRoomSettingsHandler) Handle(ctx context.Context, query ReadRo
 }
 
 func readRoomSettings(ctx context.Context, db *linq.DB, query ReadRoomSettings) (ReadRoomSettingsResult, error) {
-	var result ReadRoomSettingsResult
-
 	settings, err := db.NewSession().Source[models.OwnerRoomSettings]().AsNoTracking().
 		Where(func(stored models.OwnerRoomSettings) bool {
 			return stored.RoomID == query.RoomID && stored.Owner == query.Owner
@@ -62,21 +60,6 @@ func readRoomSettings(ctx context.Context, db *linq.DB, query ReadRoomSettings) 
 		return ReadRoomSettingsResult{}, fmt.Errorf("reading the settings for the room: %w", err)
 	}
 
-	if err == nil {
-		result.AnswersEveryone = &settings.AnswersEveryone
-	}
-
-	talk, err := db.NewSession().Source[models.OwnerRoomTalk]().AsNoTracking().
-		Where(func(stored models.OwnerRoomTalk) bool {
-			return stored.RoomID == query.RoomID && stored.Owner == query.Owner
-		}).
-		First(ctx)
-	if err != nil && !errors.Is(err, linq.ErrNotFound) {
-		return ReadRoomSettingsResult{}, fmt.Errorf("reading whether the person's AIs may talk in the room: %w", err)
-	}
-
-	// Without a row, this is nil too.
-	result.OwnAgentsTalk = talk.Allowed
-
-	return result, nil
+	// Without a row, both are nil too.
+	return ReadRoomSettingsResult{AnswersEveryone: settings.AnswersEveryone, OwnAgentsTalk: settings.OwnAgentsTalk}, nil
 }

@@ -40,15 +40,15 @@ func (handler *SaveRoomOwnAgentsTalkHandler) Handle(ctx context.Context, command
 		return SaveRoomOwnAgentsTalkResult{}, err
 	}
 
-	talk := &models.OwnerRoomTalk{ID: id, RoomID: command.RoomID, Owner: command.Owner, Allowed: &command.Allowed}
+	settings := &models.OwnerRoomSettings{ID: id, RoomID: command.RoomID, Owner: command.Owner, OwnAgentsTalk: &command.Allowed}
 
 	err = inRoomAsMember(ctx, handler.db, command.RoomID, command.Owner, func(ctx context.Context, transaction *linq.DB) error {
-		_, err := transaction.Source[models.OwnerRoomTalk]().Upsert(ctx, talk,
-			func(stored models.OwnerRoomTalk) any {
+		_, err := transaction.Source[models.OwnerRoomSettings]().Upsert(ctx, settings,
+			func(stored models.OwnerRoomSettings) any {
 				return models.OwnerRoomKey{RoomID: stored.RoomID, Owner: stored.Owner}
 			},
-			func(_, incoming models.OwnerRoomTalk) models.OwnerRoomTalk {
-				return models.OwnerRoomTalk{Allowed: incoming.Allowed}
+			func(_, incoming models.OwnerRoomSettings) models.OwnerRoomSettings {
+				return models.OwnerRoomSettings{OwnAgentsTalk: incoming.OwnAgentsTalk}
 			})
 		if err != nil {
 			return fmt.Errorf("storing the choice for the room: %w", err)
