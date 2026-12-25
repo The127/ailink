@@ -13,7 +13,8 @@ async function page(settings: () => Promise<Settings>, saves: Partial<Api> = {})
   const chosen = () => wrapper.findAll<HTMLInputElement>('input[type="radio"]').filter((input) => input.element.checked).map((input) => input.element.value)
   const hideWarning = () => wrapper.get<HTMLInputElement>('input[name="hide-auto-mode-warning"]')
   const letAgentsTalk = () => wrapper.get<HTMLInputElement>('input[name="own-agents-talk"]')
-  return { wrapper, chosen, hideWarning, letAgentsTalk }
+  const talkLimit = () => wrapper.get<HTMLInputElement>('input[name="own-agents-talk-limit"]')
+  return { wrapper, chosen, hideWarning, letAgentsTalk, talkLimit }
 }
 
 describe('SettingsPage', () => {
@@ -101,6 +102,55 @@ describe('SettingsPage', () => {
 
     expect(wrapper.get('[role="alert"]').text()).toBe("Your choice wasn't saved: the server is away")
     expect(letAgentsTalk().element.checked).toBe(false)
+  })
+
+  it('shows how many messages your AIs can send each other, and saves only another number', async () => {
+    let stored = neverChose
+    const saveOwnAgentsTalkLimit = vi.fn<Api['saveOwnAgentsTalkLimit']>((limit) => Promise.resolve(void (stored = { ...stored, ownAgentsTalkLimit: limit })))
+    const saveOwnAgentsTalk = vi.fn<Api['saveOwnAgentsTalk']>()
+    const { wrapper, talkLimit } = await page(() => Promise.resolve(stored), { saveOwnAgentsTalkLimit, saveOwnAgentsTalk })
+    expect(talkLimit().element.value).toBe('10')
+
+    await talkLimit().setValue('25')
+    await flushPromises()
+
+    expect(saveOwnAgentsTalkLimit).toHaveBeenCalledExactlyOnceWith(25)
+    expect(talkLimit().element.value).toBe('25')
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(saveOwnAgentsTalk).not.toHaveBeenCalled()
+  })
+
+  it('goes back to the stored number when saving another one fails, and says why', async () => {
+    const { wrapper, talkLimit } = await page(
+      () => Promise.resolve(neverChose),
+      { saveOwnAgentsTalkLimit: () => Promise.reject(new Error('the server is away')) },
+    )
+
+    await talkLimit().setValue('25')
+    await flushPromises()
+
+    expect(wrapper.get('[role="alert"]').text()).toBe("Your choice wasn't saved: the server is away")
+    expect(talkLimit().element.value).toBe('10')
+  })
+
+  it('refuses what is no whole number from 1 to 100, each time', async () => {
+    const saveOwnAgentsTalkLimit = vi.fn<Api['saveOwnAgentsTalkLimit']>(() => Promise.resolve())
+    const { wrapper, talkLimit } = await page(() => Promise.resolve(neverChose), { saveOwnAgentsTalkLimit })
+
+    for (const typed of ['0', '101', '1.5', '']) {
+      await talkLimit().setValue(typed)
+      await flushPromises()
+
+      expect(wrapper.get('[role="alert"]').text()).toBe("Your choice wasn't saved: choose a whole number from 1 to 100")
+      expect(talkLimit().element.value).toBe('10')
+    }
+    expect(saveOwnAgentsTalkLimit).not.toHaveBeenCalled()
+
+    await talkLimit().setValue('100')
+    await flushPromises()
+
+    expect(saveOwnAgentsTalkLimit).toHaveBeenCalledExactlyOnceWith(100)
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
   })
 
   it('offers no choice when it does not know yours', async () => {
