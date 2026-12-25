@@ -976,6 +976,33 @@ export type OpenRoomResponses = {
 
 export type OpenRoomResponse = OpenRoomResponses[keyof OpenRoomResponses];
 
+export type DeleteRoomData = {
+    body?: never;
+    path: {
+        room: string;
+    };
+    query?: never;
+    url: '/api/rooms/{room}';
+};
+
+export type DeleteRoomErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type DeleteRoomError = DeleteRoomErrors[keyof DeleteRoomErrors];
+
+export type DeleteRoomResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type DeleteRoomResponse = DeleteRoomResponses[keyof DeleteRoomResponses];
+
 export type ListAgentsData = {
     body?: never;
     path: {

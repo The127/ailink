@@ -31,7 +31,7 @@ func NewReadOwnImageHandler(db *linq.DB) *ReadOwnImageHandler { return &ReadOwnI
 
 // Handle reads the image. An image of someone else is the same as none.
 func (handler *ReadOwnImageHandler) Handle(ctx context.Context, query ReadOwnImage) (ReadOwnImageResult, error) {
-	image, err := readImage(ctx, handler.db, models.OwnImage(query.Person, query.ImageID))
+	image, err := readImage(ctx, handler.db, models.OwnImage(handler.db, query.Person, query.ImageID))
 	if err != nil {
 		return ReadOwnImageResult{}, err
 	}

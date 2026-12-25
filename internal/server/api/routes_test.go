@@ -46,6 +46,7 @@ var (
 		"GET /api/username-check?username=sam",
 		"GET /api/rooms",
 		"POST /api/rooms",
+		"DELETE " + roomPath,
 		"PUT " + roomPath + "/name",
 		"POST " + roomPath + "/closed",
 		"DELETE " + roomPath + "/closed",
@@ -780,6 +781,7 @@ func TestWhoeverIsLoggedInActsInARoom(t *testing.T) {
 	mediatr.RegisterHandler(mediator, keeping[commands.RemoveMember, commands.RemoveMemberResult](&sent))
 	mediatr.RegisterHandler(mediator, keeping[commands.RenameRoom, commands.RenameRoomResult](&sent))
 	mediatr.RegisterHandler(mediator, keeping[commands.ReopenRoom, commands.ReopenRoomResult](&sent))
+	mediatr.RegisterHandler(mediator, keeping[commands.DeleteRoom, commands.DeleteRoomResult](&sent))
 	mediatr.RegisterHandler(mediator, keeping[queries.ListAgents, queries.ListAgentsResult](&sent))
 	mediatr.RegisterHandler(mediator, keeping[queries.WaitMessages, queries.WaitMessagesResult](&sent))
 	mediatr.RegisterHandler(mediator, keeping[queries.ReadImage, queries.ReadImageResult](&sent))
@@ -794,6 +796,7 @@ func TestWhoeverIsLoggedInActsInARoom(t *testing.T) {
 	send(mediator, "DELETE "+memberPath, userToken, ``)
 	send(mediator, "PUT "+roomPath+"/name", userToken, `{"name":" disk full ","seenName":"login","renamedBy":"lea"}`)
 	send(mediator, "DELETE "+roomPath+"/closed", userToken, ``)
+	send(mediator, "DELETE "+roomPath, userToken, ``)
 	send(mediator, "GET "+roomPath+"/agents", userToken, ``)
 	send(mediator, "GET "+roomPath+"/messages", userToken, ``)
 	send(mediator, "GET "+imagePath, userToken, ``)
@@ -806,6 +809,7 @@ func TestWhoeverIsLoggedInActsInARoom(t *testing.T) {
 		commands.RemoveMember{RoomID: roomID, MemberID: memberID, RemovedBy: "karo"},
 		commands.RenameRoom{RoomID: roomID, SeenName: "login", NewName: "disk full", RenamedBy: "karo"},
 		commands.ReopenRoom{RoomID: roomID, ReopenedBy: "karo"},
+		commands.DeleteRoom{RoomID: roomID, DeletedBy: "karo"},
 		queries.ListAgents{RoomID: roomID, Person: "karo"},
 		queries.WaitMessages{RoomID: roomID, Person: "karo"},
 		queries.ReadImage{

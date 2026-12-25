@@ -1,7 +1,6 @@
 package server
 
 import (
-	"ailink/internal/server/commands"
 	"context"
 	"log"
 	"time"
@@ -9,23 +8,24 @@ import (
 	"github.com/The127/mediatr"
 )
 
-// eraseInterval is how long a closed permission request can stay in the files.
+// eraseInterval is how long a closed permission request can stay in the files, and
+// how long the server waits before it tries again to erase a deleted room.
 const eraseInterval = time.Minute
 
-// eraseRegularly erases closed permission requests now and after every interval,
-// until ctx is done.
-func eraseRegularly(ctx context.Context, mediator mediatr.Mediator, interval time.Duration) {
+// eraseRegularly sends the command now, after every interval and whenever soon gets
+// a value, until ctx is done.
+func eraseRegularly[Result any](ctx context.Context, mediator mediatr.Mediator, command any, interval time.Duration, soon <-chan struct{}) {
 	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
 
 	for {
-		_, err := mediatr.Send[commands.EraseClosedPermissionRequestsResult](ctx, mediator, commands.EraseClosedPermissionRequests{})
-		if err != nil && ctx.Err() == nil {
+		if _, err := mediatr.Send[Result](ctx, mediator, command); err != nil && ctx.Err() == nil {
 			log.Print(err)
 		}
 
 		select {
 		case <-ticker.C:
+		case <-soon:
 		case <-ctx.Done():
 			return
 		}
