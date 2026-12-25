@@ -21,7 +21,7 @@ async function people(me: string, api: Partial<Api> = {}, address = '/') {
   const checkUsername = () => Promise.resolve({ hasUsedAilink: true })
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: { render: () => null } }] })
   await router.push(address)
-  const { plugins, provide } = withApi({ members: () => Promise.resolve(everyone), checkUsername, ...api })
+  const { plugins, provide } = withApi({ members: () => Promise.resolve(everyone), suggestPeople: () => Promise.resolve([]), checkUsername, ...api })
   const panel = mount(RoomMembers, {
     props: { roomId: 'r1', me },
     global: { plugins: [...plugins, router], provide },

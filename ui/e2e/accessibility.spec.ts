@@ -158,6 +158,62 @@ test('the people in a room pass the accessibility check', async ({ page }) => {
   await expect(page.getByRole('dialog')).toHaveCount(0)
 })
 
+test('suggested people pass the accessibility check, and the keyboard is enough to pick one', async ({ page }) => {
+  await logIn(page)
+  await openRoom(page, 'Shared with friends')
+  // The list has to scroll before axe can say whether the keyboard gets there.
+  const friends = Array.from({ length: 12 }, (_, index) => `friend-${index + 10}`)
+  for (const friend of friends) {
+    await page.getByRole('button', { name: 'Invite someone' }).click()
+    await page.getByLabel('Username').fill(friend)
+    await page.getByRole('button', { name: 'Invite', exact: true }).click()
+    await page.getByRole('button', { name: `Invite ${friend} anyway` }).click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  }
+
+  await openRoom(page, 'Accessible suggestions')
+  const invite = page.getByRole('button', { name: 'Invite someone' })
+  const dialog = page.getByRole('dialog', { name: 'Invite someone' })
+  const field = page.getByRole('combobox', { name: 'Username' })
+  const names = page.getByRole('listbox', { name: 'Suggested people' })
+  await invite.press('Enter')
+  await expect(field).toBeFocused()
+  await expect(names).toBeHidden()
+  await page.keyboard.type('friend')
+  await expect(names.getByRole('option')).toHaveCount(friends.length)
+  await expectAccessible(page)
+
+  await page.keyboard.press('ArrowUp')
+  await expect(names.getByRole('option', { selected: true })).toHaveText('friend-21')
+  await expect(names.getByRole('option', { selected: true })).toBeInViewport()
+  await expectAccessible(page)
+  await page.screenshot({ path: 'test-results/suggested-people.png' })
+
+  await page.keyboard.press('Escape')
+  await expect(names).toBeHidden()
+  await expect(dialog).toBeVisible()
+  await expect(field).toHaveValue('friend')
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Enter')
+  await expect(field).toHaveValue('friend-10')
+  await expect(field).toBeFocused()
+  await expect(page.getByRole('log')).not.toContainText('friend-10 joined')
+
+  // Nobody with that name has logged in, so the page still asks.
+  await page.keyboard.press('Enter')
+  await page.getByRole('button', { name: 'Invite friend-10 anyway' }).press('Enter')
+  await expect(page.getByRole('log')).toContainText('friend-10 joined')
+  await expect(invite).toBeFocused()
+
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('friend-1')
+  await expect(names.getByRole('option')).toHaveCount(9)
+  await expect(names).not.toContainText('friend-10')
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+})
+
 test('the messages of an AI pass the accessibility check', async ({ page }) => {
   const headers = await openRoomWithAgent(page, 'Accessible messages', 'wide', expectAccessible)
   await page.request.post('/api/agent/messages', { headers, data: { text: longMessage } })
