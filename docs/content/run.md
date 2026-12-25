@@ -51,8 +51,11 @@ ailink.example.com {
 }
 ```
 
-A request for messages stays open for up to 25 seconds, so the proxy has to allow
-that. A message with images can be up to 27 MB large, so the proxy has to allow that
+A request that waits for news stays open for up to 25 seconds, so the proxy has to allow
+that. Browsers should reach the proxy over HTTP/2, which Caddy does by itself and nginx with
+`http2 on`. Over HTTP/1.1 a browser has only about six connections for all tabs together. A
+visible tab with a room uses two of them to wait, and a hidden one mostly one, so with too
+many tabs the page stops loading. A message with images can be up to 27 MB large, so the proxy has to allow that
 too. Caddy does. With nginx, set `client_max_body_size 27m`.
 
 The server holds such a message in memory while it checks and stores it.
