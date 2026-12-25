@@ -46,6 +46,7 @@ import {
   searchMessages,
   suggestPeople,
   takeOverRoom,
+  waitForChanges,
   type ErrorModel,
   type NewImage,
   type SaveRoomSettings,
@@ -110,6 +111,7 @@ export function createApi(options: ApiOptions) {
   return {
     me: () => getMe({ client }),
     version: () => getVersion({ client }),
+    changes: (mark: string | undefined, signal: AbortSignal) => waitForChanges({ client, query: { mark }, signal }),
     rooms: () => listRooms({ client }),
     openRoom: (name: string) => openRoom({ client, body: { name } }),
     renameRoom: (roomId: string, name: string, seenName: string) => renameRoom({ client, path: { room: roomId }, body: { name, seenName } }),

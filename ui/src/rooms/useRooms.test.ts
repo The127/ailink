@@ -1,7 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent } from 'vue'
-import type { Api, Room } from '../api'
+import { loadAgainAfter, type Api, type Room } from '../api'
 import { withApi } from '../api/withApi'
 import { useCloseRoom, useOpenRoom, useRenameRoom, useRooms } from './useRooms'
 
@@ -25,11 +25,11 @@ describe('useRooms', () => {
     const { list } = used({ rooms })
     await vi.advanceTimersByTimeAsync(0)
 
-    await vi.advanceTimersByTimeAsync(5000)
+    await vi.advanceTimersByTimeAsync(loadAgainAfter)
     expect(rooms).toHaveBeenCalledTimes(2)
     expect(list.data.value).toEqual([room('first')])
 
-    await vi.advanceTimersByTimeAsync(5000)
+    await vi.advanceTimersByTimeAsync(loadAgainAfter)
     expect(list.data.value).toEqual([room('second'), room('first')])
   })
 

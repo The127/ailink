@@ -1,13 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import type { Ref } from 'vue'
-import { useApi } from '../api'
+import { loadAgainAfter, useApi } from '../api'
 
 const membersKey = (roomId: string) => ['members', roomId]
 
-// The list is read again and again, so that people who join or leave show up.
 export function useMembers(roomId: string) {
   const api = useApi()
-  return useQuery({ queryKey: membersKey(roomId), queryFn: () => api.members(roomId), refetchInterval: 5000 })
+  return useQuery({ queryKey: membersKey(roomId), queryFn: () => api.members(roomId), refetchInterval: loadAgainAfter })
 }
 
 // Unless told to invite them anyway, it first looks whether anyone with that name has
