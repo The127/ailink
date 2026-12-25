@@ -5,7 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { RoomAgents, useAgents } from '../agents'
 import { useLoadProblem } from '../api'
 import { AppButton, AppCount, AppDrawer, AppIcon, AppUnreadMark, useAddress, useNarrowScreen } from '../design'
-import { RoomMembers } from '../members'
+import { DeleteRoom, RoomMembers } from '../members'
 import { ExportRoom, FindRoomDialog, NewRoomDialog, RoomHeader, SearchMessagesDialog, useReadPosition, useReadRoomsAgain, useRooms } from '../rooms'
 import { RoomChoice, SettingsPage } from '../settings'
 import { PrivateChat, RoomThread, usePermissionRequests, useQuestions } from '../thread'
@@ -79,7 +79,7 @@ const roomsPanel = computed(() => ({
 }))
 
 // The room's own dialogs belong to the lists of people and AIs, so a link to one opens those too.
-const showsAgents = computed(() => drawer.value === 'agents' || /^(invite$|invite-person$|remove-person:|hand-over$|take-over$|reconnect:)/.test(dialog.value ?? ''))
+const showsAgents = computed(() => drawer.value === 'agents' || /^(invite$|invite-person$|remove-person:|hand-over$|take-over$|delete-room$|reconnect:)/.test(dialog.value ?? ''))
 function closeAgents() {
   if (drawer.value) closeDrawer()
   else closeDialog()
@@ -96,6 +96,12 @@ useFindShortcut(() => openDialog('find'))
 function leave() {
   void readRoomsAgain()
   void router.replace('/')
+}
+
+// I may be in another room by the time the server answers.
+function leaveDeleted(roomId: string) {
+  if (roomId === currentId.value) leave()
+  else void readRoomsAgain()
 }
 
 function show(roomId: string) {
@@ -137,6 +143,7 @@ function show(roomId: string) {
       <RoomAgents :key="current.id" :room-id="current.id" :me="me" :agents="agents" :load-problem="agentsProblem" />
       <RoomChoice :key="current.id" :room-id="current.id" />
       <ExportRoom :key="current.id" :room="current" />
+      <DeleteRoom :key="current.id" :room="current" :me="me" :leave="leaveDeleted" />
     </aside>
     <AppDrawer v-if="narrow && showsContent && drawer === 'rooms'" label="Rooms" side="left" @close="closeDrawer">
       <RoomsPanel v-bind="roomsPanel" @find="openDialog('find')" @search="openDialog('search')" @name="openDialog('new-room')" />
@@ -146,6 +153,7 @@ function show(roomId: string) {
       <RoomAgents :key="current.id" :room-id="current.id" :me="me" :agents="agents" :load-problem="agentsProblem" />
       <RoomChoice :key="current.id" :room-id="current.id" />
       <ExportRoom :key="current.id" :room="current" />
+      <DeleteRoom :key="current.id" :room="current" :me="me" :leave="leaveDeleted" />
     </AppDrawer>
     <!-- It comes after the drawer, so that it opens on top of it. -->
     <PrivateChat v-if="current && privateAgent" :key="privateAgent.id" :room-id="current.id" :agent="privateAgent" :me="me" :permission-requests="permissionRequests ?? []" @read="readPrivateNewsAgain" @close="closeDialog" />

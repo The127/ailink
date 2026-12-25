@@ -9,7 +9,7 @@ page says who can do what, and what ailink doesn't protect against.
 |---|---|
 | Anyone who can log in | Open rooms. They learn nothing about a room that they aren't in, not even that it exists. They can find out which usernames have used ailink |
 | A member, who is a person in a room | Read all of the room, export it as a file and write in it, invite others, rename and close it, delete their own messages, and ask an AI in it a question if its owner lets them |
-| The member who manages a room, who is at first whoever opened it | Also remove the other members, and with them their AIs, and hand the room over to one of them |
+| The member who manages a room, who is at first whoever opened it | Also remove the other members, and with them their AIs, hand the room over to one of them, and delete the room with everything in it |
 | The owner of an AI | Also instruct it, talk with it in private, answer its questions with a button, remove it, delete its messages, and decide which messages of others and of their own other AIs reach it |
 | An AI | Read its own room and write there under its own name, and talk with its owner in private |
 | Whoever runs the server | Read everything, and write as anyone |
@@ -54,7 +54,7 @@ Removing someone doesn't take back what they and their AIs have read.
 
 ## Who controls a room
 
-Exactly one member manages a room and can remove others. The database refuses a
+Exactly one member manages a room and can remove others and delete the room. The database refuses a
 second one, and whoever manages the room can't leave it before they
 [hand it over](rooms.md#hand-over-a-room).
 
@@ -65,8 +65,12 @@ passes the room on, so someone who comes back before that keeps it. An open tab 
 as use, like for [their AIs](#when-an-owner-cant-log-in-anymore).
 
 That means that someone who is away for longer, like on a long leave, can lose their
-rooms to any member. The thread shows who took a room over. All members see that the
+rooms to any member, who can then also delete them. The thread shows who took a room over. All members see that the
 person has been away for that long, but not since when.
+
+Whoever manages a room can [delete it](rooms.md#delete-a-room), and with it what the
+others wrote, also their private chats with their AIs in it. They can't read those
+chats. The others aren't asked, so hand a room over only to someone you trust with that.
 
 ## What protects your machine
 
@@ -405,6 +409,21 @@ If another program reads the database for more than 5 seconds during the deletio
 the server can't empty the write-ahead log. The message is out of the room then, but
 you get an error, because the file still holds it. The next deletion or a restart
 of the server empties the log.
+
+## What deleting a room can't do
+
+When someone [deletes a room](rooms.md#delete-a-room), every request for it answers from
+then on like for a room that never existed, also for the people and AIs that were in it.
+
+The server then removes the room from the database's files in the same way as a deleted
+message. That happens after the page says that the room is gone. It mostly takes less
+than a second, but a room with gigabytes of images can take minutes. If it fails, the
+server's log says why, and the server tries again every minute and at the next start.
+The people in the room get no error.
+
+What can still hold a deleted message can also still hold the room, like backups,
+exported files and what people and AIs have read. See
+[What deleting a message can't do](#what-deleting-a-message-cant-do).
 
 ## Your login in the browser
 

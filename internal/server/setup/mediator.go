@@ -32,6 +32,8 @@ type Services struct {
 	SuggestsEveryone bool
 	// EraseDeleted removes from the files what the database still keeps of deleted rows.
 	EraseDeleted func(ctx context.Context) error
+	// EraseRooms makes the server send EraseDeletedRooms soon, and doesn't wait for it.
+	EraseRooms func()
 }
 
 // Mediator registers every command and query handler.
@@ -51,6 +53,8 @@ func Mediator(services Services) mediatr.Mediator {
 	mediatr.RegisterHandler(mediator, commands.NewRenameRoomHandler(db, clock, idGenerator, services.EraseDeleted).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewCloseRoomHandler(db, clock).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewReopenRoomHandler(db).Handle)
+	mediatr.RegisterHandler(mediator, commands.NewDeleteRoomHandler(db, services.EraseRooms).Handle)
+	mediatr.RegisterHandler(mediator, commands.NewEraseDeletedRoomsHandler(db, services.EraseDeleted).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewInvitePersonHandler(db, clock, idGenerator).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewRemoveMemberHandler(db, clock, idGenerator, services.EraseDeleted).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewHandOverRoomHandler(db, clock, idGenerator).Handle)

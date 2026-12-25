@@ -76,7 +76,7 @@ func (handler *DeleteOwnImageHandler) Handle(ctx context.Context, command Delete
 // messageWithImage finds the message without reading the content of the image.
 func (handler *DeleteOwnImageHandler) messageWithImage(ctx context.Context, session *linq.Session, command DeleteOwnImage) (*models.Message, error) {
 	position, err := handler.db.Source[models.Image]().
-		Where(models.OwnImage(command.Person, command.ImageID)).
+		Where(models.OwnImage(handler.db, command.Person, command.ImageID)).
 		Select(func(storedImage models.Image) int { return storedImage.MessagePosition }).
 		First(ctx)
 	if errors.Is(err, linq.ErrNotFound) {

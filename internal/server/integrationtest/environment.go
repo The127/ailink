@@ -70,6 +70,8 @@ func New(ctx context.Context, directory string) (*Environment, error) {
 	environment.Mediator = setup.Mediator(setup.Services{
 		DB: database.DB, Clock: clockService, Random: random.NewCryptoRandom(), Hub: environment.Hub, OwnerLimit: OwnerLimit, ImageSpace: ImageSpace,
 		EraseDeleted: database.EraseDeleted,
+		// A spec sends EraseDeletedRooms itself, so that it can look at the time before.
+		EraseRooms: func() {},
 	})
 
 	return environment, nil
@@ -173,6 +175,19 @@ func (environment *Environment) CloseRoom(ctx context.Context, roomID uuid.UUID,
 func (environment *Environment) ReopenRoom(ctx context.Context, roomID uuid.UUID, reopener string) (models.Room, error) {
 	result, err := mediatr.Send[commands.ReopenRoomResult](ctx, environment.Mediator, commands.ReopenRoom{RoomID: roomID, ReopenedBy: reopener})
 	return result.Room, err
+}
+
+// DeleteRoom deletes the room on behalf of the person deleter. What is left of it stays
+// until EraseDeletedRooms.
+func (environment *Environment) DeleteRoom(ctx context.Context, roomID uuid.UUID, deleter string) error {
+	_, err := mediatr.Send[commands.DeleteRoomResult](ctx, environment.Mediator, commands.DeleteRoom{RoomID: roomID, DeletedBy: deleter})
+	return err
+}
+
+// EraseDeletedRooms erases what is left of deleted rooms.
+func (environment *Environment) EraseDeletedRooms(ctx context.Context) error {
+	_, err := mediatr.Send[commands.EraseDeletedRoomsResult](ctx, environment.Mediator, commands.EraseDeletedRooms{})
+	return err
 }
 
 // Say posts a message.

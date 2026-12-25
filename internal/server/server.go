@@ -4,6 +4,7 @@ package server
 import (
 	"ailink/internal/server/api"
 	"ailink/internal/server/auth"
+	"ailink/internal/server/commands"
 	"ailink/internal/server/config"
 	"ailink/internal/server/db"
 	"ailink/internal/server/httpserver"
@@ -55,11 +56,19 @@ func Serve(ctx context.Context, version string, environ []string) error {
 	defer func() { _ = database.Close() }()
 
 	clockService := clock.NewSystemClock()
+	// One waiting value is enough, because the command erases all deleted rooms.
+	roomDeleted := make(chan struct{}, 1)
 	mediator := setup.Mediator(setup.Services{
 		DB: database.DB, Clock: clockService, Random: random.NewCryptoRandom(), Hub: hub.New(clockService),
 		OwnerLimit:   time.Duration(settings.Agents.DaysWithoutOwner) * 24 * time.Hour,
 		ImageSpace:   settings.Images.MegabytesPerPerson << 20,
 		EraseDeleted: database.EraseDeleted,
+		EraseRooms: func() {
+			select {
+			case roomDeleted <- struct{}{}:
+			default:
+			}
+		},
 
 		SuggestsEveryone: settings.People.SuggestEveryone,
 	})
@@ -93,7 +102,13 @@ func Serve(ctx context.Context, version string, environ []string) error {
 
 	var background sync.WaitGroup
 
-	background.Go(func() { eraseRegularly(erasing, mediator, eraseInterval) })
+	background.Go(func() {
+		eraseRegularly[commands.EraseClosedPermissionRequestsResult](erasing, mediator, commands.EraseClosedPermissionRequests{}, eraseInterval, nil)
+	})
+	// On its own, because a large room must not hold up the other one.
+	background.Go(func() {
+		eraseRegularly[commands.EraseDeletedRoomsResult](erasing, mediator, commands.EraseDeletedRooms{}, eraseInterval, roomDeleted)
+	})
 
 	// Before the database closes.
 	defer func() {

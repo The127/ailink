@@ -96,6 +96,29 @@ come after the question's deletion. The approval holds none of the question's
 text. An AI gets the question from its own row, and the server leaves out an
 approval whose question was deleted.
 
+## How a room is deleted
+
+SQLite takes one writer at a time, and it writes zeros over what it deletes. For a room
+with a gigabyte of images that takes many seconds, and nobody could write or read
+meanwhile. That is why it happens in two steps.
+
+First, one transaction checks who manages the room and deletes everything that lets
+someone in: the members, the invite codes and the AIs with their sessions, private chats
+and permission requests. The settings and read positions go too. Every request checks for
+a member or an AI, so from then on the room doesn't exist for anyone. A message or a new
+AI that comes at the same moment is either there before and deleted too, or refused.
+
+Then the server deletes the messages and images in small steps, each in a transaction
+of its own, and finally the room's row. Other requests get their turn in between. A room
+without members is one that was deleted, because the person who manages a room can't
+leave it. The server looks for such rooms after each deletion, at its start and every
+minute, so it finishes also after a restart.
+
+Every table with something of a room leads to the room's row through foreign keys, except
+for the sessions of the AIs and their permission requests. If something is left, the database
+refuses to delete the row. A test fills every table, deletes the room and compares all
+rows. It fails for a new table until someone decides whether that holds something of a room.
+
 ## How a private message stays private
 
 Private messages have a table of their own, so a query for the thread, the mentions

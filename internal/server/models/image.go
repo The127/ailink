@@ -147,10 +147,14 @@ func ImageSizesOf(db *linq.DB, person string) linq.Query[int] {
 }
 
 // OwnImage matches the image with that ID, if the person added it. Being in the room
-// doesn't matter for it.
-func OwnImage(person string, imageID uuid.UUID) linq.Predicate[Image] {
+// doesn't matter for it, but the room must not be deleted.
+func OwnImage(db *linq.DB, person string, imageID uuid.UUID) linq.Predicate[Image] {
 	return linq.NewPredicate(func(storedImage Image) bool {
-		return storedImage.ID == imageID && storedImage.Person == person
+		return storedImage.ID == imageID && storedImage.Person == person &&
+			db.Source[Message]().Any(func(message Message) bool {
+				return message.Position == storedImage.MessagePosition &&
+					db.Source[RoomMember]().Any(func(member RoomMember) bool { return member.RoomID == message.RoomID })
+			})
 	})
 }
 

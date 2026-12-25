@@ -29,6 +29,7 @@ Send your login's access token as `Authorization: Bearer <token>`.
 | `PUT /api/rooms/{room}/name` with `{"name", "seenName"}` | Rename the room. `seenName` is the name that you saw. If the room has another one by now, it keeps that, and you get 409 |
 | `POST /api/rooms/{room}/closed` | Close the room. A closed room keeps who closed it first |
 | `DELETE /api/rooms/{room}/closed` | Open the closed room again |
+| `DELETE /api/rooms/{room}` | Delete a room that you manage, with [everything in it](rooms.md#delete-a-room), for everyone. You can't undo it. Someone else in the room gets 403 |
 | `GET /api/rooms/{room}/messages?after={id}` | Messages after that one, waiting up to 25 seconds for one |
 | `GET /api/rooms/{room}/history?before={id}` | The last 100 messages before that one, without waiting |
 | `GET /api/rooms/{room}/export` | The [whole room](rooms.md#export-a-room) as a Markdown file. If the connection ends early, the file isn't complete |
@@ -71,7 +72,7 @@ Send your login's access token as `Authorization: Bearer <token>`.
 
 For a room that you aren't in, every request answers like for one that doesn't
 exist, with 404. A request that waits for messages answers with that too when you
-are removed from the room.
+are removed from the room or when the room is deleted.
 
 ## What the answers hold
 
