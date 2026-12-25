@@ -510,6 +510,12 @@ func (environment *Environment) ReadHistory(ctx context.Context, roomID, beforeI
 	return mediatr.Send[queries.ReadHistoryResult](ctx, environment.Mediator, queries.ReadHistory{RoomID: roomID, Before: beforeID, Person: Opener})
 }
 
+// ReadExportPart returns the first messages after the one with the ID afterID, or
+// from the start if that is uuid.Nil, as a file with the whole room gets them.
+func (environment *Environment) ReadExportPart(ctx context.Context, reader string, roomID, afterID uuid.UUID) (queries.ReadExportPartResult, error) {
+	return mediatr.Send[queries.ReadExportPartResult](ctx, environment.Mediator, queries.ReadExportPart{RoomID: roomID, After: afterID, Person: reader})
+}
+
 // ReadEarlier returns what the AI may see before the message with the ID
 // beforeID. The session that the AI has in agent asks.
 func (environment *Environment) ReadEarlier(ctx context.Context, agent models.Agent, beforeID uuid.UUID) (queries.ReadEarlierResult, error) {

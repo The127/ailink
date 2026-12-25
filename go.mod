@@ -21,6 +21,7 @@ require (
 	github.com/onsi/ginkgo/v2 v2.38.0
 	github.com/onsi/gomega v1.47.3
 	github.com/stretchr/testify v1.12.1
+	github.com/yuin/goldmark v1.8.8
 	golang.org/x/image v0.49.0
 	modernc.org/sqlite v1.64.0
 )

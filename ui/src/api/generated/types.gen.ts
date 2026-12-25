@@ -1151,6 +1151,33 @@ export type CloseRoomResponses = {
 
 export type CloseRoomResponse = CloseRoomResponses[keyof CloseRoomResponses];
 
+export type ExportRoomData = {
+    body?: never;
+    path: {
+        room: string;
+    };
+    query?: never;
+    url: '/api/rooms/{room}/export';
+};
+
+export type ExportRoomErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type ExportRoomError = ExportRoomErrors[keyof ExportRoomErrors];
+
+export type ExportRoomResponses = {
+    /**
+     * The file. If the connection ends early, the file isn't complete
+     */
+    200: Blob | File;
+};
+
+export type ExportRoomResponse = ExportRoomResponses[keyof ExportRoomResponses];
+
 export type HandOverRoomData = {
     body: HandOverRoom;
     path: {
