@@ -15,6 +15,12 @@ type openRoomInput struct {
 	WithBody[wire.OpenRoom]
 }
 
+type renameRoomInput struct {
+	AsUser
+	OfRoom
+	WithBody[wire.RenameRoom]
+}
+
 // inRoomInput is the input of a route that needs nothing but the room and who asks.
 type inRoomInput struct {
 	AsUser
@@ -34,6 +40,19 @@ func (apiServer server) openRoom(ctx context.Context, input *openRoomInput) (wir
 	command := commands.OpenRoom{Name: strings.TrimSpace(input.Body.Name), OpenedBy: input.Username}
 
 	result, err := mediatr.Send[commands.OpenRoomResult](ctx, apiServer.config.Mediator, command)
+	if err != nil {
+		return wire.Room{}, err
+	}
+
+	return toWireRoom(result.Room), nil
+}
+
+func (apiServer server) renameRoom(ctx context.Context, input *renameRoomInput) (wire.Room, error) {
+	command := commands.RenameRoom{
+		RoomID: input.RoomID, SeenName: input.Body.SeenName, NewName: strings.TrimSpace(input.Body.Name), RenamedBy: input.Username,
+	}
+
+	result, err := mediatr.Send[commands.RenameRoomResult](ctx, apiServer.config.Mediator, command)
 	if err != nil {
 		return wire.Room{}, err
 	}

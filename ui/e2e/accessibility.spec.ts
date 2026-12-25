@@ -67,6 +67,12 @@ test('the login, a room, the search and the settings pass the accessibility chec
   await expect(page.getByRole('log')).toContainText('Nothing here yet')
   await expectAccessible(page)
 
+  await page.getByRole('button', { name: 'Rename' }).click()
+  await expect(page.getByRole('dialog', { name: 'Rename this room' })).toBeVisible()
+  await expectAccessible(page)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+
   // The thread has to scroll before the keyboard needs a way to scroll it.
   const message = page.getByLabel('Message', { exact: true })
   await message.fill(Array.from({ length: 60 }, (_, line) => `Line ${line + 1}`).join('\n'))

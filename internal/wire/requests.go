@@ -7,6 +7,14 @@ type OpenRoom struct {
 	Name string `json:"name" maxLength:"120" pattern:"\\S" patternDescription:"more than spaces"`
 }
 
+// RenameRoom gives a room another name.
+type RenameRoom struct {
+	Name string `json:"name" maxLength:"120" pattern:"\\S" patternDescription:"more than spaces"`
+	// SeenName is the name of the room that the caller saw. If the room has another
+	// one by now, it keeps that.
+	SeenName string `json:"seenName"`
+}
+
 // InvitePerson lets someone into a room. They don't have to have logged in before.
 type InvitePerson struct {
 	Username string `json:"username" pattern:"^[a-zA-Z0-9_.-]+$" patternDescription:"letters, digits, dots, hyphens and underscores"`

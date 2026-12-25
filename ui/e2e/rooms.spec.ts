@@ -245,3 +245,38 @@ test('log in, open a room and write in it', async ({ page }) => {
   await page.getByRole('button', { name: 'Log in' }).click()
   await expect(page.getByLabel('Password')).toBeVisible()
 })
+
+test('rename a room', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Log in' }).click()
+  await page.getByLabel('Username').fill('admin')
+  await page.getByLabel('Password').fill('admin')
+  await page.getByRole('button', { name: 'Sign In', exact: true }).click()
+  await page.getByRole('button', { name: 'New room' }).click()
+  await page.getByLabel("What's the problem?").fill('Login returns 500')
+  await page.getByRole('button', { name: 'Open room' }).click()
+  await expect(page.getByRole('heading', { name: 'Login returns 500' })).toBeVisible()
+
+  const newName = 'The database refuses connections after the update'
+  const renameButton = page.getByRole('button', { name: 'Rename' })
+  await renameButton.click()
+  await page.getByLabel("What's the problem?").fill(newName)
+  await page.screenshot({ path: 'test-results/rename.png' })
+  await page.getByRole('dialog').getByRole('button', { name: 'Rename' }).click()
+
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(renameButton).toBeFocused()
+  await expect(page.getByRole('heading', { name: newName })).toBeVisible()
+  await expect(page.getByRole('navigation').getByRole('link', { name: newName })).toBeVisible()
+  await expect(page).toHaveTitle(`${newName} · ailink`)
+  await expect(page.locator('[data-event]')).toContainText(['admin joined', 'admin renamed the room'])
+
+  // On a phone a long name is cut off, and neither row of buttons breaks.
+  await page.setViewportSize({ width: 360, height: 700 })
+  const boxOf = async (name: string) => (await page.getByRole('button', { name }).boundingBox())!
+  await expect(page.getByRole('button', { name: 'People' })).toBeVisible()
+  const [rename, rooms, close] = [await boxOf('Rename'), await boxOf('Rooms'), await boxOf('Close room')]
+  expect(rename.x + rename.width).toBeLessThanOrEqual(360)
+  expect(close.y).toBe(rooms.y)
+  await page.screenshot({ path: 'test-results/phone-rename.png' })
+})

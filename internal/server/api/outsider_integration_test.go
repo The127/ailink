@@ -31,6 +31,7 @@ var bodies = map[string]string{
 	"invitePerson":            `{"username":"lea"}`,
 	"handOverRoom":            `{"memberId":"01a3f2c0-0000-7000-8000-000000000001"}`,
 	"postMessage":             `{"text":"let me in","images":[{"content":"` + base64.StdEncoding.EncodeToString(integrationtest.Picture("let me in")) + `"}]}`,
+	"renameRoom":              `{"name":"let me in","seenName":"secret"}`,
 	"approveQuestion":         `{"agent":"api"}`,
 	"answerQuestion":          `{"choice":"Retry"}`,
 	"ignoreQuestion":          `{"agent":"api"}`,

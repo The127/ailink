@@ -45,6 +45,7 @@ func Mediator(services Services) mediatr.Mediator {
 	privateIDGenerator := uuid.NewGenWithOptions(uuid.WithEpochFunc(clock.Now), uuid.WithRandomReader(random.Reader()))
 
 	mediatr.RegisterHandler(mediator, commands.NewOpenRoomHandler(db, clock, idGenerator).Handle)
+	mediatr.RegisterHandler(mediator, commands.NewRenameRoomHandler(db, clock, idGenerator, services.EraseDeleted).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewCloseRoomHandler(db, clock).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewReopenRoomHandler(db).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewInvitePersonHandler(db, clock, idGenerator).Handle)

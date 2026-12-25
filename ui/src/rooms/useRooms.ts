@@ -25,6 +25,17 @@ export function useOpenRoom() {
   })
 }
 
+// It is done once the list has the room's new name. The list is read again also
+// after a failure, because someone else may have renamed the room.
+export function useRenameRoom() {
+  const api = useApi()
+  const queries = useQueryClient()
+  return useMutation({
+    mutationFn: ({ roomId, name, seenName }: { roomId: string; name: string; seenName: string }) => api.renameRoom(roomId, name, seenName),
+    onSettled: () => queries.invalidateQueries({ queryKey: roomsKey }),
+  })
+}
+
 // It closes the room or opens it again, and is done once the list says so. The
 // list is read again also after a failure, because the room may have changed.
 export function useCloseRoom() {

@@ -155,6 +155,14 @@ func (environment *Environment) TakeOver(ctx context.Context, roomID uuid.UUID, 
 	return err
 }
 
+// RenameRoom renames the room on behalf of the person renamer, who saw seenName.
+func (environment *Environment) RenameRoom(ctx context.Context, roomID uuid.UUID, renamer, seenName, newName string) (models.Room, error) {
+	command := commands.RenameRoom{RoomID: roomID, SeenName: seenName, NewName: newName, RenamedBy: renamer}
+	result, err := mediatr.Send[commands.RenameRoomResult](ctx, environment.Mediator, command)
+
+	return result.Room, err
+}
+
 // CloseRoom closes the room on behalf of the person closer.
 func (environment *Environment) CloseRoom(ctx context.Context, roomID uuid.UUID, closer string) (models.Room, error) {
 	result, err := mediatr.Send[commands.CloseRoomResult](ctx, environment.Mediator, commands.CloseRoom{RoomID: roomID, ClosedBy: closer})
