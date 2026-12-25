@@ -99,6 +99,19 @@ Use `AppButton`, and choose its `look`:
 | `link` | A small action that belongs to a line of text or an entry in a list | "Remove", "Sign out" |
 | `choice` | An answer that an AI offers its owner. Never for ailink's own actions | "Retry the login" |
 
+## The drop-down
+
+Use `AppSelect`. It keeps the browser's `<select>`, so the keyboard, screen
+readers and the picker on phones go on working, and it draws ailink's own
+arrow, because the browser's arrow looks different in every browser and sits
+against the border.
+
+It works with `v-model`, and everything else you set, like `id` and
+`required`, goes to the select, so a label can point at it. Use the `small`
+prop when the drop-down sits in a line of text or in the narrow side column,
+like the theme's in the account line and the room settings' drop-downs. The
+open list keeps the look of the system.
+
 ## The home page
 
 The home page is there to be looked at once, so it can be louder. It uses the
