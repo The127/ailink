@@ -324,6 +324,9 @@ type Settings struct {
 	AutoModeWarningHidden bool   `json:"autoModeWarningHidden"`
 	// OwnAgentsTalk lets the caller's AIs reach each other without asking the caller.
 	OwnAgentsTalk bool `json:"ownAgentsTalk"`
+	// OwnAgentsTalkLimit is how many messages they can send each other in a row in
+	// a room. Then the next one waits until the caller writes there.
+	OwnAgentsTalkLimit int `json:"ownAgentsTalkLimit"`
 }
 
 // OwnerSettings is what an AI can read of its owner's Settings.

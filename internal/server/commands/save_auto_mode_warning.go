@@ -39,7 +39,8 @@ func (handler *SaveAutoModeWarningHandler) Handle(ctx context.Context, command S
 		return SaveAutoModeWarningResult{}, err
 	}
 
-	settings := &models.OwnerSettings{ID: id, Owner: command.Owner, AutoModeWarningHidden: command.Hidden}
+	settings := models.NewOwnerSettings(id, command.Owner)
+	settings.AutoModeWarningHidden = command.Hidden
 
 	_, err = handler.db.Source[models.OwnerSettings]().Upsert(ctx, settings,
 		func(stored models.OwnerSettings) any { return stored.Owner },

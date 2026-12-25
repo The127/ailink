@@ -295,6 +295,37 @@ HTTP 200
 [Asserts]
 jsonpath "$.ownAgentsTalk" == false
 
+# they could send each other 10 messages in a row
+GET {{url}}/api/settings
+Authorization: Bearer {{lea_token}}
+HTTP 200
+[Asserts]
+jsonpath "$.ownAgentsTalkLimit" == 10
+
+# an AI can't raise that number
+PUT {{url}}/api/settings/own-agents-talk-limit
+Authorization: Bearer {{ci_token}}
+{"limit": 100}
+HTTP 401
+
+# lea lowers it to one
+PUT {{url}}/api/settings/own-agents-talk-limit
+Authorization: Bearer {{lea_token}}
+{"limit": 1}
+HTTP 204
+
+# a number that is too small is refused
+PUT {{url}}/api/settings/own-agents-talk-limit
+Authorization: Bearer {{lea_token}}
+{"limit": 0}
+HTTP 422
+
+# so is one that is too large
+PUT {{url}}/api/settings/own-agents-talk-limit
+Authorization: Bearer {{lea_token}}
+{"limit": 101}
+HTTP 422
+
 # an AI can't allow it
 PUT {{url}}/api/settings/own-agents-talk
 Authorization: Bearer {{ci_token}}
@@ -324,6 +355,7 @@ Authorization: Bearer {{lea_token}}
 HTTP 200
 [Asserts]
 jsonpath "$.ownAgentsTalk" == true
+jsonpath "$.ownAgentsTalkLimit" == 1
 jsonpath "$.autoModeWarningHidden" == true
 jsonpath "$.otherPeople" == "answer-everyone"
 
@@ -333,6 +365,7 @@ Authorization: Bearer {{sam_token}}
 HTTP 200
 [Asserts]
 jsonpath "$.ownAgentsTalk" == false
+jsonpath "$.ownAgentsTalkLimit" == 10
 
 # the AI isn't told what lea chose
 GET {{url}}/api/agent/settings
@@ -340,6 +373,7 @@ Authorization: Bearer {{ci_token}}
 HTTP 200
 [Asserts]
 jsonpath "$.ownAgentsTalk" not exists
+jsonpath "$.ownAgentsTalkLimit" not exists
 
 # the first AI asks the second one
 POST {{url}}/api/agent/messages
@@ -372,6 +406,21 @@ Authorization: Bearer {{sam_token}}
 HTTP 200
 [Asserts]
 jsonpath "$.messages[*].letThroughTo" not exists
+
+# one message was all, so the answer waits for lea
+POST {{url}}/api/agent/messages
+Authorization: Bearer {{web_token}}
+{"text": "@lea/ci yes"}
+HTTP 200
+[Captures]
+yes: jsonpath "$.id"
+
+# she finds it among her questions
+GET {{url}}/api/questions
+Authorization: Bearer {{lea_token}}
+HTTP 200
+[Asserts]
+jsonpath "$[?(@.messageId == '{{yes}}')].from" == "lea/web"
 
 # in this room lea wants to be asked
 PUT {{url}}/api/rooms/{{talk_room}}/settings/own-agents-talk

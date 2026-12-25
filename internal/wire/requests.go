@@ -112,6 +112,12 @@ type SaveOwnAgentsTalk struct {
 	Allowed bool `json:"allowed"`
 }
 
+// SaveOwnAgentsTalkLimit is how many messages the caller's AIs can send each other
+// in a row in a room.
+type SaveOwnAgentsTalkLimit struct {
+	Limit int `json:"limit" minimum:"1" maximum:"100"`
+}
+
 // JoinRoom trades an invite code for a place in the room.
 type JoinRoom struct {
 	Code string `json:"code"`

@@ -24,6 +24,11 @@ type saveOwnAgentsTalkInput struct {
 	WithBody[wire.SaveOwnAgentsTalk]
 }
 
+type saveOwnAgentsTalkLimitInput struct {
+	AsUser
+	WithBody[wire.SaveOwnAgentsTalkLimit]
+}
+
 type saveRoomOwnAgentsTalkInput struct {
 	AsUser
 	OfRoom
@@ -43,7 +48,8 @@ func (apiServer server) getSettings(ctx context.Context, input *AsUser) (wire.Se
 	}
 
 	return wire.Settings{
-		OtherPeople: toWireOtherPeople(result.AnswersEveryone), AutoModeWarningHidden: result.AutoModeWarningHidden, OwnAgentsTalk: result.OwnAgentsTalk,
+		OtherPeople: toWireOtherPeople(result.AnswersEveryone), AutoModeWarningHidden: result.AutoModeWarningHidden,
+		OwnAgentsTalk: result.OwnAgentsTalk, OwnAgentsTalkLimit: result.OwnAgentsTalkLimit,
 	}, nil
 }
 
@@ -112,6 +118,15 @@ func (apiServer server) clearRoomSettings(ctx context.Context, input *inRoomInpu
 func (apiServer server) saveOwnAgentsTalk(ctx context.Context, input *saveOwnAgentsTalkInput) error {
 	command := commands.SaveOwnAgentsTalk{Owner: input.Username, Allowed: input.Body.Allowed}
 	if _, err := mediatr.Send[commands.SaveOwnAgentsTalkResult](ctx, apiServer.config.Mediator, command); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func (apiServer server) saveOwnAgentsTalkLimit(ctx context.Context, input *saveOwnAgentsTalkLimitInput) error {
+	command := commands.SaveOwnAgentsTalkLimit{Owner: input.Username, Limit: input.Body.Limit}
+	if _, err := mediatr.Send[commands.SaveOwnAgentsTalkLimitResult](ctx, apiServer.config.Mediator, command); err != nil {
 		return err
 	}
 

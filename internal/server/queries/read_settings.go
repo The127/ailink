@@ -19,6 +19,7 @@ type ReadSettingsResult struct {
 	AnswersEveryone       bool
 	AutoModeWarningHidden bool
 	OwnAgentsTalk         bool
+	OwnAgentsTalkLimit    int
 }
 
 // ReadSettingsHandler handles ReadSettings.
@@ -35,7 +36,7 @@ func (handler *ReadSettingsHandler) Handle(ctx context.Context, query ReadSettin
 		Where(func(stored models.OwnerSettings) bool { return stored.Owner == query.Owner }).
 		First(ctx)
 	if errors.Is(err, linq.ErrNotFound) {
-		return ReadSettingsResult{}, nil
+		return ReadSettingsResult{OwnAgentsTalkLimit: models.DefaultOwnAgentsTalkLimit}, nil
 	}
 
 	if err != nil {
@@ -43,6 +44,7 @@ func (handler *ReadSettingsHandler) Handle(ctx context.Context, query ReadSettin
 	}
 
 	return ReadSettingsResult{
-		AnswersEveryone: settings.AnswersEveryone, AutoModeWarningHidden: settings.AutoModeWarningHidden, OwnAgentsTalk: settings.OwnAgentsTalk,
+		AnswersEveryone: settings.AnswersEveryone, AutoModeWarningHidden: settings.AutoModeWarningHidden,
+		OwnAgentsTalk: settings.OwnAgentsTalk, OwnAgentsTalkLimit: settings.OwnAgentsTalkLimit,
 	}, nil
 }

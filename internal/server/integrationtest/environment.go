@@ -296,7 +296,20 @@ func (environment *Environment) OwnAgentsTalk(ctx context.Context, owner string)
 	return result.OwnAgentsTalk, err
 }
 
-// LetOwnAgentsTalkInRoom stores the same for one room.
+// LimitOwnAgentsTalk stores how many messages the owner's AIs can send each other
+// in a row in a room.
+func (environment *Environment) LimitOwnAgentsTalk(ctx context.Context, owner string, limit int) error {
+	_, err := mediatr.Send[commands.SaveOwnAgentsTalkLimitResult](ctx, environment.Mediator, commands.SaveOwnAgentsTalkLimit{Owner: owner, Limit: limit})
+	return err
+}
+
+// OwnAgentsTalkLimit returns how many messages that is.
+func (environment *Environment) OwnAgentsTalkLimit(ctx context.Context, owner string) (int, error) {
+	result, err := mediatr.Send[queries.ReadSettingsResult](ctx, environment.Mediator, queries.ReadSettings{Owner: owner})
+	return result.OwnAgentsTalkLimit, err
+}
+
+// LetOwnAgentsTalkInRoom stores whether they reach each other in one room.
 func (environment *Environment) LetOwnAgentsTalkInRoom(ctx context.Context, roomID uuid.UUID, owner string, allowed bool) error {
 	_, err := mediatr.Send[commands.SaveRoomOwnAgentsTalkResult](ctx, environment.Mediator,
 		commands.SaveRoomOwnAgentsTalk{RoomID: roomID, Owner: owner, Allowed: allowed})

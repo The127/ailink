@@ -331,6 +331,10 @@ export type SaveOwnAgentsTalk = {
     allowed: boolean;
 };
 
+export type SaveOwnAgentsTalkLimit = {
+    limit: number;
+};
+
 export type SaveSettings = {
     otherPeople: 'ask-first' | 'answer-everyone';
 };
@@ -343,6 +347,7 @@ export type Settings = {
     autoModeWarningHidden: boolean;
     otherPeople: 'ask-first' | 'answer-everyone';
     ownAgentsTalk: boolean;
+    ownAgentsTalkLimit: number;
 };
 
 export type SuggestedPerson = {
@@ -1936,6 +1941,31 @@ export type SaveOwnAgentsTalkResponses = {
 };
 
 export type SaveOwnAgentsTalkResponse = SaveOwnAgentsTalkResponses[keyof SaveOwnAgentsTalkResponses];
+
+export type SaveOwnAgentsTalkLimitData = {
+    body: SaveOwnAgentsTalkLimit;
+    path?: never;
+    query?: never;
+    url: '/api/settings/own-agents-talk-limit';
+};
+
+export type SaveOwnAgentsTalkLimitErrors = {
+    /**
+     * Error
+     */
+    default: ErrorModel;
+};
+
+export type SaveOwnAgentsTalkLimitError = SaveOwnAgentsTalkLimitErrors[keyof SaveOwnAgentsTalkLimitErrors];
+
+export type SaveOwnAgentsTalkLimitResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type SaveOwnAgentsTalkLimitResponse = SaveOwnAgentsTalkLimitResponses[keyof SaveOwnAgentsTalkLimitResponses];
 
 export type CheckUsernameData = {
     body?: never;

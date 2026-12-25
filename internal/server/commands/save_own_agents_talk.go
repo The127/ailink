@@ -39,7 +39,8 @@ func (handler *SaveOwnAgentsTalkHandler) Handle(ctx context.Context, command Sav
 		return SaveOwnAgentsTalkResult{}, err
 	}
 
-	settings := &models.OwnerSettings{ID: id, Owner: command.Owner, OwnAgentsTalk: command.Allowed}
+	settings := models.NewOwnerSettings(id, command.Owner)
+	settings.OwnAgentsTalk = command.Allowed
 
 	_, err = handler.db.Source[models.OwnerSettings]().Upsert(ctx, settings,
 		func(stored models.OwnerSettings) any { return stored.Owner },

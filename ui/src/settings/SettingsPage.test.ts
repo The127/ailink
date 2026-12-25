@@ -5,7 +5,7 @@ import type { Api } from '../api/client'
 import { withApi } from '../api/withApi'
 import SettingsPage from './SettingsPage.vue'
 
-const neverChose: Settings = { otherPeople: 'ask-first', autoModeWarningHidden: false, ownAgentsTalk: false }
+const neverChose: Settings = { otherPeople: 'ask-first', autoModeWarningHidden: false, ownAgentsTalk: false, ownAgentsTalkLimit: 10 }
 
 async function page(settings: () => Promise<Settings>, saves: Partial<Api> = {}) {
   const wrapper = mount(SettingsPage, { global: { ...withApi({ settings, ...saves }), stubs: { OwnImages: true } } })

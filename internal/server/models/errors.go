@@ -1,6 +1,9 @@
 package models
 
-import "errors"
+import (
+	"errors"
+	"fmt"
+)
 
 var (
 	// ErrNoRoom says that there is no room with that ID, or that the person isn't in it.
@@ -40,6 +43,8 @@ var (
 	ErrNotYourAI = errors.New("only the owner of the AI that asked can choose")
 	// ErrAnswered says that someone chose before.
 	ErrAnswered = errors.New("that question is already answered")
+	// ErrBadOwnAgentsTalkLimit says that a person's AIs can't send each other that many messages.
+	ErrBadOwnAgentsTalkLimit = fmt.Errorf("your AIs can send each other from %d to %d messages in a row", SmallestOwnAgentsTalkLimit, LargestOwnAgentsTalkLimit)
 	// ErrNoPermissionRequest says that the caller has no such request, or that it isn't open anymore.
 	ErrNoPermissionRequest = errors.New("your AI doesn't wait for that permission here anymore")
 	// ErrNotAllShown says that the owner can't allow a call that they don't see all of.

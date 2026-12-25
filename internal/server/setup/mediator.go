@@ -78,6 +78,7 @@ func Mediator(services Services) mediatr.Mediator {
 	mediatr.RegisterHandler(mediator, commands.NewSaveRoomSettingsHandler(db, idGenerator).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewClearRoomSettingsHandler(db).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewSaveOwnAgentsTalkHandler(db, idGenerator).Handle)
+	mediatr.RegisterHandler(mediator, commands.NewSaveOwnAgentsTalkLimitHandler(db, idGenerator).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewSaveRoomOwnAgentsTalkHandler(db, idGenerator).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewClearRoomOwnAgentsTalkHandler(db).Handle)
 	mediatr.RegisterHandler(mediator, commands.NewAskPermissionHandler(db, clock, idGenerator).Handle)
