@@ -194,12 +194,11 @@ func (handler *JoinRoomHandler) usableInvite(ctx context.Context, session *linq.
 	return invite, nil
 }
 
-// recentThread is the last messages of the thread, the oldest first.
+// recentThread is the last messages of the thread that some AI may see, the oldest first.
 func recentThread(ctx context.Context, session *linq.Session, roomID uuid.UUID) ([]models.Message, error) {
 	newestFirst, err := session.Source[models.Message]().
-		Where(func(storedMessage models.Message) bool {
-			return storedMessage.RoomID == roomID && storedMessage.Event == nil && !storedMessage.Deleted && storedMessage.Deletes == nil
-		}).
+		Where(func(storedMessage models.Message) bool { return storedMessage.RoomID == roomID }).
+		Where(models.ForAIs()).
 		OrderByDescending(func(storedMessage models.Message) any { return storedMessage.Position }).
 		Take(recentMessages).
 		ToList(ctx)

@@ -76,9 +76,9 @@ func messagesBefore(ctx context.Context, db *linq.DB, roomID uuid.UUID, position
 func writtenAfter(ctx context.Context, db *linq.DB, roomID uuid.UUID, position, count int) ([]models.Message, error) {
 	messages, err := db.NewSession().Source[models.Message]().AsNoTracking().
 		Where(func(storedMessage models.Message) bool {
-			return storedMessage.RoomID == roomID && storedMessage.Position > position && !storedMessage.Deleted &&
-				storedMessage.Event == nil && storedMessage.Approves == nil && storedMessage.Deletes == nil
+			return storedMessage.RoomID == roomID && storedMessage.Position > position
 		}).
+		Where(models.WrittenAndThere()).
 		OrderBy(func(storedMessage models.Message) any { return storedMessage.Position }).
 		Take(count).
 		ToList(ctx)

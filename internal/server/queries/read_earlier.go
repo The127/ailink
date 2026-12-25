@@ -113,15 +113,14 @@ func (handler *ReadEarlierHandler) Handle(ctx context.Context, query ReadEarlier
 	}, nil
 }
 
-// saidBefore is like messagesBefore, but events, deletions and what was deleted
-// don't count. Otherwise a room that starts with them would seem to have older
-// messages.
+// saidBefore is like messagesBefore, but only what some AI may see counts. Otherwise
+// a room that starts with events would seem to have older messages.
 func saidBefore(ctx context.Context, db *linq.DB, roomID uuid.UUID, position, count int) ([]models.Message, error) {
 	messages, err := db.NewSession().Source[models.Message]().AsNoTracking().
 		Where(func(storedMessage models.Message) bool {
-			return storedMessage.RoomID == roomID && storedMessage.Position < position &&
-				storedMessage.Event == nil && !storedMessage.Deleted && storedMessage.Deletes == nil
+			return storedMessage.RoomID == roomID && storedMessage.Position < position
 		}).
+		Where(models.ForAIs()).
 		OrderByDescending(func(storedMessage models.Message) any { return storedMessage.Position }).
 		Take(count).
 		ToList(ctx)
