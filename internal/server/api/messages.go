@@ -67,9 +67,8 @@ func (apiServer server) readHistory(ctx context.Context, input *readHistoryInput
 }
 
 func (apiServer server) postMessage(ctx context.Context, input *postMessageInput) (wire.Message, error) {
-	command := commands.PostMessage{RoomID: input.RoomID, Author: input.Username, Text: input.Body.Text, RepliesTo: input.Body.ReplyTo}
-	for _, image := range input.Body.Images {
-		command.Images = append(command.Images, commands.NewImage{Content: image.Content, Description: image.Description})
+	command := commands.PostMessage{
+		RoomID: input.RoomID, Author: input.Username, Text: input.Body.Text, RepliesTo: input.Body.ReplyTo, Images: toNewImages(input.Body.Images),
 	}
 
 	result, err := mediatr.Send[commands.PostMessageResult](ctx, apiServer.config.Mediator, command)
@@ -80,6 +79,15 @@ func (apiServer server) postMessage(ctx context.Context, input *postMessageInput
 	message := withQuote(toWireMessageFor(input.Username)(result.Message), result.Answered)
 
 	return withImages([]wire.Message{message}, result.Images)[0], nil
+}
+
+func toNewImages(sent []wire.NewImage) []commands.NewImage {
+	images := make([]commands.NewImage, 0, len(sent))
+	for _, image := range sent {
+		images = append(images, commands.NewImage{Content: image.Content, Description: image.Description})
+	}
+
+	return images
 }
 
 func (apiServer server) deleteMessage(ctx context.Context, input *deleteMessageInput) error {

@@ -221,3 +221,59 @@ HTTP 200
 [Asserts]
 jsonpath "$.messages[?(@.id == '{{other_message}}')].deleted" == true
 jsonpath "$.messages[?(@.id == '{{other_message}}')].images" not exists
+
+# the AI adds an image without saying what it shows
+POST {{url}}/api/agent/messages
+Authorization: Bearer {{aiToken}}
+{"text": "it looks like this", "images": [{"content": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="}]}
+HTTP 422
+[Asserts]
+jsonpath "$.detail" contains "describe each image"
+
+# an SVG is refused for an AI too
+POST {{url}}/api/agent/messages
+Authorization: Bearer {{aiToken}}
+{"text": "it looks like this", "images": [{"description": "a drawing", "content": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciLz4="}]}
+HTTP 422
+[Asserts]
+jsonpath "$.detail" contains "no PNG, JPEG, GIF or WebP"
+
+# the AI adds an image
+POST {{url}}/api/agent/messages
+Authorization: Bearer {{aiToken}}
+{"text": "it looks like this", "images": [{"description": "a dot", "content": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="}]}
+HTTP 200
+[Captures]
+ai_message: jsonpath "$.id"
+ai_image: jsonpath "$.images[0].id"
+[Asserts]
+jsonpath "$.images[0].description" == "a dot"
+jsonpath "$.images[0].content" not exists
+
+# karo gets it in the room
+GET {{url}}/api/rooms/{{room}}/messages/{{ai_message}}/images/{{ai_image}}
+Authorization: Bearer {{karo_token}}
+HTTP 200
+Content-Type: image/png
+
+# sam left the room, so there is no room for him
+GET {{url}}/api/rooms/{{room}}/messages/{{ai_message}}/images/{{ai_image}}
+Authorization: Bearer {{sam_token}}
+HTTP 404
+
+# it counts as an image of karo, who owns the AI
+GET {{url}}/api/images
+Authorization: Bearer {{karo_token}}
+HTTP 200
+[Asserts]
+jsonpath "$.images[?(@.id == '{{ai_image}}')].roomName" == "images"
+
+# karo deletes the message of his AI through the image
+DELETE {{url}}/api/images/{{ai_image}}
+Authorization: Bearer {{karo_token}}
+HTTP 204
+
+# the AI doesn't get its image anymore
+GET {{url}}/api/agent/images/{{ai_image}}
+Authorization: Bearer {{aiToken}}
+HTTP 404

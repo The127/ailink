@@ -68,6 +68,8 @@ type PostAsAgent struct {
 
 	// Choices are 2 to 6 short answers, of which the AI's owner can click one.
 	Choices []string `json:"choices,omitempty"`
+	// Images are up to 4 images that go with the text. Each needs a description.
+	Images []NewImage `json:"images,omitempty"`
 }
 
 // AnswerQuestion picks one of the choices that the caller's AI offers.

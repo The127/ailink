@@ -371,6 +371,12 @@ func (environment *Environment) Ask(ctx context.Context, agent models.Agent, tex
 	return result.Message, err
 }
 
+// PostImagesAs posts a message with images by the session that the AI has in agent.
+func (environment *Environment) PostImagesAs(ctx context.Context, agent models.Agent, text string, images ...commands.NewImage) (commands.PostAsAgentResult, error) {
+	return mediatr.Send[commands.PostAsAgentResult](ctx, environment.Mediator,
+		commands.PostAsAgent{SessionID: agent.SessionID, Text: text, Images: images})
+}
+
 // Answer picks the choice in the question on behalf of the person owner.
 func (environment *Environment) Answer(ctx context.Context, question models.Message, owner, choice string) error {
 	_, err := mediatr.Send[commands.AnswerQuestionResult](ctx, environment.Mediator,

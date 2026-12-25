@@ -77,6 +77,49 @@ var _ = Describe("an AI looking at an image", func() {
 		Expect(environment.ReadImageAs(ctx, api.Agent, imageID)).To(HaveField("Content", Not(BeEmpty())))
 	})
 
+	It("gets one of another AI only when it gets the message", func() {
+		web, err := environment.Join(ctx, roomID, "lea", "web")
+		Expect(err).NotTo(HaveOccurred())
+		posted, err := environment.PostImagesAs(ctx, web.Agent, "@karo/api look",
+			commands.NewImage{Content: integrationtest.Picture("shown"), Description: "the dialog"})
+		Expect(err).NotTo(HaveOccurred())
+
+		question := posted.Message
+		shown := posted.Images[question.ID]
+
+		last, err := environment.Post(ctx, roomID, "karo", "@karo/api and?")
+		Expect(err).NotTo(HaveOccurred())
+
+		Expect(environment.ReadImageAs(ctx, api.Agent, shown[0].ID)).Error().To(MatchError(models.ErrNoImage))
+		Expect(environment.WaitForMentions(ctx, time.Second, api.Agent)).To(HaveField("Images", BeEmpty()))
+		Expect(environment.ReadEarlier(ctx, api.Agent, last.ID)).To(HaveField("Images", BeEmpty()))
+		Expect(environment.Join(ctx, roomID, "karo", "cli")).To(HaveField("Images", HaveKeyWithValue(question.ID, shown)))
+
+		open, err := environment.OpenQuestions(ctx, "karo")
+		Expect(err).NotTo(HaveOccurred())
+		Expect(open).To(HaveExactElements(HaveField("MessageID", question.ID)))
+
+		Expect(environment.Approve(ctx, question, "karo", "api")).To(Succeed())
+
+		Expect(environment.WaitForMentions(ctx, time.Second, api.Agent)).To(HaveField("Images", HaveKeyWithValue(question.ID, shown)))
+		Expect(environment.ReadImageAs(ctx, api.Agent, shown[0].ID)).To(HaveField("Content", integrationtest.Picture("shown")))
+	})
+
+	It("gets its own, and none of an AI in another room", func() {
+		image := commands.NewImage{Content: integrationtest.Picture("shown"), Description: "the dialog"}
+		posted, err := environment.PostImagesAs(ctx, api.Agent, "look", image)
+		Expect(err).NotTo(HaveOccurred())
+
+		otherRoomID, err := environment.Room(ctx, "other")
+		Expect(err).NotTo(HaveOccurred())
+		elsewhere, err := environment.Join(ctx, otherRoomID, "karo", "api")
+		Expect(err).NotTo(HaveOccurred())
+
+		imageID := posted.Images[posted.Message.ID][0].ID
+		Expect(environment.ReadImageAs(ctx, api.Agent, imageID)).To(HaveField("Content", image.Content))
+		Expect(environment.ReadImageAs(ctx, elsewhere.Agent, imageID)).Error().To(MatchError(models.ErrNoImage))
+	})
+
 	It("gets one of a question that waits for another owner", func() {
 		_, err := environment.Join(ctx, roomID, "lea", "web")
 		Expect(err).NotTo(HaveOccurred())

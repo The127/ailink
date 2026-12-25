@@ -126,7 +126,7 @@ func (apiServer server) addRoutes(router chi.Router) huma.API {
 	agents := authenticatedBy(anyone, agentCaller, authenticateAgent(anyone, apiServer.config.Mediator))
 	handle(agents, "readMentions", "GET /api/agent/messages", apiServer.readMentions)
 	handle(agents, "readEarlierMessages", "GET /api/agent/history", apiServer.readEarlierMessages)
-	handle(agents, "postAsAgent", "POST /api/agent/messages", apiServer.postAsAgent)
+	handleWithImages(agents, "postAsAgent", "POST /api/agent/messages", apiServer.postAsAgent)
 	handleImage(agents, "readImageAsAgent", "GET /api/agent/images/{image}", apiServer.readImageAsAgent)
 	handle(agents, "readPrivateMessagesAsAgent", "GET /api/agent/private-messages", apiServer.readPrivateMessagesAsAgent)
 	handle(agents, "postPrivateAsAgent", "POST /api/agent/private-messages", apiServer.postPrivateAsAgent)

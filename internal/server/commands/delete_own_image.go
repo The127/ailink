@@ -13,7 +13,8 @@ import (
 )
 
 // DeleteOwnImage deletes the message that an image belongs to, with its text and all
-// its images. Only who added the image can, also after they left the room.
+// its images. Only who added the image or owns the AI that did can, also after they
+// left the room.
 type DeleteOwnImage struct {
 	ImageID uuid.UUID
 	Person  string
@@ -38,13 +39,19 @@ func NewDeleteOwnImageHandler(db *linq.DB, clock clock.Service, idGenerator uuid
 // same time only one does, and for the other one there is no such image anymore. The
 // person may not be in the room, so nothing here says more than that.
 //
-// Only an AI's question has an answer to delete with it, and an AI can't add images.
+// Like in DeleteMessage, an answer to a deleted question goes with it. If only that
+// fails, the caller can't try again here, because the image is gone, but still can in
+// the room.
 func (handler *DeleteOwnImageHandler) Handle(ctx context.Context, command DeleteOwnImage) (DeleteOwnImageResult, error) {
+	var messageID uuid.UUID
+
 	err := saveWithRetry(ctx, handler.db, "deleting the message of the image", func(session *linq.Session) error {
 		message, err := handler.messageWithImage(ctx, session, command)
 		if err != nil {
 			return err
 		}
+
+		messageID = message.ID
 
 		return handler.deletion.deleteMessage(ctx, session, message, command.Person)
 	})
@@ -57,7 +64,13 @@ func (handler *DeleteOwnImageHandler) Handle(ctx context.Context, command Delete
 	}
 
 	// The message is out of the thread now, so a caller who leaves must not stop the rest.
-	return DeleteOwnImageResult{}, handler.deletion.eraseFromFiles(context.WithoutCancel(ctx))
+	ctx = context.WithoutCancel(ctx)
+
+	if err := handler.deletion.deleteAnswer(ctx, messageID); err != nil {
+		return DeleteOwnImageResult{}, err
+	}
+
+	return DeleteOwnImageResult{}, handler.deletion.eraseFromFiles(ctx)
 }
 
 // messageWithImage finds the message without reading the content of the image.
@@ -75,9 +88,7 @@ func (handler *DeleteOwnImageHandler) messageWithImage(ctx context.Context, sess
 	}
 
 	message, err := session.Source[models.Message]().
-		Where(func(storedMessage models.Message) bool {
-			return storedMessage.Position == position && storedMessage.Author == command.Person
-		}).
+		Where(func(storedMessage models.Message) bool { return storedMessage.Position == position }).
 		First(ctx)
 	if errors.Is(err, linq.ErrNotFound) {
 		return nil, models.ErrNoImage
@@ -85,6 +96,10 @@ func (handler *DeleteOwnImageHandler) messageWithImage(ctx context.Context, sess
 
 	if err != nil {
 		return nil, fmt.Errorf("reading the message of the image: %w", err)
+	}
+
+	if message.AuthorsOwner() != command.Person {
+		return nil, models.ErrNoImage
 	}
 
 	return message, nil

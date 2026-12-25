@@ -9,8 +9,8 @@ import (
 	"github.com/The127/golinq/linq"
 )
 
-// ReadOwnImage asks for an image that the person added to a message, in any room,
-// also in one that they left.
+// ReadOwnImage asks for an image that the person or one of their AIs added to a
+// message, in any room, also in one that the person left.
 type ReadOwnImage struct {
 	ImageID uuid.UUID
 	Person  string

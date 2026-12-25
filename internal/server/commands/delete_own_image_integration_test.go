@@ -13,6 +13,7 @@ import (
 	"github.com/gofrs/uuid/v5"
 
 	"github.com/The127/golinq/linq"
+	"github.com/The127/mediatr"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 )
@@ -149,6 +150,25 @@ var _ = Describe("deleting an own image", func() {
 		Expect(environment.DeleteOwnImage(ctx, "lea", imageIDs[0])).To(MatchError(models.ErrNoImage))
 
 		Expect(deletions()).To(BeEmpty())
+	})
+
+	It("deletes the message of the person's AI, with the choices and the answer", func() {
+		api, err := environment.Join(ctx, roomID, "karo", "api")
+		Expect(err).NotTo(HaveOccurred())
+
+		posted, err := mediatr.Send[commands.PostAsAgentResult](ctx, environment.Mediator, commands.PostAsAgent{
+			SessionID: api.Agent.SessionID, Text: "which one?", Choices: []string{"the left one", "the right one"}, Images: []commands.NewImage{picture("shown")},
+		})
+		Expect(err).NotTo(HaveOccurred())
+		Expect(environment.Answer(ctx, posted.Message, "karo", "the left one")).To(Succeed())
+
+		imageID := posted.Images[posted.Message.ID][0].ID
+		Expect(environment.DeleteOwnImage(ctx, "sam", imageID)).To(MatchError(models.ErrNoImage))
+		Expect(environment.DeleteOwnImage(ctx, "karo", imageID)).To(Succeed())
+
+		Expect(deletions()).To(HaveExactElements(And(HaveField("Author", "karo"), HaveField("Deletes", HaveValue(Equal(posted.Message.ID))))))
+		Expect(usedBy("karo")).To(BeZero())
+		expectInNoFile("the left one")
 	})
 
 	It("finds no image when it is done again", func() {

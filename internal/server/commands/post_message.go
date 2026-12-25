@@ -39,7 +39,7 @@ type PostMessageHandler struct {
 }
 
 // NewPostMessageHandler returns the handler. imageSpace is how many bytes all images
-// of one person can have together.
+// of one person and their AIs can have together.
 func NewPostMessageHandler(db *linq.DB, clock clock.Service, idGenerator uuid.Generator, imageSpace int) *PostMessageHandler {
 	return &PostMessageHandler{db: db, clock: clock, idGenerator: idGenerator, images: messageImages{idGenerator: idGenerator, space: imageSpace}}
 }
@@ -49,7 +49,7 @@ func NewPostMessageHandler(db *linq.DB, clock clock.Service, idGenerator uuid.Ge
 // while this one is posted. The reply is stored all the same, because its author
 // would lose what they wrote, and readers see that the other one was deleted.
 func (handler *PostMessageHandler) Handle(ctx context.Context, command PostMessage) (PostMessageResult, error) {
-	images, err := handler.images.parse(command.Author, command.Images)
+	images, err := handler.images.parse(command.Images)
 	if err != nil {
 		return PostMessageResult{}, err
 	}
@@ -79,7 +79,7 @@ func (handler *PostMessageHandler) Handle(ctx context.Context, command PostMessa
 			return fmt.Errorf("storing the message: %w", err)
 		}
 
-		result.Images, err = handler.images.store(ctx, transaction, *message, images)
+		result.Images, err = handler.images.store(ctx, transaction, *message, command.Author, images)
 
 		return err
 	})

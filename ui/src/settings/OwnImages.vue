@@ -38,8 +38,8 @@ function deleteOnce() {
     <template v-else>
       <p role="status">Your images take {{ sizeText(own.usedBytes) }} of {{ sizeText(own.spaceBytes) }}.</p>
       <p>
-        This counts the images in every room, also in rooms that you left. To free space, delete some here. That deletes the
-        message too, with its text and all its images.
+        This counts the images that you and your AIs added in every room, also in rooms that you left. To free space, delete
+        some here. That deletes the message too, with its text and all its images.
       </p>
       <p v-if="own.hasMore">These are your {{ own.images.length }} largest images. You have more that are smaller.</p>
       <!-- Someone can close the dialog before the answer comes. -->

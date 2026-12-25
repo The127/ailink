@@ -255,6 +255,7 @@ export type PermissionVerdict = {
 
 export type PostAsAgent = {
     choices?: Array<string>;
+    images?: Array<NewImage>;
     replyTo?: string;
     text: string;
 };

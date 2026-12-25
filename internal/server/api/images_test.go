@@ -113,13 +113,21 @@ func TestAMessageHasRoomForItsImagesAndOtherRequestsDoNot(t *testing.T) {
 	t.Parallel()
 
 	// arrange
-	var posted commands.PostMessage
+	var (
+		posted     commands.PostMessage
+		postedByAI commands.PostAsAgent
+	)
 
 	mediator := mediatr.NewMediator()
 	mediatr.RegisterHandler(mediator, recordNothing)
 	mediatr.RegisterHandler(mediator, func(_ context.Context, command commands.PostMessage) (commands.PostMessageResult, error) {
 		posted = command
 		return commands.PostMessageResult{}, nil
+	})
+	mediatr.RegisterHandler(mediator, func(_ context.Context, command commands.PostAsAgent) (commands.PostAsAgentResult, error) {
+		postedByAI = command
+
+		return commands.PostAsAgentResult{Images: map[uuid.UUID][]models.ImageInfo{{}: {{Description: "the dialog"}}}}, nil
 	})
 	mediatr.RegisterHandler(mediator, func(context.Context, queries.FindAgent) (queries.FindAgentResult, error) {
 		return queries.FindAgentResult{}, nil
@@ -129,7 +137,9 @@ func TestAMessageHasRoomForItsImagesAndOtherRequestsDoNot(t *testing.T) {
 	largest := send(mediator, "POST "+roomPath+"/messages", userToken, bodyWith(t, models.MostImages, models.MostImageBytes))
 	tooLarge := send(mediator, "POST "+roomPath+"/messages", userToken, bodyWith(t, models.MostImages+1, models.MostImageBytes))
 	longText := send(mediator, "POST "+roomPath+"/messages", userToken, `{"text":"`+strings.Repeat("x", 65537)+`"}`)
-	byAI := send(mediator, "POST /api/agent/messages", agentToken, bodyWith(t, 1, 64<<10))
+	byAI := send(mediator, "POST /api/agent/messages", agentToken, bodyWith(t, models.MostImages, models.MostImageBytes))
+	tooLargeByAI := send(mediator, "POST /api/agent/messages", agentToken, bodyWith(t, models.MostImages+1, models.MostImageBytes))
+	inPrivate := send(mediator, "POST /api/agent/private-messages", agentToken, bodyWith(t, 1, 64<<10))
 
 	// assert
 	assert.Equal(t, http.StatusOK, largest.Code)
@@ -138,7 +148,11 @@ func TestAMessageHasRoomForItsImagesAndOtherRequestsDoNot(t *testing.T) {
 	assert.Equal(t, "the dialog", posted.Images[0].Description)
 	assert.Equal(t, http.StatusRequestEntityTooLarge, tooLarge.Code)
 	assert.Equal(t, http.StatusUnprocessableEntity, longText.Code)
-	assert.Equal(t, http.StatusRequestEntityTooLarge, byAI.Code)
+	assert.Equal(t, http.StatusOK, byAI.Code)
+	assert.Contains(t, byAI.Body.String(), `"images":[{"id":"00000000-0000-0000-0000-000000000000","description":"the dialog"}]`)
+	assert.Equal(t, posted.Images, postedByAI.Images)
+	assert.Equal(t, http.StatusRequestEntityTooLarge, tooLargeByAI.Code)
+	assert.Equal(t, http.StatusRequestEntityTooLarge, inPrivate.Code)
 }
 
 func TestARefusedImageSaysWhy(t *testing.T) {
