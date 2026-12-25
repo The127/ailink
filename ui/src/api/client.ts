@@ -46,6 +46,7 @@ import {
   saveRoomOwnAgentsTalk,
   saveRoomSettings,
   saveSettings,
+  searchMessages,
   takeOverRoom,
   type ErrorModel,
   type NewImage,
@@ -144,6 +145,7 @@ export function createApi(options: ApiOptions) {
       answerQuestion({ client, path: { room: roomId, message: messageId }, body: { choice } }),
     ignore: (roomId: string, messageId: string, agent: string) =>
       ignoreQuestion({ client, path: { room: roomId, message: messageId }, body: { agent } }),
+    searchMessages: (text: string, signal: AbortSignal) => searchMessages({ client, body: { text }, signal }),
     mentions: (after: string | undefined, signal: AbortSignal) => listMentions({ client, query: { after }, signal }),
     questions: () => listOpenQuestions({ client }),
     permissionRequests: () => listPermissionRequests({ client }),

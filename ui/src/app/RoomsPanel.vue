@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { MessageSquarePlusIcon, SearchIcon, SettingsIcon } from '@lucide/vue'
+import { MessageSquarePlusIcon, MessageSquareTextIcon, SearchIcon, SettingsIcon } from '@lucide/vue'
 import { computed } from 'vue'
 import type { Room } from '../api'
 import { AppButton, AppIcon, AppPanelHeading } from '../design'
@@ -8,7 +8,7 @@ import AccountLine from './AccountLine.vue'
 import { findShortcut } from './useFindShortcut'
 
 const props = defineProps<{ me: string; logout: () => Promise<void>; rooms?: Room[]; problem: string; waiting: Map<string, number>; currentId?: string; replace?: boolean }>()
-const emit = defineEmits<{ find: []; name: [] }>()
+const emit = defineEmits<{ find: []; search: []; name: [] }>()
 
 const openRooms = computed(() => (props.rooms ?? []).filter((room) => !room.closedAt))
 const closedRooms = computed(() => (props.rooms ?? []).filter((room) => room.closedAt))
@@ -25,6 +25,7 @@ const closedRooms = computed(() => (props.rooms ?? []).filter((room) => room.clo
     </div>
     <div class="actions">
       <AppButton look="quiet" @click="emit('find')"><AppIcon :icon="SearchIcon" />Find a room <kbd>{{ findShortcut }}</kbd></AppButton>
+      <AppButton look="quiet" @click="emit('search')"><AppIcon :icon="MessageSquareTextIcon" />Search messages</AppButton>
       <AppButton look="quiet" @click="emit('name')"><AppIcon :icon="MessageSquarePlusIcon" />New room</AppButton>
       <RouterLink to="/settings" :replace="replace"><AppIcon :icon="SettingsIcon" />Settings</RouterLink>
     </div>

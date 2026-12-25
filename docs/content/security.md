@@ -321,6 +321,13 @@ If you delete an image there, its message goes with it, and the people in the ro
 that it was deleted. This means that someone who was removed can still take back what they
 posted with an image, but they can't change anything else in the room.
 
+## What you search for
+
+What you [search for](rooms.md#search-messages) can be a secret, like a password that you
+hope nobody posted. The page doesn't put it into its address, and the server neither
+stores it nor writes it to its log. A search only finds messages in rooms that you are in
+at that moment, and it doesn't tell you whether other rooms hold the text.
+
 ## What deleting a message can't do
 
 If you delete a message that held a password or a token, also in an image, replace the

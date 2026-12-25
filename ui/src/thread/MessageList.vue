@@ -5,8 +5,8 @@ import { AppButton } from '../design'
 import MessageLines from './MessageLines.vue'
 import type { OlderMessages } from './useThread'
 
-const props = defineProps<{ history: Message[]; news: Message[]; older: OlderMessages; firstUnreadId?: string; me: string; agents: Agent[]; isPrivate?: boolean }>()
-const emit = defineEmits<{ loadOlder: []; read: [messageId: string]; reply: [message: Message]; delete: [messageId: string] }>()
+const props = defineProps<{ history: Message[]; news: Message[]; older: OlderMessages; firstUnreadId?: string; me: string; agents: Agent[]; isPrivate?: boolean; messageIdToShow?: string }>()
+const emit = defineEmits<{ loadOlder: []; read: [messageId: string]; reply: [message: Message]; delete: [messageId: string]; showing: [] }>()
 
 // An approval shows on its question. Only the server sets the field, so a message
 // with the same words stays a message. A deletion shows on its message too.
@@ -140,7 +140,7 @@ watch(
   },
 )
 
-// The answered message that the reader wants to go to. Older parts load until it
+// The message that the reader wants to go to, like the one above a reply. Older parts load until it
 // is there, or until one fails.
 const wantedId = ref<string>()
 const wantedFailed = ref(false)
@@ -181,7 +181,20 @@ watch([() => props.history.length, () => props.older], async () => {
   giveUp()
 })
 
-// It comes after the two above, which first bring the end into view. Any entry
+// A message named from outside waits until the newest part is there. This comes after
+// the first watch of the history too, which would go to the end.
+watch(
+  [() => props.messageIdToShow, () => props.older === 'unknown'],
+  async () => {
+    await nextTick()
+    if (!props.messageIdToShow || props.older === 'unknown') return
+    showMessage(props.messageIdToShow)
+    emit('showing')
+  },
+  { immediate: true },
+)
+
+// It comes after the ones above, which first bring the end into view. Any entry
 // counts, also one without a line of its own.
 watch(newestId, async () => {
   await nextTick()

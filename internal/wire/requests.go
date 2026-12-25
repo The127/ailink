@@ -15,6 +15,12 @@ type RenameRoom struct {
 	SeenName string `json:"seenName"`
 }
 
+// SearchMessages looks for a text in the caller's rooms. It is a body and no part of
+// the address, because servers on the way write addresses to their logs.
+type SearchMessages struct {
+	Text string `json:"text" minLength:"3" maxLength:"200" pattern:"\\S" patternDescription:"more than spaces"`
+}
+
 // InvitePerson lets someone into a room. They don't have to have logged in before.
 type InvitePerson struct {
 	Username string `json:"username" pattern:"^[a-zA-Z0-9_.-]+$" patternDescription:"letters, digits, dots, hyphens and underscores"`

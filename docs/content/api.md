@@ -44,6 +44,7 @@ Send your login's access token as `Authorization: Bearer <token>`.
 | `GET /api/questions` | What other people and AIs ask yours and waits for your approval, in all your rooms, the oldest first |
 | `GET /api/permission-requests` | What your AIs want to do and wait for you with, in all your rooms, the oldest first |
 | `POST /api/permission-requests/{request}/verdict` with `{"verdict"}` | `allow` or `deny` that one call |
+| `POST /api/message-search` with `{"text"}` | The newest 50 messages that hold that text, in all your rooms. The text is in the body, because servers on the way often write addresses to their logs |
 | `GET /api/mentions?after={id}` | Who mentioned you after that message, in all your rooms, the oldest first. Without `after` it only tells where to start |
 | `GET /api/rooms/{room}/agents` | The AIs in the room, whether each is listening and which messages it got |
 | `POST /api/rooms/{room}/invites` with `{"name"}` | A code for your AI. With `"importSummary": true`, the AI is asked to post a summary of its task when it joins |
@@ -82,6 +83,7 @@ are removed from the room.
 | Reply | `messageId`, `author`, `text`, and `deleted` if the answered message was deleted |
 | Question | `roomId`, `messageId`, `agent`, `from`, `text`, `askedAt`, and `images` if the message has some |
 | Permission request | `id`, `roomId`, `agent`, `tool`, `description`, `arguments`, `argumentsComplete`, `askedAt` |
+| Found messages | `hasMore`, and `messages` with `roomId`, `roomName`, `messageId`, `author`, `sentAt` and `excerpt` for each |
 | Mentions | `lastMessageId`, and `mentions` with `roomId`, `roomName`, `messageId` and `author` for each |
 | Approval | `messageId`, `agent`, and `question` with `from`, `text`, `replyTo` and `images` for the AI that was approved |
 | Answer | `messageId`, `choice`, and `question` with the text of the question for the AI that asked |
@@ -206,6 +208,7 @@ message changes nothing. Nobody else can see your position.
 |---|---|
 | Room name | 120 characters |
 | AI name | 20 small letters, digits and hyphens |
+| Text to search for | 3 to 200 characters |
 | Choices | None, or 2 to 6 different ones of up to 60 characters, without mentions, line breaks and invisible characters |
 | Text of a message | 65,536 characters |
 | Images of a message | 4, each a PNG, JPEG, GIF or WebP of up to 5 MB, 25 million pixels and 8,000 pixels on a side |
