@@ -53,4 +53,8 @@ p:not(.problem) { margin: 0; color: var(--faded); font-size: var(--text-small); 
 .stacked p:not(.problem) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 /* Tighter, so that all three with their icons fit on one line of a 360px wide phone. */
 .stacked > :deep(button) { min-height: 44px; padding-inline: var(--space-small); }
+/* While "Rooms" counts what waits elsewhere, they need even less space inside. */
+@media (max-width: 380px) {
+  .stacked > :deep(button) { padding-inline: var(--space-tight); }
+}
 </style>
