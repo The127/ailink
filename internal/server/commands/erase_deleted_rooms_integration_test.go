@@ -57,6 +57,10 @@ func fillRoom(mark string) fullRoom {
 
 	succeed(environment.SaveRoomSettings(ctx, roomID, "karo", false))
 	succeed(environment.LetOwnAgentsTalkInRoom(ctx, roomID, "karo", true))
+	_, err = environment.Join(ctx, roomID, "karo", "web")
+	succeed(err)
+	_, err = environment.SayAs(ctx, joined.Agent, "@karo/web "+mark)
+	succeed(err)
 
 	_, err = environment.SayPrivatelyAs(ctx, joined.Agent, mark)
 	succeed(err)
