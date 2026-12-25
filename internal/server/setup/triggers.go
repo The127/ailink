@@ -26,4 +26,10 @@ func wakeReadersOnSave(db *linq.DB, readers *hub.Hub) {
 		readers.Announce(event.Entity.RoomID)
 		readers.Announce(event.Entity.ID)
 	})
+	// Nothing in the thread says that the room was deleted, only that the members are gone.
+	db.Triggers[models.RoomMember]().AfterCommit(func(_ context.Context, event *linq.Event[models.RoomMember]) {
+		if event.Kind == linq.ChangeDelete {
+			readers.Announce(event.Entity.RoomID)
+		}
+	})
 }

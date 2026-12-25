@@ -119,7 +119,12 @@ func largestImagesOf(db *linq.DB, person string, most int) linq.Query[imageInAny
 		func(image models.Image) int { return image.MessagePosition },
 		func(message models.Message) int { return message.Position },
 	).
-		Where(func(pair imageAndMessage) bool { return pair.Left.Person == person }).
+		Where(func(pair imageAndMessage) bool {
+			// Someone is in every room that isn't deleted.
+			return pair.Left.Person == person && db.Source[models.RoomMember]().Any(func(member models.RoomMember) bool {
+				return member.RoomID == pair.Right.RoomID
+			})
+		}).
 		OrderByDescending(func(pair imageAndMessage) any { return pair.Left.Size }).
 		Take(most).
 		Select(func(pair imageAndMessage) imageInAnyRoom {

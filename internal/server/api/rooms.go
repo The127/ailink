@@ -79,3 +79,12 @@ func (apiServer server) reopenRoom(ctx context.Context, input *inRoomInput) (wir
 
 	return toWireRoom(result.Room), nil
 }
+
+func (apiServer server) deleteRoom(ctx context.Context, input *inRoomInput) error {
+	command := commands.DeleteRoom{RoomID: input.RoomID, DeletedBy: input.Username}
+	if _, err := mediatr.Send[commands.DeleteRoomResult](ctx, apiServer.config.Mediator, command); err != nil {
+		return err
+	}
+
+	return nil
+}
