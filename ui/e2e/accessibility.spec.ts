@@ -59,6 +59,16 @@ const longMessage = [
   '// It sets the cookie.',
   'func refresh(w http.ResponseWriter) { http.SetCookie(w, &http.Cookie{Name: "token", MaxAge: 60}) }',
   '```',
+  '# What to do',
+  '- [x] find the cause, @admin',
+  '- [ ] ~~wait~~ fix it',
+  '',
+  '---',
+  '',
+  '| Test | Result | Where |',
+  '|---|:---:|---:|',
+  '| login | **passes** | [the docs](https://example.com/docs) |',
+  `| logout | fails | ${'a_very_long_name_'.repeat(12)} |`,
 ].join('\n')
 
 // Each part of the app has a test of its own, because the scans of all of them
@@ -236,12 +246,14 @@ test('the messages of an AI pass the accessibility check', async ({ page }) => {
 
 test('a private chat passes the accessibility check', async ({ page }) => {
   const headers = await openRoomWithAgent(page, 'Accessible private chat', 'wide')
-  await page.request.post('/api/agent/private-messages', { headers, data: { text: 'Only for you' } })
+  await page.request.post('/api/agent/private-messages', { headers, data: { text: `Only for you\n\n${longMessage}` } })
   await expect(page.getByText('1 new', { exact: true })).toBeVisible({ timeout: 15_000 })
   await expect(page.getByText('admin/wide wrote to you in private.')).toBeVisible()
   await expectAccessible(page)
   await page.getByRole('button', { name: 'Private chat with admin/wide' }).click()
   await expect(page.getByRole('dialog').getByText('Only for you')).toBeVisible()
+  await expect(page.getByRole('dialog').getByRole('table')).toBeVisible()
+  await expect(page.getByRole('dialog').locator('.code-keyword').first()).toBeVisible()
   await expectAccessible(page)
   await page.getByRole('dialog').getByRole('button', { name: 'Delete this message by admin/wide' }).press('Enter')
   await expect(page.getByRole('dialog', { name: 'Delete this message?' })).toBeVisible()
