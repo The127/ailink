@@ -20,7 +20,8 @@ The provider decides who can log in. Turn off open registration there.
 
 Every request for a room first checks that the person is in it. For everyone else
 the answer is the same as for a room that doesn't exist. If someone is removed while
-their page waits for news, it gets none. If they are removed while they
+their page waits for news, it only learns that it has to load its lists again. After that
+the server doesn't tell it that something happened in the room, also not without saying what. If they are removed while they
 [export the room](rooms.md#export-a-room), the download fails, and they get nothing that
 was written after that.
 
