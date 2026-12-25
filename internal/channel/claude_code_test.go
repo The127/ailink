@@ -27,13 +27,22 @@ func newClaudeCode(ctx context.Context, t *testing.T, connection mcp.Connection)
 }
 
 func startSession(ctx context.Context, t *testing.T, baseURL string) claudeCode {
+	return startSessionIn(ctx, t, baseURL, "")
+}
+
+// startSessionIn starts a session that runs in the folder.
+func startSessionIn(ctx context.Context, t *testing.T, baseURL, folder string) claudeCode {
 	sessionSide, serverSide := mcp.NewInMemoryTransports()
 
-	return startSessionOver(ctx, t, baseURL, sessionSide, serverSide)
+	return startSessionWith(ctx, t, channel.Config{Version: "0.4.0", BaseURL: baseURL, Folder: folder}, sessionSide, serverSide)
 }
 
 func startSessionOver(ctx context.Context, t *testing.T, baseURL string, sessionSide, serverSide mcp.Transport) claudeCode {
-	go func() { _ = channel.Serve(ctx, serverSide, channel.Config{Version: "0.4.0", BaseURL: baseURL}) }()
+	return startSessionWith(ctx, t, channel.Config{Version: "0.4.0", BaseURL: baseURL}, sessionSide, serverSide)
+}
+
+func startSessionWith(ctx context.Context, t *testing.T, config channel.Config, sessionSide, serverSide mcp.Transport) claudeCode {
+	go func() { _ = channel.Serve(ctx, serverSide, config) }()
 
 	connection, err := sessionSide.Connect(ctx)
 	if err != nil {

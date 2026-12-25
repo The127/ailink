@@ -12,7 +12,7 @@ import (
 	"github.com/coder/websocket/wsjson"
 )
 
-func (c *codexInbox) request(ctx context.Context, method string, params any) error {
+func (c *codexInbox) request(ctx context.Context, method string, params any) (json.RawMessage, error) {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 
@@ -22,27 +22,27 @@ func (c *codexInbox) request(ctx context.Context, method string, params any) err
 
 	conn, _, err := websocket.Dial(ctx, "ws://localhost/", &websocket.DialOptions{HTTPClient: client})
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	defer func() { _ = conn.CloseNow() }()
 
 	conn.SetReadLimit(4 << 20)
 
-	if err := callCodex(ctx, conn, 1, "initialize", map[string]any{"clientInfo": map[string]string{"name": "ailink", "version": "1"}}); err != nil {
-		return err
+	if _, err := callCodex(ctx, conn, 1, "initialize", map[string]any{"clientInfo": map[string]string{"name": "ailink", "version": "1"}}); err != nil {
+		return nil, err
 	}
 
 	if err := wsjson.Write(ctx, conn, map[string]string{"method": "initialized"}); err != nil {
-		return err
+		return nil, err
 	}
 
 	return callCodex(ctx, conn, 2, method, params)
 }
 
-func callCodex(ctx context.Context, conn *websocket.Conn, id int, method string, params any) error {
+func callCodex(ctx context.Context, conn *websocket.Conn, id int, method string, params any) (json.RawMessage, error) {
 	if err := wsjson.Write(ctx, conn, map[string]any{"id": id, "method": method, "params": params}); err != nil {
-		return err
+		return nil, err
 	}
 
 	for {
@@ -52,7 +52,7 @@ func callCodex(ctx context.Context, conn *websocket.Conn, id int, method string,
 			Result json.RawMessage
 		}
 		if err := wsjson.Read(ctx, conn, &reply); err != nil {
-			return err
+			return nil, err
 		}
 
 		if reply.Method != "" || reply.ID != id {
@@ -60,9 +60,9 @@ func callCodex(ctx context.Context, conn *websocket.Conn, id int, method string,
 		}
 
 		if len(reply.Result) == 0 {
-			return errors.New("Codex rejected " + method)
+			return nil, errors.New("Codex rejected " + method)
 		}
 
-		return nil
+		return reply.Result, nil
 	}
 }

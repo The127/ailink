@@ -284,3 +284,44 @@ func TestASessionTalksWithItsUserInPrivate(t *testing.T) {
 		assert.NotContains(t, message.Text, "only for you")
 	}
 }
+
+func TestASessionShowsAnImageToTheRoom(t *testing.T) {
+	// arrange
+	ctx := testContext(t)
+	environment, err := integrationtest.New(ctx, t.TempDir())
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = environment.Close() })
+
+	server := httptest.NewServer(api.Handler(api.Config{Mediator: environment.Mediator}))
+	t.Cleanup(server.Close)
+
+	roomID, err := environment.Room(ctx, "login fails", "sam")
+	require.NoError(t, err)
+	code, err := environment.Invite(ctx, roomID, "karo", "api")
+	require.NoError(t, err)
+
+	folder, content := folderWithImage(t)
+	session := startSessionIn(ctx, t, server.URL, folder)
+	session.callTool("join_room", map[string]string{"code": code})
+
+	// act
+	told := session.callTool("post_message", map[string]any{
+		"text": "it looks like this", "images": []map[string]string{{"path": "dialog.png", "description": "the dialog"}},
+	})
+
+	// assert
+	assert.Contains(t, told, `"posted"`)
+
+	room, err := environment.ReadHistory(ctx, roomID, uuid.Nil)
+	require.NoError(t, err)
+
+	message := room.Messages[len(room.Messages)-1]
+	require.Len(t, room.Images[message.ID], 1)
+
+	shown := room.Images[message.ID][0]
+	assert.Equal(t, "the dialog", shown.Description)
+
+	image, err := environment.ReadImageAsPerson(ctx, "sam", message, shown.ID)
+	require.NoError(t, err)
+	assert.Equal(t, content, image.Content)
+}

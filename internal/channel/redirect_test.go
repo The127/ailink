@@ -23,7 +23,7 @@ func TestTheTokenDoesNotFollowARedirect(t *testing.T) {
 	defer server.Close()
 
 	// act
-	err := roomClient{baseURL: server.URL, token: "secret"}.post(t.Context(), wire.PostAsAgent{})
+	_, err := roomClient{baseURL: server.URL, token: "secret"}.post(t.Context(), wire.PostAsAgent{})
 
 	// assert
 	require.Error(t, err)

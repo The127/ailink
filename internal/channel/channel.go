@@ -19,6 +19,8 @@ type Config struct {
 	Version string
 	// BaseURL is the address of the ailink server.
 	BaseURL string
+	// Folder is where the session runs. It can only send images from there.
+	Folder string
 	// Warning is passed on to the session's user, unless it is empty.
 	Warning string
 	// PermissionsInBrowser lets the owner allow and deny the session's tool calls in
@@ -42,7 +44,7 @@ func Serve(ctx context.Context, transport mcp.Transport, config Config) error {
 		warning = warningForUser(warning)
 	}
 
-	roomSession := &session{ctx: ctx, version: config.Version, baseURL: strings.TrimSuffix(config.BaseURL, "/"), connection: connection, warning: warning}
+	roomSession := &session{ctx: ctx, version: config.Version, baseURL: strings.TrimSuffix(config.BaseURL, "/"), connection: connection, workingFolder: config.Folder, warning: warning}
 	capabilities := map[string]any{"claude/channel": map[string]any{}}
 
 	// Without this, the SDK drops every permission request, whatever Claude Code sends.

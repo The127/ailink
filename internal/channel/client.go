@@ -25,6 +25,7 @@ var (
 	errNoImage = errors.New("the server's answer is no image")
 	// errNotFound also stands for a route that an older server doesn't have.
 	errNotFound = errors.New("404 Not Found")
+	errTooLarge = errors.New("413 Request Entity Too Large")
 )
 
 // refusedError is an answer of the server with an error status.
@@ -35,9 +36,10 @@ type refusedError struct {
 
 func (refused refusedError) Error() string { return refused.message }
 
-// Is makes a 404 an errNotFound.
+// Is makes a 404 an errNotFound and a 413 an errTooLarge.
 func (refused refusedError) Is(target error) bool {
-	return target == errNotFound && refused.status == http.StatusNotFound
+	return target == errNotFound && refused.status == http.StatusNotFound ||
+		target == errTooLarge && refused.status == http.StatusRequestEntityTooLarge
 }
 
 // CheckServerURL refuses a server that would get the token unencrypted.
@@ -71,8 +73,10 @@ func join(ctx context.Context, version, baseURL, code string) (wire.Joined, erro
 	return joined, roomClient{version: version, baseURL: baseURL}.call(ctx, "/api/join", wire.JoinRoom{Code: code}, &joined)
 }
 
-func (client roomClient) post(ctx context.Context, message wire.PostAsAgent) error {
-	return client.call(ctx, "/api/agent/messages", message, &wire.Message{})
+func (client roomClient) post(ctx context.Context, message wire.PostAsAgent) (wire.Message, error) {
+	var posted wire.Message
+
+	return posted, client.call(ctx, "/api/agent/messages", message, &posted)
 }
 
 // mentions returns no messages when the server's wait ran out.

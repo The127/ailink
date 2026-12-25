@@ -2,10 +2,18 @@ package channel
 
 import (
 	"context"
+	"encoding/json"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"os"
 	"path/filepath"
+	"strconv"
 	"testing"
 	"time"
 
+	"github.com/coder/websocket"
+	"github.com/coder/websocket/wsjson"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/stretchr/testify/assert"
@@ -100,4 +108,70 @@ func TestCodexThreadsAreIsolated(t *testing.T) {
 	assert.NotNil(t, lookup(first).currentRoom())
 	assert.Nil(t, lookup(request("")))
 	assert.Nil(t, lookup(request("invalid")))
+}
+
+// codexAnswering is an app-server that answers every request with result, and returns
+// the path of its socket.
+func codexAnswering(t *testing.T, result string) string {
+	t.Helper()
+
+	// A socket's path can only be short, which t.TempDir isn't on a Mac.
+	folder, err := os.MkdirTemp("", "codex")
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = os.RemoveAll(folder) })
+
+	socket := filepath.Join(folder, "s.sock")
+	listener, err := new(net.ListenConfig).Listen(t.Context(), "unix", socket)
+	require.NoError(t, err)
+
+	server := httptest.NewUnstartedServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		connection, err := websocket.Accept(writer, request, nil)
+		if err != nil {
+			return
+		}
+
+		defer func() { _ = connection.CloseNow() }()
+
+		for {
+			var asked struct{ ID int }
+			if err := wsjson.Read(request.Context(), connection, &asked); err != nil {
+				return
+			}
+
+			if asked.ID != 0 {
+				_ = wsjson.Write(request.Context(), connection, map[string]any{"id": asked.ID, "result": json.RawMessage(result)})
+			}
+		}
+	}))
+	_ = server.Listener.Close()
+	server.Listener = listener
+	server.Start()
+	t.Cleanup(server.Close)
+
+	return socket
+}
+
+func TestCodexSaysInWhichFolderAThreadWorks(t *testing.T) {
+	t.Parallel()
+
+	folder := t.TempDir()
+
+	for _, test := range []struct {
+		name, result, want string
+		wantErr            error
+	}{
+		{"it does", `{"thread":{"cwd":` + strconv.Quote(folder) + `}}`, folder, nil},
+		{"it doesn't", `{"thread":{}}`, "", errNoFolder},
+		{"it is relative", `{"thread":{"cwd":"project"}}`, "", errNoFolder},
+	} {
+		// arrange
+		roomSession := &session{workingFolder: "/plugin", codex: &codexInbox{thread: "7", socket: codexAnswering(t, test.result)}}
+
+		// act
+		got, err := roomSession.folder(t.Context())
+
+		// assert
+		require.ErrorIs(t, err, test.wantErr, test.name)
+		assert.Equal(t, test.want, got, test.name)
+	}
 }

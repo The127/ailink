@@ -121,6 +121,8 @@ func TestOnlyTheUserCanTurnOnPermissionsInTheBrowser(t *testing.T) {
 		}
 
 		require.Equal(t, []string{"mcp", "-server", "http://localhost:1"}, started.Arguments[:3])
+		// The program sends images only from there.
+		assert.Equal(t, folder, started.Folder)
 
 		introduction, problems := launch(t, base, data, noCosign, started.Arguments[3:]...)
 		require.Contains(t, introduction, "claude/channel", "stderr %s", problems)
@@ -142,6 +144,8 @@ func TestOnlyTheUserCanTurnOnPermissionsInTheBrowser(t *testing.T) {
 type start struct {
 	Arguments   []string
 	Environment []string
+	// Folder is where the program runs.
+	Folder string
 }
 
 // recordStart runs a session until it has started the plugin's program, which has
