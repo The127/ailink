@@ -1,16 +1,17 @@
 <script setup lang="ts">
 import { useMutation } from '@tanstack/vue-query'
 import { SendIcon } from '@lucide/vue'
-import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue'
-import { agentFullName, useApi, type Agent } from '../api'
+import { computed, nextTick, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
+import { agentFullName, useApi, type Agent, type PermissionRequest } from '../api'
 import { AppButton, AppDialog, AppIcon, useAddress } from '../design'
 import DeleteMessage from './DeleteMessage.vue'
 import { useDraft } from './drafts'
 import MessageList from './MessageList.vue'
 import { useThread } from './useThread'
+import WaitingQuestions from './WaitingQuestions.vue'
 
 // The key has to be the AI, because it stays the same one for as long as this is open.
-const props = defineProps<{ roomId: string; agent: Agent; me: string }>()
+const props = defineProps<{ roomId: string; agent: Agent; me: string; permissionRequests: PermissionRequest[] }>()
 const emit = defineEmits<{ close: [] }>()
 const api = useApi()
 
@@ -24,6 +25,9 @@ const { history, news, older, lost, loadOlder } = useThread(
 )
 
 const name = computed(() => agentFullName(props.agent))
+// Those of my other AIs in this room too, because the chat covers the room's own list.
+const waitingPermissions = computed(() => props.permissionRequests.filter((request) => request.roomId === props.roomId))
+const announcementId = useId()
 const draft = useDraft(props.agent.id)
 const { mutate: send, isPending: busy, error } = useMutation({
   mutationFn: (text: string) => api.postPrivately(props.roomId, props.agent.id, text),
@@ -68,15 +72,33 @@ function deletePrivately(messageId: string) {
   return api.deletePrivateMessage(props.roomId, props.agent.id, messageId)
 }
 
-// The button that had the focus goes away with the message. That can be before or
-// after the question closes. Without this the keyboard would be nowhere in the chat.
+// Without this the keyboard would be nowhere in the chat after the button that had
+// the focus is gone.
 const conversation = useTemplateRef('conversation')
+function focusConversationIfFocusIsLost() {
+  if (document.activeElement !== document.body) return
+  conversation.value?.querySelector<HTMLElement>('[role="log"]')?.focus({ preventScroll: true })
+}
+
+// The button goes away with the deleted message. That can be before or after the
+// question closes.
 watch([messageIdToDelete, news], async ([asksAbout]) => {
   await nextTick()
   if (!deletedOne || asksAbout || document.activeElement !== document.body) return
   deletedOne = false
-  conversation.value?.querySelector<HTMLElement>('[role="log"]')?.focus({ preventScroll: true })
+  focusConversationIfFocusIsLost()
 })
+
+// It goes away with an answered command too. The message box doesn't get the focus,
+// because a second press of Enter would send what is in there.
+watch(
+  waitingPermissions,
+  (now, before) => {
+    const isGone = before.some(({ id }) => now.every((request) => request.id !== id))
+    if (isGone) focusConversationIfFocusIsLost()
+  },
+  { flush: 'post' },
+)
 
 const box = useTemplateRef('box')
 onMounted(() => box.value?.focus())
@@ -84,6 +106,10 @@ onMounted(() => box.value?.focus())
 
 <template>
   <AppDialog :title="`Private chat with ${name}`" @close="emit('close')">
+    <!-- It is here also while nothing waits, because a screen reader only announces what is added to it. -->
+    <p :id="announcementId" class="unseen" role="status" aria-atomic="false">
+      <span v-for="request in waitingPermissions" :key="request.id">{{ agentFullName({ owner: me, name: request.agent }) }} wants to use {{ request.tool }} on your machine. You can answer above the message box. </span>
+    </p>
     <p class="hint">Only you and {{ name }} see this, and whoever runs the server.</p>
     <p v-if="!agent.connected" class="hint" role="status">{{ name }} isn't connected. It gets your messages when it's back.</p>
     <p v-if="lost" class="problem" role="status">Can't reach the server. Trying again.</p>
@@ -99,9 +125,10 @@ onMounted(() => box.value?.focus())
         @read="markRead"
         @delete="askToDelete"
       />
+      <WaitingQuestions class="waiting" :questions="[]" :permission-requests="waitingPermissions" :me="me" />
     </div>
     <form @submit.prevent="submit">
-      <textarea ref="box" v-model="draft" rows="2" :aria-label="`Private message to ${name}`" :placeholder="`Write to ${name} in private`" @keydown.enter="submitOnEnter" />
+      <textarea ref="box" v-model="draft" rows="2" :aria-label="`Private message to ${name}`" :aria-describedby="waitingPermissions.length ? announcementId : undefined" :placeholder="`Write to ${name} in private`" @keydown.enter="submitOnEnter" />
       <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
       <div class="row">
         <AppButton look="quiet" @click="emit('close')">Close</AppButton>
@@ -121,7 +148,10 @@ onMounted(() => box.value?.focus())
 
 <style scoped>
 .hint { margin: 0 0 var(--space-small); color: var(--faded); }
-.chat { display: flex; height: min(420px, 45dvh); margin: 0 calc(-1 * var(--space-wide)); border-block: 1px solid var(--rule); }
+.unseen { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+/* A command that waits takes its place from the conversation, so the message box and the buttons stay where they are. */
+.chat { display: flex; flex-direction: column; height: min(420px, 45dvh); margin: 0 calc(-1 * var(--space-wide)); border-block: 1px solid var(--rule); }
+.chat .waiting { max-height: 70%; }
 textarea { display: block; width: 100%; margin-top: var(--space-medium); padding: var(--space-small) var(--space-medium); border: 1px solid var(--ink); border-radius: var(--radius); background: none; resize: vertical; }
 .row { display: flex; justify-content: flex-end; gap: var(--space-small); margin-top: var(--space-medium); }
 </style>

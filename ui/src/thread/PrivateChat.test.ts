@@ -1,7 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import type { Agent, Api, Message } from '../api'
+import type { Agent, Api, Message, PermissionRequest } from '../api'
 import { withApi } from '../api/withApi'
 import { forgetDrafts } from './drafts'
 import PrivateChat from './PrivateChat.vue'
@@ -9,7 +9,11 @@ import PrivateChat from './PrivateChat.vue'
 const agent: Agent = { id: 'a1', owner: 'karo', name: 'api', connected: true }
 const message = (id: string, author: string, text: string): Message => ({ id, author, text, sentAt: '2026-12-22T12:00:00Z' })
 
-function open(more: Partial<Api> = {}, shown = agent) {
+const request: PermissionRequest = {
+  id: 'p1', roomId: 'r1', agent: 'api', tool: 'Bash', description: 'List the files', arguments: '{ "command": "ls" }', argumentsComplete: true, askedAt: '2026-12-22T12:00:00Z',
+}
+
+function open(more: Partial<Api> = {}, shown = agent, permissionRequests: PermissionRequest[] = []) {
   const api = {
     privateHistory: vi.fn(() => Promise.resolve({ messages: [message('1', 'karo', 'between us'), message('2', 'karo/api', 'only for you')], hasOlder: false })),
     privateMessages: vi.fn(() => new Promise<Message[]>(() => {})),
@@ -19,7 +23,7 @@ function open(more: Partial<Api> = {}, shown = agent) {
   } as Partial<Api>
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: { render: () => null } }] })
   const { plugins, provide } = withApi(api)
-  const chat = mount(PrivateChat, { props: { roomId: 'r1', agent: shown, me: 'karo' }, global: { plugins: [...plugins, router], provide } })
+  const chat = mount(PrivateChat, { props: { roomId: 'r1', agent: shown, me: 'karo', permissionRequests }, attachTo: document.body, global: { plugins: [...plugins, router], provide } })
   return { api, router, chat }
 }
 
@@ -77,6 +81,96 @@ describe('a private chat', () => {
 
     expect(chat.text()).toContain("karo/api isn't connected. It gets your messages when it's back.")
     chat.unmount()
+  })
+
+  describe('a command that waits for you', () => {
+    const waitingFor = '[aria-label="Waiting for you"]'
+
+    beforeEach(() => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }))
+    afterEach(() => vi.useRealTimers())
+
+    async function openAndSettle(permissionRequests: PermissionRequest[]) {
+      const opened = open({ answerPermission: vi.fn(() => Promise.resolve() as Promise<never>) }, agent, permissionRequests)
+      await flushPromises()
+      vi.advanceTimersByTime(1000)
+      await flushPromises()
+      return opened
+    }
+
+    it('shows those of all your AIs in this room, and none of another room', async () => {
+      const { chat } = await openAndSettle([request, { ...request, id: 'p2', agent: 'ci' }, { ...request, id: 'p3', agent: 'elsewhere', roomId: 'r2' }])
+
+      expect(chat.findAll(`${waitingFor} li .who`).map((who) => who.text())).toEqual([
+        'karo/api wants to use Bash on your machine, with this:',
+        'karo/ci wants to use Bash on your machine, with this:',
+      ])
+      expect(chat.text()).not.toContain('karo/elsewhere')
+      chat.unmount()
+    })
+
+    it('comes above the message box, and leaves the focus and the text there', async () => {
+      const { chat } = await openAndSettle([])
+      const box = chat.get('textarea')
+      await box.setValue('half a sen')
+
+      await chat.setProps({ permissionRequests: [request] })
+
+      expect(chat.get(waitingFor).element.compareDocumentPosition(box.element)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+      expect(document.activeElement).toBe(box.element)
+      expect(box.element.value).toBe('half a sen')
+      chat.unmount()
+    })
+
+    it('is announced by a part of the page that was there before', async () => {
+      const { chat } = await openAndSettle([])
+      const status = chat.get('[role="status"]')
+      expect(status.text()).toBe('')
+
+      await chat.setProps({ permissionRequests: [request] })
+      const first = status.get('span').element
+      expect(status.text()).toBe('karo/api wants to use Bash on your machine. You can answer above the message box.')
+
+      // The same words again are only announced if they are a new element.
+      await chat.setProps({ permissionRequests: [{ ...request, id: 'p2' }] })
+      expect(status.get('span').element).not.toBe(first)
+      chat.unmount()
+    })
+
+    it('is part of what a screen reader says about the message box when the chat opens', async () => {
+      const { chat } = await openAndSettle([request])
+
+      const description = document.getElementById(chat.get('textarea').attributes('aria-describedby')!)
+
+      expect(description?.textContent).toContain('karo/api wants to use Bash')
+      chat.unmount()
+    })
+
+    it('can be answered without losing the text, and then the keyboard is in the conversation', async () => {
+      const { chat, api } = await openAndSettle([request])
+      await chat.get('textarea').setValue('half a sen')
+      const allow = chat.findAll<HTMLButtonElement>('button').find((button) => button.text() === 'Allow once')!
+      allow.element.focus()
+
+      await allow.trigger('click')
+      await chat.setProps({ permissionRequests: [] })
+      await flushPromises()
+
+      expect(api.answerPermission).toHaveBeenCalledExactlyOnceWith('p1', 'allow')
+      expect(chat.find(waitingFor).exists()).toBe(false)
+      expect(chat.get('textarea').element.value).toBe('half a sen')
+      expect(document.activeElement).toBe(chat.get('[role="log"]').element)
+      chat.unmount()
+    })
+
+    it('leaves the focus in the message box when it goes away by itself', async () => {
+      const { chat } = await openAndSettle([request])
+
+      await chat.setProps({ permissionRequests: [] })
+      await flushPromises()
+
+      expect(document.activeElement).toBe(chat.get('textarea').element)
+      chat.unmount()
+    })
   })
 
   describe('deleting a message', () => {
