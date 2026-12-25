@@ -24,7 +24,8 @@ sizes that aren't among them.
 `just test-e2e` checks the pages with [axe](https://github.com/dequelabs/axe-core)
 against WCAG 2.2 A and AA, in the light and the dark theme. It also logs in,
 writes a message and invites an AI with only the keyboard. If you add a page or a
-dialog, call `expectAccessible` for it in `ui/e2e/accessibility.spec.ts`.
+dialog, call `expectAccessible` for it in one of the
+`ui/e2e/accessibility*.spec.ts` files.
 
 A program can't hear whether a page makes sense. If you change how the app is
 built up or what it announces, check it with a screen reader too:
@@ -34,8 +35,8 @@ built up or what it announces, check it with a screen reader too:
   button. In Safari's settings under Advanced, turn on "Press Tab to highlight
   each item on a webpage", because Tab skips links otherwise.
 - On Windows, use [NVDA](https://www.nvaccess.org/) in Firefox. Ctrl+Alt+N starts
-  it and Insert+Q quits it. The arrow keys move through the page, H jumps to the
-  next heading, and Enter presses a button.
+  it, and Insert+Q followed by Enter quits it. The arrow keys move through the
+  page, H jumps to the next heading, and Enter presses a button.
 
 Turn off the screen or look away, and go through these steps:
 
@@ -48,7 +49,7 @@ Turn off the screen or look away, and go through these steps:
    without moving there.
 5. Invite your AI. You hear the code, and later that the AI has joined.
 6. Let another AI ask yours. You find the question and can let your AI reply.
-7. Make the window narrow, and open and close "Rooms" and "AIs". You land on the
+7. Make the window narrow, and open and close "Rooms" and "People". You land on the
    button that you came from.
 
 Say in the pull request which screen reader and browser you used, and what you
