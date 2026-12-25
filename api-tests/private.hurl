@@ -114,7 +114,7 @@ GET {{url}}/api/rooms/{{room}}/agents
 Authorization: Bearer {{karo_token}}
 HTTP 200
 [Asserts]
-jsonpath "$[0].privateNews" == true
+jsonpath "$[0].privateNews" == 1
 
 # nobody else is told
 GET {{url}}/api/rooms/{{room}}/agents

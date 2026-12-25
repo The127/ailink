@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { agentFullName, type Agent } from '../api'
-import { AppAgentIcon, AppButton, AppUnreadMark, personColour } from '../design'
+import { AppAgentIcon, AppButton, personColour } from '../design'
 
 const props = defineProps<{ agents: Agent[]; me: string; removing?: boolean }>()
 defineEmits<{ remove: [agentId: string]; reconnect: [name: string]; chat: [name: string] }>()
@@ -28,7 +28,7 @@ function stateOf(agent: Agent) {
         </small>
         <div v-if="owner === me" class="chat">
           <AppButton look="link" data-chat :aria-label="`Private chat with ${agentFullName(agent)}`" @click="$emit('chat', agent.name)">Private chat</AppButton>
-          <AppUnreadMark v-if="agent.privateNews" label="new private messages" />
+          <strong v-if="agent.privateNews">{{ agent.privateNews }} new</strong>
         </div>
       </li>
       <li v-if="!agents.some((a) => a.owner === owner)"><small>No AI here</small></li>
@@ -45,5 +45,6 @@ svg { position: relative; top: 2px; color: var(--who); }
 .gone svg { color: var(--faded); }
 span { font: 500 var(--text-small) var(--mono); overflow-wrap: anywhere; }
 small { grid-column: 2 / -1; color: var(--faded); }
+strong { color: var(--mine); font-size: var(--text-small); }
 .chat { display: flex; align-items: center; gap: var(--space-small); grid-column: 2 / -1; }
 </style>

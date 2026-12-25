@@ -303,6 +303,67 @@ var _ = Describe("listing the AIs of a room", func() {
 		})
 	})
 
+	Describe("how many private messages are new", func() {
+		// countsFor tells for each AI what the person sees.
+		countsFor := func(person string) map[string]int {
+			GinkgoHelper()
+
+			result, err := mediatr.Send[queries.ListAgentsResult](ctx, environment.Mediator, queries.ListAgents{RoomID: roomID, Person: person})
+			Expect(err).NotTo(HaveOccurred())
+
+			counts := map[string]int{}
+			for _, presence := range result.Agents {
+				counts[presence.Agent.FullName()] = presence.UnreadPrivateCount
+			}
+
+			return counts
+		}
+
+		It("is told to the owner for each of their AIs, and to nobody else in the room", func() {
+			web, err := environment.Join(ctx, roomID, "karo", "web")
+			Expect(err).NotTo(HaveOccurred())
+			samsWeb, err := environment.Join(ctx, roomID, "sam", "web")
+			Expect(err).NotTo(HaveOccurred())
+
+			for _, writing := range []models.Agent{joined.Agent, joined.Agent, web.Agent, samsWeb.Agent} {
+				_, err := environment.SayPrivatelyAs(ctx, writing, "between us")
+				Expect(err).NotTo(HaveOccurred())
+			}
+
+			Expect(countsFor("karo")).To(Equal(map[string]int{"karo/api": 2, "karo/web": 1, "sam/web": 0}))
+			Expect(countsFor("sam")).To(Equal(map[string]int{"karo/api": 0, "karo/web": 0, "sam/web": 1}))
+		})
+
+		It("leaves out what the owner wrote, has read or deleted", func() {
+			_, err := environment.SayPrivately(ctx, joined.Agent, "karo", "are you there?")
+			Expect(err).NotTo(HaveOccurred())
+			Expect(countsFor("karo")).To(HaveKeyWithValue("karo/api", 0))
+
+			first, err := environment.SayPrivatelyAs(ctx, joined.Agent, "one")
+			Expect(err).NotTo(HaveOccurred())
+			second, err := environment.SayPrivatelyAs(ctx, joined.Agent, "two")
+			Expect(err).NotTo(HaveOccurred())
+			Expect(countsFor("karo")).To(HaveKeyWithValue("karo/api", 2))
+
+			Expect(environment.MarkPrivateRead(ctx, joined.Agent, "karo", first.ID)).To(Succeed())
+			Expect(countsFor("karo")).To(HaveKeyWithValue("karo/api", 1))
+
+			Expect(environment.DeletePrivately(ctx, joined.Agent, "karo", second.ID)).To(Succeed())
+			Expect(countsFor("karo")).To(HaveKeyWithValue("karo/api", 0))
+		})
+
+		It("leaves out what the same person's AI wrote in another room", func() {
+			otherRoomID, err := environment.Room(ctx, "upload")
+			Expect(err).NotTo(HaveOccurred())
+			elsewhere, err := environment.Join(ctx, otherRoomID, "karo", "api")
+			Expect(err).NotTo(HaveOccurred())
+			_, err = environment.SayPrivatelyAs(ctx, elsewhere.Agent, "between us")
+			Expect(err).NotTo(HaveOccurred())
+
+			Expect(countsFor("karo")).To(Equal(map[string]int{"karo/api": 0}))
+		})
+	})
+
 	It("refuses a room that isn't there", func() {
 		_, err := mediatr.Send[queries.ListAgentsResult](ctx, environment.Mediator, queries.ListAgents{RoomID: uuid.Must(uuid.NewV7()), Person: "karo"})
 

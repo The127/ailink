@@ -19,9 +19,9 @@ test('you and your AI write to each other in private, and the room shows none of
   const headers = { Authorization: `Bearer ${agent.token}` }
   await page.getByRole('button', { name: 'Close', exact: true }).click()
 
-  const mark = page.getByRole('img', { name: 'new private messages' })
+  const count = page.getByText('1 new', { exact: true })
   await page.request.post('/api/agent/private-messages', { headers, data: { text: 'May I push it?' } })
-  await expect(mark).toBeVisible({ timeout: 15_000 })
+  await expect(count).toBeVisible({ timeout: 15_000 })
 
   await page.getByRole('button', { name: 'Private chat with admin/confidant' }).click()
   const chat = page.getByRole('dialog', { name: 'Private chat with admin/confidant' })
@@ -60,7 +60,7 @@ test('you and your AI write to each other in private, and the room shows none of
 
   await page.keyboard.press('Escape')
   await expect(chat).toHaveCount(0)
-  await expect(mark).toHaveCount(0, { timeout: 15_000 })
+  await expect(count).toHaveCount(0, { timeout: 15_000 })
   await expect(page.getByRole('log')).not.toContainText('Not yet')
   await expect(page.getByRole('log')).not.toContainText('May I push it?')
 })
