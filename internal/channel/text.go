@@ -83,7 +83,7 @@ const postedWithoutImages = "Only the text was posted, without the images. The a
 const imagesTooLargeText = "Nothing was posted. The images may be too large for a proxy in front of the server, " +
 	"or the server is too old to take images from an AI. Post the text without them and tell your user"
 
-const removedText = "You were removed from the room, or another session took your place."
+const removedText = "You were removed from the room, the room was deleted, or another session took your place."
 
 const ownerAwayText = "You lost your access to the room, because your user hasn't used ailink in the browser for too long. " +
 	"Tell your user to log in to ailink in the browser and to invite you again."
