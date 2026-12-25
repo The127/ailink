@@ -1,222 +1,430 @@
-import { effectScope, ref } from 'vue'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { useDictation } from './useDictation'
-
-// Stands in for the browser's speech recognition and remembers its instances.
-// It has no processLocally, like the browsers that don't have the option yet.
-class FakeRecognition {
-  static instances: FakeRecognition[] = []
-  continuous = false
-  interimResults = false
-  onresult: ((event: { resultIndex: number, results: { length: number, [index: number]: { isFinal: boolean, 0: { transcript: string } } } }) => void) | null = null
-  onerror: ((event: { error: string }) => void) | null = null
-  onend: (() => void) | null = null
-  starts = 0
-  stops = 0
-
-  constructor() {
-    FakeRecognition.instances.push(this)
-  }
-
-  start() {
-    this.starts++
-  }
-
-  stop() {
-    this.stops++
-    this.onend?.()
-  }
-
-  say(transcript: string, isFinal = true) {
-    this.onresult?.({ resultIndex: 0, results: { length: 1, 0: { isFinal, 0: { transcript } } } })
-  }
-
-  refuse(error = 'not-allowed') {
-    this.onerror?.({ error })
-  }
-
-  static last() {
-    return FakeRecognition.instances.at(-1)!
-  }
-}
-
-// A browser that can keep the speech on this device.
-class FakeOnDeviceRecognition extends FakeRecognition {
-  processLocally = false
-}
-
-const windowWith = (name: string, value: unknown) => Object.defineProperty(window, name, { configurable: true, value })
+import { flushPromises } from '@vue/test-utils'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { effectScope, reactive, ref, shallowRef } from 'vue'
+import { agreedBefore, FakeRecognition, installSpeech, onDevice, removeSpeech } from './fakeRecognition'
+import { stopDictation, useDictation } from './useDictation'
 
 // The composable lives in a scope of its own, like the one of a message box.
-function dictating(text = '') {
+function dictating(text = '', cursor = text.length) {
   const draft = ref(text)
+  const textarea = document.body.appendChild(document.createElement('textarea'))
+  textarea.value = text
+  textarea.setSelectionRange(cursor, cursor)
   const scope = effectScope()
-  const dictation = scope.run(() => useDictation(draft))!
-  return { draft, dictation, scope }
+  const dictation = scope.run(() => reactive(useDictation(draft, shallowRef(textarea), 'karo')))!
+  return { draft, textarea, dictation, scope }
 }
 
-beforeEach(() => {
-  FakeRecognition.instances = []
-})
+// Starts it for someone who agreed before.
+async function listening(text = '', cursor = text.length) {
+  agreedBefore('karo')
+  const made = dictating(text, cursor)
+  made.dictation.toggle()
+  await flushPromises()
+  return made
+}
 
 afterEach(() => {
-  delete (window as unknown as Record<string, unknown>).SpeechRecognition
-  delete (window as unknown as Record<string, unknown>).webkitSpeechRecognition
+  removeSpeech()
+  document.body.innerHTML = ''
+  vi.useRealTimers()
 })
 
 describe('useDictation', () => {
   it("isn't supported when the browser can't turn speech into words", () => {
-    // arrange
-
-    // act
     const { dictation } = dictating()
 
-    // assert
     expect(dictation.supported).toBe(false)
-    dictation.toggle()
-    expect(FakeRecognition.instances).toHaveLength(0)
   })
 
   it('finds the recognition of a browser that spells it differently', () => {
-    // arrange
-    windowWith('webkitSpeechRecognition', FakeRecognition)
+    Object.defineProperty(window, 'webkitSpeechRecognition', { configurable: true, value: FakeRecognition })
 
-    // act
     const { dictation } = dictating()
 
-    // assert
     expect(dictation.supported).toBe(true)
   })
 
-  it.each([
-    ['with the option', FakeOnDeviceRecognition, true],
-    ['without the option', FakeRecognition, undefined],
-  ])('asks for on-device speech %s', (_, recognition, expected) => {
-    // arrange
-    windowWith('SpeechRecognition', recognition)
-    const { dictation } = dictating()
+  it("listens for the browser's language", async () => {
+    installSpeech()
+    vi.spyOn(navigator, 'language', 'get').mockReturnValue('de-AT')
 
-    // act
-    dictation.toggle()
+    await listening()
 
-    // assert
-    const instance = FakeRecognition.last() as FakeRecognition & { processLocally?: boolean }
-    expect(instance.processLocally).toBe(expected)
+    expect(FakeRecognition.session.lang).toBe('de-AT')
   })
 
-  it('puts what you say in the draft', () => {
-    // arrange
-    windowWith('SpeechRecognition', FakeRecognition)
-    const { draft, dictation } = dictating()
-    dictation.toggle()
+  describe('before the first use', () => {
+    it('asks before it starts the microphone', async () => {
+      // arrange
+      installSpeech()
+      const { dictation } = dictating()
 
-    // act
-    FakeRecognition.last().say('hello there')
+      // act
+      dictation.toggle()
+      await flushPromises()
 
-    // assert
-    expect(draft.value).toBe('hello there')
-    expect(dictation.listening.value).toBe(true)
+      // assert
+      expect(dictation.asking).toBe(true)
+      expect(dictation.way).toBe('server')
+      expect(FakeRecognition.sessions).toHaveLength(0)
+    })
+
+    it('starts once you agree, and remembers it', async () => {
+      // arrange
+      installSpeech()
+      const { dictation } = dictating()
+      dictation.toggle()
+      await flushPromises()
+
+      // act
+      dictation.agree()
+
+      // assert
+      expect(dictation.listening).toBe(true)
+      expect(dictation.asking).toBe(false)
+      expect(localStorage.getItem('ailink.dictation.karo')).toBe('server')
+    })
+
+    it("starts nothing when you don't agree", async () => {
+      // arrange
+      installSpeech()
+      const { dictation } = dictating()
+      dictation.toggle()
+      await flushPromises()
+
+      // act
+      dictation.cancel()
+
+      // assert
+      expect(dictation.asking).toBe(false)
+      expect(FakeRecognition.sessions).toHaveLength(0)
+      expect(localStorage.getItem('ailink.dictation.karo')).toBeNull()
+    })
+
+    it('asks someone else who uses the same browser', async () => {
+      // arrange
+      installSpeech()
+      agreedBefore('sam')
+      const { dictation } = dictating()
+
+      // act
+      dictation.toggle()
+      await flushPromises()
+
+      // assert
+      expect(dictation.asking).toBe(true)
+    })
+
+    it('asks again when the speech would now leave the device', async () => {
+      // arrange
+      installSpeech()
+      agreedBefore('karo', 'device')
+      const { dictation } = dictating()
+
+      // act
+      dictation.toggle()
+      await flushPromises()
+
+      // assert
+      expect(dictation.asking).toBe(true)
+      expect(dictation.way).toBe('server')
+    })
   })
 
-  it('keeps what you wrote and puts your words behind it', () => {
-    // arrange
-    windowWith('SpeechRecognition', FakeRecognition)
-    const { draft, dictation } = dictating('half a thought ')
-    dictation.toggle()
+  describe('on the device', () => {
+    const local = () => (FakeRecognition.session as FakeRecognition & { processLocally?: boolean }).processLocally
 
-    // act
-    FakeRecognition.last().say('more words')
+    it('keeps the speech there when the browser has the language', async () => {
+      // arrange
+      const available = vi.fn(() => Promise.resolve('available'))
+      installSpeech(onDevice(available))
+      vi.spyOn(navigator, 'language', 'get').mockReturnValue('de-AT')
 
-    // assert
-    expect(draft.value).toBe('half a thought more words')
+      // act
+      const { dictation } = await listening()
+
+      // assert
+      expect(available).toHaveBeenCalledWith({ langs: ['de-AT'], processLocally: true })
+      expect(local()).toBe(true)
+      expect(dictation.way).toBe('device')
+    })
+
+    it.each([
+      ['has to download the language first', () => Promise.resolve('downloadable')],
+      ['is downloading the language', () => Promise.resolve('downloading')],
+      ["doesn't have the language", () => Promise.resolve('unavailable')],
+      ['fails to say', () => Promise.reject(new Error('not active'))],
+      ['throws', () => { throw new Error('bad language') }],
+    ])("uses the browser's normal way when it %s", async (_, available) => {
+      installSpeech(onDevice(available))
+
+      const { dictation } = await listening()
+
+      expect(local()).toBe(false)
+      expect(dictation.way).toBe('server')
+      expect(dictation.listening).toBe(true)
+    })
+
+    it("uses the browser's normal way when it can't be asked", async () => {
+      installSpeech(class extends FakeRecognition { processLocally = false })
+
+      await listening()
+
+      expect(local()).toBe(false)
+    })
+
+    it('stops waiting for an answer that does not come', async () => {
+      // arrange
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+      installSpeech(onDevice(() => new Promise<string>(() => {})))
+      const { dictation } = await listening()
+
+      // act
+      await vi.advanceTimersByTimeAsync(2000)
+
+      // assert
+      expect(local()).toBe(false)
+      expect(dictation.listening).toBe(true)
+    })
+
+    function slowAnswer() {
+      let answer!: (status: string) => void
+      installSpeech(onDevice(() => new Promise<string>((resolve) => (answer = resolve))))
+      return () => answer('available')
+    }
+
+    it('starts once when you click again while the browser is asked', async () => {
+      // arrange
+      const answer = slowAnswer()
+      const { dictation } = await listening()
+
+      // act
+      dictation.toggle()
+      answer()
+      await flushPromises()
+
+      // assert
+      expect(FakeRecognition.sessions).toHaveLength(1)
+    })
+
+    it('starts nothing when the message box went away while the browser was asked', async () => {
+      // arrange
+      const answer = slowAnswer()
+      const { dictation, scope } = await listening()
+
+      // act
+      scope.stop()
+      answer()
+      await flushPromises()
+
+      // assert
+      expect(FakeRecognition.sessions).toHaveLength(0)
+      expect(dictation.listening).toBe(false)
+    })
   })
 
-  it('ignores words the browser is still guessing', () => {
-    // arrange
-    windowWith('SpeechRecognition', FakeRecognition)
-    const { draft, dictation } = dictating()
-    dictation.toggle()
+  describe('the words', () => {
+    it.each([
+      ['into an empty box', '', 0, 'said', 'said', 4],
+      ['behind what you wrote', 'one two', 7, 'said', 'one two said', 12],
+      ['after a space that is there', 'one ', 4, 'said', 'one said', 8],
+      ['between two words', 'one two', 3, 'said', 'one said two', 8],
+      ['before the next word', 'one two', 4, 'said', 'one said two', 8],
+      ['before a full stop', 'one.', 3, 'said', 'one said.', 8],
+      ['as punctuation', 'one', 3, ', two', 'one, two', 8],
+      ['inside brackets', '()', 1, 'said', '(said)', 5],
+    ])('go to the cursor, %s', async (_, text, cursor, said, expected, after) => {
+      installSpeech()
+      const { draft, textarea } = await listening(text, cursor)
 
-    // act
-    FakeRecognition.last().say('hello', false)
+      FakeRecognition.session.say(` ${said} `)
 
-    // assert
-    expect(draft.value).toBe('')
+      expect(draft.value).toBe(expected)
+      expect(textarea.value).toBe(expected)
+      expect([textarea.selectionStart, textarea.selectionEnd]).toEqual([after, after])
+    })
+
+    it('replace what you selected', async () => {
+      installSpeech()
+      const { draft, textarea } = await listening('one two three')
+      textarea.setSelectionRange(4, 7)
+
+      FakeRecognition.session.say('2')
+
+      expect(draft.value).toBe('one 2 three')
+    })
+
+    it('follow each other', async () => {
+      installSpeech()
+      const { draft } = await listening('one four', 3)
+
+      FakeRecognition.session.say('two')
+      FakeRecognition.session.say('three')
+
+      expect(draft.value).toBe('one two three four')
+    })
+
+    it("don't include what the browser is still guessing", async () => {
+      installSpeech()
+      const { draft } = await listening()
+
+      FakeRecognition.session.say('hello', false)
+
+      expect(draft.value).toBe('')
+    })
   })
 
-  it('stops when you toggle again', () => {
-    // arrange
-    windowWith('SpeechRecognition', FakeRecognition)
-    const { dictation } = dictating()
-    dictation.toggle()
+  describe('stopping', () => {
+    it('takes the last words when you stop it yourself', async () => {
+      // arrange
+      installSpeech()
+      const { draft, dictation } = await listening()
 
-    // act
-    dictation.toggle()
+      // act
+      dictation.toggle()
+      FakeRecognition.session.say('the last words')
 
-    // assert
-    expect(dictation.listening.value).toBe(false)
-    expect(FakeRecognition.last().stops).toBe(1)
+      // assert
+      expect(dictation.listening).toBe(false)
+      expect(FakeRecognition.session.stops).toBe(1)
+      expect(draft.value).toBe('the last words')
+    })
+
+    it.each([
+      ['the message box goes away', (made: ReturnType<typeof dictating>) => made.scope.stop()],
+      ['something else stops it', () => stopDictation()],
+      ['it is told to drop them', (made: ReturnType<typeof dictating>) => made.dictation.discard()],
+    ])('drops later words when %s', async (_, stop) => {
+      // arrange
+      installSpeech()
+      const made = await listening()
+
+      // act
+      stop(made)
+      FakeRecognition.session.say('too late')
+
+      // assert
+      expect(made.dictation.listening).toBe(false)
+      expect(FakeRecognition.session.aborts).toBe(1)
+      expect(made.draft.value).toBe('')
+    })
+
+    it('drops later words also after you stopped it yourself', async () => {
+      // arrange
+      installSpeech()
+      const { draft, dictation } = await listening()
+      dictation.toggle()
+
+      // act
+      dictation.discard()
+      FakeRecognition.session.say('too late')
+
+      // assert
+      expect(draft.value).toBe('')
+    })
+
+    it('listens for one message box at a time', async () => {
+      // arrange
+      installSpeech()
+      const first = await listening()
+      const second = dictating()
+
+      // act
+      second.dictation.toggle()
+      await flushPromises()
+
+      // assert
+      expect(first.dictation.listening).toBe(false)
+      expect(second.dictation.listening).toBe(true)
+    })
+
+    it('ends by itself after a pause, and can start again', async () => {
+      // arrange
+      installSpeech()
+      const { dictation } = await listening()
+
+      // act
+      FakeRecognition.session.end()
+
+      // assert
+      expect(dictation.listening).toBe(false)
+      dictation.toggle()
+      await flushPromises()
+      expect(FakeRecognition.sessions).toHaveLength(2)
+    })
+
+    it("doesn't let an ended session change a newer one", async () => {
+      // arrange
+      installSpeech()
+      const { dictation } = await listening()
+      const first = FakeRecognition.session
+      dictation.toggle()
+      dictation.toggle()
+      await flushPromises()
+
+      // act
+      first.end()
+      first.fail('network')
+
+      // assert
+      expect(dictation.listening).toBe(true)
+      expect(dictation.problem).toBeUndefined()
+    })
   })
 
-  it('ends by itself after a pause, and can start again', () => {
-    // arrange
-    windowWith('SpeechRecognition', FakeRecognition)
-    const { dictation } = dictating()
-    dictation.toggle()
+  describe('problems', () => {
+    it.each([
+      ['not-allowed', "doesn't let ailink use the microphone"],
+      ['service-not-allowed', "doesn't allow speech recognition"],
+      ['audio-capture', "can't use a microphone"],
+      ['network', "can't reach the server"],
+      ['language-not-supported', "can't turn speech in your language"],
+      ['something-new', 'Dictation stopped'],
+    ])('says what to do about %s', async (error, expected) => {
+      installSpeech()
+      const { dictation } = await listening()
 
-    // act
-    FakeRecognition.last().onend?.()
+      FakeRecognition.session.fail(error)
 
-    // assert
-    expect(dictation.listening.value).toBe(false)
-    dictation.toggle()
-    expect(FakeRecognition.last().starts).toBe(1)
-    expect(FakeRecognition.instances).toHaveLength(2)
-  })
+      expect(dictation.problem).toContain(expected)
+      expect(dictation.listening).toBe(false)
+    })
 
-  it('says so when the microphone is refused', () => {
-    // arrange
-    windowWith('SpeechRecognition', FakeRecognition)
-    const { dictation } = dictating()
-    dictation.toggle()
+    it('takes the message away when you send', async () => {
+      // arrange
+      installSpeech()
+      const { dictation } = await listening()
+      FakeRecognition.session.fail('network')
 
-    // act
-    FakeRecognition.last().refuse()
+      // act
+      dictation.discard()
 
-    // assert
-    expect(dictation.listening.value).toBe(false)
-    expect(dictation.problem.value).toBe('Your browser does not let ailink use the microphone.')
-  })
+      // assert
+      expect(dictation.problem).toBeUndefined()
+    })
 
-  it("doesn't let an ended session change a newer one", () => {
-    // arrange
-    windowWith('SpeechRecognition', FakeRecognition)
-    const { dictation } = dictating()
-    dictation.toggle()
-    const first = FakeRecognition.last()
-    dictation.toggle()
-    dictation.toggle()
+    it.each(['no-speech', 'aborted'])('says nothing about %s', async (error) => {
+      installSpeech()
+      const { dictation } = await listening()
 
-    // act
-    first.onend?.()
-    first.refuse()
+      FakeRecognition.session.fail(error)
 
-    // assert
-    expect(dictation.listening.value).toBe(true)
-    expect(dictation.problem.value).toBeUndefined()
-  })
+      expect(dictation.problem).toBeUndefined()
+      expect(dictation.listening).toBe(false)
+    })
 
-  it('leaves the microphone when the message box goes away', () => {
-    // arrange
-    windowWith('SpeechRecognition', FakeRecognition)
-    const { dictation, scope } = dictating()
-    dictation.toggle()
+    it('says so when it cannot start', async () => {
+      installSpeech(class extends FakeRecognition {
+        override start() {
+          throw new Error('InvalidStateError')
+        }
+      })
 
-    // act
-    scope.stop()
+      const { dictation } = await listening()
 
-    // assert
-    expect(FakeRecognition.last().stops).toBe(1)
-    expect(dictation.listening.value).toBe(false)
+      expect(dictation.problem).toBe("Dictation couldn't start. Try again.")
+      expect(dictation.listening).toBe(false)
+    })
   })
 })

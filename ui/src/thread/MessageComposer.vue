@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { ImagePlusIcon, MicIcon, MicOffIcon, SendIcon } from '@lucide/vue'
+import { ImagePlusIcon, SendIcon } from '@lucide/vue'
 import { computed, nextTick, ref, toRef, useId, useTemplateRef } from 'vue'
 import { isAgentName, type Agent, type Message } from '../api'
 import { AppButton, AppIcon, useVisibleHeight } from '../design'
+import DictationButton from './DictationButton.vue'
+import DictationNotes from './DictationNotes.vue'
 import DraftImages from './DraftImages.vue'
 import { useDraft, useDraftImages, useDraftReply } from './drafts'
 import { addFiles, imageTypes } from './images'
@@ -11,13 +13,12 @@ import { useDictation } from './useDictation'
 import { useSuggestions } from './useSuggestions'
 import { usePostMessage, type Sending } from './writeToThread'
 
-const props = defineProps<{ roomId: string; agents: Agent[]; messages?: Message[] }>()
+const props = defineProps<{ roomId: string; me: string; agents: Agent[]; messages?: Message[] }>()
 
 const draft = useDraft(props.roomId)
 const reply = useDraftReply(props.roomId)
 const images = useDraftImages(props.roomId)
 const imageProblem = ref<string>()
-const { supported, listening, problem: dictationProblem, toggle: toggleDictation } = useDictation(draft)
 const replyId = useId()
 // It is missing while its part of the room isn't loaded.
 const answered = computed(() => props.messages?.find((message) => message.id === reply.value?.messageId))
@@ -25,6 +26,7 @@ const { send, busy, error } = usePostMessage(toRef(props, 'roomId'), dropSent)
 const problem = computed(() => error.value && `Your message wasn't sent: ${error.value.message}`)
 const visibleHeight = useVisibleHeight()
 const box = useTemplateRef<HTMLTextAreaElement>('box')
+const dictation = useDictation(draft, box, props.me)
 const { listId, optionId, suggestions, open, chosen, follow, leave, choose, pick, onKeydown } = useSuggestions(
   draft,
   box,
@@ -39,6 +41,8 @@ function submit() {
     return
   }
   imageProblem.value = undefined
+  // Words that arrive from now on would not be part of the message.
+  dictation.discard()
   send({ text, replyTo: reply.value?.messageId, images: images.value })
 }
 
@@ -195,21 +199,16 @@ function applyEdit(textarea: HTMLTextAreaElement, { start, end, text }: Edit) {
       <p class="unseen" role="status">
         {{ open ? `${suggestions.length === 1 ? '1 name' : `${suggestions.length} names`} suggested. Choose with the up and down arrows, then press Enter.` : '' }}
       </p>
-      <p class="unseen" role="status">
-        {{ listening ? 'Listening. Your browser turns your speech into words, on this device or on its own server. The words go into the message box, and nothing goes to the room until you send it.' : '' }}
-      </p>
       <DraftImages v-if="images.length" :images="images" @describe="describe" @remove="removeImage" />
+      <DictationNotes :dictation="dictation" />
       <div class="row">
         <input ref="picker" type="file" hidden multiple :accept="imageTypes.join()" @change="addPicked">
         <AppButton look="quiet" @click="picker?.click()"><AppIcon :icon="ImagePlusIcon" />Add images</AppButton>
-        <AppButton v-if="supported" look="quiet" :aria-pressed="listening" @click="toggleDictation">
-          <AppIcon :icon="listening ? MicOffIcon : MicIcon" />{{ listening ? 'Stop dictating' : 'Dictate' }}
-        </AppButton>
+        <DictationButton :dictation="dictation" />
         <AppButton look="solid" type="submit" :disabled="busy"><AppIcon :icon="SendIcon" />Send</AppButton>
       </div>
     </div>
     <p v-if="imageProblem" class="problem" role="alert">{{ imageProblem }}</p>
-    <p v-if="dictationProblem" class="problem" role="alert">{{ dictationProblem }}</p>
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
   </form>
 </template>
@@ -222,7 +221,7 @@ textarea { display: block; width: 100%; border: 0; background: none; resize: non
 .reply { display: flex; align-items: center; justify-content: space-between; gap: var(--space-medium); padding: var(--space-small) var(--space-medium) 0; color: var(--faded); font-size: var(--text-small); }
 .reply p { min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .reply button { flex: none; min-height: 24px; }
-.row { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-small); padding: var(--space-small); }
+.row { container-type: inline-size; display: flex; justify-content: flex-end; gap: var(--space-small); padding: var(--space-small); }
 .names { position: absolute; bottom: calc(100% + var(--space-tight)); left: 0; z-index: 1; min-width: 16em; max-width: 100%; max-height: min(12em, var(--visible-height) * .25); overflow: auto; list-style: none; margin: 0; padding: var(--space-tight) 0; background: var(--sheet); border: 1px solid var(--ink); border-radius: var(--radius); }
 .names li { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-large); padding: var(--space-tight) var(--space-medium); cursor: pointer; }
 .names li[aria-selected="true"] { background: var(--well); box-shadow: inset 3px 0 var(--mine); }

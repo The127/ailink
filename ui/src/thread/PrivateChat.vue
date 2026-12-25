@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { useMutation } from '@tanstack/vue-query'
-import { MicIcon, MicOffIcon, SendIcon } from '@lucide/vue'
+import { SendIcon } from '@lucide/vue'
 import { computed, nextTick, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
 import { agentFullName, useApi, type Agent, type PermissionRequest } from '../api'
 import { AppButton, AppDialog, AppIcon, useAddress } from '../design'
 import DeleteMessage from './DeleteMessage.vue'
+import DictationButton from './DictationButton.vue'
+import DictationNotes from './DictationNotes.vue'
 import { useDraft } from './drafts'
 import MessageList from './MessageList.vue'
-import { useDictation } from './useDictation'
+import { stopDictation, useDictation } from './useDictation'
 import { useThread } from './useThread'
 import WaitingQuestions from './WaitingQuestions.vue'
 
@@ -30,7 +32,10 @@ const name = computed(() => agentFullName(props.agent))
 const waitingPermissions = computed(() => props.permissionRequests.filter((request) => request.roomId === props.roomId))
 const announcementId = useId()
 const draft = useDraft(props.agent.id)
-const { supported, listening, problem: dictationProblem, toggle: toggleDictation } = useDictation(draft)
+const box = useTemplateRef('box')
+// The room's message box is behind the chat, where nobody sees that it listens.
+stopDictation()
+const dictation = useDictation(draft, box, props.me)
 const { mutate: send, isPending: busy, error } = useMutation({
   mutationFn: (text: string) => api.postPrivately(props.roomId, props.agent.id, text),
   // What you wrote while the message was being sent stays.
@@ -43,7 +48,10 @@ const problem = computed(() => error.value && `Your message wasn't sent: ${error
 
 function submit() {
   const text = draft.value.trim()
-  if (!busy.value && text) send(text)
+  if (busy.value || !text) return
+  // Words that arrive from now on would not be part of the message.
+  dictation.discard()
+  send(text)
 }
 
 function submitOnEnter(event: KeyboardEvent) {
@@ -103,7 +111,6 @@ watch(
   { flush: 'post' },
 )
 
-const box = useTemplateRef('box')
 onMounted(() => box.value?.focus())
 </script>
 
@@ -129,18 +136,13 @@ onMounted(() => box.value?.focus())
         @delete="askToDelete"
       />
       <WaitingQuestions class="waiting" :questions="[]" :permission-requests="waitingPermissions" :me="me" />
+      <DictationNotes :dictation="dictation" />
     </div>
     <form @submit.prevent="submit">
       <textarea ref="box" v-model="draft" rows="2" :aria-label="`Private message to ${name}`" :aria-describedby="waitingPermissions.length ? announcementId : undefined" :placeholder="`Write to ${name} in private`" @keydown.enter="submitOnEnter" />
-      <p class="unseen" role="status">
-        {{ listening ? 'Listening. Your browser turns your speech into words, on this device or on its own server. The words go into the message box, and nothing goes to the AI until you send it.' : '' }}
-      </p>
-      <p v-if="dictationProblem" class="problem" role="alert">{{ dictationProblem }}</p>
       <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
       <div class="row">
-        <AppButton v-if="supported" look="quiet" :aria-pressed="listening" @click="toggleDictation">
-          <AppIcon :icon="listening ? MicOffIcon : MicIcon" />{{ listening ? 'Stop dictating' : 'Dictate' }}
-        </AppButton>
+        <DictationButton :dictation="dictation" />
         <AppButton look="quiet" @click="emit('close')">Close</AppButton>
         <AppButton look="solid" type="submit" :disabled="busy"><AppIcon :icon="SendIcon" />Send privately</AppButton>
       </div>
@@ -159,9 +161,15 @@ onMounted(() => box.value?.focus())
 <style scoped>
 .hint { margin: 0 0 var(--space-small); color: var(--faded); }
 .unseen { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
-/* A command that waits takes its place from the conversation, so the message box and the buttons stay where they are. */
+/* A command that waits, and what dictation says, take their place from the conversation, so the message box and the buttons stay where they are. */
 .chat { display: flex; flex-direction: column; height: min(420px, 45dvh); margin: 0 calc(-1 * var(--space-wide)); border-block: 1px solid var(--rule); }
 .chat .waiting { max-height: 70%; }
+.chat :deep(:is(.listening, .problem)) { flex: none; padding: var(--space-tight) var(--space-wide); }
 textarea { display: block; width: 100%; margin-top: var(--space-medium); padding: var(--space-small) var(--space-medium); border: 1px solid var(--ink); border-radius: var(--radius); background: none; resize: vertical; }
-.row { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-small); margin-top: var(--space-medium); }
+.row { container-type: inline-size; display: flex; justify-content: flex-end; gap: var(--space-small); margin-top: var(--space-medium); }
+/* On the smallest phones all three buttons only fit with less space inside. */
+@media (max-width: 380px) {
+  .row button { padding-inline: var(--space-medium); }
+  .row .dictate { padding-inline: var(--space-small); }
+}
 </style>

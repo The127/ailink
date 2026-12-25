@@ -1,10 +1,13 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { effectScope, ref, shallowRef } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import type { Agent, Api, Message, PermissionRequest } from '../api'
 import { withApi } from '../api/withApi'
 import { forgetDrafts } from './drafts'
+import { agreedBefore, FakeRecognition, installSpeech, removeSpeech } from './fakeRecognition'
 import PrivateChat from './PrivateChat.vue'
+import { useDictation } from './useDictation'
 
 const agent: Agent = { id: 'a1', owner: 'karo', name: 'api', connected: true }
 const message = (id: string, author: string, text: string): Message => ({ id, author, text, sentAt: '2026-12-22T12:00:00Z' })
@@ -250,40 +253,16 @@ describe('a private chat', () => {
   })
 
   describe('dictation', () => {
-    // Stands in for the browser's speech recognition and remembers its instances.
-    class FakeRecognition {
-      static instances: FakeRecognition[] = []
-      onresult: ((event: { resultIndex: number, results: { length: number, [index: number]: { isFinal: boolean, 0: { transcript: string } } } }) => void) | null = null
-      onerror: ((event: { error: string }) => void) | null = null
-      onend: (() => void) | null = null
-      starts = 0
-      stops = 0
-
-      constructor() {
-        FakeRecognition.instances.push(this)
-      }
-
-      start() {
-        this.starts++
-      }
-
-      stop() {
-        this.stops++
-        this.onend?.()
-      }
-
-      say(transcript: string) {
-        this.onresult?.({ resultIndex: 0, results: { length: 1, 0: { isFinal: true, 0: { transcript } } } })
-      }
-
-      static last() {
-        return FakeRecognition.instances.at(-1)!
-      }
+    async function dictate() {
+      installSpeech()
+      agreedBefore('karo')
+      const opened = open()
+      await opened.chat.findAll('button').find((button) => button.text() === 'Dictate')!.trigger('click')
+      await flushPromises()
+      return opened
     }
 
-    afterEach(() => {
-      delete (window as unknown as Record<string, unknown>).SpeechRecognition
-    })
+    afterEach(removeSpeech)
 
     it("has no dictation button when the browser can't turn speech into words", () => {
       const { chat } = open()
@@ -293,20 +272,56 @@ describe('a private chat', () => {
     })
 
     it('puts what you say into the draft and sends nothing by itself', async () => {
-      // arrange
-      Object.defineProperty(window, 'SpeechRecognition', { configurable: true, value: FakeRecognition })
-      FakeRecognition.instances = []
-      const { chat, api } = open()
+      const { chat, api } = await dictate()
 
-      // act
-      await chat.findAll('button').find((button) => button.text() === 'Dictate')!.trigger('click')
-      FakeRecognition.last().say('only between us')
+      FakeRecognition.session.say('only between us')
       await flushPromises()
 
-      // assert
       expect(chat.get('textarea').element.value).toBe('only between us')
       expect(api.postPrivately).not.toHaveBeenCalled()
       chat.unmount()
+    })
+
+    it('stops when you send, and later words stay out of the box', async () => {
+      // arrange
+      const { chat } = await dictate()
+      FakeRecognition.session.say('go on')
+
+      // act
+      await chat.get('form').trigger('submit')
+      await flushPromises()
+      FakeRecognition.session.say('go on again')
+
+      // assert
+      expect(FakeRecognition.session.aborts).toBe(1)
+      expect(chat.get('textarea').element.value).toBe('')
+      chat.unmount()
+    })
+
+    it('stops when the chat closes', async () => {
+      const { chat } = await dictate()
+
+      chat.unmount()
+
+      expect(FakeRecognition.session.aborts).toBe(1)
+    })
+
+    it("stops the room's dictation when it opens", async () => {
+      // arrange
+      installSpeech()
+      agreedBefore('karo')
+      const room = effectScope()
+      const dictation = room.run(() => useDictation(ref(''), shallowRef(null), 'karo'))!
+      dictation.toggle()
+      await flushPromises()
+
+      // act
+      const { chat } = open()
+
+      // assert
+      expect(FakeRecognition.session.aborts).toBe(1)
+      chat.unmount()
+      room.stop()
     })
   })
 })
