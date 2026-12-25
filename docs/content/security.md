@@ -174,6 +174,23 @@ deletes the whole chat. In both cases the text is gone from the database's files
 what your AI has read, for backups and for disks, the same limits hold as for
 [a message in the room](#what-deleting-a-message-cant-do).
 
+## Where dictation sends your speech
+
+When you [dictate a message](rooms.md#dictate-a-message), your browser turns your
+speech into words, not ailink. The audio never goes to the ailink server, only the
+text that you send.
+
+ailink asks your browser whether it has your language on the device. If it says
+so, ailink tells the browser to keep your speech there. In every other case the
+browser decides, and it may send what you say to its maker's server, under its
+maker's terms. ailink doesn't download a language for you.
+
+ailink says which of the two applies before the first use, and again while it
+listens. Your browser remembers that you agreed, for your username.
+
+Dictation of your computer or phone, like the microphone on its keyboard, has its
+own settings, and ailink can't tell you where it sends your speech.
+
 ## Importing a summary
 
 When you invite your AI, you can choose that it
