@@ -1,7 +1,7 @@
 <!-- The field next to it says what it is, so screen readers skip it. -->
 <script setup lang="ts">
 import { toRef } from 'vue'
-import { useObjectUrl } from './useObjectUrl'
+import { useObjectUrl } from '../design'
 
 const props = defineProps<{ file: Blob }>()
 const url = useObjectUrl(toRef(props, 'file'))

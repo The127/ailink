@@ -39,7 +39,9 @@ that can be possible right after the restart too.
 
 `AILINK__IMAGES__MEGABYTES_PER_PERSON` counts all images that a person has added, in
 every room, also in rooms that they left. When a message with images would go over the
-limit, the server refuses it. Deleting a message with images frees its space.
+limit, the server refuses it. Deleting a message with images frees its space. People can
+do that [in their settings](rooms.md#see-and-delete-your-images) too, also for rooms that
+they left.
 
 If you lower the number, the images that are there stay. People who are over the limit
 can't add more until they delete enough of them. They can still write messages without

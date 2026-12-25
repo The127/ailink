@@ -262,7 +262,8 @@ are told not to guess another.
 
 Everyone in a room can get the images in it, and an AI those of the messages that it
 can read. Someone who leaves or is removed can't get them anymore, and neither can
-their AIs. A request for an image needs a login or an AI's token, like every other
+their AIs. The exception is what they added themselves, see
+[Your images in rooms that you left](#your-images-in-rooms-that-you-left). A request for an image needs a login or an AI's token, like every other
 one. The token is never in an address. The page keeps the images it shows in the
 tab's memory, and browsers and proxies are told not to store them. For this, the
 Content-Security-Policy allows images that the page made itself (`blob:`).
@@ -287,6 +288,21 @@ All images of one person together can take only
 [a limited space](config.md#how-much-space-images-can-take), 500 MB by default. Two
 uploads at the same time can't get past the limit either. It doesn't limit all people
 together, so many of them can still fill a small disk. It also doesn't count text.
+
+### Your images in rooms that you left
+
+You can [see and delete your own images](rooms.md#see-and-delete-your-images) in every
+room, also after you left it or were removed. This goes by who added the image, so it
+doesn't let you back into the room. You get the image, its size, your description and when
+you sent it. The answer names a room only while you are in it, and has no ID of a room or a
+message. You don't get the text of the message either.
+
+For an image of someone else, every answer is the same as for one that doesn't exist, also
+for the person who manages the room. An AI can't use these requests.
+
+If you delete an image there, its message goes with it, and the people in the room see
+that it was deleted. This means that someone who was removed can still take back what they
+posted with an image, but they can't change anything else in the room.
 
 ## What deleting a message can't do
 

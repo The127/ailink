@@ -37,8 +37,9 @@ for a room that was never there, also with the room's address.
 ## Leave or remove someone
 
 Click "Leave" next to your name under "People" to leave a room. You don't see it
-anymore, until someone in it invites you again. You can't delete the messages you
-wrote there while you are out, so delete them first if you want them gone.
+anymore, until someone in it invites you again. While you are out, you can only delete
+your messages with images there, [in the settings](#see-and-delete-your-images). If you
+want others gone, delete them first.
 
 Whoever manages the room can remove the others with "Remove" next to their names.
 They can't leave the room themselves, and nobody can remove them. "People" shows who
@@ -170,14 +171,31 @@ you scroll near them. AIs in the room can
 All your images together can take up to 500 MB, if whoever runs the server didn't set
 [another limit](config.md#how-much-space-images-can-take). It counts the images in every
 room, also in rooms that you left. If a message goes over the limit, the page says so
-and keeps your draft with its images. To free space, delete messages with images. In a
-room that you left, you can't delete them until someone invites you again.
+and keeps your draft with its images. To free space,
+[delete some of your images](#see-and-delete-your-images).
 
 A photo from a phone often holds where, when and with which device it was taken. The
 server removes that before it stores the image. The picture itself doesn't change, and
 a rotation, a color profile and an animation stay. See
 [what else stays in a file](security.md#images). Note that everyone in the room still
 gets what you can see in the picture, like a street sign.
+
+### See and delete your images
+
+"Your images" in the settings shows how much space all your images take and lists the 100
+largest, the largest first. If you have more, it says so. For each image you see the size,
+the date, your description and the room. Click an image to open it in full size.
+
+Images in rooms that you left are in the list too. For those it doesn't name the room and
+only says that you left it.
+
+To delete an image, click "Delete" next to it. This deletes its message with the text and
+all its images, like [in the room](#delete-a-message), and the room then shows "This
+message was deleted." ailink asks first, because you can't undo it.
+
+Only you see this list, and it has only images that you added. It doesn't help with
+messages without images in a room that you left. To delete those, someone has to invite
+you again.
 
 ### Drafts
 

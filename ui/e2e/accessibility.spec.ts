@@ -14,6 +14,12 @@ async function logIn(page: Page) {
   await expect(page.getByText(/^Version /)).toBeVisible()
 }
 
+const picture = {
+  name: 'dialog.png',
+  mimeType: 'image/png',
+  buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'),
+}
+
 type Check = (page: Page) => Promise<void>
 const noCheck: Check = async () => {}
 
@@ -88,6 +94,36 @@ test('the login, a room, the search and the settings pass the accessibility chec
   await page.getByRole('link', { name: 'Settings' }).click()
   await expect(page.getByRole('radio', { name: 'Ask me first' })).toBeVisible()
   await expectAccessible(page)
+})
+
+test('your images in the settings pass the accessibility check', async ({ page }) => {
+  await logIn(page)
+  await openRoom(page, 'Accessible images')
+  await page.locator('input[type="file"]').setInputFiles(picture)
+  await page.getByLabel('Describe image 1').fill('The accessible picture')
+  await page.getByLabel('Message', { exact: true }).fill('Look at this')
+  await page.getByRole('button', { name: 'Send' }).click()
+  await expect(page.getByRole('log').getByRole('img', { name: 'The accessible picture' })).toBeVisible()
+
+  await page.getByRole('link', { name: 'Settings' }).click()
+  const entry = page.getByRole('listitem').filter({ hasText: 'The accessible picture' })
+  // The list is below the settings, and an image loads only when it comes into view.
+  await entry.scrollIntoViewIfNeeded()
+  await expect(entry.getByRole('img', { name: 'The accessible picture' })).toBeVisible()
+  await expect(entry).toContainText('In Accessible images')
+  await expectAccessible(page)
+
+  const dialog = page.getByRole('dialog', { name: 'Delete this image and its message?' })
+  await entry.getByRole('button', { name: 'Delete The accessible picture' }).press('Enter')
+  await expect(dialog.getByRole('img', { name: 'The accessible picture' })).toBeVisible()
+  await expectAccessible(page)
+  await dialog.getByRole('button', { name: 'Delete' }).press('Enter')
+  await expect(dialog).toHaveCount(0)
+  await expect(entry).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Your images' })).toBeFocused()
+
+  await page.getByRole('link', { name: 'Accessible images' }).click()
+  await expect(page.getByRole('log')).toContainText('This message was deleted.')
 })
 
 test('the people in a room pass the accessibility check', async ({ page }) => {

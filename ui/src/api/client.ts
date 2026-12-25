@@ -7,6 +7,7 @@ import {
   clearRoomSettings,
   closeRoom,
   deleteMessage,
+  deleteOwnImage,
   deletePrivateMessage,
   getConfig,
   getMe,
@@ -21,6 +22,7 @@ import {
   listMembers,
   listMentions,
   listOpenQuestions,
+  listOwnImages,
   listPermissionRequests,
   listRooms,
   markPrivateRead,
@@ -31,6 +33,7 @@ import {
   readHistory,
   readImage,
   readMessages,
+  readOwnImage,
   readPrivateHistory,
   readPrivateMessages,
   removeAgent,
@@ -127,6 +130,10 @@ export function createApi(options: ApiOptions) {
     image: (roomId: string, messageId: string, imageId: string, signal: AbortSignal): Promise<Blob> =>
       readImage({ client, path: { room: roomId, message: messageId, image: imageId }, signal, parseAs: 'blob' }),
     deleteMessage: (roomId: string, messageId: string) => deleteMessage({ client, path: { room: roomId, message: messageId } }),
+    // These find an image of mine also in a room that I left, so they don't name the room.
+    ownImages: () => listOwnImages({ client }),
+    ownImage: (imageId: string, signal: AbortSignal): Promise<Blob> => readOwnImage({ client, path: { image: imageId }, signal, parseAs: 'blob' }),
+    deleteOwnImage: (imageId: string) => deleteOwnImage({ client, path: { image: imageId } }),
     markRead: (roomId: string, messageId: string) => markRoomRead({ client, path: { room: roomId, message: messageId } }),
     approve: (roomId: string, messageId: string, agent: string) =>
       approveQuestion({ client, path: { room: roomId, message: messageId }, body: { agent } }),
