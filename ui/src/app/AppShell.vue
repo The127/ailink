@@ -138,7 +138,7 @@ function show(roomId: string) {
       <RoomChoice :key="current.id" :room-id="current.id" />
     </AppDrawer>
     <!-- It comes after the drawer, so that it opens on top of it. -->
-    <PrivateChat v-if="current && privateAgent" :key="privateAgent.id" :room-id="current.id" :agent="privateAgent" :me="me" @close="closeDialog" />
+    <PrivateChat v-if="current && privateAgent" :key="privateAgent.id" :room-id="current.id" :agent="privateAgent" :me="me" :permission-requests="permissionRequests ?? []" @close="closeDialog" />
     <FindRoomDialog v-if="dialog === 'find'" :rooms="rooms ?? []" @picked="show" @close="closeDialog" />
     <NewRoomDialog v-if="dialog === 'new-room'" @opened="show" @close="closeDialog" />
   </div>

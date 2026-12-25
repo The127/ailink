@@ -140,6 +140,16 @@ test('a private chat passes the accessibility check', async ({ page }) => {
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog', { name: 'Delete this message?' })).toHaveCount(0)
   await expect(page.getByRole('dialog').getByText('Only for you')).toBeVisible()
+
+  const call = { tool: 'Bash', description: 'List the files', arguments: '{ "command": "ls -la" }', argumentsComplete: true }
+  await page.request.post('/api/agent/permission-requests', { headers, data: call })
+  await expect(page.getByRole('dialog').getByRole('region', { name: 'Waiting for you' })).toContainText('ls -la')
+  // The buttons take no click right after they came.
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Allow once' })).toHaveAttribute('aria-disabled', 'false')
+  await expectAccessible(page)
+  // All tests share one user, and others count what waits for it.
+  await page.getByRole('dialog').getByRole('button', { name: 'Deny' }).click()
+  await expect(page.getByRole('region', { name: 'Waiting for you', includeHidden: true })).toHaveCount(0)
 })
 
 test('a command to allow passes the accessibility check', async ({ page }) => {

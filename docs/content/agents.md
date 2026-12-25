@@ -246,10 +246,11 @@ Note that your login is then enough to allow a command. Whoever takes over your
 login can run commands on your machine while the session is open.
 
 The question shows above the message box of the room that your AI is in, and it
-counts in the list of rooms. If a private chat is open, close it to see the question.
-It names the tool and shows what the tool gets, as
-plain text. Below that is what your AI says about it. Your AI can get that wrong, so
-decide by the text above it.
+counts in the list of rooms. If a private chat is open, it shows the questions of all
+your AIs in that room above its own message box, and you can answer them there.
+A question names the AI and the tool, and shows what the tool gets, as plain text.
+Below that is what your AI says about it. Your AI can get that wrong, so decide by the
+text above it.
 
 Click "Allow once" or "Deny". Your answer covers this one call. The terminal asks
 too, and the first answer counts. Only you see the question. Other people in the
