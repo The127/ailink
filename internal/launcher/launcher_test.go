@@ -10,6 +10,8 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/http/httputil"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -101,19 +103,62 @@ func release(t *testing.T, binary []byte, checksummed []byte) (base string, down
 	return server.URL, downloads
 }
 
+// failSignature answers like the release at base, but uses fail for the
+// signature until repair is called.
+func failSignature(t *testing.T, base string, fail http.HandlerFunc) (failing string, repair func()) {
+	t.Helper()
+
+	target, err := url.Parse(base)
+	require.NoError(t, err)
+
+	var repaired atomic.Bool
+
+	proxy := httputil.NewSingleHostReverseProxy(target)
+	server := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
+		if strings.HasSuffix(request.URL.Path, ".sigstore.json") && !repaired.Load() {
+			fail(response, request)
+
+			return
+		}
+
+		proxy.ServeHTTP(response, request)
+	}))
+	t.Cleanup(server.Close)
+
+	return server.URL, func() { repaired.Store(true) }
+}
+
+func unavailable(response http.ResponseWriter, _ *http.Request) {
+	response.WriteHeader(http.StatusServiceUnavailable)
+}
+
+// cutOff sends less than it announces, like a connection that breaks.
+func cutOff(response http.ResponseWriter, _ *http.Request) {
+	response.Header().Set("Content-Length", "2")
+	_, _ = response.Write([]byte("{"))
+}
+
+// installed is where the launcher keeps a file of the release.
+func installed(t *testing.T, data, name string) string {
+	t.Helper()
+
+	return filepath.Join(data, version(t), name)
+}
+
 // cosign stands in for the real one, which only accepts signatures of GitHub's
-// workflows. It records what it was asked and answers with exit.
+// workflows. It records what it was asked, refuses if the checksums or a part
+// of their signature are missing, and otherwise answers with exit.
 func cosign(t *testing.T, exit int) (path string, asked func() string) {
 	t.Helper()
 
 	folder := t.TempDir()
 	log := filepath.Join(folder, "asked")
 	path = filepath.Join(folder, "cosign")
-	script := fmt.Sprintf("#!/bin/sh\necho \"$@\" >>'%s'\n[ \"$1\" = version ] && exit 0\nexit %d\n", log, exit)
+	script := fmt.Sprintf("#!/bin/sh\necho \"$@\" >>'%s'\n[ \"$1\" = version ] && exit 0\n[ -s \"$2\" ] && grep -q '{}' \"$4\" || exit 1\nexit %d\n", log, exit)
 
 	if runtime.GOOS == "windows" {
 		path += ".cmd"
-		script = fmt.Sprintf("@echo off\r\necho %%*>>\"%s\"\r\nif \"%%1\"==\"version\" exit /b 0\r\nexit /b %d\r\n", log, exit)
+		script = fmt.Sprintf("@echo off\r\necho %%*>>\"%s\"\r\nif \"%%1\"==\"version\" exit /b 0\r\nif not exist \"%%~2\" exit /b 1\r\nfindstr /c:\"{}\" \"%%~4\" >nul || exit /b 1\r\nexit /b %d\r\n", log, exit)
 	}
 
 	require.NoError(t, os.WriteFile(path, []byte(script), 0o700)) //nolint:gosec // the test runs it
@@ -235,6 +280,101 @@ func TestTheLauncherRefusesAFileThatDoesNotMatchItsChecksum(t *testing.T) {
 	left, err := filepath.Glob(filepath.Join(data, version(t), "*"))
 	require.NoError(t, err)
 	assert.Empty(t, left)
+}
+
+func TestASignatureThatFailedToDownloadIsFetchedOnTheNextStart(t *testing.T) {
+	t.Setenv("AILINK_REQUIRE_SIGNATURE", "1")
+
+	for name, fail := range map[string]http.HandlerFunc{"unavailable": unavailable, "cut off": cutOff} {
+		t.Run(name, func(t *testing.T) {
+			// arrange
+			release, downloads := release(t, built(t), built(t))
+			base, repair := failSignature(t, release, fail)
+			data := t.TempDir()
+			signature, _ := cosign(t, 0)
+			marker := installed(t, data, binaryName()+".verified")
+
+			_, firstProblems := launch(t, base, data, signature)
+			require.NoFileExists(t, marker)
+			repair()
+
+			// act
+			answer, problems := launch(t, base, data, signature)
+
+			// assert
+			assert.Contains(t, firstProblems, "could not download the signature")
+			assert.Contains(t, answer, `"id":1`, "stderr %s", problems)
+			assert.NotContains(t, answer, "signature")
+			assert.FileExists(t, marker)
+			assert.Equal(t, int32(1), downloads.Load())
+		})
+	}
+}
+
+func TestChecksumsThatAreGoneAreFetchedOnTheNextStart(t *testing.T) {
+	// arrange
+	base, _ := release(t, built(t), built(t))
+	data := t.TempDir()
+	signature, _ := cosign(t, 0)
+
+	launch(t, base, data, noCosign)
+	require.NoError(t, os.Remove(installed(t, data, "SHA256SUMS")))
+
+	// act
+	answer, problems := launch(t, base, data, signature)
+
+	// assert
+	assert.Contains(t, answer, `"id":1`, "stderr %s", problems)
+	assert.NotContains(t, answer, "signature")
+}
+
+func TestASignatureFetchedLaterDoesNotCoverAnotherProgram(t *testing.T) {
+	// arrange
+	release, _ := release(t, built(t), built(t))
+	base, repair := failSignature(t, release, unavailable)
+	data := t.TempDir()
+	signature, _ := cosign(t, 0)
+
+	launch(t, base, data, signature)
+	repair()
+
+	program, err := os.OpenFile(installed(t, data, binaryName()), os.O_APPEND|os.O_WRONLY, 0)
+	require.NoError(t, err)
+	_, err = program.WriteString("changed")
+	require.NoError(t, err)
+	require.NoError(t, program.Close())
+
+	// act
+	answer, problems := launch(t, base, data, signature)
+
+	// assert
+	assert.Empty(t, answer)
+	assert.Contains(t, problems, "checksum")
+	assert.NoFileExists(t, installed(t, data, binaryName()+".verified"))
+}
+
+func TestSessionsThatStartTogetherAllGetTheMissingSignature(t *testing.T) {
+	// arrange
+	release, _ := release(t, built(t), built(t))
+	base, repair := failSignature(t, release, unavailable)
+	data := t.TempDir()
+	signature, _ := cosign(t, 0)
+
+	launch(t, base, data, signature)
+	repair()
+
+	for session := range 5 {
+		t.Run(fmt.Sprint(session), func(t *testing.T) {
+			t.Parallel()
+
+			// act
+			answer, problems := launch(t, base, data, signature)
+
+			// assert
+			assert.Contains(t, answer, `"id":1`, "stderr %s", problems)
+			assert.NotContains(t, answer, "signature")
+		})
+	}
 }
 
 func TestThePluginAndItsLaunchersAgreeOnTheVersion(t *testing.T) {
