@@ -19,6 +19,9 @@ type Room struct {
 	// Unread says that others wrote something that the caller hasn't read. Only
 	// the list of rooms says it.
 	Unread bool `json:"unread,omitempty"`
+	// HasPrivateNews says that one of the caller's own AIs in the room wrote to them in
+	// private and they haven't read it. Only the list of rooms says it.
+	HasPrivateNews bool `json:"hasPrivateNews,omitempty"`
 	// InvitedBy is who invited the caller. It is left out once the caller has read the
 	// room, and only the list of rooms says it.
 	InvitedBy *string `json:"invitedBy,omitempty"`

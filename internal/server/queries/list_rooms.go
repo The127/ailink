@@ -50,8 +50,8 @@ func (positions positionsInRoom) hasReadSince(position int) bool {
 	return positions.LastReadPosition != nil && *positions.LastReadPosition >= position
 }
 
-// Handle reads the rooms, in one more query how far each was read, and in another who
-// invited the person.
+// Handle reads the rooms, in one more query how far each was read, in another who
+// invited the person, and in another where their own AIs wrote to them in private.
 func (handler *ListRoomsHandler) Handle(ctx context.Context, query ListRooms) (ListRoomsResult, error) {
 	rooms, err := handler.db.NewSession().Source[models.Room]().AsNoTracking().
 		Where(roomsOf(handler.db, query.Person)).
@@ -69,6 +69,16 @@ func (handler *ListRoomsHandler) Handle(ctx context.Context, query ListRooms) (L
 	memberships, err := invitedMembershipsOf(handler.db, query.Person).ToList(ctx)
 	if err != nil {
 		return ListRoomsResult{}, fmt.Errorf("reading who invited the person: %w", err)
+	}
+
+	privateNews, err := privateNewsOf(handler.db, query.Person).ToList(ctx)
+	if err != nil {
+		return ListRoomsResult{}, fmt.Errorf("reading what is new in private: %w", err)
+	}
+
+	hasPrivateNews := make(map[uuid.UUID]bool, len(privateNews))
+	for _, news := range privateNews {
+		hasPrivateNews[news.RoomID] = true
 	}
 
 	positionsByRoom := make(map[uuid.UUID]positionsInRoom, len(positions))
@@ -89,7 +99,7 @@ func (handler *ListRoomsHandler) Handle(ctx context.Context, query ListRooms) (L
 	result := ListRoomsResult{Rooms: make([]models.RoomForPerson, 0, len(rooms))}
 	for _, room := range rooms {
 		result.Rooms = append(result.Rooms, models.RoomForPerson{
-			Room: room, Unread: positionsByRoom[room.ID].hasUnread(), InvitedBy: invitedBy[room.ID],
+			Room: room, Unread: positionsByRoom[room.ID].hasUnread(), HasPrivateNews: hasPrivateNews[room.ID], InvitedBy: invitedBy[room.ID],
 		})
 	}
 

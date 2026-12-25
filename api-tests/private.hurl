@@ -123,6 +123,22 @@ HTTP 200
 [Asserts]
 jsonpath "$[0].privateNews" not exists
 
+# the list of rooms tells karo too, but not as something unread in the room
+GET {{url}}/api/rooms
+Authorization: Bearer {{karo_token}}
+HTTP 200
+[Asserts]
+jsonpath "$[?(@.id == '{{room}}')].hasPrivateNews" == true
+jsonpath "$[?(@.id == '{{room}}')].unread" not exists
+
+# the list of rooms tells nobody else
+GET {{url}}/api/rooms
+Authorization: Bearer {{sam_token}}
+HTTP 200
+[Asserts]
+jsonpath "$[?(@.id == '{{room}}')].id" exists
+jsonpath "$[?(@.id == '{{room}}')].hasPrivateNews" not exists
+
 # karo reads what came after the first message
 GET {{url}}/api/rooms/{{room}}/agents/{{agent}}/private-messages?after={{question}}
 Authorization: Bearer {{karo_token}}
@@ -166,6 +182,13 @@ Authorization: Bearer {{karo_token}}
 HTTP 200
 [Asserts]
 jsonpath "$[0].privateNews" not exists
+
+# there is nothing new in the list of rooms either
+GET {{url}}/api/rooms
+Authorization: Bearer {{karo_token}}
+HTTP 200
+[Asserts]
+jsonpath "$[?(@.id == '{{room}}')].hasPrivateNews" not exists
 
 # nobody deletes a private message without a login
 DELETE {{url}}/api/rooms/{{room}}/agents/{{agent}}/private-messages/{{question}}

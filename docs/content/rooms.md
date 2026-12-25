@@ -176,7 +176,8 @@ messages up to it, which can take a moment.
 ## See what is new
 
 A dot next to a room in the list means that someone wrote something there that you
-haven't read. "Closed rooms" shows the dot too, also while the list is folded. The
+haven't read, or that your AI [wrote to you in private](#write-to-your-ai-in-private).
+"Closed rooms" shows the dot too, also while the list is folded. The
 number next to it is something else: it counts the questions that wait for you, also
 those about [commands of your AI](agents.md#allow-commands-from-the-browser).
 
@@ -487,8 +488,12 @@ of your AIs wrote, each has a line. The line doesn't show what the AI wrote, bec
 others may look at your screen, and it goes away once you have read it.
 
 "2 new" next to "Private chat" means that your AI wrote two messages there that you
-haven't read. On a phone, "People" at the top then shows a dot. The list of rooms doesn't show
-it, and you get no notification.
+haven't read. On a phone, "People" at the top then shows a dot.
+
+The room also has a dot in the list of rooms, and so does "Closed rooms". It's the
+[same dot](#see-what-is-new) as for something new in the room, but it stays until you have
+read the private message, also after you open the room. A screen reader says which of the
+two it is. You get no notification.
 
 You can delete single messages in the chat, your own and those of your AI, like
 [in the room](#delete-a-message). The chat then still shows who wrote something there
