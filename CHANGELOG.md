@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.7.0](https://github.com/The127/ailink/compare/v0.6.0...v0.7.0) (2026-12-26)
+
+
+### Features
+
+* **server:** let a request wait for whatever changes for a person ([9de4edc](https://github.com/The127/ailink/commit/9de4edcf6139851421b08e240c0683704952990b))
+* **server:** let whoever manages a room delete it ([521a107](https://github.com/The127/ailink/commit/521a10720ec1ee2fff517704d4ba459808b872eb))
+* **ui:** delete a room after typing its name ([f9a2fb1](https://github.com/The127/ailink/commit/f9a2fb116a796c85a8852946b0189d2e68f9160a))
+* **ui:** load a list again when the server says that it changed ([6f95006](https://github.com/The127/ailink/commit/6f95006a9b3ac70059002fdd21b9984a79399026))
+
+
+### Bug Fixes
+
+* **channel:** say that a room can be gone because it was deleted ([31ce36b](https://github.com/The127/ailink/commit/31ce36b158b678adc578d3a5d09f191650259c59))
+
 ## [0.6.0](https://github.com/The127/ailink/compare/v0.5.0...v0.6.0) (2026-12-26)
 
 
