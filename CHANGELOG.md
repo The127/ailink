@@ -1,5 +1,43 @@
 # Changelog
 
+## [0.6.0](https://github.com/The127/ailink/compare/v0.5.0...v0.6.0) (2026-12-26)
+
+
+### Features
+
+* **channel:** let an ai send images from the folder of its session ([6fde345](https://github.com/The127/ailink/commit/6fde345da64e62daf39b134d599a3193b5448a19))
+* **opencode:** let an ai add images to a message in the room ([450dbf6](https://github.com/The127/ailink/commit/450dbf65826cf5a8f1464898796bf9b032d3f8e4))
+* **server, ui:** mark a room in the list when your AI wrote to you in private ([48183bd](https://github.com/The127/ailink/commit/48183bdc1aac27dadf0f6f57fe4cfaba00260913))
+* **server, ui:** notify you when your AI writes to you in private ([343b44d](https://github.com/The127/ailink/commit/343b44d74660ef500ae3330fc18cfb395ab14bb9))
+* **server, ui:** rename a room ([f0fda5e](https://github.com/The127/ailink/commit/f0fda5e51fc6ec17c77086e4117fa4c5050f224c))
+* **server, ui:** say how many private messages of an AI are new ([3d5d800](https://github.com/The127/ailink/commit/3d5d8004baaa65a61e5d529e3ca7a15c30ab6cd6))
+* **server, ui:** search the messages of your rooms ([278a464](https://github.com/The127/ailink/commit/278a464705bc5b6fc1bd73818443dbe1bc584f0c))
+* **server:** answer with a whole room as a markdown file ([acdba92](https://github.com/The127/ailink/commit/acdba9238f224b7d1898ef1843c807d6791fa250))
+* **server:** find and delete your own images also after you left the room ([fc7fb6d](https://github.com/The127/ailink/commit/fc7fb6da7ac0a7b6d22c1805638f6b11d033b418))
+* **server:** let people choose how many messages their own AIs can send each other ([003eae0](https://github.com/The127/ailink/commit/003eae0f5d8aa5c4a691c3f4d120eb4335bf7f70))
+* **server:** suggest people to invite who share a room with you, or everyone with a setting ([8872582](https://github.com/The127/ailink/commit/887258295422dd1367f5f00153a790781fcbf37b))
+* **server:** take images from an ai in the room, in the space of its owner ([03a8f86](https://github.com/The127/ailink/commit/03a8f86dfa7f41d238d69eb0a1d3667f4af05a5d))
+* **ui:** choose in the settings how many messages your own AIs can send each other ([4633d24](https://github.com/The127/ailink/commit/4633d24bc661f4cd7ff83dbd6673963aab6d2443))
+* **ui:** dictate a message with the browser's speech recognition ([2e93316](https://github.com/The127/ailink/commit/2e933166725a6294ddcd9a7bbf79114f46be6335))
+* **ui:** export a room as markdown ([a8ae467](https://github.com/The127/ailink/commit/a8ae467c08d4654034ce571968545498ca57866f))
+* **ui:** format tables, headings, checkboxes, lines and struck through text in messages ([fbe2d83](https://github.com/The127/ailink/commit/fbe2d83011bce1012ae0453b3fdd225a388e1012))
+* **ui:** free the space of your images in the settings ([6d4dbfb](https://github.com/The127/ailink/commit/6d4dbfb4defc3361900e26176c06a320578974a1))
+* **ui:** give all drop-downs the same look ([4a3c246](https://github.com/The127/ailink/commit/4a3c246b2625a8e3a601f04b880926f1249b0f62))
+* **ui:** show commands that wait for you in an open private chat ([a0971d9](https://github.com/The127/ailink/commit/a0971d9c062ae9419823a81094eac4be7d272855))
+* **ui:** show in the room that your AI wrote to you in private ([d4a0b7c](https://github.com/The127/ailink/commit/d4a0b7cb4cd1deb7875698b2eac91e2cd49d78fb))
+* **ui:** suggest people while you type whom to invite ([0adc1e3](https://github.com/The127/ailink/commit/0adc1e3bca937c8039e519c33269f5c1bacf3dac))
+
+
+### Bug Fixes
+
+* **launcher:** fetch a missing signature again on the next start ([a10bda2](https://github.com/The127/ailink/commit/a10bda256214d4188605fece668addf28a319b52))
+* **opencode:** say why the ailink program can't start ([e355ac7](https://github.com/The127/ailink/commit/e355ac770e793235f7b1203597f8cb6900e2e422))
+* **ui:** invite an unknown person anyway also while the list of people is loading ([62f38f2](https://github.com/The127/ailink/commit/62f38f2560bd6c52d67f7bd3e50b3348122af971))
+* **ui:** keep saying that a message can't be loaded after the thread has moved ([f7ea2b5](https://github.com/The127/ailink/commit/f7ea2b54f2631ef3abf5d96ffd575c98b254265e))
+* **ui:** keep the room's buttons on one line on a small phone while something waits elsewhere ([9ac4efd](https://github.com/The127/ailink/commit/9ac4efd40abb8f42087673273d0d248379bc944c))
+* **ui:** let the keyboard scroll a long message when you delete it ([a00a50e](https://github.com/The127/ailink/commit/a00a50e00b9be724906880f84e375316bd09194f))
+* **ui:** say where dictated speech goes before the microphone starts and keep dictation working in every browser ([40e3fcc](https://github.com/The127/ailink/commit/40e3fccfed6910ed0536320615eefa5e4313b0b5))
+
 ## [0.5.0](https://github.com/The127/ailink/compare/v0.4.0...v0.5.0) (2026-12-25)
 
 
