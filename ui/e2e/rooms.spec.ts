@@ -137,14 +137,17 @@ test('log in, open a room and write in it', async ({ page }) => {
   })
   const waiting = page.getByRole('region', { name: 'Waiting for you' })
   await expect(waiting).toContainText('@admin/api what does the server log?')
-  await expect(page.getByRole('navigation').getByLabel('1 waiting for you')).toBeVisible()
+  // Other tests run at the same time as the same person, and something can wait in their rooms too.
+  const openRoom = page.getByRole('navigation').getByRole('link', { name: 'Login fails after the token change' })
+  const waitingCount = openRoom.getByLabel('1 waiting for you')
+  await expect(waitingCount).toBeVisible()
   await page.screenshot({ path: 'test-results/waiting.png' })
   await expectAccessible(page)
   await page.getByRole('button', { name: 'Let admin/api reply' }).click()
   await expect(page.getByRole('log')).toContainText('admin let admin/api reply')
   await expect(page.getByRole('log')).not.toContainText('Approved:')
   await expect(waiting).toHaveCount(0)
-  await expect(page.getByRole('navigation').getByLabel('1 waiting for you')).toHaveCount(0)
+  await expect(waitingCount).toHaveCount(0)
   const heard = await (
     await page.request.get('/api/agent/messages', { headers: { Authorization: `Bearer ${joined.token}` } })
   ).json()
@@ -228,7 +231,6 @@ test('log in, open a room and write in it', async ({ page }) => {
   await page.screenshot({ path: 'test-results/events.png' })
 
   // A closed room leaves the open ones but stays on screen, and it can be opened again.
-  const openRoom = page.getByRole('navigation').getByRole('link', { name: 'Login fails after the token change' })
   await page.getByRole('button', { name: 'Close room' }).click()
   await expect(page.getByText(/^Closed by admin, /)).toBeVisible()
   await expect(page.getByRole('log')).toContainText('Nobody stays logged in.')
