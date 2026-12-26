@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { MessagesSquareIcon, UsersIcon } from '@lucide/vue'
-import { computed, toRef, watch } from 'vue'
+import { computed, provide, toRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { RoomAgents, useAgents } from '../agents'
 import { useLoadProblem } from '../api'
 import { AppButton, AppCount, AppDrawer, AppIcon, AppUnreadMark, useAddress, useNarrowScreen } from '../design'
 import { DeleteRoom, RoomMembers } from '../members'
 import { ExportRoom, FindRoomDialog, NewRoomDialog, RoomHeader, SearchMessagesDialog, useReadPosition, useReadRoomsAgain, useRooms } from '../rooms'
-import { RoomChoice, SettingsPage } from '../settings'
-import { PrivateChat, RoomThread, usePermissionRequests, useQuestions } from '../thread'
+import { RoomChoice, SettingsPage, useOwnAgentsTalkLink } from '../settings'
+import { ownAgentsTalkLinkKey, PrivateChat, RoomThread, usePermissionRequests, useQuestions } from '../thread'
 import RoomsPanel from './RoomsPanel.vue'
 import { useFindShortcut } from './useFindShortcut'
 import { useMentionNotifications } from './useMentionNotifications'
@@ -41,6 +41,7 @@ usePrivateNotifications(props.me, (roomId, agent) => void router.push({ path: `/
 const agentsQuery = useAgents(toRef(() => current.value?.id))
 const agents = agentsQuery.data
 const agentsProblem = useLoadProblem(agentsQuery)
+provide(ownAgentsTalkLinkKey, useOwnAgentsTalkLink(toRef(() => current.value?.id)))
 
 // The address could name any AI, so only one of mine counts.
 const privateAgent = computed(() => agents.value?.find((agent) => agent.owner === props.me && dialog.value === `private:${agent.name}`))

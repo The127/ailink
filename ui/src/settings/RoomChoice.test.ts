@@ -1,28 +1,42 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { RoomSettings } from '../api'
 import type { Api } from '../api/client'
 import { withApi } from '../api/withApi'
 import RoomChoice from './RoomChoice.vue'
+import { routerAt } from './routerAt'
 
-async function choiceIn(stored: RoomSettings, fails = false) {
+async function choiceIn(stored: RoomSettings, fails = false, address = '/rooms/r1') {
   const saveRoomSettings = vi.fn<Api['saveRoomSettings']>((_, { otherPeople = stored.otherPeople, ownAgentsTalk = stored.ownAgentsTalk }) => {
     if (fails) return Promise.reject(new Error('the server is away'))
     stored = { otherPeople: otherPeople ?? undefined, ownAgentsTalk: ownAgentsTalk ?? undefined }
     return Promise.resolve()
   })
-  const wrapper = mount(RoomChoice, {
-    props: { roomId: 'r1' },
-    global: withApi({
-      settings: () => Promise.resolve({ otherPeople: 'ask-first', autoModeWarningHidden: false, ownAgentsTalk: false, ownAgentsTalkLimit: 10 }), roomSettings: () => Promise.resolve(stored), saveRoomSettings,
-    }),
+  const { plugins, provide } = withApi({
+    settings: () => Promise.resolve({ otherPeople: 'ask-first', autoModeWarningHidden: false, ownAgentsTalk: false, ownAgentsTalkLimit: 10 }), roomSettings: () => Promise.resolve(stored), saveRoomSettings,
   })
+  const router = await routerAt(address)
+  const wrapper = mount(RoomChoice, { props: { roomId: 'r1' }, global: { plugins: [...plugins, router], provide }, attachTo: document.body })
+  onTestFinished(() => wrapper.unmount())
   await flushPromises()
   const [select, talkSelect] = wrapper.findAll<HTMLSelectElement>('select')
-  return { wrapper, select, talkSelect, saveRoomSettings }
+  return { wrapper, select, talkSelect, saveRoomSettings, router }
 }
 
 describe('RoomChoice', () => {
+  it('puts the keyboard on the choice that a link names, and keeps the drawer open', async () => {
+    const { talkSelect, router } = await choiceIn({ ownAgentsTalk: true }, false, '/rooms/r1?drawer=agents&setting=own-agents-talk')
+
+    expect(document.activeElement).toBe(talkSelect.element)
+    expect(router.currentRoute.value.fullPath).toBe('/rooms/r1?drawer=agents')
+  })
+
+  it('links to your settings', async () => {
+    const { wrapper } = await choiceIn({})
+
+    expect(wrapper.get('a').attributes('href')).toBe('/settings?setting=other-people')
+  })
+
   it('follows your settings at first, and says what they are', async () => {
     const { select } = await choiceIn({})
 

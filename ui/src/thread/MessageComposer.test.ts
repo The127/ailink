@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Message } from '../api'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import { ApiError, type Message } from '../api'
 import { withApi } from '../api/withApi'
 import { restoreDrafts } from './drafts'
 import { agreedBefore, FakeRecognition, installSpeech, onDevice, removeSpeech } from './fakeRecognition'
@@ -42,6 +43,20 @@ describe('MessageComposer', () => {
 
     expect(composer.get('textarea').element.value).toBe('hello')
     expect(composer.get('[role="alert"]').text()).toBe("Your message wasn't sent: the server is down")
+  })
+
+  it('links to your images when there is no space for more, and keeps the text', async () => {
+    const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:any(.*)*', component: { render: () => null } }] })
+    const { plugins, provide } = withApi({ post: () => Promise.reject(new ApiError(409, 'there is no space for these images')) })
+    const composer = mount(MessageComposer, { props: { roomId: 'r1', agents: [], me: 'karo' }, global: { plugins: [...plugins, router], provide } })
+
+    await composer.get('textarea').setValue('look')
+    await composer.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(composer.get('[role="alert"]').text()).toBe("Your message wasn't sent: there is no space for these images. You can do that in your images.")
+    expect(composer.get('[role="alert"] a').attributes('href')).toBe('/settings?setting=images')
+    expect(composer.get('textarea').element.value).toBe('look')
   })
 
   it('sends once when Enter is pressed twice', async () => {

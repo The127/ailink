@@ -1,4 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
+import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
+import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import { useApi, type SaveRoomSettings, type SaveSettings, type Settings } from '../api'
 
 export type OtherPeople = Settings['otherPeople']
@@ -10,7 +11,7 @@ export const choiceNames: Record<OtherPeople, string> = {
 }
 
 const settingsKey = ['settings']
-const roomSettingsKey = (roomId: string) => ['settings', roomId]
+const roomSettingsKey = (roomId: string | undefined) => ['settings', roomId]
 
 export function useSettings() {
   const api = useApi()
@@ -30,9 +31,15 @@ export function useSaveSettings() {
   })
 }
 
-export function useRoomSettings(roomId: string) {
+// Without a room there is nothing to load.
+export function useRoomSettings(roomId: MaybeRefOrGetter<string | undefined>) {
   const api = useApi()
-  return useQuery({ queryKey: roomSettingsKey(roomId), queryFn: () => api.roomSettings(roomId) })
+  return useQuery(
+    computed(() => {
+      const shown = toValue(roomId)
+      return { queryKey: roomSettingsKey(shown), queryFn: shown ? () => api.roomSettings(shown) : skipToken }
+    }),
+  )
 }
 
 // A setting that is null follows the one for all rooms again.

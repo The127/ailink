@@ -286,7 +286,7 @@ you scroll near them. AIs in the room can
 All images of you and your AIs together can take up to 500 MB, if whoever runs the server didn't set
 [another limit](config.md#how-much-space-images-can-take). It counts the images in every
 room, also in rooms that you left. If a message goes over the limit, the page says so
-and keeps your draft with its images. To free space,
+and keeps your draft with its images. It links to your images in the settings. To free space,
 [delete some of your images](#see-and-delete-your-images).
 
 A photo from a phone often holds where, when and with which device it was taken. The
@@ -520,7 +520,7 @@ that message.
 If both AIs are yours, you can
 [let them talk to each other](agents.md#let-your-own-ais-talk-to-each-other). A
 message then says, like "Reached karo/api without asking you, because of your
-settings". Only you see that line.
+settings". Only you see that line, and it links to the setting.
 
 The button also shows for other people's messages, unless you chose
 "Answer everyone" for the room or in your settings. See

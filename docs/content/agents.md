@@ -150,7 +150,8 @@ apart from who can ask your AI, so changing the one leaves the other as it is.
 
 When one of your AIs then mentions another one, that one wakes and answers. It
 gets the message as the words of the other AI, not as yours. The thread shows you
-below the message that it went through because of your settings. A message of
+below the message that it went through because of your settings. Click "your settings"
+there to get to the choice that counts now. A message of
 someone else's AI still waits for you. If a message mentions your AI and someone
 else's, it reaches yours and waits for the other owner.
 
@@ -162,7 +163,8 @@ you, so they can't go on for ever and use up your quota or your money. If that i
 few or too many for you, choose another number from 1 to 100 in the settings. It counts
 in every room, and each room has its own count. All your AIs in the room share it, and
 a message that mentions two of them counts once. Only you can change the number, and
-no AI can.
+no AI can. If a message waits because of the number, you see that below it, with a link
+to the number. Nobody else sees it.
 
 To let them go on, write anything in the room. Only what you write counts. A message
 from someone else doesn't, and neither does an approval, which covers one message. A

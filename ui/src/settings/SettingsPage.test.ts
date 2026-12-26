@@ -1,14 +1,16 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { Settings } from '../api'
 import type { Api } from '../api/client'
 import { withApi } from '../api/withApi'
+import { routerAt } from './routerAt'
 import SettingsPage from './SettingsPage.vue'
 
 const neverChose: Settings = { otherPeople: 'ask-first', autoModeWarningHidden: false, ownAgentsTalk: false, ownAgentsTalkLimit: 10 }
 
 async function page(settings: () => Promise<Settings>, saves: Partial<Api> = {}) {
-  const wrapper = mount(SettingsPage, { global: { ...withApi({ settings, ...saves }), stubs: { OwnImages: true } } })
+  const { plugins, provide } = withApi({ settings, ...saves })
+  const wrapper = mount(SettingsPage, { global: { plugins: [...plugins, await routerAt('/settings')], provide, stubs: { OwnImages: true } } })
   await flushPromises()
   const chosen = () => wrapper.findAll<HTMLInputElement>('input[type="radio"]').filter((input) => input.element.checked).map((input) => input.element.value)
   const hideWarning = () => wrapper.get<HTMLInputElement>('input[name="hide-auto-mode-warning"]')
@@ -16,6 +18,49 @@ async function page(settings: () => Promise<Settings>, saves: Partial<Api> = {})
   const talkLimit = () => wrapper.get<HTMLInputElement>('input[name="own-agents-talk-limit"]')
   return { wrapper, chosen, hideWarning, letAgentsTalk, talkLimit }
 }
+
+describe('a link to a setting', () => {
+  async function follow(address: string, settings: () => Promise<Settings> = () => Promise.resolve(neverChose)) {
+    const router = await routerAt(address)
+    const ownImages = () => Promise.resolve({ usedBytes: 0, spaceBytes: 1, images: [], hasMore: false })
+    const { plugins, provide } = withApi({ settings, ownImages })
+    const wrapper = mount(SettingsPage, { global: { plugins: [...plugins, router], provide }, attachTo: document.body })
+    onTestFinished(() => wrapper.unmount())
+    await flushPromises()
+    return router
+  }
+
+  it.each([
+    ['other-people', { value: 'ask-first' }],
+    ['own-agents-talk', { name: 'own-agents-talk' }],
+    ['own-agents-talk-limit', { name: 'own-agents-talk-limit' }],
+    ['images', { textContent: 'Your images' }],
+  ])('puts the keyboard on %s, and works again', async (setting, focused) => {
+    const router = await follow(`/settings?setting=${setting}`)
+
+    expect(document.activeElement).toMatchObject(focused)
+    expect(router.currentRoute.value.fullPath).toBe('/settings')
+
+    ;(document.activeElement as HTMLElement).blur()
+    await router.push(`/settings?setting=${setting}`)
+    await flushPromises()
+
+    expect(document.activeElement).toMatchObject(focused)
+  })
+
+  it('leads to your images also when the settings can not be loaded', async () => {
+    await follow('/settings?setting=images', () => Promise.reject(new Error('the server is away')))
+
+    expect(document.activeElement?.textContent).toBe('Your images')
+  })
+
+  it('leaves the keyboard alone when there is no such setting', async () => {
+    const router = await follow('/settings?setting=x"]')
+
+    expect(document.activeElement).toBe(document.body)
+    expect(router.currentRoute.value.fullPath).toBe('/settings')
+  })
+})
 
 describe('SettingsPage', () => {
   it('shows what you chose and saves another choice', async () => {
