@@ -10,36 +10,36 @@ import (
 	"github.com/The127/golinq/linq"
 )
 
-// ownAgentsToLetThrough returns the AIs that get an AI's message without an
+// letThroughToOwnAgents notes on an AI's message which AIs get it without an
 // approval, because they have the same owner and the owner lets them talk. Every
-// message that would go through is counted, and after the owner's limit there are
-// none.
+// message that would go through is counted. After the owner's limit it notes instead
+// that the message waits because of it.
 //
 // One statement counts, so AIs that post at the same moment each get a number of
 // their own. The caller stores the message in the same transaction, so a message
 // that isn't stored doesn't count. The transaction also reads the limit, so the
 // owner can't change it before the message is counted.
-func ownAgentsToLetThrough(ctx context.Context, transaction *linq.DB, idGenerator uuid.Generator, message models.Message) ([]string, error) {
+func letThroughToOwnAgents(ctx context.Context, transaction *linq.DB, idGenerator uuid.Generator, message *models.Message) error {
 	mentioned := message.MentionsOfOwnAIs()
 	if len(mentioned) == 0 {
-		return nil, nil
+		return nil
 	}
 
 	owner := message.AuthorsOwner()
 
 	counting, err := settingsInRoom(ctx, transaction, message.RoomID, []string{owner})
 	if err != nil {
-		return nil, err
+		return err
 	}
 
 	settings := counting[owner]
 	if !settings.OwnAgentsTalk {
-		return nil, nil
+		return nil
 	}
 
 	id, err := newID(idGenerator, "the count of messages")
 	if err != nil {
-		return nil, err
+		return err
 	}
 
 	talk := &models.OwnerRoomTalk{ID: id, RoomID: message.RoomID, Owner: owner, SentInARow: 1}
@@ -52,14 +52,16 @@ func ownAgentsToLetThrough(ctx context.Context, transaction *linq.DB, idGenerato
 			return models.OwnerRoomTalk{SentInARow: existing.SentInARow + 1}
 		})
 	if err != nil {
-		return nil, fmt.Errorf("counting the messages between the owner's AIs: %w", err)
+		return fmt.Errorf("counting the messages between the owner's AIs: %w", err)
 	}
 
 	if talk.SentInARow > settings.OwnAgentsTalkLimit {
-		return nil, nil
+		message.StopAtLimit(mentioned)
+	} else {
+		message.LetThrough(mentioned)
 	}
 
-	return mentioned, nil
+	return nil
 }
 
 // restartOwnAgentsTalk gives the person's AIs in the room their full number of

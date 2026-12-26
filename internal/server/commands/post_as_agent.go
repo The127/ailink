@@ -146,12 +146,9 @@ func (handler *PostAsAgentHandler) store(ctx context.Context, transaction *linq.
 
 		message.Offer(choices)
 
-		letThrough, err := ownAgentsToLetThrough(ctx, transaction, handler.idGenerator, *message)
-		if err != nil {
+		if err := letThroughToOwnAgents(ctx, transaction, handler.idGenerator, message); err != nil {
 			return err
 		}
-
-		message.LetThrough(letThrough)
 
 		if err := session.Add(message); err != nil {
 			return fmt.Errorf("storing the message: %w", err)

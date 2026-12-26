@@ -59,6 +59,7 @@ func TestTheDatabaseTakesOnlyEntriesWhoseFieldsFitTheirKind(t *testing.T) {
 		{"text", func(entry *models.Message) { entry.Text = "hi" }, []models.EntryKind{models.WrittenEntry, models.AnswerEntry, models.ApprovalEntry}},
 		{"waits for", func(entry *models.Message) { entry.WaitsFor = "sam/web" }, []models.EntryKind{models.WrittenEntry, models.AnswerEntry, models.ApprovalEntry}},
 		{"let through to", func(entry *models.Message) { entry.LetThroughTo = "karo/ci" }, []models.EntryKind{models.WrittenEntry, models.AnswerEntry, models.ApprovalEntry}},
+		{"over the limit for", func(entry *models.Message) { entry.OverLimitFor = "karo/ci" }, []models.EntryKind{models.WrittenEntry}},
 		{"deleted", func(entry *models.Message) { entry.Deleted = true }, []models.EntryKind{models.WrittenEntry, models.AnswerEntry}},
 		{"choices", func(entry *models.Message) { entry.Choices = "a\nb" }, []models.EntryKind{models.WrittenEntry}},
 		{"replies to", func(entry *models.Message) { entry.RepliesTo = reference() }, []models.EntryKind{models.WrittenEntry}},
