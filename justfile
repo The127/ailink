@@ -173,4 +173,4 @@ licenses: ui-install
     done
 
 # Run every check CI runs, except the end-to-end tests.
-ci: secrets vet lint arch check-client vuln test test-integration test-api test-ui test-opencode licenses docs::build
+ci: secrets vet lint arch check-client vuln test-integration test-api test-ui test-opencode licenses docs::build

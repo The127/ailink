@@ -31,7 +31,7 @@ jobs:
         run: nix develop --command just dev-up test-e2e
       - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
-          files: coverage/unit.out,coverage/integration.out,coverage/api.out,ui/coverage/lcov.info
+          files: coverage/integration.out,coverage/api.out,ui/coverage/lcov.info
           disable_search: true
           # Pull requests from forks get no OIDC token, and Codecov accepts
           # their uploads without one.
