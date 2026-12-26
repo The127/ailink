@@ -12,10 +12,13 @@ import (
 	"ailink/internal/server/setup"
 	"bytes"
 	"context"
+	"fmt"
 	"image"
 	"image/png"
+	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/gofrs/uuid/v5"
@@ -53,9 +56,48 @@ type Environment struct {
 	Files []string
 }
 
-// New creates an environment whose database lives in directory.
-func New(ctx context.Context, directory string) (*Environment, error) {
+// migratedDatabase returns the file of an empty database. The race detector makes the
+// migrations so slow that running them for every spec took most of the time.
+var migratedDatabase = sync.OnceValues(func() ([]byte, error) {
+	directory, err := os.MkdirTemp("", "ailink-migrated")
+	if err != nil {
+		return nil, fmt.Errorf("making a folder for the migrated database: %w", err)
+	}
+
+	defer func() { _ = os.RemoveAll(directory) }()
+
 	path := filepath.Join(directory, "ailink.db")
+
+	// Every spec gets a copy, so no context of a single one may stop this.
+	database, err := db.Open(context.Background(), path)
+	if err != nil {
+		return nil, err
+	}
+
+	// Closing also moves everything from the write-ahead log into the file.
+	if err := database.Close(); err != nil {
+		return nil, fmt.Errorf("closing the migrated database: %w", err)
+	}
+
+	migrated, err := os.ReadFile(path) //nolint:gosec // The path is made above.
+	if err != nil {
+		return nil, fmt.Errorf("reading the migrated database: %w", err)
+	}
+
+	return migrated, nil
+})
+
+// New creates an environment with an empty database of its own in directory.
+func New(ctx context.Context, directory string) (*Environment, error) {
+	migrated, err := migratedDatabase()
+	if err != nil {
+		return nil, err
+	}
+
+	path := filepath.Join(directory, "ailink.db")
+	if err := os.WriteFile(path, migrated, 0o600); err != nil {
+		return nil, fmt.Errorf("copying the migrated database: %w", err)
+	}
 
 	database, err := db.Open(ctx, path)
 	if err != nil {
