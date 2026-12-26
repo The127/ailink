@@ -32,7 +32,7 @@ function deleteOnce() {
 
 <template>
   <section>
-    <h2 ref="heading" tabindex="-1">Your images</h2>
+    <h2 ref="heading" tabindex="-1" data-setting="images">Your images</h2>
     <p v-if="loadError && !own" class="problem" role="alert">Your images can't be loaded: {{ loadError.message }}</p>
     <p v-else-if="!own" role="status">Loading your images.</p>
     <template v-else>

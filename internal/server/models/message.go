@@ -36,6 +36,10 @@ type Message struct {
 	// another AI without an approval, because the owner of both lets them talk to
 	// each other. Like WaitsFor, it is decided once.
 	LetThroughTo string
+	// OverLimitFor names the AIs, separated by spaces, that this message of another
+	// AI has to wait for, because the AIs of their owner had sent each other as many
+	// messages in a row as the owner allows. Like WaitsFor, it is decided once.
+	OverLimitFor string
 	// Approves is the question that this message lets through to the AI named
 	// in ApprovesFor. Only an approval has the two.
 	Approves    *uuid.UUID
@@ -45,8 +49,8 @@ type Message struct {
 	// set it, so an event can't be faked, and it has no Text.
 	Event *string
 	// Deleted says that someone deleted what was written here. Text, WaitsFor,
-	// LetThroughTo, Choices and Choice are empty then. The rest stays, because readers
-	// count on Position.
+	// LetThroughTo, OverLimitFor, Choices and Choice are empty then. The rest stays,
+	// because readers count on Position.
 	Deleted bool
 	// Deletes is the message that this entry says was deleted. Readers only ask
 	// for what is new, so they learn of a deletion from an entry of its own.
@@ -113,6 +117,13 @@ func (message Message) LetThroughToNames() []string { return strings.Fields(mess
 // LetThrough notes which AIs of the same owner get the message without an approval.
 func (message *Message) LetThrough(names []string) { message.LetThroughTo = strings.Join(names, " ") }
 
+// OverLimitForNames is OverLimitFor as a list.
+func (message Message) OverLimitForNames() []string { return strings.Fields(message.OverLimitFor) }
+
+// StopAtLimit notes which AIs of the same owner don't get the message without an
+// approval, only because the owner's limit is reached.
+func (message *Message) StopAtLimit(names []string) { message.OverLimitFor = strings.Join(names, " ") }
+
 // AuthorsOwner is the owner of the AI that wrote the message. A person stands for
 // themselves.
 func (message Message) AuthorsOwner() string {
@@ -168,7 +179,8 @@ func (message Message) DeletableBy(username string) error {
 
 // Delete takes out what was written.
 func (message *Message) Delete() {
-	message.Text, message.WaitsFor, message.LetThroughTo, message.Choices, message.Choice = "", "", "", "", ""
+	message.Text, message.Choices, message.Choice = "", "", ""
+	message.WaitsFor, message.LetThroughTo, message.OverLimitFor = "", "", ""
 	message.RepliesTo, message.Deleted = nil, true
 }
 

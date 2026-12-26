@@ -564,11 +564,11 @@ func TestOnlyTheAuthorIsToldThatAMessageWaits(t *testing.T) {
 	assert.NotContains(t, toAgent.Body.String(), "waitsFor")
 }
 
-func TestOnlyTheOwnerIsToldThatTheirAIsMessageWasLetThrough(t *testing.T) {
+func TestOnlyTheOwnerIsToldWhetherTheirAIsMessageWasLetThrough(t *testing.T) {
 	t.Parallel()
 
 	thread := func(author string) []models.Message {
-		return []models.Message{{Author: author, Text: "@karo/ci why?", LetThroughTo: "karo/ci"}}
+		return []models.Message{{Author: author, Text: "@karo/ci why?", LetThroughTo: "karo/ci", OverLimitFor: "karo/web"}}
 	}
 
 	// act: the user is karo
@@ -580,10 +580,14 @@ func TestOnlyTheOwnerIsToldThatTheirAIsMessageWasLetThrough(t *testing.T) {
 	// assert
 	assert.Contains(t, own.Body.String(), `"letThroughTo":["karo/ci"]`)
 	assert.Contains(t, ownHistory.Body.String(), `"letThroughTo":["karo/ci"]`)
+	assert.Contains(t, own.Body.String(), `"overLimitFor":["karo/web"]`)
+	assert.Contains(t, ownHistory.Body.String(), `"overLimitFor":["karo/web"]`)
 	assert.Contains(t, others.Body.String(), "@karo/ci why?")
 	assert.NotContains(t, others.Body.String(), "letThroughTo")
+	assert.NotContains(t, others.Body.String(), "overLimitFor")
 	assert.Contains(t, toAgent.Body.String(), "@karo/ci why?")
 	assert.NotContains(t, toAgent.Body.String(), "letThroughTo")
+	assert.NotContains(t, toAgent.Body.String(), "overLimitFor")
 }
 
 func TestAChoiceIsTheOneOfWhoeverIsLoggedIn(t *testing.T) {

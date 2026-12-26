@@ -11,6 +11,7 @@ import LetThroughNote from './LetThroughNote.vue'
 import MessageChoices from './MessageChoices.vue'
 import MessageImages from './MessageImages.vue'
 import MessageText from './MessageText.vue'
+import OverLimitNote from './OverLimitNote.vue'
 import SentAt from './SentAt.vue'
 import WaitingNote from './WaitingNote.vue'
 import { roomIdKey } from './writeToThread'
@@ -33,6 +34,7 @@ const waitsFor = computed(() => {
 })
 // Like above, it can name an AI that isn't in the room.
 const letThroughTo = computed(() => props.agents.filter((agent) => props.message.letThroughTo?.includes(agentFullName(agent))))
+const overLimitFor = computed(() => props.agents.filter((agent) => props.message.overLimitFor?.includes(agentFullName(agent))))
 
 const gotBy = computed(() => props.agents.filter((agent) => agent.gotMessageIds?.includes(props.message.id)))
 </script>
@@ -54,6 +56,7 @@ const gotBy = computed(() => props.agents.filter((agent) => agent.gotMessageIds?
       <MessageChoices v-if="message.choices" :question="message" :text-id="textId" :answer="answer" :me="me" :agents="agents" />
       <ApprovalNote v-for="approval in approvals" :key="approval.id" :approval="approval" :me="me" />
       <LetThroughNote v-for="agent in letThroughTo" :key="agent.id" :agent="agent" />
+      <OverLimitNote v-for="agent in overLimitFor" :key="agent.id" :agent="agent" />
       <WaitingNote v-for="agent in waitsFor" :key="agent.id" :agent="agent" />
       <GotNote v-for="agent in gotBy" :key="agent.id" :agent="agent" />
     </div>

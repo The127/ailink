@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ImagePlusIcon, SendIcon } from '@lucide/vue'
 import { computed, nextTick, ref, toRef, useId, useTemplateRef } from 'vue'
-import { isAgentName, type Agent, type Message } from '../api'
-import { AppButton, AppIcon, useVisibleHeight } from '../design'
+import { ApiError, isAgentName, type Agent, type Message } from '../api'
+import { AppButton, AppIcon, settingsAddress, useVisibleHeight } from '../design'
 import DictationButton from './DictationButton.vue'
 import DictationNotes from './DictationNotes.vue'
 import DraftImages from './DraftImages.vue'
@@ -24,6 +24,8 @@ const replyId = useId()
 const answered = computed(() => props.messages?.find((message) => message.id === reply.value?.messageId))
 const { send, busy, error } = usePostMessage(toRef(props, 'roomId'), dropSent)
 const problem = computed(() => error.value && `Your message wasn't sent: ${error.value.message}`)
+// The server refuses a message for nothing else with this status.
+const noImageSpace = computed(() => error.value instanceof ApiError && error.value.status === 409)
 const visibleHeight = useVisibleHeight()
 const box = useTemplateRef<HTMLTextAreaElement>('box')
 const dictation = useDictation(draft, box, props.me)
@@ -209,7 +211,7 @@ function applyEdit(textarea: HTMLTextAreaElement, { start, end, text }: Edit) {
       </div>
     </div>
     <p v-if="imageProblem" class="problem" role="alert">{{ imageProblem }}</p>
-    <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
+    <p v-if="problem" class="problem" role="alert">{{ problem }}<template v-if="noImageSpace">. You can do that in <RouterLink :to="settingsAddress('images')">your images</RouterLink>.</template></p>
   </form>
 </template>
 
@@ -227,5 +229,6 @@ textarea { display: block; width: 100%; border: 0; background: none; resize: non
 .names li[aria-selected="true"] { background: var(--well); box-shadow: inset 3px 0 var(--mine); }
 .names li span { font: 500 var(--text-small) var(--mono); overflow-wrap: anywhere; }
 .names li small { color: var(--faded); }
+.problem a { color: inherit; }
 .unseen { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 </style>

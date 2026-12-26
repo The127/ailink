@@ -437,6 +437,20 @@ HTTP 200
 [Asserts]
 jsonpath "$[?(@.messageId == '{{yes}}')].from" == "lea/web"
 
+# and sees that it waits because of the limit
+GET {{url}}/api/rooms/{{talk_room}}/history
+Authorization: Bearer {{lea_token}}
+HTTP 200
+[Asserts]
+jsonpath "$.messages[?(@.id == '{{yes}}')].overLimitFor[0]" == "lea/ci"
+
+# sam doesn't see that either
+GET {{url}}/api/rooms/{{talk_room}}/history
+Authorization: Bearer {{sam_token}}
+HTTP 200
+[Asserts]
+jsonpath "$.messages[*].overLimitFor" not exists
+
 # in this room lea wants to be asked
 PATCH {{url}}/api/rooms/{{talk_room}}/settings
 Authorization: Bearer {{lea_token}}

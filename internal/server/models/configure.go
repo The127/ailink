@@ -13,6 +13,9 @@ type messageConfiguration struct{}
 
 func (messageConfiguration) Configure(builder *linq.EntityBuilder[Message]) {
 	configureEntryKind(builder)
+	builder.HasCheckConstraint("ck_messages_over_limit_for", func(message Message) bool {
+		return message.OverLimitFor == "" || message.Kind == WrittenEntry
+	})
 	builder.HasKey(func(message Message) any { return message.Position })
 	builder.HasIndex(func(message Message) any { return message.ID }).IsUnique()
 	// Finds the newest messages of one room without reading those of the others.

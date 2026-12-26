@@ -202,6 +202,11 @@ var _ = Describe("an AI mentioning another AI of its owner", func() {
 				Expect(letThroughTo(agents[index%3], names[index%3]+" next")).To(HaveLen(1), "message %d", index+1)
 			}
 
+			overLimit := say(api, "@karo/ci @sam/web @karo one more")
+			Expect(overLimit.LetThroughToNames()).To(BeEmpty())
+			Expect(overLimit.OverLimitForNames()).To(HaveExactElements("karo/ci"))
+			Expect(environment.Approve(ctx, overLimit, "karo", "ci")).To(Succeed())
+
 			waiting := []uuid.UUID{say(api, "@karo/ci one more").ID, say(hetzner, "@karo/api one more").ID, say(ci, "@karo/hetzner one more").ID}
 
 			Expect(waitingFor("karo")).To(Equal(waiting))
@@ -211,7 +216,7 @@ var _ = Describe("an AI mentioning another AI of its owner", func() {
 			Expect(environment.LetOwnAgentsTalkInRoom(ctx, roomID, "karo", false)).To(Succeed())
 
 			for range limit {
-				say(api, "@karo/hetzner waits")
+				Expect(say(api, "@karo/hetzner waits").OverLimitForNames()).To(BeEmpty())
 				say(api, "still working, @sam/web @karo @karo/api")
 			}
 
@@ -281,15 +286,20 @@ var _ = Describe("an AI mentioning another AI of its owner", func() {
 			})
 			Expect(errs).To(HaveEach(Succeed()))
 
-			letThrough := 0
+			letThrough, overLimit := 0, 0
 
 			for _, message := range thread(roomID) {
 				if message.LetThroughTo != "" {
 					letThrough++
 				}
+
+				if message.OverLimitFor != "" {
+					overLimit++
+				}
 			}
 
 			Expect(letThrough).To(Equal(limit))
+			Expect(overLimit).To(Equal(30 - limit))
 			// Each of the others waits for the two AIs that didn't write it.
 			Expect(waitingFor("karo")).To(HaveLen(2 * (30 - limit)))
 		})

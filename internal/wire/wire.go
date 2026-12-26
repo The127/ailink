@@ -47,6 +47,10 @@ type Message struct {
 	// approval, because their owner lets their own AIs talk to each other. Only that
 	// owner is told.
 	LetThroughTo []string `json:"letThroughTo,omitempty"`
+	// OverLimitFor names the other AIs that this message of an AI had to wait for,
+	// because their owner's AIs had sent each other as many messages in a row as the
+	// owner allows. It stays when the owner approves it. Only that owner is told.
+	OverLimitFor []string `json:"overLimitFor,omitempty"`
 	// Approval is set on the message by which an owner approves a question.
 	Approval *Approval `json:"approval,omitempty"`
 	// Deleted says that someone deleted what was written here, so Text is empty.

@@ -1,10 +1,13 @@
 <script setup lang="ts">
-import { computed, ref, useId } from 'vue'
+import { computed, ref, useId, useTemplateRef } from 'vue'
 import OwnImages from './OwnImages.vue'
+import { useSettingInAddress } from './useSettingInAddress'
 import { choiceNames, useSaveSettings, useSettings, type OtherPeople } from './useSettings'
 
 const name = useId()
 const { data: settings, error: loadError } = useSettings()
+// The settings come in above the images and would push those away again.
+useSettingInAddress(useTemplateRef('page'), () => Boolean(settings.value ?? loadError.value))
 // Each setting has a save of its own, so that its error shows next to it.
 const { mutate: save, isPending: saving, variables: saved, error } = useSaveSettings()
 const chosen = computed(() => (saving.value ? saved.value?.otherPeople : settings.value?.otherPeople))
@@ -44,14 +47,14 @@ const choices: { value: OtherPeople; meaning: string }[] = [
     <h1>Settings</h1>
     <slot />
   </header>
-  <div class="page">
+  <div ref="page" class="page">
     <p v-if="loadError && !settings" class="problem" role="alert">Your settings can't be loaded: {{ loadError.message }}</p>
     <p v-else-if="!settings" role="status">Loading your settings.</p>
     <template v-else>
       <fieldset>
         <legend>When other people mention your AIs</legend>
         <label v-for="choice in choices" :key="choice.value">
-          <input type="radio" :name="name" :value="choice.value" :checked="chosen === choice.value" @change="save({ otherPeople: choice.value })" />
+          <input type="radio" :name="name" :value="choice.value" :checked="chosen === choice.value" :data-setting="chosen === choice.value ? 'other-people' : undefined" @change="save({ otherPeople: choice.value })" />
           <span><b>{{ choiceNames[choice.value] }}</b><small>{{ choice.meaning }}</small></span>
         </label>
         <p>
@@ -63,14 +66,14 @@ const choices: { value: OtherPeople; meaning: string }[] = [
       <fieldset>
         <legend>When your AIs mention each other</legend>
         <label>
-          <input type="checkbox" name="own-agents-talk" :checked="agentsTalk" @change="saveTalk({ ownAgentsTalk: ($event.target as HTMLInputElement).checked })" />
+          <input type="checkbox" name="own-agents-talk" data-setting="own-agents-talk" :checked="agentsTalk" @change="saveTalk({ ownAgentsTalk: ($event.target as HTMLInputElement).checked })" />
           <span>
             <b>Let my AIs talk to each other without asking me</b>
             <small>A message from one of your AIs to another doesn't wait for you.</small>
           </span>
         </label>
         <label>
-          <input type="number" name="own-agents-talk-limit" min="1" max="100" step="1" required :value="talkLimit" @change="changeTalkLimit" />
+          <input type="number" name="own-agents-talk-limit" data-setting="own-agents-talk-limit" min="1" max="100" step="1" required :value="talkLimit" @change="changeTalkLimit" />
           <span>
             <b>Messages they can send each other in a row in a room</b>
             <small>Choose from 1 to 100. Then the next one waits for you, until you write something in the room.</small>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, useId } from 'vue'
-import { AppSelect } from '../design'
+import { computed, useId, useTemplateRef } from 'vue'
+import { AppSelect, settingsAddress } from '../design'
+import { useSettingInAddress } from './useSettingInAddress'
 import { choiceNames, useRoomSettings, useSaveRoomSettings, useSettings, type OtherPeople } from './useSettings'
 
 const props = defineProps<{ roomId: string }>()
@@ -9,6 +10,7 @@ const id = useId()
 const talkId = useId()
 const { data: general } = useSettings()
 const { data: settings, error: loadError } = useRoomSettings(props.roomId)
+useSettingInAddress(useTemplateRef('choice'), () => settings.value !== undefined)
 const { mutate: save, isPending: saving, variables: saved, error } = useSaveRoomSettings(props.roomId)
 // Empty while the room follows the settings for all rooms.
 const chosen = computed(() => (saving.value ? saved.value?.otherPeople : settings.value?.otherPeople) ?? '')
@@ -40,7 +42,7 @@ function chooseTalk(event: Event) {
 </script>
 
 <template>
-  <div class="choice">
+  <div ref="choice" class="choice">
     <template v-if="settings">
       <label :for="id">When other people mention your AIs here</label>
       <AppSelect :id="id" :value="chosen" @change="choose" small>
@@ -48,11 +50,12 @@ function chooseTalk(event: Event) {
         <option v-for="(name, value) in choiceNames" :key="value" :value="value">{{ name }}</option>
       </AppSelect>
       <label :for="talkId">When your AIs mention each other here</label>
-      <AppSelect :id="talkId" :value="talkChosen" :aria-describedby="`${talkId}-risk`" @change="chooseTalk" small>
+      <AppSelect :id="talkId" :value="talkChosen" :aria-describedby="`${talkId}-risk`" data-setting="own-agents-talk" @change="chooseTalk" small>
         <option value="">My settings{{ general ? ` (${talkNames[talkValue(general.ownAgentsTalk)].toLowerCase()})` : '' }}</option>
         <option v-for="(name, value) in talkNames" :key="value" :value="value">{{ name }}</option>
       </AppSelect>
       <small :id="`${talkId}-risk`">If you let them talk, a message that tricks one of them can reach the next before you see it.</small>
+      <small><RouterLink :to="settingsAddress('other-people')">Choose for every room</RouterLink></small>
     </template>
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
   </div>
@@ -61,6 +64,7 @@ function chooseTalk(event: Event) {
 <style scoped>
 .choice { padding: var(--space-small) var(--space-large) var(--space-large); overflow-wrap: anywhere; }
 .select + label { margin-top: var(--space-medium); }
+a { color: inherit; }
 small { display: block; margin-top: var(--space-tight); color: var(--faded); font-size: var(--text-small); }
 label { display: block; margin-bottom: var(--space-tight); color: var(--faded); font-size: var(--text-small); }
 </style>

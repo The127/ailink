@@ -1,5 +1,6 @@
 import { useIsMutating, useMutation } from '@tanstack/vue-query'
 import { computed, inject, type InjectionKey, type Ref } from 'vue'
+import type { RouterLinkProps } from 'vue-router'
 import { useApi } from '../api'
 import type { DraftImage } from './drafts'
 import { toNewImage } from './images'
@@ -31,6 +32,9 @@ export function usePostMessage(roomId: Ref<string>, onSent: (sent: Sending) => v
 
 // The room whose thread is shown, for what is deep inside it.
 export const roomIdKey: InjectionKey<Readonly<Ref<string>>> = Symbol('roomId')
+
+// Leads to what decides whether my AIs talk to each other in the room that is shown.
+export const ownAgentsTalkLinkKey: InjectionKey<Readonly<Ref<Pick<RouterLinkProps, 'to' | 'replace'> | undefined>>> = Symbol('ownAgentsTalkLink')
 
 // Picks one of the choices that my AI offers. The answer shows up through useThread.
 export function useChoose() {

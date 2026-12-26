@@ -194,6 +194,7 @@ export type Message = {
     images?: Array<Image>;
     letThroughTo?: Array<string>;
     mentions?: Array<string>;
+    overLimitFor?: Array<string>;
     replyTo?: Reply;
     sentAt: string;
     text: string;
