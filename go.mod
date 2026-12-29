@@ -8,7 +8,7 @@ require (
 	github.com/The127/go-random v1.0.0
 	github.com/The127/golinq v0.5.0
 	github.com/The127/mediatr v0.0.0-20260429175653-0d3222bf1354
-	github.com/coder/websocket v1.8.16
+	github.com/coder/websocket v1.8.17
 	github.com/coreos/go-oidc/v3 v3.22.0
 	github.com/danielgtaylor/huma/v2 v2.41.0
 	github.com/go-chi/chi/v5 v5.5.0
